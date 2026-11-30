@@ -79,8 +79,8 @@ A few rules to internalise from the start:
   if the code that runs before the upgrade blocks (a middleware in front of it
   that calls a database or another service): the route is then dispatched on a
   goroutine from its first request, and every connection that upgrades there is
-  served on a goroutine for its whole life, which costs about 3 us more per
-  frame in our echo benchmark
+  served on a goroutine for its whole life, which costs about 3 us more CPU per
+  frame in our echo benchmark (arm64, 128 connections)
   (`celeris/router.go` (`Route.Async`), `celeris/config.go` (`Config.AsyncHandlers`)).
   Note that `.Async()` is a method on the `*Route` that `s.GET(...)` returns,
   *not* on the `HandlerFunc` that `websocket.New` returns, so
@@ -758,8 +758,8 @@ primitives, see [Streaming responses](/docs/streaming).
   (`celeris/middleware/websocket/config.go` (`Config.validate`)).
 - **Marking a WebSocket route `.Async()` without a reason.** The connections of
   an async route are served on a goroutine for their whole life, about 3 us more
-  per frame in our echo benchmark; mark it only if the code before the upgrade
-  blocks (see the rules at the top of this page).
+  CPU per frame in our echo benchmark (arm64, 128 connections); mark it only if
+  the code before the upgrade blocks (see the rules at the top of this page).
 - **`ReadMessageReuse` slices are transient.** The returned buffer is overwritten
   on the next read — copy it (or use `ReadMessage`) if you keep it past the next
   read call.

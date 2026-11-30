@@ -166,7 +166,9 @@ Setting `Config.AsyncHandlers = true` also turns on an **adaptive safety net**: 
 *unmarked* handler that runs slower than **~300 µs** is auto-promoted to the
 goroutine path, while routes that stay fast settle back to a zero-cost inline path
 after a short learning phase (`celeris/config.go` (`Config.AsyncHandlers`),
-`celeris/router.go` (`Route.Async`)).
+`celeris/router.go` (`Route.Async`)). A WebSocket or SSE upgrade on HTTP/1 is the
+exception: the classifier never moves it to a goroutine, so mark such a route
+`.Async()` if the code before the upgrade blocks (see [WebSocket](/docs/websocket)).
 
 This is why a **fast localhost driver call needs an explicit `.UsesDriver()` /
 `.Async()`**: a colocated Redis or Postgres round-trip on the loopback can complete
