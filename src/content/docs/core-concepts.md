@@ -224,7 +224,12 @@ func enqueue(c *celeris.Context) error {
 For long-lived flows (Server-Sent Events, WebSocket), use `c.Detach()` (it
 returns a `done` function) so the framework knows the connection is hijacked and
 defers its cleanup. Detached flows are covered on the [Streaming](/docs/streaming)
-page. Note that detached handlers are async by construction.
+page. The SSE and WebSocket middleware, over HTTP/1.1, hand the connection to a goroutine
+of their own and return from the handler at once. A handler of your own that detaches and
+keeps writing in the handler runs for as long as it writes, on the event loop unless its
+route is `.Async()`, and on HTTP/2 on the native engines there is no hand-over at all: such
+a handler needs `.Async()` on its route, and SSE over HTTP/2 is refused without it
+([SSE](/docs/sse#sse-over-http2-needs-async-on-the-native-engines)).
 
 Need a value to flow *within* the request, across middleware and handlers? Use
 the per-request store: `c.Set/Get` (any value), `c.SetString/GetString`
@@ -369,9 +374,13 @@ The override methods (router.go, group.go):
 > call (sub-300µs) would otherwise keep blocking a worker on every request. Mark
 > driver routes explicitly with `.UsesDriver()` (or `.Async()`) to be safe.
 
-> **Safety:** never call `.Sync()` (or `.Async(false)`) on a WebSocket or SSE
-> handler. Detached flows are async by construction; the per-route flag cannot
-> downgrade them.
+> **Safety:** never call `.Sync()` (or `.Async(false)`) on a WebSocket route. On
+> HTTP/2 on the native engines (`epoll`, `io_uring`, `adaptive`) an SSE route needs
+> `.Async()`: a stream that would run on the event loop is refused with a `500` and one
+> warning per route, and a handler of your own that detaches on HTTP/2 and keeps writing
+> holds the loop unless its route is async. On HTTP/1.1 the SSE middleware detaches and
+> returns at once, and the `std` engine has no event loop. See
+> [SSE](/docs/sse#sse-over-http2-needs-async-on-the-native-engines).
 
 ### A note on groups and ordering
 

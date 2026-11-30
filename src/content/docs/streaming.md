@@ -170,6 +170,13 @@ connection alive after the handler returns. Source:
 | Native (`epoll`, `io_uring`) | `true`                   | Detach, spawn a goroutine, **return `nil`** from the handler.      |
 | `std` (net/http)        | `false`                       | Spawn the work but **block until it finishes** before returning.   |
 
+On HTTP/2 the native engines have no detach hook either, so `EngineSupportsAsyncDetach()`
+is `false` there: a handler that streams over HTTP/2 runs for as long as the stream lasts
+in the goroutine that runs it, which is the event loop unless the route is `.Async()`. A
+long-lived stream of your own over HTTP/2 on `epoll`, `io_uring` or `adaptive` needs
+`.Async()` on its route, and the SSE middleware refuses the stream with a `500` and one
+warning per route without it ([SSE](/docs/sse#sse-over-http2-needs-async-on-the-native-engines)).
+
 The reason for the asymmetry: native engines run handlers on a small pool of
 event-loop threads, so a long-lived handler starves the loop — you must return to free
 the thread, and the engine keeps the detached connection alive for your goroutine. The

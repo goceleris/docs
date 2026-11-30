@@ -35,6 +35,7 @@ Nothing here is a fix. Each item names its issue or pull request.
 
 ## Middleware
 
+- **SSE over HTTP/2 on the native engines:** a hand-over of the stream to a goroutine so that `.Async()` is not needed is planned ([#1505](https://github.com/goceleris/celeris/issues/1505)).
 - **`compress` and `Vary`.** An uncompressed response, where no encoding was negotiated, can lack `Accept-Encoding` in `Vary` when the handler set its own `Vary`; v1.5.11 does the same. [#1420](https://github.com/goceleris/celeris/issues/1420)
 
 ## Database clients (beta)
