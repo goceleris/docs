@@ -132,20 +132,6 @@ machinery). Std is the default and the only engine off Linux (macOS, Windows), a
 it is what you run in tests on a dev laptop. On a pre-5.19 Linux kernel you still
 get epoll — only io_uring needs 5.19+, and Adaptive falls back to epoll there.
 
-### Cost of the native engines when idle
-
-With no open connection and nothing queued, each event loop of a native engine (`epoll`,
-`io_uring`, `adaptive`) sleeps in steps of 100 ms ([celeris#1474](https://github.com/goceleris/celeris/pull/1474)),
-where before an epoll loop woke every few milliseconds. No figure is published for what is left until it is
-measured on bare metal. The cost grows with the number of loops; to lower it, run fewer loops with
-`Workers` (the minimum is 2).
-
-A server that holds connections is different. While a loop holds any open connection, an idle
-keep-alive one included, it keeps its short wait and its timer checks, so an idle connection
-costs CPU on the native engines, and the cost grows with the number of connections. An idle
-connection on a plain `net/http` server costs almost none, and the `std` engine runs no event
-loops. No figure is published yet ([celeris#1478](https://github.com/goceleris/celeris/issues/1478)).
-
 ### Tail latency at light load
 
 In two WebSocket echo measurements on arm64, the native loop engines' p99 at light load was higher than the `Std` engine's. On a cluster host, with 128 connections and 7-byte messages at the rated pass of a quarter of the cell's saturation rate, the median over five runs of the p99 was 1.80 to 2.03 times the std engine's (HTTP/1, measured at a fixed 60,000 requests a second) in all eight loop-engine columns, and single runs ranged from 1.69 to 2.15 ([#1318](https://github.com/goceleris/celeris/issues/1318)). In a container on a shared host, with async handlers, 64 connections, 64-byte frames, a 10 ms think time (about 6,000 messages a second) and 13 repetitions per cell, the median round-trip p99 was 492 us for epoll and 540 to 1,118 us for adaptive at default settings, against 202 to 315 us for std (about twice), at nearly the same goroutine scheduler latency (p99 115 to 197 us against 98 to 115 us) ([#1380](https://github.com/goceleris/celeris/issues/1380)). celeris's event-loop engines are tuned for throughput under load; where tail latency at light load matters more to you than peak throughput, use the Std engine. Neither is measured for HTTP: the latency passes of the HTTP rated cells in our published runs have a known load-generator limit (the rate pacing, see [loadgen#102](https://github.com/goceleris/loadgen/issues/102)), so they neither confirm nor refute these figures for HTTP. The cause is not known, and nothing is claimed beyond these runs.

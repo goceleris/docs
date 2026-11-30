@@ -213,7 +213,10 @@ switches.
 A *check* (also called a sweep) is one pass over a worker's connections that closes the ones
 past a deadline.
 
-- **epoll** checks every 25 ms, from a kernel timer on every worker.
+- **epoll** has a kernel timer on every worker that ticks every 25 ms. At a tick the worker checks its
+  connections when a deadline is due, and at least once a second
+  ([celeris#1485](https://github.com/goceleris/celeris/pull/1485)), so a deadline is met at the first
+  tick at or after it.
 - **io_uring** checks when the next deadline of any connection falls due
   ([celeris#1484](https://github.com/goceleris/celeris/pull/1484)), and also at the periodic
   checks it made before, which are about 0.8 to 1.1 s apart on a worker with nothing else due and
