@@ -579,10 +579,12 @@ body says to mark the route `.Async()`, and the server logs one warning per rout
 request) with the same sentence. On an async route the stream runs on the HTTP/2 worker pool,
 the headers and each event go out as the handler writes them, and the loop is free.
 
-- `Config.AsyncHandlers` does not change this for HTTP/2: an unmarked route is refused every
-  time, with it on or off. The one exception is a route the adaptive classifier has promoted
-  (a promotion lasts a few seconds): its stream runs on the pool and works, and the first
-  stream after the promotion has expired is refused again.
+- `Config.AsyncHandlers` does not make a route work for HTTP/2: an unmarked route is refused
+  every time, with it on or off. The exceptions are a route the adaptive classifier has
+  promoted (only with `AsyncHandlers` on; a promotion lasts a few seconds, and a refusal that
+  takes over 2 ms is itself a slow run that promotes the route) and a connection that is over
+  its outbound budget. In both cases the stream runs on the worker pool and works, and the
+  first stream after a promotion has expired is refused again.
 - A route marked `.Sync()` is refused like an unmarked one.
 - HTTP/1.1 and the `std` engine need no mark. A handler of your own that calls `Detach` on an
   HTTP/2 stream and keeps writing needs `.Async()` too, or it holds the loop.

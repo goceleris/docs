@@ -177,6 +177,9 @@ long-lived stream of your own over HTTP/2 on `epoll`, `io_uring` or `adaptive` n
 `.Async()` on its route, and the SSE middleware refuses the stream with a `500` and one
 warning per route without it ([SSE](/docs/sse#sse-over-http2-needs-async-on-the-native-engines)).
 
+A handler that keeps writing for a long time is a blocking handler, on every protocol: on
+the native engines it holds its event loop until it returns unless its route is `.Async()`.
+
 The reason for the asymmetry: native engines run handlers on a small pool of
 event-loop threads, so a long-lived handler starves the loop — you must return to free
 the thread, and the engine keeps the detached connection alive for your goroutine. The

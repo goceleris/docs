@@ -450,9 +450,10 @@ for _, r := range s.Routes() {
   path twice keeps only the last handler and emits a `WARN` log
   (`celeris: duplicate route registration; previous handler overwritten`). It does
   not panic, so it's easy to miss — watch your logs (`celeris/router.go` (`warnDuplicateRoute`)).
-- **Never `Sync()` a WebSocket route.** Handlers that hijack/detach the
-  connection are async by construction; forcing them inline breaks them. The same
-  warning applies to `Group.Sync()` over such routes
+- **`.Sync()` on a WebSocket route changes nothing.** Over HTTP/1.1 the WebSocket
+  middleware hands the connection to a goroutine of its own and returns at once, so the
+  event loop is free whether the route is marked or not; WebSocket is not served over
+  HTTP/2 (the middleware answers `426`). The same holds for `Group.Sync()`
   (`celeris/router.go` (`Route.Sync`), `celeris/group.go` (`RouteGroup.Sync`)).
 - **SSE over HTTP/2 on the native engines needs `.Async()`.** `epoll`, `io_uring` and
   `adaptive` have no hook to hand an HTTP/2 stream to a goroutine, so an SSE stream there

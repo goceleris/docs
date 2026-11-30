@@ -374,7 +374,8 @@ The override methods (router.go, group.go):
 > call (sub-300µs) would otherwise keep blocking a worker on every request. Mark
 > driver routes explicitly with `.UsesDriver()` (or `.Async()`) to be safe.
 
-> **Safety:** never call `.Sync()` (or `.Async(false)`) on a WebSocket route. On
+> **Safety:** `.Sync()` (or `.Async(false)`) on a WebSocket route changes nothing: the
+> middleware hands the connection to a goroutine and returns at once. On
 > HTTP/2 on the native engines (`epoll`, `io_uring`, `adaptive`) an SSE route needs
 > `.Async()`: a stream that would run on the event loop is refused with a `500` and one
 > warning per route, and a handler of your own that detaches on HTTP/2 and keeps writing
