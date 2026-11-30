@@ -141,9 +141,10 @@ api.GET("/cached", cachedHandler).Sync()      // …opt this one back to inline
 (`celeris/router.go` (`Route.UsesDriver`)). On the `Std` (net/http) engine the per-route flag is
 a no-op — net/http already runs a goroutine per request.
 
-> **Safety.** Never call `.Sync()` (or `.Async(false)`) on a handler that hijacks
-> or detaches the connection — WebSocket upgrades and SSE streams run async by
-> construction and the flag cannot downgrade them (`celeris/router.go` (`Route.Sync`)).
+> **Safety.** `.Sync()` on a WebSocket or SSE route changes nothing for the upgrade
+> over HTTP/1.1. A handler that hijacks and runs its session inline, or detaches on
+> HTTP/2 and keeps writing, holds the event-loop thread for as long as it runs: mark
+> such a route `.Async()` (`celeris/router.go` (`Route.Async`)).
 
 ### The ~3–5% async overhead, and when to pay it
 
