@@ -253,6 +253,7 @@ These are all in `Config` (`celeris/config.go`):
 | `BufferSize int` | engine default | Per-connection I/O buffer size in bytes. `0` = engine default. |
 | `SocketRecvBuf int` | OS default | `SO_RCVBUF` on accepted connections. `0` = OS default. |
 | `SocketSendBuf int` | OS default | `SO_SNDBUF` on accepted connections. `0` = OS default. |
+| `SocketBusyPoll time.Duration` | `0` (off) | `SO_BUSY_POLL` on accepted connections, on Linux with the native engines. See the note below. |
 | `MaxConns int` | unlimited | Max simultaneous connections **per worker**. `0` = unlimited. |
 
 ```go
@@ -273,6 +274,16 @@ A few tuning notes grounded in the engine signals:
 - **`MaxConns` is per worker, not per server.** With 8 workers and
   `MaxConns: 10_000` your ceiling is ~80k connections. It's an admission bound, not
   a tuning knob — use it to fail fast rather than thrash when a flood arrives.
+- **`SocketBusyPoll` is off by default.** v1.5.x always set `SO_BUSY_POLL` to 50 us on
+  every accepted socket; v1.6.0 does not. To turn it on, set
+  `Config.SocketBusyPoll: 50 * time.Microsecond` (any positive value behaves alike).
+  It applies on Linux to the native engines (`epoll`, `io_uring`, `adaptive`) and needs a
+  kernel built with `CONFIG_NET_RX_BUSY_POLL` and a network driver that supports busy
+  polling; `Std` ignores it. With it on, against off, on our two benchmark hosts the
+  change was: amd64, simple GET +1.0 %, WebSocket echo -0.8 %, large
+  messages -0.3 %, native Postgres read -1.0 %; arm64, simple GET -0.6 %, WebSocket
+  echo -0.8 %, large messages -0.1 %, native Postgres read -0.5 %. It is worth trying
+  on a multi-queue NIC for plain HTTP and nowhere else we measured.
 - **The bytes-per-request signal.** The engine tracks `BytesRead` and
   `BytesWritten` alongside `RequestCount` (`celeris/observe/engine_metrics.go` (`EngineMetrics`)).
   Large average payloads (link-bound workloads) make epoll and io_uring tie, so the
