@@ -202,11 +202,14 @@ A detached stream is also exempt from the server's `ReadTimeout` and `WriteTimeo
 whole on every engine ([celeris#855](https://github.com/goceleris/celeris/issues/855)):
 `epoll`, `io_uring` and `adaptive` apply `ReadTimeout` and `IdleTimeout` to a detached
 connection not at all, and `WriteTimeout` as "no progress for `WriteTimeout`" (a connection
-with bytes queued for a peer that takes none of them for `WriteTimeout` is closed;
-[celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39), and on
+with bytes queued for a peer that takes none of them for `WriteTimeout` is closed; the engine
+queues bytes only once the kernel's send buffer for the connection is full, see
+[SSE](/docs/sse#server-timeouts); [celeris#888](https://github.com/goceleris/celeris/issues/888)
+items 38 and 39), and on
 `std` `Detach` clears the write deadline `net/http` armed for the request and bounds each
 write of the stream by `WriteTimeout` instead (a write that has not finished within
-`WriteTimeout` fails, so a client that reads nothing ends the stream; a shutdown whose
+`WriteTimeout` fails, so a client that reads nothing ends the stream once the kernel's send
+buffer for the connection is full; a shutdown whose
 budget runs out fails the writes). An undetached
 `StreamWriter` is still a response with a `WriteTimeout`. See
 [Configuration](/docs/configuration#sse-needs-no--1-other-long-lived-responses-do).

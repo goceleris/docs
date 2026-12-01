@@ -201,7 +201,7 @@ connection is closed; a client that keeps reading is not cut, however long the r
 | HTTP/1 write (`WriteTimeout`) | A client that takes less than 64 KiB per `WriteTimeout` is closed between one and two `WriteTimeout`s after the response stalled, plus about 50 ms. | A client that takes nothing for `WriteTimeout` is closed; no bound is promised on how soon after. |
 | HTTP/2 request (`ReadTimeout`) | The connection is closed within about 50 ms of `ReadTimeout`. | The request's stream is reset when due (the tests allow 200 ms). The connection is closed later: its idle clock restarts when the 408 is sent, so it closes about one more `ReadTimeout` (or `IdleTimeout`, if shorter) after the reset. |
 | HTTP/2 response (`WriteTimeout`) | A response the client takes nothing of is closed within about 0.2 s after `WriteTimeout`. | The same, up to about 3 s late for handlers on the worker pool (the default); handlers that run inline on the event loop can be sooner, with no promise made. |
-| Detached streams, SSE and WebSocket (`WriteTimeout`) | A client that takes none of the queued bytes is closed between 3/4 and 5/4 of `WriteTimeout` after it last took a byte, plus up to 25 ms. | The same, plus up to 2 s. |
+| Detached streams, SSE and WebSocket (`WriteTimeout`) | A client that takes none of the bytes the engine has queued for it is closed between 3/4 and 5/4 of `WriteTimeout` after it last took a byte, plus up to 25 ms; the engine queues bytes only once the kernel's send buffer for the connection is full. | The same, plus up to 2 s. |
 
 When a timeout of a few seconds or less must fire at its time in every case, set
 `Engine: celeris.Epoll`; see [Engines](/docs/engines). `adaptive`, the default on Linux, follows
@@ -259,7 +259,7 @@ How the rows come about:
   handler on the worker pool, the default, is met by the periodic checks. The code looks at the
   window of an inline handler when it falls due, but no test checks that, so no promise is made
   for it.
-- **Detached streams.** A stream that has bytes queued for a client that takes none of them is
+- **Detached streams.** A stream that has bytes queued for a client (bytes the engine holds because the kernel's send buffer for the connection was full; a write the kernel takes is not queued, so a client that reads nothing is first noticed when that buffer is full, and the buffer can grow to the maximum of `net.ipv4.tcp_wmem`, 4 MiB by default; `Config.SocketSendBuf` fixes it) that takes none of them is
   closed; a client that reads, however slowly, is not. Progress is sampled every quarter of
   `WriteTimeout`.
 - **Header deadlines.** The HTTP/1 header deadline (`ReadHeaderTimeout`) and the budget of a
@@ -292,18 +292,20 @@ end a stream:
 
 | Engine | What a detached stream (SSE) sees |
 | ------ | --------------------------------- |
-| `std` | `net/http` arms one write deadline for the whole response, and `Detach` clears it for that request. Before celeris#855 it stayed armed and cut the stream at `WriteTimeout`, over HTTP/1.1 (the next `Send` failed) and over h2c (the stream was reset with `INTERNAL_ERROR`). `ReadTimeout` never cut a stream on Go 1.27: `net/http` has stopped it by the time the handler runs. In its place each write of the detached stream (a `Write` or `Flush`) is bounded by `WriteTimeout`: one that has not finished within it fails. For an SSE event, which is small, that means the client has stopped reading; a stream that is idle between events is not cut, and `-1` sets no such bound. |
-| `epoll`, `io_uring`, `adaptive` | `ReadTimeout` and `IdleTimeout` are not applied to a detached connection. `WriteTimeout` is, as "no progress for `WriteTimeout`": a detached connection with bytes queued for its peer, which takes none of them for `WriteTimeout`, is closed (the stream's context ends and `OnDisconnect` runs), whatever the middleware's idle deadline or the last read of the connection says. A peer that reads, however slowly (there is no minimum rate), and a connection with nothing queued are not closed; `-1` sets no such bound. The close comes between about 3/4 and 5/4 of `WriteTimeout` after the peer last took a byte (its progress is sampled every quarter of `WriteTimeout`; a send completion restarts the clock at once), plus the engine's check interval (up to 25 ms on `epoll`, up to 2 s on `io_uring`; a `WriteTimeout` shorter than that can double) ([celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). |
+| `std` | `net/http` arms one write deadline for the whole response, and `Detach` clears it for that request. Before celeris#855 it stayed armed and cut the stream at `WriteTimeout`, over HTTP/1.1 (the next `Send` failed) and over h2c (the stream was reset with `INTERNAL_ERROR`). `ReadTimeout` never cut a stream on Go 1.27: `net/http` has stopped it by the time the handler runs. In its place each write of the detached stream (a `Write` or `Flush`) is bounded by `WriteTimeout`: one that has not finished within it fails. For an SSE event, which is small, a write blocks only when the kernel's send buffer for the connection is full, so a client that stopped reading ends the stream one `WriteTimeout` after that (the buffer grows on its own up to the maximum of `net.ipv4.tcp_wmem`, 4 MiB by default, and `Config.SocketSendBuf` does not apply to `Std`); a stream that is idle between events is not cut, and `-1` sets no such bound. |
+| `epoll`, `io_uring`, `adaptive` | `ReadTimeout` and `IdleTimeout` are not applied to a detached connection. `WriteTimeout` is, as "no progress for `WriteTimeout`": a detached connection with bytes queued for its peer (bytes the engine holds because the kernel's send buffer for the connection was full; a write the kernel takes is not queued, so a client that reads nothing is first noticed when that buffer is full, and the buffer can grow to the maximum of `net.ipv4.tcp_wmem`, 4 MiB by default; `Config.SocketSendBuf` fixes it), which takes none of them for `WriteTimeout`, is closed (the stream's context ends and `OnDisconnect` runs), whatever the middleware's idle deadline or the last read of the connection says. A peer that reads, however slowly (there is no minimum rate), and a connection with nothing queued are not closed; `-1` sets no such bound. The close comes between about 3/4 and 5/4 of `WriteTimeout` after the peer last took a byte (its progress is sampled every quarter of `WriteTimeout`; on `io_uring` a send completion that took bytes restarts the clock at once), plus the engine's check interval (up to 25 ms on `epoll`, up to 2 s on `io_uring`; a `WriteTimeout` shorter than that can double) ([celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). |
 
 What bounds a detached stream is what its owner sets: the handler returning, the
 client closing the connection, a shutdown. A client that stays connected but stops
-reading ends its stream too, on HTTP/1.1 on every engine (an h2c stream is not covered yet). On `std` a write that has not finished
+reading ends its stream too, once the kernel's send buffer for the connection is full, on HTTP/1.1 on every engine (an h2c stream is not covered yet). On `std` a write that has not finished
 within `WriteTimeout` fails (the handler, or the queue's drain goroutine, is parked in
 it, so returning or `ClientPolicyClose` cannot end the stream sooner), and when
 `ShutdownTimeout` runs out the writes of the streams still running fail. On the native
 engines `Send` does not wait for a client that reads nothing, so there it is the engine
 that closes the connection once the client has taken none of the bytes queued for it for
-`WriteTimeout`.
+`WriteTimeout`; the engine queues only what the kernel did not take, so on the native engines `Config.SocketSendBuf`
+fixes the size at which a client that reads nothing is noticed, and to end such streams sooner on every engine return
+from the handler after a maximum age.
 
 A response that is **not** detached is still under `WriteTimeout`: a slow large
 download, or a chunked body written with `StreamWriter` without `Detach`. On `std` the
@@ -462,7 +464,7 @@ Sources: `celeris/config.go` (`Config.DisableKeepAlive`, `Config.BufferSize`, `C
 - **`SocketRecvBuf` / `SocketSendBuf`** — set `SO_RCVBUF` / `SO_SNDBUF` on accepted
   sockets. **Leave them at 0** unless you have a measured reason: 0 lets the kernel's
   TCP auto-tuning own buffer sizing (up to `net.ipv4.tcp_rmem`/`tcp_wmem` maxima),
-  which is usually better. Forcing a fixed size can cap the receive window and
+  which is usually better (one measured reason to set `SocketSendBuf`: it bounds how long a stream whose client reads nothing lives, see "Detached streams" in the timer section above; `Std` ignores it). Forcing a fixed size can cap the receive window and
   *throttle* large-body POSTs on hosts where `net.core.rmem_max` is small
   (`celeris/internal/resource/preset.go` (`resolveDefaults`)).
 - **`MaxConns`** — the cap is **per worker**, not server-wide. With `Workers: 8` and
@@ -746,5 +748,5 @@ So Celeris can tell "unset" (infer from `Protocol`) apart from an explicit
   `AsyncHandlers`.
 - [Streaming](/docs/streaming) and [SSE](/docs/sse) — long-lived responses: a detached
   stream such as SSE is not subject to `ReadTimeout` or `WriteTimeout` as a whole (a
-  client that reads nothing of it is closed after `WriteTimeout`); other long-lived
+  client that reads nothing of it is closed after `WriteTimeout` once the kernel's send buffer for the connection is full); other long-lived
   responses are.

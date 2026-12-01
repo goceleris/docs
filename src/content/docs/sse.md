@@ -604,27 +604,41 @@ at `WriteTimeout`; `ReadTimeout` never did). A client that stays connected and s
 reading is dealt with per engine:
 
 - **`std`**: a write of the stream that has not finished within `WriteTimeout` fails (no
-  bound at `-1`), so the client's stream ends after one `WriteTimeout` (the handler is
-  parked in the write until then), and a shutdown whose budget runs out fails the writes
-  of the streams still running.
-- **`epoll`, `io_uring`, `adaptive`**: `Send` does not wait for such a client (the write
-  only queues the event in the engine), so a write error is not what ends its stream, and
+  bound at `-1`). A write finishes as long as the kernel takes it, so the stream of a client
+  that reads nothing ends one `WriteTimeout` after the kernel's send buffer for the
+  connection is full (the handler is parked in the blocked write for that `WriteTimeout`),
+  and a shutdown whose budget runs out fails the writes of the streams still running.
+  `Config.SocketSendBuf` does not apply to `Std`.
+- **`epoll`, `io_uring`, `adaptive`**: `Send` does not wait for such a client, so a write
+  error is not what ends its stream, and
   `ClientPolicyClose` ends it only earlier, when the queue overflows (a drain goroutine
   that lags behind the producer). `WriteTimeout` is the bound when it does not, as "no
   progress for `WriteTimeout`": a client
   that takes none of the bytes the engine has queued for it for `WriteTimeout` is
   disconnected, its context is cancelled and `OnDisconnect` runs
-  ([celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). A client
+  ([celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). The engine
+  queues bytes only once the kernel's send buffer for the connection is full: until then every
+  `Send` is taken by the kernel, which grows the buffer on its own up to the maximum of
+  `net.ipv4.tcp_wmem` (4 MiB by default), and the server cannot tell a client that reads
+  nothing from a slow one. A producer that sends a few small events a minute can keep such a
+  stream open for hours (with 4 KB events and the default buffer, the stream of a client that read nothing
+  ended 46.6 s after it connected at ten events a second and 448 s at one a second, in one
+  container). To bound it sooner, set
+  `Config.SocketSendBuf` (the buffer then stops at that size and the stream ends
+  `WriteTimeout` after it is full), or end streams yourself: return from the handler after a
+  maximum age (`EventSource` reconnects and `Last-Event-ID` replays what it missed), or have the
+  page send a request now and then and close the stream of a client that has not. A client
   that keeps reading, however slowly (there is no minimum rate), is not disconnected, and neither is one with nothing
   queued for it; `-1` sets no such bound. The disconnect comes between about 3/4
   and 5/4 of `WriteTimeout` after the client last took a byte (its progress is sampled every
-  quarter of `WriteTimeout`; a send completion restarts the clock at once), plus the
+  quarter of `WriteTimeout`; on `io_uring` a send completion that took bytes restarts the clock
+  at once), plus the
   engine's check interval (up to 25 ms on `epoll`, up to 2 s on `io_uring`; a
   `WriteTimeout` shorter than that can double). The handler returning or a shutdown ends the
   stream sooner.
 
 A stream is ended by its handler returning, the client closing the connection, a shutdown,
-or a client that stops reading (HTTP/1.1 on every engine; an h2c stream is not covered yet). See
+or a client that stops reading and fills the kernel's send buffer for the connection (HTTP/1.1 on every engine; an h2c stream is not covered yet). See
 [Configuration](/docs/configuration#sse-needs-no--1-other-long-lived-responses-do).
 
 ## Common pitfalls
