@@ -622,8 +622,8 @@ reading is dealt with per engine:
   `net.ipv4.tcp_wmem` (4 MiB by default), and the server cannot tell a client that reads
   nothing from a slow one. A producer that sends a few small events a minute can keep such a
   stream open for hours (with 4 KB events and the default buffer, the stream of a client that read nothing
-  ended 46.6 s after it connected at ten events a second and 448 s at one a second, in one
-  container). To bound it sooner, set
+  ended 46.6 s after it connected at ten events a second and, on epoll, 448 s at one a second,
+  in one container). To bound it sooner, set
   `Config.SocketSendBuf` (the buffer then stops at that size and the stream ends
   `WriteTimeout` after it is full), or end streams yourself: return from the handler after a
   maximum age (`EventSource` reconnects and `Last-Event-ID` replays what it missed), or have the
