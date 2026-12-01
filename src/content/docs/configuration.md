@@ -447,9 +447,10 @@ the floor.
 | `BufferSize`       | `int`  | `8192`         | `>= 4096`; clamped to `262144` | Per-connection I/O buffer size in bytes  |
 | `SocketRecvBuf`    | `int`  | OS default (0) | —                       | `SO_RCVBUF` for accepted connections           |
 | `SocketSendBuf`    | `int`  | OS default (0) | —                       | `SO_SNDBUF` for accepted connections           |
+| `SocketBusyPoll`   | `time.Duration` | `0` (off) | `0` or at least 1 µs | `SO_BUSY_POLL` for accepted connections; Linux, native engines only (`Std` ignores it) |
 | `MaxConns`         | `int`  | unlimited (0)  | —                       | Max simultaneous connections **per worker**    |
 
-Sources: `celeris/config.go` (`Config.DisableKeepAlive`, `Config.BufferSize`, `Config.SocketRecvBuf`, `Config.SocketSendBuf`, `Config.MaxConns`),
+Sources: `celeris/config.go` (`Config.DisableKeepAlive`, `Config.BufferSize`, `Config.SocketRecvBuf`, `Config.SocketSendBuf`, `Config.SocketBusyPoll`, `Config.MaxConns`),
 `celeris/internal/resource/resource.go` (`Resources`),
 `celeris/internal/resource/preset.go` (`MinBufferSize`).
 
@@ -467,6 +468,14 @@ Sources: `celeris/config.go` (`Config.DisableKeepAlive`, `Config.BufferSize`, `C
   which is usually better (one measured reason to set `SocketSendBuf`: it bounds how long a stream whose client reads nothing lives, see "Detached streams" in the timer section above; `Std` ignores it). Forcing a fixed size can cap the receive window and
   *throttle* large-body POSTs on hosts where `net.core.rmem_max` is small
   (`celeris/internal/resource/preset.go` (`resolveDefaults`)).
+- **`SocketBusyPoll`** — off by default: v1.5.x always set `SO_BUSY_POLL` to 50 us on
+  every accepted socket, v1.6.0 does not. To turn it on, set
+  `Config.SocketBusyPoll: 50 * time.Microsecond` (any positive value behaves alike).
+  It applies on Linux to the native engines (`epoll`, `io_uring`, `adaptive`) and needs a
+  kernel built with `CONFIG_NET_RX_BUSY_POLL` and a network driver that supports busy
+  polling; `Std` ignores it. A negative value, or one under a microsecond, is a
+  configuration error. What it measured, per host and scenario, is under
+  [Worker and buffer knobs](/docs/performance#worker-and-buffer-knobs).
 - **`MaxConns`** — the cap is **per worker**, not server-wide. With `Workers: 8` and
   `MaxConns: 1000`, the server tolerates up to ~8000 connections. Zero means
   unlimited.

@@ -283,7 +283,10 @@ A few tuning notes grounded in the engine signals:
   change was: amd64, simple GET +1.0 %, WebSocket echo -0.8 %, large
   messages -0.3 %, native Postgres read -1.0 %; arm64, simple GET -0.6 %, WebSocket
   echo -0.8 %, large messages -0.1 %, native Postgres read -0.5 %. It is worth trying
-  on a multi-queue NIC for plain HTTP and nowhere else we measured.
+  on a multi-queue NIC for plain HTTP and nowhere else we measured. On the amd64 host
+  simple GET is 0.983 of v1.5.11 with the default and 0.994 with `Config.SocketBusyPoll`
+  set as v1.5.x had it (50 us), so the default accounts for about 1 point of the gap
+  (pair on main; to be re-read).
 - **The bytes-per-request signal.** The engine tracks `BytesRead` and
   `BytesWritten` alongside `RequestCount` (`celeris/observe/engine_metrics.go` (`EngineMetrics`)).
   Large average payloads (link-bound workloads) make epoll and io_uring tie, so the
