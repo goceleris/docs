@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { heroStat } from "../lib/site";
+import { LEVEL_BAND, LOADGEN_CLIENT_FIX } from "../lib/bench/rules";
 import manifest from "../data/generated/manifest.json";
 import type { Manifest } from "../lib/results/types";
 
@@ -25,6 +26,15 @@ const statuses = [
   { k: "n/a", c: "na", d: "can't serve that route/protocol" },
   { k: "dnf", c: "dnf", d: "crash, timeout or dial failure" },
   { k: "suspect", c: "suspect", d: "completed but over error budget" },
+];
+
+const counting = [
+  "The headline compares Celeris with <strong>Go web frameworks</strong>. Libraries and net/http are listed beside them but are not in the count.",
+  "Celeris is its fastest native-engine configuration on each workload; its std engine is left out. Every other framework is also at its fastest tested configuration.",
+  "A workload no other Go web framework runs is <strong>not counted</strong>.",
+  `A difference of ${LEVEL_BAND * 100}% or less either way is <strong>level</strong>.`,
+  `HTTP/2 and connection-churn workloads measured with a load generator older than ${LOADGEN_CLIENT_FIX} are shown but not counted, because of client defects fixed in that release.`,
+  "Memory in result schema 5.5 is one figure per server for its whole run, not per workload.",
 ];
 
 const families = [
@@ -124,7 +134,7 @@ const jsonLd = {
         </article>
         <article class="card">
           <h3>Rated</h3>
-          <p>A closed-loop, paced sweep that records tail latency at a target rate — the SLO story.</p>
+          <p>An open-loop, paced sweep that records tail latency at a target rate. The current load generator has a known limit in this mode (loadgen issue 102), so no latency ranking is made.</p>
         </article>
       </div>
       <p class="m-note">A release seeds several back-to-back runs over many dates, so a version accumulates many runs. The dashboard averages across all of them.</p>
@@ -192,6 +202,21 @@ const jsonLd = {
       </div>
       <ul class="checks">
         {checks.map((c) => (
+          <li>
+            <svg class="ck" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            <span set:html={c} />
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="m-sec reveal" id="counting">
+      <div class="sec-head">
+        <span class="idx">07 · how the comparison is counted</span>
+        <h2>Ahead, level or behind.</h2>
+      </div>
+      <ul class="checks">
+        {counting.map((c) => (
           <li>
             <svg class="ck" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
             <span set:html={c} />

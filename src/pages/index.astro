@@ -111,7 +111,7 @@ const jsonLd = [
       <div class="hero-copy">
         <a class="pill" href="/benchmarks">
           <span class="dot"></span>
-          {stat ? <>Fastest Go framework in <b>{stat.goWinRate}</b> scenarios</> : <>Continuously benchmarked across frameworks</>}
+          {stat ? <>Ahead of other Go frameworks in <b>{stat.goWinRate}</b> workloads</> : <>Continuously benchmarked across frameworks</>}
           <svg class="arr" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </a>
 
@@ -195,11 +195,11 @@ const jsonLd = [
       <div class="stats">
         {stat ? (
           <>
-            <div class="stat" title={`Celeris is the fastest Go framework in ${stat.goWinRate} benchmarked scenarios.`}><div class="n">{stat.goWinRate}</div><div class="l">Go scenarios won</div></div>
+            <div class="stat" title={`Of the workloads other Go web frameworks also run: ahead by more than 5% on ${stat.goWinRate}, level on ${stat.goLevel}, behind on ${stat.goBehind}.`}><div class="n">{stat.goWinRate}</div><div class="l">Go workloads ahead</div></div>
             {stat.goMaxMarginPct != null && (
               <div
                 class="stat"
-                title={`Up to +${stat.goMaxMarginPct}% higher throughput than the next-fastest full Go framework — on ${stat.goMaxMarginScenario}. Median lead across wins is +${stat.goWinMarginPct}%.`}
+                title={`Up to +${stat.goMaxMarginPct}% higher throughput than the next-fastest Go web framework, on ${stat.goMaxMarginScenario}. Median lead where ahead is +${stat.goWinMarginPct}%.`}
               >
                 <div class="n"><span class="upto">up to</span>+{stat.goMaxMarginPct}%</div>
                 <div class="l">vs next framework</div>

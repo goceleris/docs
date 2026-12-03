@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import manifest from "../data/generated/manifest.json";
 import competitors from "../data/generated/competitors.json";
-import type { CompetitorsRegistry, Manifest, VersionPayload } from "./results/types";
+import scenarios from "../data/generated/scenarios.json";
+import { buildArchModel } from "./bench/model";
+import type { CompetitorsRegistry, Manifest, ScenarioRegistry, VersionPayload } from "./results/types";
 
 export const SITE_URL = process.env.SITE_URL || "https://goceleris.dev";
 
@@ -12,8 +14,11 @@ export interface HeroStat {
   peakRps: number;
   peakScenario: string;
   totalAdapters: number;
-  /** Scenarios where Celeris is the fastest full Go framework, e.g. "39/43". */
+  /** Workloads where Celeris is more than 5% ahead of every other Go web framework, of those counted, e.g. "10/20". */
   goWinRate: string;
+  /** Of the counted workloads: within 5%, and more than 5% behind. */
+  goLevel: number;
+  goBehind: number;
   /** Median throughput lead over the next-fastest full Go framework, where Celeris wins. */
   goWinMarginPct: number | null;
   /** Maximum such lead (for an "up to +X%" stat). */
@@ -33,12 +38,6 @@ export function heroStat(): HeroStat | null {
     ) as VersionPayload;
 
     const reg = competitors as CompetitorsRegistry;
-    const meta = (id: string) => reg.adapters[id];
-    const isCel = (id: string) => meta(id)?.is_celeris ?? id.startsWith("celeris");
-    // Compare Celeris only against full Go web frameworks (gin/echo/chi/iris/fiber/hertz) —
-    // not low-level libs (gnet, fasthttp, nbio) or the stdlib, which aren't full frameworks.
-    const isGoFramework = (id: string) =>
-      meta(id)?.language === "go" && (isCel(id) || meta(id)?.kind === "framework");
 
     // Celeris' absolute peak throughput across scenarios (a capability number).
     let peak = { rps: 0, scn: "" };
@@ -46,48 +45,27 @@ export function heroStat(): HeroStat | null {
       if (v.mean > peak.rps) peak = { rps: v.mean, scn };
     }
 
-    // Competitive standing among full Go frameworks: per scenario, is the fastest Go
-    // framework a Celeris engine, and by how much over the next-best full framework.
-    const scns = p.headline.scenarios;
-    let goWins = 0;
-    let goTotal = 0;
-    const goMargins: number[] = [];
-    let maxMargin = { pct: 0, scn: "" };
-    for (const scn of scns) {
-      let bestGo = { id: "", v: 0 };
-      let bestCel = 0;
-      let bestRival = 0;
-      for (const [id, sp] of Object.entries(p.servers)) {
-        if (!isGoFramework(id)) continue;
-        const v = sp.scenarios[scn]?.saturation_rps?.mean;
-        if (v == null) continue;
-        if (v > bestGo.v) bestGo = { id, v };
-        if (isCel(id)) bestCel = Math.max(bestCel, v);
-        else bestRival = Math.max(bestRival, v);
-      }
-      if (bestGo.v <= 0) continue;
-      goTotal++;
-      if (isCel(bestGo.id)) {
-        goWins++;
-        if (bestRival > 0 && bestCel > 0) {
-          const mar = ((bestCel - bestRival) / bestRival) * 100;
-          goMargins.push(mar);
-          if (mar > maxMargin.pct) maxMargin = { pct: mar, scn };
-        }
-      }
-    }
-    goMargins.sort((a, b) => a - b);
-    const medianMargin = goMargins.length ? goMargins[Math.floor(goMargins.length / 2)] : null;
+    // Competitive standing among Go web frameworks: the same rule the
+    // benchmarks page uses (lib/bench/rules), so the site quotes one count.
+    const arched = buildArchModel(p, reg, scenarios as ScenarioRegistry);
+    const goMargins = arched.workloads
+      .filter((w) => w.standing.verdict === "ahead")
+      .map((w) => ({ pct: w.standing.lead! * 100, scn: w.id }));
+    goMargins.sort((a, b) => a.pct - b.pct);
+    const medianMargin = goMargins.length ? goMargins[Math.floor(goMargins.length / 2)].pct : null;
+    const maxMargin = goMargins.length ? goMargins[goMargins.length - 1] : null;
 
     return {
       version,
       peakRps: Math.round(peak.rps),
       peakScenario: peak.scn,
       totalAdapters: p.meta.adapters,
-      goWinRate: `${goWins}/${goTotal}`,
+      goWinRate: `${arched.tally.ahead}/${arched.tally.counted}`,
+      goLevel: arched.tally.level,
+      goBehind: arched.tally.behind,
       goWinMarginPct: medianMargin != null ? Math.round(medianMargin) : null,
-      goMaxMarginPct: maxMargin.scn ? Math.round(maxMargin.pct) : null,
-      goMaxMarginScenario: maxMargin.scn,
+      goMaxMarginPct: maxMargin ? Math.round(maxMargin.pct) : null,
+      goMaxMarginScenario: maxMargin?.scn ?? "",
     };
   } catch {
     return null;

@@ -17,6 +17,7 @@ export interface RawEnvironment {
   kernel_sysctls_applied?: string[];
   loadgen_host?: string;
   fabric?: string;
+  fabric_line_rate_bits_per_sec?: number;
 }
 
 export interface RawBenchConfig {
@@ -229,6 +230,10 @@ export interface VersionPayloadMeta {
   duration_ns: number;
   loadgen_version: string;
   fabric: string;
+  /** Link speed of the test fabric in bits/s, 0 when the run did not record it. */
+  fabric_line_rate_bps: number;
+  /** One entry per included run, newest first. */
+  runs: { date: string; duration_ns: number; warmup_ns: number; loadgen_version: string }[];
 }
 
 export interface VersionHeadline {

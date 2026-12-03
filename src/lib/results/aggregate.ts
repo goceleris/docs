@@ -391,6 +391,19 @@ export function aggregateVersionArch(
       duration_ns: Number(cfg.duration || 0),
       loadgen_version: cfg.loadgen_version || probe?.env.loadgen_version || "",
       fabric: probe?.env.environment?.fabric || probe?.summary.environment?.fabric || "",
+      fabric_line_rate_bps:
+        probe?.env.environment?.fabric_line_rate_bits_per_sec ||
+        probe?.summary.environment?.fabric_line_rate_bits_per_sec ||
+        0,
+      runs: cells.map((c) => {
+        const rc = c.summary.benchmark_config || c.env.benchmark_config || {};
+        return {
+          date: c.date,
+          duration_ns: Number(rc.duration || 0),
+          warmup_ns: Number(rc.warmup || 0),
+          loadgen_version: rc.loadgen_version || c.env.loadgen_version || "",
+        };
+      }),
     },
     servers,
     headline,

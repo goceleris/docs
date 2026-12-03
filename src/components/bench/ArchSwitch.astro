@@ -1,0 +1,48 @@
+---
+/**
+ * Architecture switch. Plain radio buttons, so it works without JavaScript; the
+ * page hides the other architectures with CSS (see the rule below). The script
+ * only keeps ?arch= in the address bar so a view can be linked.
+ */
+import { archName } from "../../lib/bench/format";
+interface Props { arches: string[] }
+const { arches } = Astro.props;
+---
+
+{arches.length > 1 && (
+  <fieldset class="arch-switch">
+    <legend class="sr-only">Server architecture</legend>
+    {arches.map((a, i) => (
+      <label>
+        <input type="radio" name="arch" value={a} id={`arch-${a}`} data-idx={i} checked={i === 0} />
+        <span>{archName(a)}</span>
+      </label>
+    ))}
+  </fieldset>
+)}
+
+<script>
+  const radios = [...document.querySelectorAll<HTMLInputElement>(".arch-switch input")];
+  const wanted = new URLSearchParams(location.search).get("arch");
+  for (const r of radios) {
+    if (r.value === wanted) r.checked = true;
+    r.addEventListener("change", () => {
+      const u = new URL(location.href);
+      u.searchParams.set("arch", r.value);
+      history.replaceState(null, "", u);
+    });
+  }
+</script>
+
+<style is:global>
+  .arch-switch { display: inline-flex; margin: 0; padding: 3px; gap: 2px; border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+  .arch-switch label { position: relative; cursor: pointer; }
+  .arch-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .arch-switch span { display: block; padding: 0.35rem 0.8rem; border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-muted); }
+  .arch-switch input:checked + span { background: var(--text); color: var(--canvas); }
+  .arch-switch input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+  /* Show only the checked architecture. Panels carry data-arch-idx="0|1". */
+  .bench:not(:has(.arch-switch input[data-idx="1"]:checked)) [data-arch-idx="1"] { display: none !important; }
+  .bench:has(.arch-switch input[data-idx="1"]:checked) [data-arch-idx="0"] { display: none !important; }
+</style>
