@@ -551,15 +551,48 @@ Source: `celeris/middleware/sse/event.go` (`FormatEvent`).
 
 ## How it works across engines
 
-Every SSE handler blocks until the client disconnects. On native engines (epoll,
-io_uring) a handler that blocks would otherwise stall the event loop, so the
-middleware spawns a goroutine to drive the stream and returns from the request
-handler immediately; on the std engine it runs the stream inline (returning would
-tell `net/http` the response is done). You don't have to think about any of this —
-the middleware calls `Context.Detach` and picks the right path internally. This is
-why the same `sse.Config` runs unchanged on all engines. Source:
+Every SSE handler blocks until the client disconnects. Over HTTP/1.1 on the native
+engines (epoll, io_uring, adaptive) a handler that blocks would otherwise stall the event
+loop, so the middleware calls `Context.Detach`, spawns a goroutine to drive the stream and
+returns from the request handler immediately; on the std engine it runs the stream inline
+(returning would tell `net/http` the response is done). On those paths you do not have to
+mark anything: the middleware picks the right one, and the same `sse.Config` runs unchanged.
+HTTP/2 on the native engines is the exception, below. Source:
 `celeris/middleware/sse/sse.go` (`New`). For the underlying detach mechanics, see
 [Streaming](/docs/streaming).
+
+### SSE over HTTP/2 needs `.Async()` on the native engines
+
+Over cleartext HTTP/2 (h2c) on `epoll`, `io_uring` and `adaptive`, mark the SSE route
+`.Async()`:
+
+```go
+s.GET("/events", sse.New(sse.Config{Handler: feed})).Async()
+```
+
+HTTP/2 has no hook that hands a stream to a goroutine, so the stream runs in the goroutine
+that runs the handler, for as long as it lasts. On a route that is not async that goroutine
+is the event loop: it would hold every other connection of the loop until the stream ended,
+and the client would see neither the response headers nor any event before then. So the
+middleware refuses such a stream before it writes anything: the client gets a `500` whose
+body says to mark the route `.Async()`, and the server logs one warning per route (not per
+request) with the same sentence. On an async route the stream runs on the HTTP/2 worker pool,
+the headers and each event go out as the handler writes them, and the loop is free.
+
+- `Config.AsyncHandlers` does not make a route work for HTTP/2: an unmarked route is refused
+  every time, with it on or off. The exceptions are a route the adaptive classifier has
+  promoted (only with `AsyncHandlers` on; a promotion lasts a few seconds, and a refusal that
+  takes over 2 ms is itself a slow run that promotes the route) and a connection that is over
+  its outbound budget. In both cases the stream runs on the worker pool and works, and the
+  first stream after a promotion has expired is refused again.
+- A route marked `.Sync()` is refused like an unmarked one.
+- HTTP/1.1 and the `std` engine need no mark. A handler of your own that calls `Detach` on an
+  HTTP/2 stream and keeps writing needs `.Async()` too, or it holds the loop.
+- Before v1.6.0 such a stream was not refused: it held the loop and sent nothing until it
+  ended.
+
+A hand-over of the stream to a goroutine, so that `.Async()` is not needed, is planned
+([#1505](https://github.com/goceleris/celeris/issues/1505)).
 
 ### Server timeouts
 
@@ -571,27 +604,41 @@ at `WriteTimeout`; `ReadTimeout` never did). A client that stays connected and s
 reading is dealt with per engine:
 
 - **`std`**: a write of the stream that has not finished within `WriteTimeout` fails (no
-  bound at `-1`), so the client's stream ends after one `WriteTimeout` (the handler is
-  parked in the write until then), and a shutdown whose budget runs out fails the writes
-  of the streams still running.
-- **`epoll`, `io_uring`, `adaptive`**: `Send` does not wait for such a client (the write
-  only queues the event in the engine), so a write error is not what ends its stream, and
+  bound at `-1`). A write finishes as long as the kernel takes it, so the stream of a client
+  that reads nothing ends one `WriteTimeout` after the kernel's send buffer for the
+  connection is full (the handler is parked in the blocked write for that `WriteTimeout`),
+  and a shutdown whose budget runs out fails the writes of the streams still running.
+  `Config.SocketSendBuf` does not apply to `Std`.
+- **`epoll`, `io_uring`, `adaptive`**: `Send` does not wait for such a client, so a write
+  error is not what ends its stream, and
   `ClientPolicyClose` ends it only earlier, when the queue overflows (a drain goroutine
   that lags behind the producer). `WriteTimeout` is the bound when it does not, as "no
   progress for `WriteTimeout`": a client
   that takes none of the bytes the engine has queued for it for `WriteTimeout` is
   disconnected, its context is cancelled and `OnDisconnect` runs
-  ([celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). A client
+  ([celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). The engine
+  queues bytes only once the kernel's send buffer for the connection is full: until then every
+  `Send` is taken by the kernel, which grows the buffer on its own up to the maximum of
+  `net.ipv4.tcp_wmem` (4 MiB by default), and the server cannot tell a client that reads
+  nothing from a slow one. A producer that sends a few small events a minute can keep such a
+  stream open for hours (with 4 KB events and the default buffer, the stream of a client that read nothing
+  ended 46.6 s after it connected at ten events a second and, on epoll, 448 s at one a second,
+  in one container). To bound it sooner, set
+  `Config.SocketSendBuf` (the buffer then stops at that size and the stream ends
+  `WriteTimeout` after it is full), or end streams yourself: return from the handler after a
+  maximum age (`EventSource` reconnects and `Last-Event-ID` replays what it missed), or have the
+  page send a request now and then and close the stream of a client that has not. A client
   that keeps reading, however slowly (there is no minimum rate), is not disconnected, and neither is one with nothing
   queued for it; `-1` sets no such bound. The disconnect comes between about 3/4
   and 5/4 of `WriteTimeout` after the client last took a byte (its progress is sampled every
-  quarter of `WriteTimeout`; a send completion restarts the clock at once), plus the
-  engine's sweep interval (up to about 0.1 s on `epoll`, up to 2 s on `io_uring`; a
+  quarter of `WriteTimeout`; on `io_uring` a send completion that took bytes restarts the clock
+  at once), plus the
+  engine's check interval (up to 25 ms on `epoll`, up to 2 s on `io_uring`; a
   `WriteTimeout` shorter than that can double). The handler returning or a shutdown ends the
   stream sooner.
 
 A stream is ended by its handler returning, the client closing the connection, a shutdown,
-or a client that stops reading (HTTP/1.1 on every engine; an h2c stream is not covered yet). See
+or a client that stops reading and fills the kernel's send buffer for the connection (HTTP/1.1 on every engine; an h2c stream is not covered yet). See
 [Configuration](/docs/configuration#sse-needs-no--1-other-long-lived-responses-do).
 
 ## Common pitfalls
@@ -610,8 +657,12 @@ or a client that stops reading (HTTP/1.1 on every engine; an h2c stream is not c
 - **Expecting global ordering from a broker.** Order is per-subscriber only.
 - **Assuming `AsyncAppend` is durable.** It isn't — a returned `Append` may not
   yet be in the KV. Leave it off unless you've measured a latency problem.
-- **Forcing an SSE route `Sync()`.** SSE routes are async by construction; don't
-  override the dispatch mode. See [Routing](/docs/routing).
+- **Forgetting `.Async()` on an SSE route over HTTP/2.** On `epoll`, `io_uring` and
+  `adaptive` the stream is refused with a `500` and one warning per route; mark the route
+  `.Async()`. See [SSE over HTTP/2](#sse-over-http2-needs-async-on-the-native-engines).
+- **Forcing an SSE route `Sync()`.** Over HTTP/1.1 the flag changes nothing, because the
+  middleware detaches the stream and returns at once; over HTTP/2 on the native engines a
+  `Sync` route is refused like an unmarked one. See [Routing](/docs/routing).
 - **No CORS for cross-origin `EventSource`.** Add CORS middleware on the endpoint
   if the page lives on a different origin. See [Middleware](/docs/middleware).
 

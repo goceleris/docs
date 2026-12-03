@@ -170,6 +170,16 @@ connection alive after the handler returns. Source:
 | Native (`epoll`, `io_uring`) | `true`                   | Detach, spawn a goroutine, **return `nil`** from the handler.      |
 | `std` (net/http)        | `false`                       | Spawn the work but **block until it finishes** before returning.   |
 
+On HTTP/2 the native engines have no detach hook either, so `EngineSupportsAsyncDetach()`
+is `false` there: a handler that streams over HTTP/2 runs for as long as the stream lasts
+in the goroutine that runs it, which is the event loop unless the route is `.Async()`. A
+long-lived stream of your own over HTTP/2 on `epoll`, `io_uring` or `adaptive` needs
+`.Async()` on its route, and the SSE middleware refuses the stream with a `500` and one
+warning per route without it ([SSE](/docs/sse#sse-over-http2-needs-async-on-the-native-engines)).
+
+A handler that keeps writing for a long time is a blocking handler, on every protocol: on
+the native engines it holds its event loop until it returns unless its route is `.Async()`.
+
 The reason for the asymmetry: native engines run handlers on a small pool of
 event-loop threads, so a long-lived handler starves the loop — you must return to free
 the thread, and the engine keeps the detached connection alive for your goroutine. The
@@ -192,11 +202,14 @@ A detached stream is also exempt from the server's `ReadTimeout` and `WriteTimeo
 whole on every engine ([celeris#855](https://github.com/goceleris/celeris/issues/855)):
 `epoll`, `io_uring` and `adaptive` apply `ReadTimeout` and `IdleTimeout` to a detached
 connection not at all, and `WriteTimeout` as "no progress for `WriteTimeout`" (a connection
-with bytes queued for a peer that takes none of them for `WriteTimeout` is closed;
-[celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39), and on
+with bytes queued for a peer that takes none of them for `WriteTimeout` is closed; the engine
+queues bytes only once the kernel's send buffer for the connection is full, see
+[SSE](/docs/sse#server-timeouts); [celeris#888](https://github.com/goceleris/celeris/issues/888)
+items 38 and 39), and on
 `std` `Detach` clears the write deadline `net/http` armed for the request and bounds each
 write of the stream by `WriteTimeout` instead (a write that has not finished within
-`WriteTimeout` fails, so a client that reads nothing ends the stream; a shutdown whose
+`WriteTimeout` fails, so a client that reads nothing ends the stream once the kernel's send
+buffer for the connection is full; a shutdown whose
 budget runs out fails the writes). An undetached
 `StreamWriter` is still a response with a `WriteTimeout`. See
 [Configuration](/docs/configuration#sse-needs-no--1-other-long-lived-responses-do).

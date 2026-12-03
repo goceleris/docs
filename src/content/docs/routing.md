@@ -450,10 +450,19 @@ for _, r := range s.Routes() {
   path twice keeps only the last handler and emits a `WARN` log
   (`celeris: duplicate route registration; previous handler overwritten`). It does
   not panic, so it's easy to miss — watch your logs (`celeris/router.go` (`warnDuplicateRoute`)).
-- **Never `Sync()` a WebSocket or SSE route.** Handlers that hijack/detach the
-  connection are async by construction; forcing them inline breaks them. The same
-  warning applies to `Group.Sync()` over such routes
+- **`.Sync()` on a WebSocket route changes nothing.** Over HTTP/1.1 the WebSocket
+  middleware hands the connection to a goroutine of its own and returns at once, so the
+  event loop is free whether the route is marked or not; WebSocket is not served over
+  HTTP/2 (the middleware answers `426`). The same holds for `Group.Sync()`
   (`celeris/router.go` (`Route.Sync`), `celeris/group.go` (`RouteGroup.Sync`)).
+- **SSE over HTTP/2 on the native engines needs `.Async()`.** `epoll`, `io_uring` and
+  `adaptive` have no hook to hand an HTTP/2 stream to a goroutine, so an SSE stream there
+  runs for as long as it lasts in the goroutine that runs the handler, which is the event
+  loop unless the route is async. An SSE route that is not marked `.Async()` (a `.Sync()`
+  one included) is refused over HTTP/2 with a `500` and one warning per route. A handler
+  of your own that calls `Detach` on an HTTP/2 stream and keeps writing needs `.Async()`
+  too. HTTP/1.1 and the `std` engine need no mark. See [SSE](/docs/sse)
+  (`celeris/router.go` (`Route.Async`, `Route.Sync`)).
 - **`s.Use(...)` after a route panics.** Move all server-level `Use` calls above
   your first route registration. (Group `Use` does not panic but silently applies
   only going forward.)

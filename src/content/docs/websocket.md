@@ -71,16 +71,24 @@ A few rules to internalise from the start:
 - The middleware is a normal `HandlerFunc`. **Non-WebSocket requests are passed
   through** to the next handler, so you can stack it with other middleware on the
   same route (`celeris/middleware/websocket/websocket.go` (`New`)).
-- WebSocket routes are **async by construction** — registering
-  `s.GET("/ws", websocket.New(cfg))` is all you need. You do **not** (and should
-  not bother to) call `.Async()`: it would have no effect here. Note that
-  `.Async()` is a method on the `*Route` that `s.GET(...)` returns, *not* on the
-  `HandlerFunc` that `websocket.New` returns — so `websocket.New(cfg).Async()`
-  does **not compile**. If you ever want to chain it explicitly, it goes on the
-  route: `s.GET("/ws", websocket.New(cfg)).Async()` (still unnecessary).
-- Never force a WebSocket route to run inline. Handlers that take over the
-  connection are async by construction — do **not** call `.Sync()` on the route
-  or its group. See [Routing](/docs/routing).
+- A WebSocket route needs no mark: `s.GET("/ws", websocket.New(cfg))` is all you
+  need. The upgrade runs on the event loop, then the middleware hands the
+  connection to a goroutine of its own and returns, so the loop is free. On the
+  native engines over HTTP/1.1 the adaptive classifier (`Config.AsyncHandlers`)
+  never moves a WebSocket upgrade to a goroutine. Mark the route `.Async()` only
+  if the code that runs before the upgrade blocks (a middleware in front of it
+  that calls a database or another service): the route is then dispatched on a
+  goroutine from its first request, and every connection that upgrades there is
+  served on a goroutine for its whole life, which costs about 3 us more CPU per
+  frame in our echo benchmark (arm64, 128 connections)
+  (`celeris/router.go` (`Route.Async`), `celeris/config.go` (`Config.AsyncHandlers`)).
+  Note that `.Async()` is a method on the `*Route` that `s.GET(...)` returns,
+  *not* on the `HandlerFunc` that `websocket.New` returns, so
+  `websocket.New(cfg).Async()` does **not compile**; it goes on the route:
+  `s.GET("/ws", websocket.New(cfg)).Async()`.
+- `.Sync()` on a WebSocket route changes nothing over HTTP/1.1: the middleware
+  hands the connection to a goroutine of its own and returns at once, whether the
+  route is marked or not. See [Routing](/docs/routing).
 - When `Handler` returns, Celeris sends a normal close frame (code `1000`) if you
   haven't already and closes the connection
   (`celeris/middleware/websocket/websocket.go` (`New`)).
@@ -710,7 +718,7 @@ worth knowing (`celeris/middleware/websocket/doc.go`):
 | `IdleTimeout`         | Enforced via the engine's idle sweep.                                   | Enforced via `net.Conn.SetReadDeadline`.               |
 | Backpressure          | Engine-integrated (TCP receive window); see [Backpressure](#backpressure-native-engines). | Handled by the kernel TCP stack.       |
 | `WriteBufferPool`     | Ignored (engine pools its own write buffer).                            | Consulted.                                              |
-| Peer that reads nothing | The server's `WriteTimeout` closes the connection once the peer has taken none of the bytes queued for it for `WriteTimeout` ("no progress", whatever the peer sends meanwhile; `-1` sets no such bound; [celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). | Not changed by celeris#888. |
+| Peer that reads nothing | The server's `WriteTimeout` closes the connection once the peer has taken none of the bytes the engine has queued for it for `WriteTimeout` ("no progress", whatever the peer sends meanwhile; the engine queues bytes only once the kernel's send buffer for the connection is full, which can grow to the maximum of `net.ipv4.tcp_wmem`, 4 MiB by default, and `Config.SocketSendBuf` fixes it; `-1` sets no such bound; [celeris#888](https://github.com/goceleris/celeris/issues/888) items 38 and 39). | Not changed by celeris#888. |
 
 The practical takeaways:
 
@@ -748,8 +756,10 @@ primitives, see [Streaming responses](/docs/streaming).
   to disconnect.
 - **`Handler: nil` panics at startup.** It's the one required field
   (`celeris/middleware/websocket/config.go` (`Config.validate`)).
-- **Never `.Sync()` a WebSocket route.** WebSocket handlers are async by
-  construction; forcing them inline breaks them (see [Routing](/docs/routing)).
+- **Marking a WebSocket route `.Async()` without a reason.** The connections of
+  an async route are served on a goroutine for their whole life, about 3 us more
+  CPU per frame in our echo benchmark (arm64, 128 connections); mark it only if
+  the code before the upgrade blocks (see the rules at the top of this page).
 - **`ReadMessageReuse` slices are transient.** The returned buffer is overwritten
   on the next read — copy it (or use `ReadMessage`) if you keep it past the next
   read call.

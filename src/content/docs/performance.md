@@ -141,9 +141,10 @@ api.GET("/cached", cachedHandler).Sync()      // …opt this one back to inline
 (`celeris/router.go` (`Route.UsesDriver`)). On the `Std` (net/http) engine the per-route flag is
 a no-op — net/http already runs a goroutine per request.
 
-> **Safety.** Never call `.Sync()` (or `.Async(false)`) on a handler that hijacks
-> or detaches the connection — WebSocket upgrades and SSE streams run async by
-> construction and the flag cannot downgrade them (`celeris/router.go` (`Route.Sync`)).
+> **Safety.** `.Sync()` on a WebSocket or SSE route changes nothing for the upgrade
+> over HTTP/1.1. A handler that hijacks and runs its session inline, or detaches on
+> HTTP/2 and keeps writing, holds the event-loop thread for as long as it runs: mark
+> such a route `.Async()` (`celeris/router.go` (`Route.Async`)).
 
 ### The ~3–5% async overhead, and when to pay it
 
@@ -165,7 +166,9 @@ Setting `Config.AsyncHandlers = true` also turns on an **adaptive safety net**: 
 *unmarked* handler that runs slower than **~300 µs** is auto-promoted to the
 goroutine path, while routes that stay fast settle back to a zero-cost inline path
 after a short learning phase (`celeris/config.go` (`Config.AsyncHandlers`),
-`celeris/router.go` (`Route.Async`)).
+`celeris/router.go` (`Route.Async`)). A WebSocket or SSE upgrade on HTTP/1 is the
+exception: the classifier never moves it to a goroutine, so mark such a route
+`.Async()` if the code before the upgrade blocks (see [WebSocket](/docs/websocket)).
 
 This is why a **fast localhost driver call needs an explicit `.UsesDriver()` /
 `.Async()`**: a colocated Redis or Postgres round-trip on the loopback can complete
@@ -219,7 +222,7 @@ connections to io_uring under sustained high load (`celeris/config.go` (`Workloa
 | --- | --- |
 | `Adaptive` (default) | You don't want to think about it. Starts epoll, switches to io_uring under load (connections transplant both ways). |
 | `Epoll` | You've measured that your workload is steadily low/medium concurrency and want to pin the behavior. |
-| `IOUring` | You've measured a sustained high-concurrency keep-alive workload and want io_uring from the first connection (Linux 5.10+; needs `RLIMIT_MEMLOCK`). |
+| `IOUring` | You've measured a sustained high-concurrency keep-alive workload and want io_uring from the first connection (Linux 5.19+; needs `RLIMIT_MEMLOCK`). |
 | `Std` | Non-Linux, or you want the plain net/http server for maximum portability. |
 
 As of v1.5.6 Adaptive **transplants** established keep-alive connections between
@@ -250,6 +253,7 @@ These are all in `Config` (`celeris/config.go`):
 | `BufferSize int` | engine default | Per-connection I/O buffer size in bytes. `0` = engine default. |
 | `SocketRecvBuf int` | OS default | `SO_RCVBUF` on accepted connections. `0` = OS default. |
 | `SocketSendBuf int` | OS default | `SO_SNDBUF` on accepted connections. `0` = OS default. |
+| `SocketBusyPoll time.Duration` | `0` (off) | `SO_BUSY_POLL` on accepted connections, on Linux with the native engines. See the note below. |
 | `MaxConns int` | unlimited | Max simultaneous connections **per worker**. `0` = unlimited. |
 
 ```go
@@ -270,6 +274,19 @@ A few tuning notes grounded in the engine signals:
 - **`MaxConns` is per worker, not per server.** With 8 workers and
   `MaxConns: 10_000` your ceiling is ~80k connections. It's an admission bound, not
   a tuning knob — use it to fail fast rather than thrash when a flood arrives.
+- **`SocketBusyPoll` is off by default.** v1.5.x always set `SO_BUSY_POLL` to 50 us on
+  every accepted socket; v1.6.0 does not. To turn it on, set
+  `Config.SocketBusyPoll: 50 * time.Microsecond` (any positive value behaves alike).
+  It applies on Linux to the native engines (`epoll`, `io_uring`, `adaptive`) and needs a
+  kernel built with `CONFIG_NET_RX_BUSY_POLL` and a network driver that supports busy
+  polling; `Std` ignores it. With it on, against off, on our two benchmark hosts the
+  change was: amd64, simple GET +1.0 %, WebSocket echo -0.8 %, large
+  messages -0.3 %, native Postgres read -1.0 %; arm64, simple GET -0.6 %, WebSocket
+  echo -0.8 %, large messages -0.1 %, native Postgres read -0.5 %. It is worth trying
+  on a multi-queue NIC for plain HTTP and nowhere else we measured. On the amd64 host
+  simple GET is 0.983 of v1.5.11 with the default and 0.994 with `Config.SocketBusyPoll`
+  set as v1.5.x had it (50 us), so the default accounts for about 1 point of the gap
+  (pair on main; to be re-read).
 - **The bytes-per-request signal.** The engine tracks `BytesRead` and
   `BytesWritten` alongside `RequestCount` (`celeris/observe/engine_metrics.go` (`EngineMetrics`)).
   Large average payloads (link-bound workloads) make epoll and io_uring tie, so the
