@@ -62,7 +62,7 @@ export const VERDICT_MARK: Record<Verdict, string> = { ahead: "▲", level: "＝
 export function limits(a: ArchModel): string[] {
   const out = [
     `Throughput is the saturation rate: how many requests per second a server answered when pushed as hard as the load generator could.`,
-    `Each framework is shown at its fastest tested configuration. Celeris was entered in ${a.celerisConfigs} native-engine configurations and most others in one or two, which favours Celeris.`,
+    `Each framework is shown at its fastest tested configuration. Celeris was entered in ${a.celerisConfigs} native-engine configurations and no other framework in more than ${a.otherConfigsMax}, which favours Celeris.`,
     `Differences within 5% are treated as level.`,
     `Latency is the 99th percentile while the server is saturated. It rises with load, and the latency passes of this load generator have a known limit (loadgen issue 102), so no ranking by latency is made.`,
   ];

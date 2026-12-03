@@ -82,6 +82,8 @@ export interface ArchModel {
   serverCount: number;
   frameworkCount: number;
   celerisConfigs: number;
+  /** The most configurations any other framework was entered in. */
+  otherConfigsMax: number;
   runs: number;
   firstDate: string;
   lastDate: string;
@@ -271,6 +273,10 @@ export function buildArchModel(
   }
   memory.sort((a, b) => a.peakBytes - b.peakBytes);
 
+  const otherConfigs = new Map<string, number>();
+  for (const id of Object.keys(p.servers)) {
+    if (!isCeleris(id)) otherConfigs.set(keyOf(id), (otherConfigs.get(keyOf(id)) ?? 0) + 1);
+  }
   const dates = [...p.meta.dates].sort();
   return {
     arch: p.arch,
@@ -281,6 +287,7 @@ export function buildArchModel(
     serverCount: p.meta.adapters,
     frameworkCount: servers.size,
     celerisConfigs: Object.keys(p.servers).filter((id) => isCeleris(id) && !isStd(id)).length,
+    otherConfigsMax: Math.max(0, ...otherConfigs.values()),
     runs: p.meta.runs_included,
     firstDate: dates[0] ?? "",
     lastDate: dates[dates.length - 1] ?? "",
