@@ -10,6 +10,8 @@ export function rps(n: number): string {
   return `${Math.round(n)}`;
 }
 
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const exact = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /** Signed percentage with a real minus sign. */
