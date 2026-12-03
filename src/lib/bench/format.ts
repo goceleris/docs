@@ -67,8 +67,13 @@ export function limits(a: ArchModel): string[] {
     `Latency is the 99th percentile while the server is saturated. It rises with load, and the latency passes of this load generator have a known limit (loadgen issue 102), so no ranking by latency is made.`,
   ];
   if (a.runs === 1) out.push(`This architecture has a single run, so there is no run-to-run spread.`);
-  if (a.memory.some((m) => m.wholeRun)) {
-    out.push(`Memory was recorded once per server for its whole run, not per workload.`);
-  }
+  out.push(memoryNote(a));
   return out;
+}
+
+/** What a memory figure stands for in this result set (it depends on the schema). */
+export function memoryNote(a: ArchModel): string {
+  return a.memory.some((m) => m.wholeRun)
+    ? "Memory was recorded once per server for its whole run, not per workload."
+    : "Memory is the median across the workloads each server ran.";
 }
