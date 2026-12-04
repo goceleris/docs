@@ -373,6 +373,9 @@ export const lead = (d: number) => 1 / (1 + d) - 1;
 const gapText = (c: XCell) => `${Math.abs(Math.round(lead(c.d!) * 100))}%`;
 
 /** A dash where there is nothing to show; the words are for those who cannot see it. */
+/** Milliseconds with the unit set apart, so a narrow cell can drop it. */
+const msShort = (v: number | null) => f.ms(v).replace(/ ms$/, `<span class="u"> ms</span>`);
+
 const dash = (words: string) => `<span aria-hidden="true">–</span><span class="sr-only">${esc(words)}</span>`;
 
 /** Sign, weight and words say it; colour only repeats "behind". */
@@ -445,7 +448,7 @@ function matrixCell(c: XCell | undefined, s: State, w: XWorkload, who: string, m
   const at = `data-stop data-cell="${w.id}"${tip(`${who} · ${w.name}`, [...tipLines(c, me), ...why])}`;
   if (!c) return `<td ${at} class="x">${dash("not run")}</td>`;
   if (c.q === "dnf" && c.r == null) return `<td ${at} class="x">${dash("did not finish")}</td>`;
-  const p99 = s.p99 ? `<small>p99 ${f.ms(c.p ?? null)}</small>` : "";
+  const p99 = s.p99 ? `<small>p99 ${msShort(c.p ?? null)}</small>` : "";
   return `<td ${at}${me ? ' class="me"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${me ? "" : cue(c)}</span>${p99}</td>`;
 }
 
@@ -644,7 +647,7 @@ const suggestions = (a: XArch, scope: Scope) => {
 function summary(a: XArch, name: string, row: XRow, group: Group): string {
   const t = headToHead(a, row, group);
   const part = (n: number, cls: string, words: string) => `<span class="${cls}${n ? "" : " zero"}"><b>${n}</b> ${words}</span>`;
-  return `<li class="h2h-card"><h3>Celeris and ${esc(name)}</h3><p class="of">${GROUP_TITLES[group]}</p>
+  return `<li class="h2h-card"><h3>Celeris and ${esc(name)}</h3>
 ${t.n ? `<p class="tally-small">${part(t.s, "n-a", "ahead")} ${part(t.l, "n-l", "level")} ${part(t.f, "n-b", "behind")}</p>` : `<p>Nothing to compare here.</p>`}</li>`;
 }
 
@@ -686,7 +689,7 @@ function compare(a: XArch, s: State, columns: number): string {
     const at = `data-stop data-cell="${w.id}"${tip(`${col.name} · ${w.name}`, tipLines(c, col.me))}`;
     if (!c) return `<td ${at} class="x">${dash("not run")}</td>`;
     if (c.q === "dnf" && c.r == null) return `<td ${at} class="x">${dash("did not finish")}</td>`;
-    return `<td ${at}${col.me ? ' class="me"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${col.me ? "" : cue(c)}</span><small>p99 ${f.ms(c.p ?? null)}</small>${a.memoryScope === "workload" ? memoryLine(c) : ""}</td>`;
+    return `<td ${at}${col.me ? ' class="me"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${col.me ? "" : cue(c)}</span><small>p99 ${msShort(c.p ?? null)}</small>${a.memoryScope === "workload" ? memoryLine(c) : ""}</td>`;
   };
   const head = (first: string) =>
     `<thead><tr><th scope="col">${first}</th>${cols.map((c) => `<th scope="col"${c.me ? ' class="me"' : ""}>${esc(c.name)}</th>`).join("")}</tr></thead>`;
@@ -720,13 +723,13 @@ function compare(a: XArch, s: State, columns: number): string {
 
   const swap = switcher(s, sets.map((set) => set.map((c) => c.name).join(" · ")), "cmp");
   const group = groupShown(a, s);
-  return `${picker}<ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row, group)).join("")}</ul><div class="viewhead">${unit()}</div>${swap}${tables}${memory}`;
+  return `${picker}<p class="h2h-of">${GROUP_TITLES[group]}</p><ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row, group)).join("")}</ul><div class="viewhead">${unit()}</div>${swap}${tables}${memory}`;
 }
 
 // ---- servers ----
 
 /** What the results file holds: some adapters record only a minimum, some nothing. */
-export const recorded = (v: string) => (!v ? "–" : v.startsWith(">") ? v.replace(">=", "≥ ") : v);
+export const recorded = (v: string) => (!v ? "–" : v.startsWith(">") ? v.replace(">=", "≥") : v);
 
 function serversView(a: XArch, s: State): string {
   const filtered = sortRows(visibleRows(a, s), "name", false);

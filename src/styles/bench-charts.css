@@ -81,6 +81,8 @@
 .viz .blist .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-ui); font-weight: 500; color: var(--text); }
 .viz .blist .meta { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-fine); color: var(--text-muted); }
 .viz .blist li.me .nm, .viz .blist li.me .rps { font-weight: 600; }
+.viz .blist button.nm { text-decoration: none; }
+.viz .blist button.nm:hover, .viz .blist button.nm:focus-visible { text-decoration: underline; }
 .viz .blist .bar i { display: block; width: calc(var(--v, 0) * 100%); min-width: 2px; height: var(--bar-h); border-radius: 0 2px 2px 0; background: var(--mark-other); transform-origin: left; }
 .viz .blist li.me .bar i { background: var(--mark-celeris); }
 .viz .blist li.me.def .bar i { background: transparent; box-shadow: inset 0 0 0 2px var(--mark-celeris); }
@@ -187,8 +189,9 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
 .viz .plain tbody tr:last-child > * { border-bottom: 0; }
 .viz .plain .meta { margin-left: var(--sp-2); font-size: var(--t-fine); font-weight: 400; color: var(--text-muted); }
 .viz .plain tr.me th { font-weight: 600; }
-.viz .plain tr.me td, .viz .plain td.mine { color: var(--accent-text); font-weight: 600; }
-.viz .plain.mem { max-width: 35rem; }
+/* In a plain table the figure is not a win (memory, a deficit): bold, never green. */
+.viz .plain tr.me td, .viz .plain td.mine { color: var(--text); font-weight: 600; }
+.viz .card:has(> table.mem) { max-width: 40rem; }
 .viz .plain td.u { color: var(--text); }
 
 /* ====== */
@@ -239,6 +242,9 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
 /* Compare, the cards  */
 /* =================== */
 .viz .h2h { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--sp-4); margin-block: var(--sp-5); list-style: none; padding: 0; }
+.viz .h2h-of { margin: var(--sp-5) 0 0; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); }
+.viz .h2h-of + .h2h { margin-top: var(--sp-2); }
+.viz .viewhead, .viz section.cat > header { padding-inline: var(--sp-4); }
 .viz .h2h-card { padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--card-r); }
 .viz .tally-small { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-3); font-size: var(--t-ui); color: var(--text-muted); }
 .viz .tally-small b { font-size: 28px; }
@@ -258,7 +264,7 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
 .viz .servers tbody tr:last-child > * { border-bottom: 0; }
 .viz .servers tr.me th, .viz .servers tr.me td { border-bottom: 2px solid var(--border-strong); }
 .viz .servers tr.me .nm { font-weight: 600; }
-.viz .servers tr.me td:not(.x):not(.code) { color: var(--accent-text); font-weight: 600; }
+.viz .servers tr.me td:not(.x):not(.code) { font-weight: 600; }
 .viz .servers tbody tr:hover > * { background: var(--row-hover); }
 
 /* the ranking's own headline: Celeris's figure and its place, lit by nothing */
@@ -288,10 +294,14 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
   .viz .mx td .c .cue.none, .viz .cmp td .c .cue.none { min-width: 0; text-align: right; }
   .viz .mx tbody th, .viz .cmp tbody th { white-space: normal; }
   .viz .mx tbody th small { display: block; margin: 0; }
-  .viz .mx td small, .viz .cmp td small { white-space: normal; }
+  .viz .mx td small, .viz .cmp td small { white-space: nowrap; }
+  .viz .mx td small .u, .viz .cmp td small .u { display: none; }
 }
 
 @media (max-width: 760px) {
+  .viz .viewhead, .viz section.cat > header { padding-inline: 0; }
+  .viz .h2h { gap: var(--sp-2); }
+  .viz .h2h-card { padding: var(--sp-2) var(--sp-4); }
   .viz .mx th, .viz .mx td, .viz .cmp th, .viz .cmp td { padding: 4px 0.3rem; }
   .viz .mx thead th, .viz .cmp thead th { height: 36px; padding-bottom: 6px; }
   .viz .mx th:first-child, .viz .cmp th:first-child { width: 31%; padding-left: 0.6rem; }
@@ -323,8 +333,7 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
 
 @media (max-width: 640px) {
   .viz .score-nums b { font-size: 2.5rem; }
-  .viz .score.main .score-nums .n-a { flex: 1 0 100%; }
-  .viz .score.main .score-nums .n-a b { font-size: 4.5rem; }
+  .viz .score.main .score-nums .n-a b { font-size: 3.75rem; }
   .viz .score.main .score-nums { font-size: var(--t-body); }
   .viz .score.main .score-nums .n-l b, .viz .score.main .score-nums .n-b b { font-size: 2rem; }
 
@@ -356,6 +365,12 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
   .viz .blist .bar { grid-area: bar; height: 8px; --bar-h: 8px; }
   .viz .blist .mem { grid-column: 2 / -1; }
   .viz .rankstats b { font-size: 1.6rem; }
+  /* the line through the rows breaks into stray ticks between phone rows: left out */
+  .viz .blist .ranks[style*="--line"] li .bar::after { display: none; }
+  .viz .blist.no-rank { --cols: minmax(0, 1fr) auto auto; }
+  .viz .blist.no-rank .ranks li { grid-template-areas: "who rps rps" "bar bar bar" "meta vs p99"; }
+  .viz .blist.no-rank .who .nm { grid-column: 1; }
+  .viz .blist.no-rank .who .meta { grid-column: 1; }
 
   .viz .plain.mem th, .viz .plain.mem td { padding-left: var(--sp-3); }
   .viz .plain.mem th { white-space: normal; padding-left: 0; }
@@ -364,7 +379,6 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
 
 @media (max-width: 360px) {
   .viz .mx th, .viz .mx td, .viz .cmp th, .viz .cmp td { padding-inline: 2px; }
-  .viz .mx td small, .viz .cmp td small { white-space: normal; }
   .viz .mx td .v, .viz .cmp td .v { font-size: 0.75rem; }
   .viz .rail { grid-template-columns: auto minmax(0, 1fr) 3.5rem; }
 }
