@@ -1,14 +1,109 @@
 ---
+/**
+ * The benchmarks page: the answer, one chart, then the evidence. Every figure
+ * behind it is on /benchmarks/all. Static HTML; the only script is the
+ * architecture switch. Styles are global and scoped by `.story` so the markup
+ * stays light.
+ */
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import Header from "../../components/Header.astro";
-import Dashboard from "../../dashboard/Dashboard";
+import ArchSwitch from "../../components/bench/ArchSwitch.astro";
+import { loadBench } from "../../lib/bench/load";
+import * as f from "../../lib/bench/format";
+import { EXCLUSION_TEXT } from "../../lib/bench/rules";
+import { LEAD_WORKLOADS, type ArchModel, type Entry, type Result, type Workload } from "../../lib/bench/model";
 
+const bench = loadBench();
+const leadOf = (a: ArchModel) =>
+  LEAD_WORKLOADS.map((id) => a.workloads.find((w) => w.id === id)).find(Boolean) ?? a.workloads[0];
+
+const goServers = (a: ArchModel, kinds: string[]) => a.servers.filter((s) => s.language === "go" && kinds.includes(s.kind));
+const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs.join(""));
+const rivalsNamed = bench ? orList(goServers(bench.arches[0], ["framework"]).map((s) => s.name)) : "";
+
+const kindTag = (e: Entry) =>
+  e.kind === "lib" ? "library" : e.kind === "stdlib" ? "standard library" : e.language === "go" ? "" : e.languageName;
+
+/** Lead chart: Celeris, every Go web framework, net/http, the fastest Go library, the three fastest in other languages. */
+type Bar = { name: string; tag: string; r: Result | null; me: "best" | "default" | null };
+const bars = (a: ArchModel, w: Workload): Bar[] => {
+  const go = w.entries.filter((e) => e.key === "celeris" || (e.language === "go" && e.kind === "framework") || e.key === "stdhttp");
+  const goLib = w.entries.find((e) => e.language === "go" && e.kind === "lib");
+  const others = w.entries.filter((e) => e.language !== "go").slice(0, 3);
+  const rows: Bar[] = [...go, ...(goLib ? [goLib] : []), ...others].map((e) => ({
+    name: e.name,
+    tag: e.key === "celeris" ? `best of its ${a.celerisConfigs} configurations` : kindTag(e),
+    r: e.best,
+    me: e.key === "celeris" ? "best" : null,
+  }));
+  if (w.defaultResult) rows.push({ name: "Celeris", tag: "default configuration", r: w.defaultResult, me: "default" });
+  rows.sort((x, y) => y.r!.rps - x.r!.rps);
+  // No default run: the row keeps its place, under Celeris, and says so.
+  if (!w.defaultResult) {
+    const at = rows.findIndex((r) => r.me === "best");
+    rows.splice(at + 1, 0, { name: "Celeris", tag: "default configuration", r: null, me: "default" });
+  }
+  return rows;
+};
+
+const counted = (a: ArchModel) =>
+  a.workloads.filter((w) => w.standing.verdict).sort((x, y) => y.standing.lead! - x.standing.lead!);
+const notCounted = (a: ArchModel) => a.workloads.filter((w) => !w.standing.verdict);
+
+/** Every workload where anything at all beats Celeris's best by more than 5%. */
+const slower = (a: ArchModel) =>
+  a.workloads
+    .filter((w) => w.celeris && w.entries[0].key !== "celeris" && w.entries[0].best.rps > w.celeris.best.rps * 1.05)
+    .map((w) => ({ w, top: w.entries[0], ratio: w.entries[0].best.rps / w.celeris!.best.rps }))
+    .sort((x, y) => y.ratio - x.ratio);
+const times = (r: number) => (r >= 1.95 ? `${r.toFixed(1)}× Celeris` : `${f.pct(r - 1)} over Celeris`);
+
+/** Memory rows: Celeris (best and default) and the Go servers, in one kind of figure only. */
+type Mem = { name: string; note: string; peak: number | null; steady: number | null; me: boolean; missing?: string };
+const memoryRows = (a: ArchModel): Mem[] => {
+  const keys = new Set(["celeris", ...goServers(a, ["framework", "stdlib"]).map((s) => s.key)]);
+  const missing = `not run in ${a.version}`;
+  const defaultRow = (m: { peakBytes: number; steadyBytes: number | null } | null | undefined, note: string, ran: boolean): Mem => ({
+    name: "Celeris, default configuration",
+    note,
+    peak: m?.peakBytes ?? null,
+    steady: m?.steadyBytes ?? null,
+    me: true,
+    missing: ran ? undefined : missing,
+  });
+  if (a.memoryScope === "workload") {
+    const w = leadOf(a);
+    const rows: Mem[] = w.entries
+      .filter((e) => keys.has(e.key))
+      .map((e) => ({
+        name: e.key === "celeris" ? "Celeris, fastest configuration here" : e.name,
+        note: e.key === "celeris" ? e.best.config : "",
+        peak: e.best.memory?.peakBytes ?? null,
+        steady: e.best.memory?.steadyBytes ?? null,
+        me: e.key === "celeris",
+      }));
+    rows.sort((x, y) => (x.peak ?? Infinity) - (y.peak ?? Infinity));
+    return [...rows, defaultRow(w.defaultResult?.memory, "", !!w.defaultResult)];
+  }
+  const rows: Mem[] = a.memory
+    .filter((m) => keys.has(m.key))
+    .map((m) => ({
+      name: m.name,
+      note: `${f.wholeRunLine(a, m.workloads)}${m.key === "celeris" ? ` Configuration: ${m.config}.` : ""}`,
+      peak: m.peakBytes,
+      steady: m.steadyBytes,
+      me: m.key === "celeris",
+    }));
+  const d = a.defaultMemory;
+  return [...rows, defaultRow(d, d ? f.wholeRunLine(a, d.workloads) : "", !!d)];
+};
+
+const numbers = (a: ArchModel, id?: string) => `/benchmarks/all/?arch=${a.arch}${id ? `#${a.arch}-${id}` : ""}`;
+const dataUrl = bench ? `https://github.com/goceleris/docs/tree/main/results/${bench.version}` : "";
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Dataset",
-  name: "Celeris HTTP engine benchmarks",
-  description:
-    "Throughput, latency-at-SLO, tail latency and resource usage for the Celeris Go HTTP engine versus competitor frameworks across languages, averaged over all cluster runs per release.",
+  name: "Celeris HTTP benchmarks",
+  description: "Throughput, latency under load and memory of the Celeris Go HTTP engine beside other web frameworks and libraries.",
   creator: { "@type": "Organization", name: "Celeris", url: "https://github.com/goceleris" },
   license: "https://www.apache.org/licenses/LICENSE-2.0",
 };
@@ -16,14 +111,344 @@ const jsonLd = {
 
 <BaseLayout
   title="Benchmarks · Celeris"
-  description="Browse Celeris benchmark results by version: throughput, latency-at-SLO, tail latency, memory and CPU versus competitor frameworks across languages, averaged across every cluster run."
-  chrome={false}
-  bodyClass="dash-page"
+  description="Where Celeris is ahead, level and behind other Go web frameworks, measured on dedicated x86-64 and ARM64 servers."
   jsonLd={jsonLd}
 >
-  <Header solid />
-  <main id="main" tabindex="-1" style="display: contents">
-    <h1 class="sr-only">Celeris benchmarks</h1>
-    <Dashboard client:only="preact" />
+  <main id="main" tabindex="-1" class="bench story">
+    {!bench ? (
+      <p class="wrap">No benchmark results are published yet.</p>
+    ) : (
+      <>
+        <header class="wrap intro">
+          <p class="kicker">Benchmarks · Celeris {bench.version}</p>
+          {bench.arches.map((a, i) => (
+            <p class="runs" data-arch-idx={i}>{f.archName(a.arch)}: {f.runSummary(a)}.</p>
+          ))}
+          <h1>Where Celeris is faster, level and slower</h1>
+          <p class="lede">
+            HTTP throughput on dedicated hardware, compared on each workload with the fastest other
+            Go web framework: {rivalsNamed}.
+          </p>
+          <div class="tools">
+            <ArchSwitch arches={bench.arches.map((a) => a.arch)} />
+            <a class="more" href="/benchmarks/all/" data-arch-link>Every number <span aria-hidden="true">→</span></a>
+          </div>
+        </header>
+
+        {bench.arches.map((a, i) => {
+          const t = a.tally;
+          const d = a.defaultTally;
+          const lead = leadOf(a);
+          const rows = bars(a, lead);
+          const max = Math.max(...rows.map((r) => r.r?.rps ?? 0));
+          const cel = lead.celeris;
+          const rival = lead.rivalEntry;
+          const lib = lead.entries.find((e) => e.kind === "lib");
+          const list = counted(a);
+          const span = Math.max(0.2, ...list.flatMap((w) => [Math.abs(w.standing.lead!), Math.abs(w.defaultStanding?.lead ?? 0)]));
+          const memory = memoryRows(a);
+          const memMax = Math.max(...memory.map((m) => m.peak ?? 0), 1);
+          return (
+            <div data-arch-idx={i}>
+              <section class="wrap score" aria-label={`Summary, ${f.archName(a.arch)}`}>
+                <p class="score-lead">
+                  Of <strong>{t.counted}</strong> comparable workloads on {f.archName(a.arch)}, Celeris at the best of its {a.celerisConfigs} configurations is:
+                </p>
+                <dl class="score-nums">
+                  <div class="v-ahead"><dt>ahead</dt><dd>{t.ahead}</dd></div>
+                  <div class="v-level"><dt>level</dt><dd>{t.level}</dd></div>
+                  <div class="v-behind"><dt>behind</dt><dd>{t.behind}</dd></div>
+                </dl>
+                <div class="score-bar" aria-hidden="true">
+                  {list.map((w) => <i class={`v-${w.standing.verdict}`} />)}
+                </div>
+                <p class={d ? "default-line" : "default-line none"}>
+                  <strong>Default configuration</strong> ({f.DEFAULT_MEANS}):{" "}
+                  {d
+                    ? `${d.ahead} ahead, ${d.level} level, ${d.behind} behind of ${d.counted}.`
+                    : `not measured. ${f.noDefaultRun(a)}`}
+                </p>
+                <p class="fine">
+                  “Level” means within 5%. {t.excluded} more workloads are <a href={`#not-counted-${a.arch}`}>not counted</a>, each with its reason.
+                </p>
+              </section>
+
+              <section class="wrap block">
+                <h2>{lead.name}</h2>
+                {cel && rival && (
+                  <p class="say">
+                    At its best configuration Celeris answered <strong>{f.rps(cel.best.rps)}</strong> requests per second. The fastest other
+                    Go web framework, {rival.name}, answered {f.rps(lead.standing.rival!.rps)}.
+                    {lib && ` The fastest library here, ${lib.name} (${lib.languageName}), answered ${f.rps(lib.best.rps)}.`}
+                  </p>
+                )}
+                <table class="bars">
+                  <caption class="sr-only">{lead.name} on {f.archName(a.arch)}: requests per second and p99 latency per server</caption>
+                  <thead>
+                    <tr><th scope="col">Server</th><td aria-hidden="true"></td><th scope="col">Requests/s</th><th scope="col">p99*</th></tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((b) => (
+                      <tr class={b.me ? `me ${b.me}` : undefined}>
+                        <th scope="row">{b.name}{b.tag && <small>{b.tag}</small>}</th>
+                        {b.r ? (
+                          <>
+                            <td class="track" aria-hidden="true"><span style={`width:${(b.r.rps / max) * 100}%`} /></td>
+                            <td>{f.rps(b.r.rps)}</td>
+                            <td class="p99">{f.ms(b.r.p99ms)}</td>
+                          </>
+                        ) : (
+                          <td class="gap" colspan="3">not run in {a.version}</td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p class="fine">
+                  Requests per second, higher is better. Shown: Celeris, every Go web framework that runs this workload,
+                  net/http, the fastest Go library, and the three fastest servers in other languages, each at its fastest
+                  tested configuration. *p99 is the 99th-percentile response time at full load: shown, never ranked.
+                </p>
+              </section>
+
+              <section class="wrap block">
+                <h2>All {t.counted} counted workloads</h2>
+                <p class="say">Celeris against the fastest other Go web framework on each. The shaded middle is the 5% level band. Select a workload for every server.</p>
+                <div class="leads-head" aria-hidden="true"><span>Workload</span><span></span><span>Best of {a.celerisConfigs}</span><span>Default</span></div>
+                <ul class="leads">
+                  {list.map((w) => {
+                    const v = w.standing.lead!;
+                    const size = (Math.abs(v) / span) * 50;
+                    const ds = w.defaultStanding;
+                    return (
+                      <li>
+                        <a href={numbers(a, w.id)}>{w.name}<small>vs {w.rivalEntry?.name}</small></a>
+                        <span class="lead-track" aria-hidden="true">
+                          <span class="band" style={`left:${50 - (0.05 / span) * 50}%;width:${(0.1 / span) * 50}%`} />
+                          <span class={`fill v-${w.standing.verdict}`} style={v >= 0 ? `left:50%;width:${size}%` : `right:50%;width:${size}%`} />
+                          {ds?.lead != null && <span class="tick" style={`left:${50 + (ds.lead / span) * 50}%`} />}
+                        </span>
+                        <span class={`lead-num v-${w.standing.verdict}`}>
+                          <span class="sr-only">best configuration: </span>{f.pct(v)}<small>{w.standing.verdict}</small>
+                        </span>
+                        {ds?.lead != null ? (
+                          <span class={`lead-def v-${ds.verdict ?? "off"}`}><span class="sr-only">default configuration: </span>{f.pct(ds.lead)}<small>{ds.verdict ?? "not counted"}</small></span>
+                        ) : (
+                          <span class="lead-def none"><span class="sr-only">default configuration: </span>not run</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              <section class="wrap block">
+                <h2>Where something else is faster</h2>
+                <p class="say">
+                  Every workload where any server, in any language, beat Celeris's best configuration by more than 5%,
+                  including libraries and the workloads left out of the count.
+                </p>
+                <table class="plain slow">
+                  <caption class="sr-only">Workloads where another server is faster than Celeris</caption>
+                  <thead><tr><th scope="col">Workload</th><th scope="col">Fastest</th><th scope="col">Celeris best</th><th scope="col">Celeris default</th></tr></thead>
+                  <tbody>
+                    {slower(a).map(({ w, top, ratio }) => (
+                      <tr>
+                        <th scope="row">
+                          <a href={numbers(a, w.id)}>{w.name}</a>
+                          {w.standing.excluded && w.standing.excluded !== "no-rival" && <small>Not counted. {EXCLUSION_TEXT[w.standing.excluded]}.</small>}
+                        </th>
+                        <td>{f.rps(top.best.rps)}<small>{top.name} · {times(ratio)}</small></td>
+                        <td>{f.rps(w.celeris!.best.rps)}</td>
+                        <td class={w.defaultResult ? undefined : "gap"}>{w.defaultResult ? f.rps(w.defaultResult.rps) : "not run"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="wrap block">
+                <h2>{a.memoryScope === "workload" ? `Memory during ${lead.name}` : "Memory"}</h2>
+                <p class="say">Resident memory of the server process, Celeris and the Go servers. Lower is better.</p>
+                <p class="say note">{f.memoryNote(a)}</p>
+                <table class="plain mem">
+                  <caption class="sr-only">Peak and steady memory per server on {f.archName(a.arch)}</caption>
+                  <thead><tr><th scope="col">Server</th><th scope="col">Peak</th><th scope="col">Steady</th></tr></thead>
+                  <tbody>
+                    {memory.map((m) => (
+                      <tr class={m.me ? "me" : undefined}>
+                        <th scope="row">
+                          {m.name}
+                          {m.note && <small>{m.note}</small>}
+                          {m.peak != null && <span class="mini" aria-hidden="true"><span style={`width:${(m.peak / memMax) * 100}%`} /></span>}
+                        </th>
+                        {m.missing ? (
+                          <td class="gap" colspan="2">{m.missing}</td>
+                        ) : (
+                          <>
+                            <td>{f.bytes(m.peak)}</td>
+                            <td>{f.bytes(m.steady)}</td>
+                          </>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {a.memoryScope === "workload" && <p class="fine">Other workloads: open them under <a href={numbers(a)}>every number</a>.</p>}
+              </section>
+
+              <section class="wrap block" id={`not-counted-${a.arch}`}>
+                <h2>Not counted</h2>
+                <ul class="nc">
+                  {notCounted(a).map((w) => (
+                    <li>
+                      <a href={numbers(a, w.id)}>{w.name}</a>
+                      <span>{EXCLUSION_TEXT[w.standing.excluded!]}.</span>
+                      <span class="nc-nums">
+                        Celeris best {w.celeris ? f.rps(w.celeris.best.rps) : "not run"}
+                        {a.defaultTally && `, default ${w.defaultResult ? f.rps(w.defaultResult.rps) : "not run"}${w.defaultStanding?.verdict ? ` (counted for the default: ${w.defaultStanding.verdict})` : ""}`}
+                        {w.entries[0].key !== "celeris" && `, fastest: ${w.entries[0].name} ${f.rps(w.entries[0].best.rps)}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section class="wrap block">
+                <h2>What was measured, and its limits</h2>
+                <ul class="limits">
+                  {f.limits(a).map((l) => <li>{l}</li>)}
+                </ul>
+                <p class="fine">
+                  {a.serverCount} server configurations, {a.frameworkCount} frameworks and libraries. {f.cap(f.runSummary(a))},
+                  load generator {a.loadgen.join(", ")}, fabric {a.fabric}.
+                </p>
+              </section>
+            </div>
+          );
+        })}
+
+        <nav class="wrap block next" aria-label="Verify">
+          <a href="/benchmarks/all/" data-arch-link>Every number <span aria-hidden="true">→</span></a>
+          <a href="/methodology">How the numbers are made</a>
+          <a href={dataUrl} rel="noopener">Raw results for {bench.version}</a>
+          <a href="https://github.com/goceleris/probatorium" rel="noopener">Benchmark harness</a>
+        </nav>
+      </>
+    )}
   </main>
 </BaseLayout>
+
+<style is:global>
+  .story { --behind: var(--warn); padding-bottom: var(--sp-9); }
+  [data-theme="light"] .story { --behind: oklch(0.5 0.13 50); }
+  .story .wrap { width: min(100% - 2rem, 52rem); margin-inline: auto; }
+  .story h1 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: var(--fw-semibold); max-width: 18ch; text-wrap: balance; margin-top: var(--sp-4); }
+  .story h2 { font-size: var(--fs-xl); letter-spacing: -0.02em; line-height: 1.2; font-weight: var(--fw-semibold); margin-bottom: var(--sp-3); }
+  .story small { display: block; font-size: var(--fs-2xs); color: var(--text-faint); font-weight: var(--fw-normal); line-height: 1.35; }
+  .story strong { color: var(--text); font-weight: var(--fw-semibold); }
+  .story ul { list-style: none; margin: 0; padding: 0; }
+  .story p a, .story .next a, .story .more { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+  .story th a, .story .leads a, .story .nc a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+  .story th a:hover, .story .leads a:hover, .story .nc a:hover { text-decoration-color: currentColor; }
+
+  .story .intro { padding-top: clamp(2.5rem, 6vw, 4.5rem); }
+  .story .kicker { font-size: var(--fs-sm); color: var(--accent-text); font-weight: var(--fw-semibold); }
+  .story .runs { font-size: var(--fs-xs); color: var(--text-faint); margin-top: 2px; }
+  .story .lede { margin-block: var(--sp-4) var(--sp-5); font-size: var(--fs-md); color: var(--text-muted); max-width: 54ch; line-height: 1.5; }
+  .story .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-6); }
+  .story .more { font-weight: var(--fw-semibold); }
+
+  .story .score { margin-top: var(--sp-7); }
+  .story .score-lead { color: var(--text-muted); font-size: var(--fs-md); max-width: 46ch; }
+  .story .score-nums { display: flex; gap: clamp(1.5rem, 8vw, 4rem); margin: var(--sp-3) 0 var(--sp-4); }
+  .story .score-nums div { display: flex; flex-direction: column-reverse; }
+  .story .score-nums dd { margin: 0; font-size: clamp(3.5rem, 12vw, 6rem); line-height: 1; letter-spacing: -0.05em; font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+  .story .score-nums dt { font-size: var(--fs-sm); color: var(--text-muted); }
+  .story .score-nums .v-ahead dd { color: var(--accent-text); }
+  .story .score-nums .v-level dd { color: var(--text-muted); }
+  .story .score-nums .v-behind dd { color: var(--behind); }
+  .story .score-bar { display: flex; gap: 3px; height: 12px; }
+  .story .score-bar i { flex: 1; border-radius: 2px; }
+  .story .score-bar .v-ahead { background: var(--accent-text); }
+  .story .score-bar .v-level { background: var(--text-faint); opacity: 0.55; }
+  .story .score-bar .v-behind { background: var(--behind); }
+  .story .default-line { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-md); font-size: var(--fs-sm); color: var(--text-muted); }
+  .story .default-line.none { border-style: dashed; }
+  .story .fine { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); line-height: 1.5; max-width: 68ch; }
+
+  .story .block { margin-top: clamp(3.5rem, 8vw, 5rem); scroll-margin-top: calc(var(--header-h) + 1rem); }
+  .story .say { color: var(--text-muted); margin-bottom: var(--sp-5); max-width: 62ch; line-height: 1.55; }
+  .story .say.note { border-left: 2px solid var(--border-strong); padding-left: 0.75rem; font-size: var(--fs-sm); }
+
+  .story table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  .story th { font-weight: var(--fw-normal); text-align: left; }
+  .story thead th { font-size: var(--fs-2xs); color: var(--text-faint); }
+  .story .gap { color: var(--text-faint); font-size: var(--fs-xs); }
+
+  .story .bars th[scope="row"] { width: 12rem; line-height: 1.25; }
+  .story .bars th, .story .bars td { padding: 5px 0 5px var(--sp-3); vertical-align: middle; }
+  .story .bars th:first-child { padding-left: 0; }
+  .story .bars thead th:nth-child(n + 2), .story .bars tbody td { text-align: right; white-space: nowrap; }
+  .story .bars td.track { width: 100%; text-align: left; }
+  .story .bars .track span { display: block; height: 18px; background: var(--border-strong); border-radius: 0 3px 3px 0; }
+  .story .bars td.p99 { color: var(--text-faint); font-size: var(--fs-xs); }
+  .story .bars td.gap { text-align: left; border: 1px dashed var(--border-strong); padding-left: var(--sp-3); }
+  .story .bars .me th, .story .bars .me td { color: var(--accent-text); font-weight: var(--fw-semibold); }
+  .story .bars .me .track span { background: var(--accent-text); }
+  .story .bars .me.default .track span { background: transparent; box-shadow: inset 0 0 0 2px var(--accent-text); }
+  .story .bars .me td.gap { color: var(--text-faint); font-weight: var(--fw-normal); }
+
+  .story .leads-head, .story .leads li { display: grid; grid-template-columns: 15rem 1fr 4.5rem 4.5rem; align-items: center; gap: var(--sp-3); }
+  .story .leads-head { font-size: var(--fs-2xs); color: var(--text-faint); padding-bottom: var(--sp-2); }
+  .story .leads-head span:nth-child(n + 3) { text-align: right; }
+  .story .leads li { padding-block: 6px; border-top: 1px solid var(--border); }
+  .story .leads a { font-size: var(--fs-sm); line-height: 1.3; }
+  .story .lead-track { position: relative; height: 14px; }
+  .story .lead-track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-faint); }
+  .story .lead-track span { position: absolute; top: 0; bottom: 0; }
+  .story .band { background: var(--surface-3); }
+  .story .fill.v-ahead { background: var(--accent-text); }
+  .story .fill.v-level { background: var(--text-faint); }
+  .story .fill.v-behind { background: var(--behind); }
+  .story .tick { width: 3px; margin-left: -1px; background: var(--text); z-index: 1; }
+  .story .lead-num, .story .lead-def { text-align: right; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .story .lead-num { font-weight: var(--fw-semibold); }
+  .story .lead-num.v-ahead, .story .lead-def.v-ahead { color: var(--accent-text); }
+  .story .lead-num.v-behind, .story .lead-def.v-behind { color: var(--behind); }
+  .story .lead-def.none { color: var(--text-faint); font-size: var(--fs-2xs); }
+
+  .story .plain th, .story .plain td { vertical-align: top; padding: 0.6rem 0 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .story .plain th:first-child { padding-left: 0; }
+  .story .plain thead th { border-bottom-color: var(--border-strong); }
+  .story .plain thead th:nth-child(n + 2), .story .plain td { text-align: right; }
+  .story .mem th[scope="row"] { width: 62%; }
+  .story .mem tr.me th, .story .mem tr.me td { color: var(--accent-text); font-weight: var(--fw-semibold); }
+  .story .mem tr.me td.gap { color: var(--text-faint); font-weight: var(--fw-normal); }
+  .story .mini { display: block; height: 6px; margin-top: 6px; }
+  .story .mini span { display: block; height: 100%; min-width: 2px; background: var(--border-strong); }
+  .story .mem .me .mini span { background: var(--accent-text); }
+
+  .story .nc li { display: grid; gap: 2px; padding-block: 0.7rem; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
+  .story .nc a { font-weight: var(--fw-semibold); justify-self: start; }
+  .story .nc span { color: var(--text-muted); }
+  .story .nc .nc-nums { font-variant-numeric: tabular-nums; color: var(--text-faint); font-size: var(--fs-xs); }
+  .story .limits { display: grid; gap: var(--sp-3); }
+  .story .limits li { color: var(--text-muted); line-height: 1.55; padding-left: 1rem; border-left: 2px solid var(--border-strong); max-width: 68ch; }
+  .story .next { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-6); }
+
+  @media (max-width: 640px) {
+    .story .bars th[scope="row"] { width: auto; }
+    .story .bars th, .story .bars td { padding-left: var(--sp-2); }
+    .story .bars small { max-width: 8.5rem; }
+    .story .bars td.track { width: 45%; }
+    .story .leads-head { grid-template-columns: 1fr 4.2rem 3.8rem; }
+    .story .leads-head span:nth-child(2) { display: none; }
+    .story .leads li { grid-template-columns: 1fr 4.2rem 3.8rem; row-gap: 4px; padding-block: 9px; }
+    .story .leads a { grid-column: 1; grid-row: 1; }
+    .story .lead-num { grid-column: 2; grid-row: 1; }
+    .story .lead-def { grid-column: 3; grid-row: 1; }
+    .story .lead-track { grid-column: 1 / -1; grid-row: 2; height: 10px; }
+    .story .slow th, .story .slow td { padding-left: 0.4rem; font-size: var(--fs-xs); }
+  }
+</style>

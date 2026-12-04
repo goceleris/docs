@@ -2,12 +2,6 @@
 import ThemeToggle from "./ThemeToggle.astro";
 import Logo from "./Logo.astro";
 
-interface Props {
-  /** Render the glass/solid treatment immediately (for non-scrolling pages like the dashboard). */
-  solid?: boolean;
-}
-const { solid = false } = Astro.props;
-
 const path = Astro.url.pathname;
 const isActive = (p: string) => path === p || path.startsWith(p + "/");
 const links = [
@@ -17,7 +11,7 @@ const links = [
 ];
 ---
 
-<header class:list={["site-header", { solid }]}>
+<header class="site-header">
   <div class="container bar">
     <a href="/" class="brand" aria-label="Celeris home">
       <Logo />
@@ -105,13 +99,6 @@ const links = [
     bottom: 0;
     height: 1px;
     background: var(--hairline-fade);
-  }
-  /* always-glass treatment for non-scrolling pages (the dashboard) */
-  .site-header.solid {
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
-    backdrop-filter: blur(14px) saturate(1.4);
-    background: color-mix(in oklch, var(--canvas) 82%, transparent);
-    border-bottom-color: var(--border);
   }
   .bar {
     height: 100%;

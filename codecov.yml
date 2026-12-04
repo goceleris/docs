@@ -6,8 +6,8 @@
 #
 # Coverage comes from `bun test --coverage` in
 # .github/workflows/test-coverage.yml. Bun only reports files the tests load,
-# so the percentage covers the data layer (src/lib/results/) and says nothing
-# about pages or the dashboard, which have no tests. See that workflow's
+# so the percentage covers the data layer (src/lib/) and says nothing
+# about pages or components, which have no tests. See that workflow's
 # header.
 #
 # Every status is informational for now: Codecov reports, and never fails a

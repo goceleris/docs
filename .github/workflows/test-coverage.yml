@@ -4,8 +4,8 @@ name: Coverage
 # Codecov (codecov.yml holds the report settings).
 #
 # What the number means: Bun's coverage lists only the files the tests load,
-# so the percentage is over src/lib/results/ (the code that walks, validates
-# and aggregates benchmark cells). Pages, components and the dashboard have no
+# so the percentage is over src/lib/ (the code that walks, validates and
+# aggregates benchmark cells, and the counting rule). Pages and components have no
 # tests and do not appear in the report at all, so they neither lower nor
 # raise it. scripts/build-data.ts runs in a child process in its tests and is
 # not measured either.

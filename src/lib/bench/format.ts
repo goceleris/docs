@@ -49,11 +49,35 @@ export function dateRange(a: ArchModel): string {
 
 export const archName = (arch: string) => (arch === "x86_64" ? "x86-64" : arch === "arm64" ? "ARM64" : arch);
 
+/** The run dates themselves while they are few, else the span. */
+export function runDates(a: ArchModel): string {
+  if (!a.dates.length || a.dates.length > 6) return dateRange(a);
+  const full = a.dates.map(date);
+  const year = full[full.length - 1].slice(-4);
+  const short = full.every((d) => d.endsWith(year)) ? full.map((d) => d.slice(0, -5)) : full;
+  const list = short.length > 1 ? `${short.slice(0, -1).join(", ")} and ${short[short.length - 1]}` : short[0];
+  return short === full ? list : `${list} ${year}`;
+}
+
 export function runSummary(a: ArchModel): string {
   const dur = a.durations.join(" or ");
   const n = a.runs === 1 ? "1 run" : `mean of ${a.runs} runs`;
-  return `${n}, ${dur} s each, ${dateRange(a)}`;
+  return `${n} (${runDates(a)}), ${dur} s each`;
 }
+
+/** What "default configuration" means, in one place. */
+export const DEFAULT_MEANS = "celeris.New with only an address";
+
+export const noDefaultRun = (a: ArchModel) =>
+  `The published ${a.version} sets have no run of Celeris in its default configuration.`;
+
+/** The definition of a per-scenario peak, worded as it is to be defended. */
+export const PEAK_PER_SCENARIO =
+  "Peak memory is the highest resident set size of the server process during the scenario's measured window, sampled once a second, including the rated runs that follow the saturation run; it is a per-scenario figure, not a high-water mark of the whole column.";
+
+/** The line that goes next to every column-wide figure. */
+export const wholeRunLine = (a: ArchModel, workloads: number) =>
+  `High-water mark of one server process over its whole run of ${workloads} workloads, not a per-workload figure${a.runs > 1 ? `; mean of ${a.runs} runs` : ""}.`;
 
 export const VERDICT_WORD: Record<Verdict, string> = { ahead: "Ahead", level: "Level", behind: "Behind" };
 export const VERDICT_MARK: Record<Verdict, string> = { ahead: "▲", level: "＝", behind: "▼" };
@@ -62,7 +86,10 @@ export const VERDICT_MARK: Record<Verdict, string> = { ahead: "▲", level: "＝
 export function limits(a: ArchModel): string[] {
   const out = [
     `Throughput is the saturation rate: how many requests per second a server answered when pushed as hard as the load generator could.`,
-    `Each framework is shown at its fastest tested configuration. Celeris was entered in ${a.celerisConfigs} native-engine configurations and no other framework in more than ${a.otherConfigsMax}, which favours Celeris.`,
+    `"Best of its configurations" is the fastest of the ${a.celerisConfigs} native-engine configurations Celeris was entered in, picked workload by workload. Every other framework is also shown at its fastest, but none was entered in more than ${a.otherConfigsMax}, which favours Celeris.`,
+    a.defaultTally
+      ? `"Default configuration" is Celeris as a user gets it from ${DEFAULT_MEANS}.`
+      : `${noDefaultRun(a)} Every Celeris figure here is therefore a best of several configurations, not what ${DEFAULT_MEANS} is shown to do.`,
     `Differences within 5% are treated as level.`,
     `Latency is the 99th percentile while the server is saturated. It rises with load, and the latency passes of this load generator have a known limit (loadgen issue 102), so no ranking by latency is made.`,
   ];
@@ -71,9 +98,9 @@ export function limits(a: ArchModel): string[] {
   return out;
 }
 
-/** What a memory figure stands for in this result set (it depends on the schema). */
+/** What a memory figure stands for in this result set. */
 export function memoryNote(a: ArchModel): string {
-  return a.memory.some((m) => m.wholeRun)
-    ? "Memory was recorded once per server for its whole run, not per workload."
-    : "Memory is the median across the workloads each server ran.";
+  return a.memoryScope === "workload"
+    ? PEAK_PER_SCENARIO
+    : "The memory figures in these results are not per workload: each is the high-water mark of one server process over its whole run, which covers every workload it ran.";
 }

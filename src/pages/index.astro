@@ -2,23 +2,22 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CodeWindow from "../components/CodeWindow.astro";
 import { heroStat, heroBars, fmtRpsShort, fmtMs, SITE_URL } from "../lib/site";
+import { archName } from "../lib/bench/format";
 
 const stat = heroStat();
 const bench = heroBars();
 const maxRps = bench ? bench.bars[0].rps : 0;
 
-// Latency view (back of the flip card): p99 latency under full load, lower is
-// better. Sorted honestly by p99 so every framework sits in its true rank — the
-// actual fastest is highlighted, whoever it is (Celeris is never pinned above a
-// rival that beat it). Bar length is proportional to latency.
-const latBars = bench ? bench.bars.filter((b) => b.p99 != null).sort((a, b) => (a.p99 as number) - (b.p99 as number)) : [];
-const maxP99 = latBars.length ? Math.max(...latBars.map((b) => b.p99 as number)) : 0;
-const latLeader = latBars[0] ?? null;
-const celP99 = latBars.find((b) => b.isCeleris)?.p99 ?? null;
-const hasLatency = latBars.length >= 3;
+// Latency view (back of the flip card): p99 at full load, in the SAME order as
+// the throughput side. Latency is shown, never ranked (the load generator's
+// latency passes have a known limit), so no row is singled out as fastest.
+const latBars = bench?.bars ?? [];
+const maxP99 = Math.max(0, ...latBars.map((b) => b.p99 ?? 0));
+const celP99 = latBars.find((b) => b.isCeleris && !b.isDefault)?.p99 ?? null;
+const hasLatency = latBars.filter((b) => b.p99 != null).length >= 3;
 
-// Real anchors for the "net/http ceiling" chart (same scenario, get-simple-1024c).
-const celBar = bench?.bars.find((b) => b.isCeleris) ?? null;
+// Real anchors for the "net/http ceiling" chart (same workload as the hero chart).
+const celBar = bench?.bars.find((b) => b.isCeleris && !b.isDefault) ?? null;
 const netBar = bench?.bars.find((b) => /net\/http/i.test(b.name)) ?? null;
 const showCeiling = !!(celBar && netBar);
 const celLabel = celBar ? fmtRpsShort(celBar.rps) : "";
@@ -135,7 +134,7 @@ const jsonLd = [
       </div>
 
       {bench && (
-        <figure class="bench" aria-label={`Sustained requests per second: ${bench.bars.map((b) => `${b.name} ${b.rps.toLocaleString()}`).join(", ")}`}>
+        <figure class="bench" aria-label={`Requests per second, ${bench.workload}: ${bench.bars.map((b) => `${b.name} ${b.rps.toLocaleString("en-US")}`).join(", ")}`}>
           {hasLatency && (
             <button type="button" class="bench-flip" data-bench-flip aria-pressed="false" aria-label="Flip to p99 latency">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2v6h-6" /><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M3 22v-6h6" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /></svg>
@@ -144,8 +143,8 @@ const jsonLd = [
           <div class="bench-3d">
             <div class="bench-face bench-front">
               <figcaption class="bench-cap">
-                <span class="bench-kicker">sustained req/s</span>
-                <span class="bench-sub">across the frameworks you know</span>
+                <span class="bench-kicker">req/s</span>
+                <span class="bench-sub">{bench.workload}</span>
               </figcaption>
               <div class="bench-bars">
                 {bench.bars.map((b) => (
@@ -156,6 +155,10 @@ const jsonLd = [
                   </div>
                 ))}
               </div>
+              <p class="bench-note">
+                Celeris: best of its {bench.celerisConfigs} configurations{bench.hasDefault ? ", and its default." : "; the default configuration has not been measured."}
+                {" "}{archName(bench.arch)}, {stat?.version}. Shown: the fastest other servers, the fastest other Go web framework and net/http.
+              </p>
               {stat && (
                 <div class="bench-kpi">
                   <span class="kpi-n" data-countup data-to={stat.peakRps}>{fmtRpsShort(stat.peakRps)}</span>
@@ -167,14 +170,14 @@ const jsonLd = [
               <div class="bench-face bench-back">
                 <figcaption class="bench-cap">
                   <span class="bench-kicker">p99 latency</span>
-                  <span class="bench-sub">lower is better · under full load</span>
+                  <span class="bench-sub">at full load · shown, not ranked</span>
                 </figcaption>
                 <div class="bench-bars">
                   {latBars.map((b) => (
-                    <div class:list={["bench-row", { win: b === latLeader }]}>
+                    <div class="bench-row">
                       <span class="bench-name"><span class="bn">{b.name}</span>{b.lang && <span class="bl">{b.lang}</span>}</span>
-                      <span class="bench-track"><span class="bench-fill" style={`--w:${Math.max(2, Math.round(((b.p99 as number) / maxP99) * 100))}%`}></span></span>
-                      <span class="bench-val">{fmtMs(b.p99 as number)}</span>
+                      <span class="bench-track">{b.p99 != null && <span class="bench-fill" style={`--w:${Math.max(2, Math.round((b.p99 / maxP99) * 100))}%`}></span>}</span>
+                      <span class="bench-val">{b.p99 != null ? fmtMs(b.p99) : "n/a"}</span>
                     </div>
                   ))}
                 </div>
@@ -195,14 +198,14 @@ const jsonLd = [
       <div class="stats">
         {stat ? (
           <>
-            <div class="stat" title={`Of the workloads other Go web frameworks also run: ahead by more than 5% on ${stat.goWinRate}, level on ${stat.goLevel}, behind on ${stat.goBehind}.`}><div class="n">{stat.goWinRate}</div><div class="l">Go workloads ahead</div></div>
+            <div class="stat" title={`Celeris at the best of its configurations, of the comparable workloads: ahead by more than 5% on ${stat.goWinRate}, level on ${stat.goLevel}, behind on ${stat.goBehind}.`}><div class="n">{stat.goWinRate}</div><div class="l">Go workloads ahead</div></div>
             {stat.goMaxMarginPct != null && (
               <div
                 class="stat"
                 title={`Up to +${stat.goMaxMarginPct}% higher throughput than the next-fastest Go web framework, on ${stat.goMaxMarginScenario}. Median lead where ahead is +${stat.goWinMarginPct}%.`}
               >
                 <div class="n"><span class="upto">up to</span>+{stat.goMaxMarginPct}%</div>
-                <div class="l">vs next framework</div>
+                <div class="l">vs next Go framework</div>
               </div>
             )}
             <div class="stat"><div class="n">0</div><div class="l">hot-path allocs</div></div>
@@ -259,7 +262,7 @@ const jsonLd = [
       <figure
         class="cf"
         role="img"
-        aria-label={`net/http plateaus at ${netLabel} req/s; Celeris keeps climbing to ${celLabel} req/s — ${ratioLabel} more headroom. Illustrative shape, real measured peaks at 1024 connections.`}
+        aria-label={`net/http plateaus at ${netLabel} req/s; Celeris keeps climbing to ${celLabel} req/s — ${ratioLabel} more headroom. Illustrative shape, real measured peaks on ${bench!.workload}.`}
       >
         <svg class="cv" viewBox="0 0 500 220" aria-hidden="true">
           <defs>
@@ -371,11 +374,11 @@ const jsonLd = [
         <p class="muted">
           <a href="https://github.com/goceleris/probatorium" target="_blank" rel="noopener">probatorium</a>
           benchmarks Celeris on a dedicated cluster — weekly and on demand — against a broad field of
-          frameworks and scenarios; browse every result here, averaged across runs. Separately, nightly
+          frameworks and scenarios; browse <a href="/benchmarks/all/">every number</a>, averaged across runs. Separately, nightly
           and weekend-soak validation hammers it with realistic traffic, fuzzing and connection &amp;
           WebSocket torture.
         </p>
-        <a class="btn primary" href="/benchmarks">Open the dashboard →</a>
+        <a class="btn primary" href="/benchmarks">See the benchmarks →</a>
       </div>
       <div class="validate-stat">
         {stat ? (
@@ -680,6 +683,8 @@ const jsonLd = [
   @media (prefers-reduced-motion: reduce) { .bench-row.win .bench-fill::after { display: none; } }
   .bench-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-weight: var(--fw-medium); }
   .bench-row.win .bench-val { color: var(--accent-text); font-weight: var(--fw-bold); }
+  .bench-note { margin-top: var(--sp-3); font-size: var(--fs-3xs); line-height: 1.45; color: var(--text-muted); }
+  .bench-back .bench-row .bench-fill { background: var(--bar-neutral); }
   .bench-kpi { display: flex; align-items: baseline; gap: 0.6rem; margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
   .kpi-n { font-size: var(--fs-2xl); font-weight: var(--fw-bold); color: var(--accent-text); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1; }
   .kpi-l { font-size: var(--fs-2xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }

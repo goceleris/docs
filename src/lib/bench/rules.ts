@@ -10,6 +10,8 @@
  *   - A gap within LEVEL_BAND either way is "level", not a win.
  *   - Rows the load generator is known to mismeasure are shown, not counted.
  *   - A suspect Celeris result is never used to claim a lead.
+ *   - A row the measurement cannot separate is not counted: both sides fill the
+ *     network link, or the row repeats another one exactly.
  */
 
 /** A difference this small (either way) counts as level. */
@@ -18,12 +20,26 @@ export const LEVEL_BAND = 0.05;
 /** loadgen release that fixed its HTTP/2 and connection-churn clients. */
 export const LOADGEN_CLIENT_FIX = "v1.4.14";
 
+/**
+ * A server whose request bodies alone fill this share of the link is limited by
+ * the link. A row is left out only when Celeris AND the best rival both are.
+ */
+export const LINK_LIMIT_SHARE = 0.8;
+
+/**
+ * Rows that are the same test under another name: probatorium's `get-simple`
+ * drives "/" with 128 connections, exactly as `get-simple-128c` does.
+ */
+export const DUPLICATE_OF: Record<string, string> = { "get-simple-128c": "get-simple" };
+
 export type Verdict = "ahead" | "level" | "behind";
 
-export type ExclusionId = "no-rival" | "loadgen-h2" | "loadgen-churn" | "no-celeris";
+export type ExclusionId = "no-rival" | "duplicate" | "link-limit" | "loadgen-h2" | "loadgen-churn" | "no-celeris";
 
 export const EXCLUSION_TEXT: Record<ExclusionId, string> = {
   "no-rival": "No other Go web framework runs this workload",
+  duplicate: "The same endpoint and connection count as Plain-text GET, so it would count one test twice",
+  "link-limit": "The network link is the limit for both Celeris and the best other Go framework, so it cannot separate them",
   "loadgen-h2": `The load generator's HTTP/2 client had a defect, fixed in loadgen ${LOADGEN_CLIENT_FIX}`,
   "loadgen-churn": `The load generator's reconnecting client had a defect, fixed in loadgen ${LOADGEN_CLIENT_FIX}`,
   "no-celeris": "Celeris has no usable result on this workload",
@@ -87,6 +103,10 @@ export function standingFor<T extends Measured>(args: {
   loadgenVersions: string[];
   celeris: T[];
   rivals: T[];
+  /** Share of the link a result's request bodies fill; 0 when not applicable. */
+  linkShare?: (r: T) => number;
+  /** True when the row this one repeats is present in the same result set. */
+  duplicate?: boolean;
 }): Standing<T> {
   const celeris = fastest(args.celeris);
   // A rival is never discounted for being suspect: that would favour Celeris.
@@ -97,7 +117,12 @@ export function standingFor<T extends Measured>(args: {
   let excluded: ExclusionId | null = null;
   if (!rival) excluded = "no-rival";
   else if (!celeris) excluded = "no-celeris";
+  else if (args.duplicate) excluded = "duplicate";
   else excluded = exclusionFor(args.scenario, args.protocol, args.loadgenVersions);
+  const share = args.linkShare;
+  if (!excluded && share && share(celeris!) >= LINK_LIMIT_SHARE && share(rival!) >= LINK_LIMIT_SHARE) {
+    excluded = "link-limit";
+  }
   if (!excluded && celeris!.suspect) excluded = "no-celeris";
 
   return {

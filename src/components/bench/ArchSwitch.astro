@@ -24,14 +24,26 @@ const { arches } = Astro.props;
 <script>
   const radios = [...document.querySelectorAll<HTMLInputElement>(".arch-switch input")];
   const wanted = new URLSearchParams(location.search).get("arch");
+  // Links between the two benchmark pages carry the architecture along.
+  const carry = (arch: string) => {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-arch-link]")) {
+      const u = new URL(a.href);
+      u.searchParams.set("arch", arch);
+      a.href = u.pathname + u.search + u.hash;
+    }
+  };
   for (const r of radios) {
     if (r.value === wanted) r.checked = true;
     r.addEventListener("change", () => {
       const u = new URL(location.href);
       u.searchParams.set("arch", r.value);
+      u.hash = "";
       history.replaceState(null, "", u);
+      carry(r.value);
     });
   }
+  const checked = radios.find((r) => r.checked);
+  if (checked) carry(checked.value);
 </script>
 
 <style is:global>

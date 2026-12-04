@@ -111,6 +111,7 @@ function scenarioKeys(sr: RawServerResult): Set<string> {
     sr.sent_vs_handled_delta_pct,
     sr.connect_errors,
     sr.resources,
+    sr.scenario_resources,
     sr.cell_statuses,
   ]) {
     if (m) for (const k of Object.keys(m)) keys.add(k);
@@ -129,10 +130,14 @@ function worstStatus(hasValue: boolean, nSuspect: number, nDnf: number, nNa: num
   return "ok";
 }
 
-function aggregateResources(entries: RawServerResult[], scenario: string): ResourceAgg | null {
+function aggregateResources(
+  entries: RawServerResult[],
+  scenario: string,
+  field: "resources" | "scenario_resources" = "resources",
+): ResourceAgg | null {
   const stats: RawResourceStats[] = [];
   for (const sr of entries) {
-    const rs = sr.resources?.[scenario];
+    const rs = sr[field]?.[scenario];
     if (rs?.summary) stats.push(rs);
   }
   if (!stats.length) return null;
@@ -209,6 +214,8 @@ function aggregateScenario(scenario: string, entries: RawServerResult[]): Scenar
   if (Object.keys(latency_at_slo).length) metrics.latency_at_slo = latency_at_slo;
   const res = aggregateResources(admitted, scenario);
   if (res) metrics.resources = res;
+  const windowed = aggregateResources(admitted, scenario, "scenario_resources");
+  if (windowed) metrics.window_resources = windowed;
   const cpu = aggSimple(cpuP95, r4);
   if (cpu) metrics.loadgen_cpu_p95 = cpu;
   const d = aggSimple(delta, r4);

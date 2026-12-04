@@ -1,7 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { heroStat } from "../lib/site";
-import { LEVEL_BAND, LOADGEN_CLIENT_FIX } from "../lib/bench/rules";
+import { LEVEL_BAND, LINK_LIMIT_SHARE, LOADGEN_CLIENT_FIX } from "../lib/bench/rules";
+import { loadBench } from "../lib/bench/load";
+import { DEFAULT_MEANS, memoryNote } from "../lib/bench/format";
 import manifest from "../data/generated/manifest.json";
 import type { Manifest } from "../lib/results/types";
 
@@ -10,16 +12,16 @@ const stat = heroStat();
 const adapters = stat?.totalAdapters ?? 25;
 const arches = m.arches.length ? m.arches.join(" · ") : "x86_64 · arm64";
 
+// What the pages show, and what the result files hold besides.
 const metrics = [
-  { n: "Saturation RPS", d: "Peak requests/sec — higher is better." },
-  { n: "RPS @ SLO", d: "Max RPS sustained while p99 stays under 10 / 50 / 100 / 500 / 1000 ms." },
-  { n: "Rated p99", d: "Tail latency at the rated rate — lower is better." },
-  { n: "Peak / steady RSS", d: "Resident memory under load." },
-  { n: "Mean CPU", d: "Server CPU utilisation across the window." },
-  { n: "GC pause p99", d: "Garbage-collector pause — Go runtimes only." },
-  { n: "Goroutine / FD HWM", d: "Concurrency and file-descriptor high-water marks." },
-  { n: "Error %", d: "Sent-vs-handled delta; connect errors tracked separately." },
+  { n: "Requests per second", d: "At saturation: how many the server answered when pushed as hard as the load generator could. Higher is better, and the only thing ranked." },
+  { n: "p99 at full load", d: "99th-percentile response time during the same saturation pass: the median of the second half of the per-second series, averaged over runs. Shown, never ranked." },
+  { n: "Peak and steady memory", d: "Resident memory of the server process. What a figure covers depends on the result set; see below." },
+  { n: "In the files only", d: "Rated-pass p99, requests per second within a latency bound, CPU use, the file-descriptor high-water mark and the load generator's own CPU are published where recorded, and not shown on the pages." },
 ];
+
+const model = loadBench();
+const memoryLine = model ? memoryNote(model.arches[0]) : "";
 
 const statuses = [
   { k: "ok", c: "ok", d: "served cleanly" },
@@ -33,12 +35,14 @@ const counting = [
   "Celeris is its fastest native-engine configuration on each workload; its std engine is left out. Every other framework is also at its fastest tested configuration.",
   "A workload no other Go web framework runs is <strong>not counted</strong>.",
   `A difference of ${LEVEL_BAND * 100}% or less either way is <strong>level</strong>.`,
+  `A row that repeats another one exactly is counted once: <em>get-simple-128c</em> is the same endpoint and connection count as <em>get-simple</em>.`,
+  `A row the network link limits is not counted: when the request bodies of both Celeris and the best other Go framework fill ${LINK_LIMIT_SHARE * 100}% or more of the link, the figure cannot separate them.`,
   `HTTP/2 and connection-churn workloads measured with a load generator older than ${LOADGEN_CLIENT_FIX} are shown but not counted, because of client defects fixed in that release.`,
-  "Memory in result schema 5.5 is one figure per server for its whole run, not per workload.",
+  `Where a result set has a run of Celeris in its <strong>default configuration</strong> (${DEFAULT_MEANS}), it is shown and tallied beside the best of the configurations, by the same rule.`,
 ];
 
 const families = [
-  { n: "Static", d: "GET and POST across small-to-1 MB bodies, JSON encoding, connection churn and h2c.", icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>' },
+  { n: "HTTP requests", d: "Plain-text and JSON GET, a 4 KiB POST, a new connection per request, and HTTP/2 cleartext.", icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>' },
   { n: "Concurrency", d: "1 → 1024 concurrent connections on the hottest GET paths.", icon: '<path d="M3 12h4l3 8 4-16 3 8h4"/>' },
   { n: "Driver", d: "Postgres (read · range · write · tx), Redis (get · set · pipeline), memcached and session read/write — all on the event loop.", icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>' },
   { n: "Streaming", d: "WebSocket echo, large-frame echo and hub broadcast (128 / 1024), plus SSE fan-out.", icon: '<path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>' },
@@ -48,7 +52,7 @@ const checks = [
   "Every framework is built with <strong>its own release flags</strong> and runs on identical hardware.",
   "A warm-up precedes each measurement so JITs, pools and caches are settled.",
   "The load generator's own CPU (p95) is recorded — if it's the bottleneck, the cell is flagged, not reported as a server ceiling.",
-  "<strong>Not-applicable</strong> and <strong>DNF</strong> cells are never rendered as a fake zero; <strong>suspect</strong> cells are never crowned a winner.",
+  "<strong>Not-applicable</strong> and <strong>DNF</strong> cells are never rendered as a fake zero. <strong>Suspect</strong> results are marked, and a suspect Celeris result is never counted as a lead.",
 ];
 
 const jsonLd = {
@@ -70,7 +74,7 @@ const jsonLd = {
       <span class="eyebrow">methodology</span>
       <h1>How the numbers are made.</h1>
       <p class="m-lede">
-        Every number on the <a href="/benchmarks">dashboard</a> is produced by{" "}
+        Every number on the <a href="/benchmarks">benchmarks pages</a> is produced by{" "}
         <a href="https://github.com/goceleris/probatorium" target="_blank" rel="noopener">probatorium</a>{" "}
         and shown as the average of <strong>all runs</strong> for a release. Here's exactly how it
         works — so you can reproduce it.
@@ -85,7 +89,7 @@ const jsonLd = {
     <aside class="callout reveal">
       <span class="callout-k">benchmarking vs validation</span>
       <p>
-        This page is about <em>benchmarking</em> — the performance runs behind the dashboard, executed
+        This page is about <em>benchmarking</em> — the performance runs behind the benchmarks pages, executed
         weekly and on demand. Probatorium also runs a separate <em>validation</em> suite (nightly, plus a
         24-hour weekend soak) that hammers Celeris with realistic Markov-chain traffic, fuzzers and
         connection/WebSocket torture to prove correctness and stability. That's robustness, not the
@@ -104,8 +108,8 @@ const jsonLd = {
           the arm64 server an <strong>Arm Cortex-A520</strong> with <strong>64 GB</strong>; the load
           generator an <strong>AMD Ryzen 9 9955HX</strong> with a brand-new <strong>32 GB Crucial
           DDR5-5600 SODIMM kit (2×16 GB), dual-channel</strong>. Each is a separate machine on a
-          high-bandwidth fabric, so the network is never the bottleneck; kernel tunables are recorded
-          with each run.
+          high-bandwidth fabric. A few workloads with large bodies do reach the link's limit, and the
+          benchmarks pages say which.
         </p>
       </div>
       <div class="cluster" aria-hidden="true">
@@ -124,26 +128,26 @@ const jsonLd = {
     <section class="m-sec reveal">
       <div class="sec-head">
         <span class="idx">02 · run shape</span>
-        <h2>Two modes per cell.</h2>
+        <h2>Two passes.</h2>
         <p class="lede-sm">A <em>cell</em> is one (server, scenario) pair, run for a fixed window after warm-up.</p>
       </div>
       <div class="duo">
         <article class="card">
           <h3>Saturation</h3>
-          <p>Blast as hard as possible to find peak throughput — the capability ceiling.</p>
+          <p>Every cell: push as hard as possible to find peak throughput.</p>
         </article>
         <article class="card">
           <h3>Rated</h3>
-          <p>An open-loop, paced sweep that records tail latency at a target rate. The current load generator has a known limit in this mode (loadgen issue 102), so no latency ranking is made.</p>
+          <p>Only the workloads the harness rates: an open-loop, paced sweep that records tail latency at a target rate. The load generator has a known limit in this mode (loadgen issue 102), so these figures are not shown or ranked.</p>
         </article>
       </div>
-      <p class="m-note">A release seeds several back-to-back runs over many dates, so a version accumulates many runs. The dashboard averages across all of them.</p>
+      <p class="m-note">A version can accumulate several runs over different dates. The pages show the mean of all of them, with the number of runs and their dates.</p>
     </section>
 
     <section class="m-sec reveal">
       <div class="sec-head">
         <span class="idx">03 · what we measure</span>
-        <h2>Eight signals per cell.</h2>
+        <h2>What is measured.</h2>
       </div>
       <div class="metrics">
         {metrics.map((x) => (
@@ -153,6 +157,7 @@ const jsonLd = {
           </div>
         ))}
       </div>
+      {memoryLine && <p class="m-note">{memoryLine}</p>}
       <div class="statuses">
         <span class="st-label">cell status</span>
         {statuses.map((s) => (
@@ -184,9 +189,8 @@ const jsonLd = {
       </div>
       <p class="m-body">
         For each (server, scenario) we take the <strong>arithmetic mean</strong> across every included
-        run, and carry the <strong>min, max, standard deviation and run count</strong> so the dashboard
-        can show a “±X% over N runs” chip. Latency-at-SLO is averaged per bound independently; missing
-        measurements are <strong>never imputed to zero</strong>.
+        run, and keep the <strong>min, max, standard deviation and run count</strong> in the aggregated
+        data. Missing measurements are <strong>never imputed to zero</strong>.
       </p>
       <p class="m-body">
         Short pre-flight <em>smoke</em> runs (under 30&nbsp;seconds) are excluded by default — they're
@@ -228,7 +232,7 @@ const jsonLd = {
     <section class="m-cta reveal">
       <h2>See it for yourself.</h2>
       <p class="muted">{adapters} servers across Go, Rust, C/C++, Java, C#, Python, Node and Bun — every result, averaged across runs.</p>
-      <a class="btn primary" href="/benchmarks">Open the dashboard →</a>
+      <a class="btn primary" href="/benchmarks">See the benchmarks →</a>
     </section>
   </main>
 </BaseLayout>

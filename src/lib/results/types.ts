@@ -74,7 +74,10 @@ export interface RawServerResult {
   loadgen_cpu_p95?: Record<string, number>;
   sent_vs_handled_delta_pct?: Record<string, number>;
   connect_errors?: Record<string, number>;
+  /** Column-wide: one figure per server process for its whole run, repeated on every scenario. */
   resources?: Record<string, RawResourceStats>;
+  /** Cut to each scenario's own measured window (schema 5.9+). */
+  scenario_resources?: Record<string, RawResourceStats>;
   cell_statuses?: Record<string, CellStatus>;
   cell_run_statuses?: Record<string, CellStatus[]>;
 }
@@ -196,6 +199,8 @@ export interface ScenarioMetrics {
   rated_p99_ns?: SimpleAgg;
   latency_at_slo?: Record<string, { mean: number; n: number }>;
   resources?: ResourceAgg | null;
+  /** Per-scenario resources; never mixed with the column-wide `resources`. */
+  window_resources?: ResourceAgg | null;
   loadgen_cpu_p95?: SimpleAgg | null;
   sent_vs_handled_delta_pct?: SimpleAgg | null;
   connect_errors?: SimpleAgg | null;

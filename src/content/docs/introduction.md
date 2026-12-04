@@ -67,7 +67,7 @@ fight.
 | **Batteries-included middleware** | An in-tree catalog of 30+ middleware packages — auth (JWT, basic, key), CORS, CSRF, compression, caching, rate limiting, sessions, WebSocket, SSE, OpenTelemetry, Prometheus, and more. See [Middleware](/docs/middleware). |
 
 > Curious how the engines actually compare? Browse the open, reproducible numbers
-> on the [benchmarks dashboard](/benchmarks).
+> on the [benchmarks page](/benchmarks).
 
 ## Mental model in 30 seconds
 
@@ -179,5 +179,5 @@ trade-offs.
 **Is it production-ready?**
 Celeris ships graceful and zero-downtime restart, overload control, built-in
 metrics, and a broad middleware catalog, and it is continuously validated and
-benchmarked in the open. See the [benchmarks dashboard](/benchmarks) and
+benchmarked in the open. See the [benchmarks page](/benchmarks) and
 [Deployment](/docs/deployment).

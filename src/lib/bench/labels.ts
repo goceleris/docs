@@ -10,7 +10,7 @@ export interface WorkloadLabel {
 
 const WORKLOADS: Record<string, WorkloadLabel> = {
   "get-simple": { name: "Plain-text GET", what: "A short fixed response" },
-  "get-simple-1c": { name: "Plain-text GET, 1 connection", what: "One request at a time: round-trip time more than capacity" },
+  "get-simple-1c": { name: "Plain-text GET, 1 connection", what: "One request at a time over a single connection" },
   "get-simple-128c": { name: "Plain-text GET, 128 connections", what: "Concurrency sweep" },
   "get-simple-256c": { name: "Plain-text GET, 256 connections", what: "Concurrency sweep" },
   "get-simple-512c": { name: "Plain-text GET, 512 connections", what: "Concurrency sweep" },
@@ -119,9 +119,16 @@ export function languageName(key: string): string {
   return LANGUAGE_NAMES[key] ?? key;
 }
 
+/**
+ * The Celeris column run as a user gets it: `celeris.New` with only an address.
+ * The benchmark names it with the word "default".
+ */
+export const isDefaultConfig = (id: string) => /(^|[-_+ ])default($|[-_+ ])/i.test(id);
+
 /** "adaptive-auto+upg-async" -> "adaptive, auto H1/H2, async handlers". */
 export function configName(isCeleris: boolean, engine: string, id: string): string {
   if (isCeleris) {
+    if (isDefaultConfig(id)) return "default configuration";
     const e = engine || id.replace(/^celeris-/, "");
     const parts: string[] = [e.split("-")[0].replace("iouring", "io_uring")];
     parts.push(e.includes("auto") ? "HTTP/1 + HTTP/2" : "HTTP/1");

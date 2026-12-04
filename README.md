@@ -13,12 +13,12 @@
 
 <p align="center">
   <strong>The source of <a href="https://goceleris.dev">goceleris.dev</a>:</strong> the documentation, architecture deep-dives
-  and benchmark dashboard for <a href="https://github.com/goceleris/celeris">celeris</a>, the HTTP engine for Go.
+  and benchmark pages for <a href="https://github.com/goceleris/celeris">celeris</a>, the HTTP engine for Go.
 </p>
 
 <p align="center">
   <a href="https://goceleris.dev/docs/">Documentation</a> ·
-  <a href="https://goceleris.dev/benchmarks/">Benchmark dashboard</a> ·
+  <a href="https://goceleris.dev/benchmarks/">Benchmarks</a> ·
   <a href="https://goceleris.dev/methodology/">Methodology</a> ·
   <a href="#run-it-locally">Run it locally</a>
 </p>
@@ -26,12 +26,11 @@
 ## What this repository is
 
 This repository builds **goceleris.dev**: the landing page, the user documentation, the methodology page
-and the benchmark dashboard. It is a fully static [Astro](https://astro.build) site with no server:
-every page is plain HTML generated at build time, and the dashboard is a single client-only Preact
-island that loads the per-version JSON the build emitted.
+and the benchmark pages. It is a fully static [Astro](https://astro.build) site with no server:
+every page is plain HTML generated at build time, with a few lines of script where a page needs them.
 
 The benchmark data lives in this repository. Each published run is a set of committed files under
-[`results/`](results/); the build reads that tree directly and derives every dashboard asset from it,
+[`results/`](results/); the build reads that tree directly and derives every benchmark asset from it,
 so there is no database. [probatorium](https://github.com/goceleris/probatorium) measures the runs and
 publishes them here.
 
@@ -48,12 +47,12 @@ bun run demo    # the same, against a synthesized demo dataset for a richer prev
 
 - `/` is the landing page with the headline benchmark stats.
 - `/docs` is the documentation.
-- `/benchmarks` is the dashboard.
+- `/benchmarks` is the benchmarks summary and `/benchmarks/all` has every number.
 - `/methodology` explains how the numbers are made.
 
-`bun run dev` builds the dashboard data from the committed `results/` tree, so it shows the published
+`bun run dev` builds the benchmark data from the committed `results/` tree, so it shows the published
 runs out of the box. `bun run demo` synthesizes a broader multi-version fixture tree under
-`.dev-results/` (gitignored) when you want to exercise more of the dashboard.
+`.dev-results/` (gitignored) when you want to exercise more of the pages.
 
 ## Scripts
 
@@ -68,7 +67,7 @@ Every task is a Bun script (see [`package.json`](package.json)):
 | `bun test` | Data-layer tests |
 | `bun run validate` | Validate `results/` without emitting anything: the **publish gate** |
 | `bun run check` | `astro check` (types and content schema); run `build:data` first |
-| `bun run build:data` | Rebuild the dashboard assets from `results/` |
+| `bun run build:data` | Rebuild the benchmark assets from `results/` |
 | `bun run demo:data` | Synthesize fixtures, then build data from them |
 | `bun run fixtures` | Synthesize the demo fixture tree only |
 | `bun run start` | Alias for `bun run dev` |
@@ -77,7 +76,7 @@ Every task is a Bun script (see [`package.json`](package.json)):
 when a cell's `summary.json` or `env.json` fails validation, and with status 2 if it examined no cells
 at all, so a gate that inspected nothing can never report success. Problems in `timeseries.json.gz`
 are reported as warnings. Unlike `build`, it also scans the versions listed in `DEACTIVATED_VERSIONS`:
-hiding a version from the dashboard is a presentation decision, not a licence for its committed data
+hiding a version from the site is a presentation decision, not a licence for its committed data
 to rot.
 
 It runs in two places: the `build` job of [`ci.yml`](.github/workflows/ci.yml) on every pull request
@@ -93,13 +92,10 @@ badges above read `package.json` on `main`.
 
 - **[Astro](https://astro.build)** with `output: 'static'`, built with **Bun**: no SSR and no runtime
   server.
-- Integrations: **@astrojs/mdx**, **@astrojs/preact** (`compat: false`) and **@astrojs/sitemap**.
-- **Dashboard**: one **Preact + [@preact/signals](https://preactjs.com/guide/v10/signals/)** island under
-  [`src/dashboard/`](src/dashboard/), mounted with `client:only="preact"` on the benchmarks page. It
-  ships six views in [`views/`](src/dashboard/views/): `HeadToHead`, `Leaderboard`, `Matrix`,
-  `OverTime`, `Resources` and `Versions`. The over-time view draws with
-  **[uPlot](https://github.com/leeoniya/uPlot)**
-  ([`charts/UplotChart.tsx`](src/dashboard/charts/UplotChart.tsx)).
+- Integrations: **@astrojs/mdx** and **@astrojs/sitemap**.
+- **Benchmarks**: static pages rendered at build time from the aggregated results. The counting rule is in
+  [`src/lib/bench/rules.ts`](src/lib/bench/rules.ts) and the view model in
+  [`src/lib/bench/model.ts`](src/lib/bench/model.ts); the landing page uses the same ones.
 - **Search**: full-text search over the documentation pages with **[Pagefind](https://pagefind.app)**,
   indexed against the built site (`pagefind --site dist`); it degrades silently in dev.
 - **Fonts**: self-hosted, subset **Inter** and **JetBrains Mono** through Astro's Fonts API (the
@@ -138,7 +134,7 @@ The sidebar groups appear in this order:
 7. **Operations**: deploy behind TLS, shut down cleanly, observe, tune, test
 
 Pages beyond the docs collection live in [`src/pages/`](src/pages/): the landing page (`index`), the
-docs index and article routes (`docs/index`, `docs/[...slug]`), the `benchmarks` dashboard,
+docs index and article routes (`docs/index`, `docs/[...slug]`), the two `benchmarks` pages,
 `methodology`, a branded `404`, and generated [`llms.txt`](https://llmstxt.org/) / `llms-full.txt`
 maps.
 
@@ -159,7 +155,7 @@ results/<version>/<yyyymmdd>/<arch>/
 `RESULTS_ROOT`), validates and loads each cell, averages all runs per `(version, arch)`, and excludes
 smoke runs (anything shorter than 30 s) unless `BUILD_INCLUDE_SMOKE=1`. It never crashes on empty or
 malformed data: bad cells are skipped with a warning, and an empty tree yields valid empty assets.
-Versions in its `DEACTIVATED_VERSIONS` set are left out of the dashboard.
+Versions in its `DEACTIVATED_VERSIONS` set are left out of the site.
 
 It emits two sets of assets, both **gitignored** and rebuilt on every build:
 
@@ -212,7 +208,7 @@ Caching and crawling are static config:
 ```text
 src/
   content/docs/      # the docs content collection
-  dashboard/         # the Preact + uPlot dashboard island (views, charts, state)
+  lib/bench/         # the benchmarks pages: counting rule, view model, labels
   lib/results/       # typed data layer: walk, validate, aggregate, taxonomy
   lib/site.ts        # landing-page headline stats
   pages/             # index, docs, benchmarks, methodology, 404, llms(.full).txt

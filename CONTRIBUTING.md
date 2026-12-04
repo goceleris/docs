@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve the Celeris documentation and benchmark dashboard.
+Thanks for helping improve the Celeris documentation and benchmark pages.
 This repository is the source of [goceleris.dev](https://goceleris.dev).
 
 ## Running the site locally

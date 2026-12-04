@@ -570,7 +570,7 @@ may see referenced in the project:
   hostile load — it does **not** produce performance numbers.
 - **Benchmarking** (performance) runs **weekly and on demand** on a dedicated
   cluster, measuring Celeris against competitor frameworks. Those results publish
-  to the [benchmarks dashboard](/benchmarks); see the [methodology](/methodology)
+  to the [benchmarks page](/benchmarks); see the [methodology](/methodology)
   for how they're run.
 
 This is internal project infrastructure, not something you run for your own app —

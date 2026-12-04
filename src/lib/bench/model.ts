@@ -9,8 +9,8 @@ import type {
   ScenarioRegistry,
   VersionPayload,
 } from "../results/types";
-import { familyOf, frameworkName, languageName, configName, workloadLabel, type FamilyId } from "./labels";
-import { fastest, standingFor, tally, type Measured, type Standing, type Tally } from "./rules";
+import { familyOf, frameworkName, languageName, configName, isDefaultConfig, workloadLabel, type FamilyId } from "./labels";
+import { DUPLICATE_OF, LINK_LIMIT_SHARE, fastest, standingFor, tally, type Measured, type Standing, type Tally } from "./rules";
 
 export type Kind = "celeris" | "framework" | "stdlib" | "lib";
 
@@ -21,6 +21,8 @@ export interface Result extends Measured {
   runs: number;
   /** p99 while the server is saturated (ms). Shown, never ranked. */
   p99ms: number | null;
+  /** Memory during this workload's own window; null when the run has none. */
+  memory: { peakBytes: number; steadyBytes: number | null } | null;
 }
 
 export interface Entry {
@@ -45,6 +47,10 @@ export interface Workload {
   entries: Entry[];
   celeris: Entry | null;
   standing: Standing<Result>;
+  /** Celeris in its default configuration, null when the run has none. */
+  defaultResult: Result | null;
+  /** The same counting rule applied to the default configuration alone. */
+  defaultStanding: Standing<Result> | null;
   rivalEntry: Entry | null;
   /** Request-body bits/s as a share of the link, when that is large. */
   linkShare: number | null;
@@ -69,14 +75,24 @@ export interface Memory {
   config: string;
   peakBytes: number;
   steadyBytes: number | null;
-  /** True when the run recorded one figure for the whole server, not per workload. */
-  wholeRun: boolean;
+  /** Workloads the measured configuration ran. */
+  workloads: number;
 }
 
 export interface ArchModel {
   arch: string;
+  version: string;
   workloads: Workload[];
   tally: Tally;
+  /** Null when the result set has no default-configuration run. */
+  defaultTally: Tally | null;
+  defaultMemory: Memory | null;
+  /**
+   * What the memory figures of this result set are. "workload": per scenario
+   * (on each Result). "run": one high-water mark per server process for its
+   * whole run (the `memory` list). The two are never shown together.
+   */
+  memoryScope: "workload" | "run";
   servers: Server[];
   memory: Memory[];
   serverCount: number;
@@ -85,6 +101,8 @@ export interface ArchModel {
   /** The most configurations any other framework was entered in. */
   otherConfigsMax: number;
   runs: number;
+  /** Run dates, oldest first, without repeats. */
+  dates: string[];
   firstDate: string;
   lastDate: string;
   durations: number[];
@@ -98,6 +116,12 @@ export interface BenchModel {
   version: string;
   arches: ArchModel[];
 }
+
+/**
+ * The workload the page and the landing lead with, in order of preference:
+ * fixed in advance (an ordinary JSON API call), never picked by who wins it.
+ */
+export const LEAD_WORKLOADS = ["get-json", "get-simple", "get-simple-1024c"];
 
 const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
@@ -161,6 +185,12 @@ export function buildArchModel(
         max: sat.max,
         runs: sat.n,
         p99ms: p99AtLoad(p, id, serverId),
+        memory: m.window_resources?.peak_rss_bytes
+          ? {
+              peakBytes: m.window_resources.peak_rss_bytes.mean,
+              steadyBytes: m.window_resources.steady_rss_bytes?.mean ?? null,
+            }
+          : null,
       });
       byFramework.set(key, group);
     }
@@ -190,18 +220,26 @@ export function buildArchModel(
 
     const celeris = entries.find((e) => e.key === "celeris") ?? null;
     const goFrameworks = entries.filter((e) => e.kind === "framework" && e.language === "go");
-    const standing = standingFor<Result>({
+    const bytes = bodyBytes(id);
+    const rule = {
       scenario: id,
       protocol,
       loadgenVersions: loadgen,
-      celeris: celeris ? celeris.configs.filter((c) => !isStd(c.id)) : [],
       rivals: goFrameworks.flatMap((e) => e.configs),
+      linkShare: (r: Result) => (linkBps ? (r.rps * bytes * 8) / linkBps : 0),
+      duplicate: p.headline.scenarios.includes(DUPLICATE_OF[id] ?? ""),
+    };
+    const standing = standingFor<Result>({
+      ...rule,
+      celeris: celeris ? celeris.configs.filter((c) => !isStd(c.id)) : [],
     });
+    const defaultResult = celeris?.configs.find((c) => isDefaultConfig(c.id)) ?? null;
+    const defaultStanding = defaultResult ? standingFor<Result>({ ...rule, celeris: [defaultResult] }) : null;
     const rivalEntry = standing.rival
       ? goFrameworks.find((e) => e.configs.some((c) => c.id === standing.rival!.id)) ?? null
       : null;
 
-    const share = linkBps && entries.length ? (entries[0].best.rps * bodyBytes(id) * 8) / linkBps : 0;
+    const share = entries.length ? rule.linkShare(entries[0].best) : 0;
 
     return {
       id,
@@ -212,8 +250,10 @@ export function buildArchModel(
       entries,
       celeris,
       standing,
+      defaultResult,
+      defaultStanding,
       rivalEntry,
-      linkShare: share >= 0.8 ? share : null,
+      linkShare: share >= LINK_LIMIT_SHARE ? share : null,
     };
   });
 
@@ -239,49 +279,69 @@ export function buildArchModel(
     }
   }
 
-  // Memory. Older result schemas stamp one whole-run figure on every scenario of
-  // a server; show it once and say so.
+  const memoryScope = workloads.some((w) => w.entries.some((e) => e.configs.some((c) => c.memory)))
+    ? "workload"
+    : "run";
+
+  // Column-wide memory, used only without per-scenario figures: one number per
+  // server for its whole run, stamped by the harness onto every scenario.
+  const memoryOf = (id: string) => {
+    const rows = Object.values(p.servers[id].scenarios).flatMap((m) => (m.resources?.peak_rss_bytes ? [m.resources] : []));
+    if (!rows.length) return null;
+    const peaks = rows.map((r) => r.peak_rss_bytes!.mean);
+    const steadies = rows.flatMap((r) => (r.steady_rss_bytes ? [r.steady_rss_bytes.mean] : []));
+    return {
+      id,
+      peak: median(peaks),
+      steady: steadies.length ? median(steadies) : null,
+      rows: rows.length,
+    };
+  };
+  const toMemory = (server: Server, c: NonNullable<ReturnType<typeof memoryOf>>): Memory => ({
+    key: server.key,
+    name: server.name,
+    kind: server.kind,
+    config: configName(isCeleris(c.id), adapter(c.id)?.engine ?? "", c.id),
+    peakBytes: c.peak,
+    steadyBytes: c.steady,
+    workloads: c.rows,
+  });
   const memory: Memory[] = [];
+  let defaultMemory: Memory | null = null;
   for (const server of servers.values()) {
     const ids = Object.keys(p.servers).filter((id) => keyOf(id) === server.key && !(server.key === "celeris" && isStd(id)));
-    const candidates = ids.flatMap((id) => {
-      const rows = Object.values(p.servers[id].scenarios).flatMap((m) => (m.resources?.peak_rss_bytes ? [m.resources] : []));
-      if (!rows.length) return [];
-      const peaks = rows.map((r) => r.peak_rss_bytes!.mean);
-      const steadies = rows.flatMap((r) => (r.steady_rss_bytes ? [r.steady_rss_bytes.mean] : []));
-      return [{
-        id,
-        peak: median(peaks),
-        steady: steadies.length ? median(steadies) : null,
-        wholeRun: uniq(peaks).length === 1,
-        rows: rows.length,
-      }];
-    });
-    if (!candidates.length) continue;
+    const all = ids.flatMap((id) => memoryOf(id) ?? []);
+    const isDefault = (c: { id: string }) => server.key === "celeris" && isDefaultConfig(c.id);
+    const fallback = all.find(isDefault);
+    if (fallback) defaultMemory = toMemory(server, fallback);
     // The configuration that ran the most workloads represents the framework.
+    const candidates = all.filter((c) => !isDefault(c));
+    if (!candidates.length) continue;
     candidates.sort((a, b) => b.rows - a.rows || a.id.localeCompare(b.id));
-    const c = candidates[0];
-    memory.push({
-      key: server.key,
-      name: server.name,
-      kind: server.kind,
-      config: configName(isCeleris(c.id), adapter(c.id)?.engine ?? "", c.id),
-      peakBytes: c.peak,
-      steadyBytes: c.steady,
-      wholeRun: c.wholeRun,
-    });
+    memory.push(toMemory(server, candidates[0]));
   }
   memory.sort((a, b) => a.peakBytes - b.peakBytes);
+  if (memoryScope === "workload") {
+    memory.length = 0;
+    defaultMemory = null;
+  }
 
   const otherConfigs = new Map<string, number>();
   for (const id of Object.keys(p.servers)) {
     if (!isCeleris(id)) otherConfigs.set(keyOf(id), (otherConfigs.get(keyOf(id)) ?? 0) + 1);
   }
   const dates = [...p.meta.dates].sort();
+  const hasDefault = workloads.some((w) => w.defaultResult);
   return {
     arch: p.arch,
+    version: p.version,
     workloads,
     tally: tally(workloads.map((w) => w.standing)),
+    defaultTally: hasDefault
+      ? tally(workloads.map((w) => w.defaultStanding ?? { verdict: null }))
+      : null,
+    defaultMemory,
+    memoryScope,
     servers: [...servers.values()].sort((a, b) => a.name.localeCompare(b.name)),
     memory,
     serverCount: p.meta.adapters,
@@ -289,6 +349,7 @@ export function buildArchModel(
     celerisConfigs: Object.keys(p.servers).filter((id) => isCeleris(id) && !isStd(id)).length,
     otherConfigsMax: Math.max(0, ...otherConfigs.values()),
     runs: p.meta.runs_included,
+    dates,
     firstDate: dates[0] ?? "",
     lastDate: dates[dates.length - 1] ?? "",
     durations: uniq(p.meta.runs.map((r) => r.duration_ns / 1e9)).sort((a, b) => a - b),
