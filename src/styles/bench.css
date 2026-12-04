@@ -291,7 +291,9 @@
 .bench .mx tbody.pin td .v { font-weight: var(--fw-bold, 700); }
 .bench.ready .mx tbody.pin th, .bench.ready .mx tbody.pin td { position: sticky; z-index: 4; top: calc(var(--stick) + var(--bar, 0px) + var(--head, 2.5rem)); }
 .bench.ready .mx tbody.pin tr + tr th, .bench.ready .mx tbody.pin tr + tr td { top: calc(var(--stick) + var(--bar, 0px) + var(--head, 2.5rem) + var(--first, 2.5rem)); }
-.bench .mx tbody button, .bench .mx td { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + 7rem); }
+/* whatever takes focus is scrolled clear of the sticky header, controls and pinned rows */
+.bench :is(a, button, select, input, [data-stop]) { scroll-margin-top: calc(var(--header-h) + var(--bar, 0px) + 1rem); scroll-margin-bottom: 2rem; }
+.bench .mx tbody:not(.pin) :is(button, a, td, th) { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + var(--head, 3rem) + var(--first, 3rem) + 1rem); }
 .bench .nm { background: none; border: 0; padding: 0; text-align: left; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
 .bench button.nm { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .bench button.nm:hover { text-decoration-color: currentColor; color: var(--accent-text); }
@@ -489,12 +491,8 @@
   .site-header, footer.site-footer, .skip-link, .b-tip { display: none !important; }
   .bench .actions, .bench .toc, .bench .next, .bench .stickybar, .bench .filterpanel, .bench .statusline,
   .bench .ranklinks, .bench .parts, .bench .arch-switch, .bench .b-empty { display: none !important; }
-  .bench * { position: static !important; box-shadow: none !important; background-attachment: initial !important; }
-  .bench .lead-track, .bench .lead-track span { position: relative !important; }
-  .bench .lead-track span { position: absolute !important; }
-  .bench .bars .axis, .bench .chartcard .axis { position: relative !important; }
-  .bench .bars .axis i, .bench .chartcard .axis span { position: absolute !important; }
-  .bench * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .bench .mx thead th, .bench .mx tbody.pin th, .bench .mx tbody.pin td, .bench .tabs { position: static !important; }
+  .bench * { box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .bench .card, .bench table.mx, .bench .h2h-card, .bench .chartcard { border-color: var(--border); }
   .bench .b-section, .bench section.cat { margin-top: 1.5rem; }
   .bench tr, .bench .ranks li, .bench .tiles li { break-inside: avoid; }
