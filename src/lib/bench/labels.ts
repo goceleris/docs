@@ -242,3 +242,33 @@ export const languageGroupOrder = (group: string) => {
   const i = GROUP_ORDER.indexOf(group);
   return i < 0 ? GROUP_ORDER.length : i;
 };
+
+/**
+ * The card a workload is counted on. A count never mixes them: the HTTP server
+ * itself, the database clients, and WebSocket with server-sent events. The
+ * session workload is a Redis GET and SET with no cookie (probatorium
+ * scenarios/driver.go), so it measures the Redis client.
+ */
+export const GROUPS = ["core", "data", "realtime", "other"] as const;
+export type Group = (typeof GROUPS)[number];
+export const GROUP_TITLES: Record<Group, string> = {
+  core: "HTTP server",
+  data: "Database clients",
+  realtime: "Real-time",
+  other: "Other workloads",
+};
+
+export function groupOf(id: string): Group {
+  const c = categoryOf(id);
+  if (c === "postgres" || c === "redis" || c === "memcached" || c === "sessions") return "data";
+  if (c === "realtime") return "realtime";
+  return c === "other" ? "other" : "core";
+}
+
+/** Product status, which no results file records. */
+export const BETA = {
+  data: true,
+  /** Not decided by the owner: the card can carry the label and does not. */
+  realtime: false,
+};
+export const DATA_BETA_LINE = "The database clients are beta in Celeris v1.6.0.";

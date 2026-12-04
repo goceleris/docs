@@ -100,7 +100,6 @@
 .bench .selectors { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-4); margin-top: var(--sp-6); }
 .bench .selectors + .actions { margin-top: var(--sp-5); }
 .bench .linklike { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.bench .wider { margin-top: var(--sp-4); font-size: var(--t-ui); color: var(--text-muted); }
 
 /* ---------- story: the count ---------- */
 .bench .score { margin-top: var(--sp-7); }
@@ -151,37 +150,7 @@
 .bench .bars .me td.val { color: var(--accent-text); }
 .bench .bars .me.default .track span { background: color-mix(in oklab, var(--accent) 45%, transparent); }
 .bench .bars td.gap { text-align: left; }
-.bench .bars small.ref { color: var(--text-muted); font-weight: var(--fw-semibold); }
 .bench .bars tr[data-row]:hover > * { background-color: color-mix(in oklab, var(--text) 4%, transparent); }
-.bench .chart figcaption { margin-top: var(--sp-4); font-size: var(--t-note); line-height: 1.55; color: var(--text-muted); max-width: 90ch; }
-.bench .memline { font-size: var(--t-body); color: var(--text); margin-bottom: var(--sp-4); max-width: 70ch; }
-.bench .same { margin-top: var(--sp-3); font-size: var(--t-note); color: var(--text-muted); }
-
-/* ---------- story: all counted ---------- */
-.bench .leads-head, .bench .leads li { display: grid; grid-template-columns: 20rem 1fr 6rem; align-items: center; gap: var(--sp-4); }
-.bench .leads-head.with-def, .bench .leads.with-def li { grid-template-columns: 20rem 1fr 6rem 6rem; }
-.bench .leads-head { font-size: var(--t-fine); color: var(--text-faint); padding-bottom: var(--sp-2); border-bottom: 1px solid var(--border-strong); }
-.bench .leads-head span:nth-child(n + 3) { text-align: right; }
-.bench .leads li { padding-block: 0.5rem; border-bottom: 1px solid var(--border); }
-.bench .leads li:last-child { border-bottom: 0; }
-.bench .leads li:hover { background: color-mix(in oklab, var(--text) 4%, transparent); }
-.bench .leads a { font-size: var(--t-ui); line-height: 1.35; text-decoration: none; }
-.bench .leads a:hover { color: var(--accent-text); }
-.bench .lead-track { position: relative; height: 14px; }
-.bench .lead-track::after { content: ""; position: absolute; left: 50%; top: -5px; bottom: -5px; width: 1px; background: var(--text-faint); }
-.bench .lead-track span { position: absolute; top: 0; bottom: 0; }
-.bench .lead-track .band { background: color-mix(in oklab, var(--text) 7%, transparent); }
-.bench .lead-track .fill { border-radius: 0 4px 4px 0; }
-.bench .lead-track .fill.v-ahead { background: var(--ahead); }
-.bench .lead-track .fill.v-level { background: var(--level); }
-.bench .lead-track .fill.v-behind { background: var(--behind); border-radius: 4px 0 0 4px; }
-.bench .lead-track .tick { width: 3px; margin-left: -1px; background: var(--text); z-index: 1; }
-.bench .lead-num, .bench .lead-def { text-align: right; font-size: var(--t-ui); font-variant-numeric: tabular-nums; line-height: 1.3; }
-.bench .lead-num { font-weight: var(--fw-semibold); }
-.bench .lead-num.v-ahead, .bench .lead-def.v-ahead { color: var(--ahead-ink); }
-.bench .lead-num.v-behind, .bench .lead-def.v-behind { color: var(--behind-ink); }
-.bench .lead-def.none { color: var(--text-faint); font-size: var(--t-fine); }
-
 /* ---------- story: plain tables, memory, not counted, limits ---------- */
 .bench .plain { font-size: var(--t-ui); }
 .bench .plain th, .bench .plain td { vertical-align: top; padding: 0.7rem 0 0.7rem var(--sp-4); border-bottom: 1px solid var(--border); }
@@ -193,38 +162,12 @@
 .bench .plain th a:hover { color: var(--accent-text); }
 .bench .mem th[scope="row"] { width: 52%; }
 .bench .mem td { white-space: nowrap; }
-.bench .mem td small { white-space: normal; margin-left: auto; width: 11rem; max-width: 40vw; }
-.bench .mem td.gap { white-space: normal; }
 /* Celeris is marked, not celebrated: on memory it is not the best. */
 .bench .mem tr.me th { box-shadow: inset 3px 0 0 var(--accent); padding-left: var(--sp-3); font-weight: var(--fw-semibold); }
 .bench .mem tr.me td { font-weight: var(--fw-semibold); }
-.bench .mem thead th small { display: block; font-size: var(--fs-2xs); }
 .bench .mini { display: block; height: 10px; margin-top: 6px; }
 .bench .mini > * { display: block; height: 100%; min-width: 2px; background: color-mix(in oklab, var(--text) 22%, transparent); border-radius: 0 3px 3px 0; }
 .bench .mem .me .mini > * { background: var(--accent); }
-
-.bench .nc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--sp-4); }
-.bench .nc > li { border-top: 2px solid var(--border-strong); padding-top: var(--sp-3); }
-.bench .nc p { font-size: var(--t-ui); color: var(--text-muted); line-height: 1.5; margin-bottom: var(--sp-3); }
-.bench .nc ul { display: flex; flex-wrap: wrap; gap: 6px; }
-.bench .nc a { display: inline-block; padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--t-fine); text-decoration: none; }
-.bench .nc a:hover { border-color: var(--accent-text); color: var(--accent-text); }
-.bench .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--sp-4) var(--sp-6); margin-bottom: var(--sp-4); }
-.bench .limits li { font-size: var(--t-ui); line-height: 1.6; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: var(--sp-3); }
-/* ---------- folded parts ---------- */
-.bench .fold { border: 1px solid var(--border); border-radius: var(--card-r); background: var(--surface-1); margin-top: var(--sp-3); scroll-margin-top: calc(var(--header-h) + var(--sp-4)); }
-.bench .fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); padding: var(--sp-4) var(--sp-5); cursor: pointer; list-style: none; border-radius: var(--card-r); }
-.bench .fold > summary::-webkit-details-marker { display: none; }
-.bench .fold > summary::before { content: "+" / ""; width: 1rem; font-family: var(--font-mono); color: var(--accent-text); }
-.bench .fold[open] > summary::before { content: "−" / ""; }
-.bench .fold > summary span { font-weight: var(--fw-semibold); }
-.bench .fold > summary small { display: inline; }
-.bench .fold > summary:hover { background: color-mix(in oklab, var(--text) 4%, transparent); }
-.bench .fold > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
-.bench .fold > :not(summary) { margin-inline: var(--sp-5); }
-.bench .fold > :last-child { margin-bottom: var(--sp-5); }
-.bench .fold .say { margin-block: 0 var(--sp-4); }
-.bench .fold .limits { margin-bottom: var(--sp-4); }
 
 .bench .next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-6); margin-top: var(--section-y); font-size: var(--t-ui); }
 
@@ -397,14 +340,22 @@
 .bench .standing .n-a b { color: var(--ahead-ink); }
 .bench .standing .n-l b { color: var(--text-muted); }
 .bench .standing .n-b b { color: var(--behind-ink); }
-.bench .standing small { grid-column: 1 / -1; }
+.bench .standing small, .bench .standing strong { grid-column: 1 / -1; }
+.bench .standing strong { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-muted); font-weight: var(--fw-medium); }
+/* One count at a time: the card of what is on screen. */
+.explorer[data-group="core"] .standing:not([data-g="core"]), .explorer[data-group="data"] .standing:not([data-g="data"]),
+.explorer[data-group="realtime"] .standing:not([data-g="realtime"]), .explorer[data-group="other"] .standing:not([data-g="other"]) { display: none !important; }
+.bench .beta { display: inline-block; margin-left: 0.5em; padding: 0 0.4em; border: 1px solid var(--border-strong); border-radius: var(--r-sm); font-style: normal; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); vertical-align: 0.15em; line-height: 1.5; }
+.bench .how { margin-top: var(--sp-2); font-size: var(--t-fine); }
+.bench .how a { color: var(--text-muted); text-underline-offset: 3px; }
+.bench .how a:hover { color: var(--accent-text); }
+.bench .unit { font-size: var(--t-fine); color: var(--text-muted); margin: 0; }
+.bench .cue.none { color: var(--text-faint); }
+.bench .h2h .of { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); margin: 0; }
 .bench .standing:hover { border-color: var(--border-accent); }
 .bench .servers thead th small { font-size: var(--fs-2xs); }
 .bench .cmp tbody th small { font-size: var(--fs-2xs); display: block; }
 
-.bench .about { margin-top: var(--section-y); padding-top: var(--sp-6); border-top: 1px solid var(--border); }
-.bench .about .tally, .bench .about .setup { margin-top: var(--sp-3); font-size: var(--t-ui); color: var(--text-muted); max-width: 90ch; }
-.bench .about .limits { margin-top: var(--sp-4); }
 .bench .links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-5); }
 
 /* ---------- detail on hover and focus ---------- */
@@ -422,7 +373,6 @@
 
 /* ---------- narrower ---------- */
 @media (max-width: 960px) {
-  .bench .leads-head, .bench .leads li { grid-template-columns: 14rem 1fr 5rem; }
   .bench .ranks li { grid-template-columns: 2rem 11rem minmax(0, 1fr) 4.5rem 5rem; }
   .bench .ranks .p99 { display: none; }
   .bench .chartcard .axis { margin-left: calc(13rem + 2 * var(--sp-3)); margin-right: calc(9.5rem + 2 * var(--sp-3)); }
@@ -482,23 +432,13 @@
   .bench .b-head { display: block; margin-bottom: var(--sp-2); }
   .bench .b-head .eyebrow { margin-bottom: 0; }
   .bench .b-head h1 { margin-block: 2px; }
-  .bench .b-head .b-sub { display: none; }
-  .bench .b-head .b-meta { font-size: 0.75rem; margin-top: 0; }
+  .bench .b-head .b-sub, .bench .b-head .how { font-size: 0.75rem; margin-top: 0; display: inline-block; margin-right: var(--sp-3); }
   .bench .standing { display: none; }
   .bench .tools { margin-top: var(--sp-2); }
   .bench .workloads { margin-top: var(--sp-2); }
   .bench .statusline { margin-top: var(--sp-2); }
   .bench .legend { gap: var(--sp-1) var(--sp-3); }
   .bench .seg.parts button { padding-block: 0.2rem; }
-
-  .bench .leads-head, .bench .leads li, .bench .leads-head.with-def, .bench .leads.with-def li { grid-template-columns: 1fr 4.5rem; }
-  .bench .leads-head.with-def, .bench .leads.with-def li { grid-template-columns: 1fr 4.5rem 4.5rem; }
-  .bench .leads-head span:nth-child(2) { display: none; }
-  .bench .leads li { row-gap: var(--sp-2); }
-  .bench .leads a { grid-column: 1; grid-row: 1; }
-  .bench .lead-num { grid-column: 2; grid-row: 1; }
-  .bench .lead-def { grid-column: 3; grid-row: 1; }
-  .bench .lead-track { grid-column: 1 / -1; grid-row: 2; height: 10px; }
 
   .bench .mx th, .bench .mx td, .bench .cmp th, .bench .cmp td { padding: 0.4rem 0.3rem; }
   .bench .mx th:first-child, .bench .cmp th:first-child { width: 29%; padding-left: 0.6rem; }
@@ -539,10 +479,6 @@
   .bench .selectors .switch span { padding-inline: 0.25rem; font-size: var(--t-fine); }
   .bench .selectors .switch span i { display: block; font-size: 0.75rem; margin: 0; }
   .bench .selectors label { flex: 1 1 0; }
-  .bench .fold > summary { padding: var(--sp-3) var(--sp-4); }
-  .bench .fold > :not(summary) { margin-inline: var(--sp-4); }
-  .bench .fold > summary small { flex: 1 0 100%; padding-left: 1.9rem; }
-  .bench .mem thead th small { font-size: 0.7rem; }
   .bench .bars th[scope="row"] { white-space: normal; }
   .bench .bars th, .bench .bars td { padding-left: var(--sp-2); }
   .bench .bars td.track { width: 40%; }
@@ -555,12 +491,11 @@
 }
 
 @media (max-width: 360px) {
-  .bench .mem td small { width: auto; max-width: 28vw; }
   .bench .mem th, .bench .mem td { padding-left: 4px; font-size: var(--t-fine); }
   .bench .mem th:first-child { padding-left: 0; }
   .bench .mem tr.me th { padding-left: var(--sp-2); }
   .bench .mem th[scope="row"] { width: auto; overflow-wrap: anywhere; }
-  .bench .mem thead th, .bench .mem thead th small { font-size: 0.65rem; letter-spacing: 0; }
+  .bench .mem thead th { font-size: 0.65rem; letter-spacing: 0; }
   .bench .tiles { grid-template-columns: repeat(2, 1fr); }
   .bench .tools { flex-wrap: wrap; }
   .bench .search { flex: 1 1 8rem; }

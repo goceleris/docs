@@ -9,7 +9,7 @@ import type {
   ScenarioRegistry,
   VersionPayload,
 } from "../results/types";
-import { familyOf, frameworkName, languageName, configName, isDefaultConfig, workloadLabel, type FamilyId } from "./labels";
+import { GROUPS, familyOf, frameworkName, groupOf, languageName, configName, isDefaultConfig, workloadLabel, type FamilyId, type Group } from "./labels";
 import { DUPLICATE_OF, LINK_LIMIT_SHARE, SCOPES, fastest, inScope, standingFor, tally, type Measured, type Scope, type Standing, type Tally } from "./rules";
 
 export type Kind = "celeris" | "framework" | "stdlib" | "lib";
@@ -42,6 +42,8 @@ export interface Workload {
   name: string;
   what: string;
   family: FamilyId;
+  /** The card it is counted on. */
+  group: Group;
   protocol: string;
   /** One per framework, fastest first. */
   entries: Entry[];
@@ -91,9 +93,10 @@ export interface ArchModel {
   arch: string;
   version: string;
   workloads: Workload[];
-  tallies: Record<Scope, Tally>;
+  /** One count per card and scope. There is no count across cards. */
+  tallies: Record<Group, Record<Scope, Tally>>;
   /** Null when the result set has no default-configuration run. */
-  defaultTallies: Record<Scope, Tally> | null;
+  defaultTallies: Record<Group, Record<Scope, Tally>> | null;
   defaultMemory: Memory | null;
   /**
    * What the memory figures of this result set are. "workload": per scenario
@@ -252,7 +255,7 @@ export function buildArchModel(
           : null,
       };
     };
-    const scopes = { go: standIn("go"), fw: standIn("fw"), all: standIn("all") };
+    const scopes = { go: standIn("go"), all: standIn("all") };
 
     const share = entries.length ? rule.linkShare(entries[0].best) : 0;
 
@@ -261,6 +264,7 @@ export function buildArchModel(
       name: label.name,
       what: label.what,
       family: familyOf(meta?.category ?? ""),
+      group: groupOf(id),
       protocol,
       entries,
       celeris,
@@ -347,13 +351,15 @@ export function buildArchModel(
   const dates = [...p.meta.dates].sort();
   const hasDefault = workloads.some((w) => w.defaultResult);
   const perScope = <T>(of: (scope: Scope) => T) => Object.fromEntries(SCOPES.map((k) => [k, of(k)])) as Record<Scope, T>;
+  const perGroup = <T>(of: (rows: Workload[]) => T) =>
+    Object.fromEntries(GROUPS.map((g) => [g, of(workloads.filter((w) => w.group === g))])) as Record<Group, T>;
   return {
     arch: p.arch,
     version: p.version,
     workloads,
-    tallies: perScope((k) => tally(workloads.map((w) => w.scopes[k].standing))),
+    tallies: perGroup((rows) => perScope((k) => tally(rows.map((w) => w.scopes[k].standing)))),
     defaultTallies: hasDefault
-      ? perScope((k) => tally(workloads.map((w) => w.scopes[k].defaultStanding ?? { verdict: null })))
+      ? perGroup((rows) => perScope((k) => tally(rows.map((w) => w.scopes[k].defaultStanding ?? { verdict: null }))))
       : null,
     defaultMemory,
     memoryScope,

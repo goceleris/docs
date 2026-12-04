@@ -7,6 +7,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Switch from "../../components/bench/Switch.astro";
 import { SCOPES, SCOPE_NAMES } from "../../lib/bench/rules";
+import { BETA, GROUPS, GROUP_TITLES } from "../../lib/bench/labels";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
 import { loadExplorer } from "../../lib/bench/load";
@@ -21,7 +22,7 @@ import {
   statusText,
 } from "../../lib/bench/explore";
 
-const AGAINST = { go: "Go frameworks", fw: "all frameworks", all: "everything" } as const;
+const AGAINST = { go: "against Go frameworks", all: "against all servers" } as const;
 const explorer = loadExplorer();
 const arches = explorer?.data ?? [];
 const first = arches[0];
@@ -47,7 +48,7 @@ const jsonLd = {
   image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
-  <main id="main" tabindex="-1" class="bench explorer" data-owns-url>
+  <main id="main" tabindex="-1" class="bench explorer" data-owns-url data-group="core">
     {!first || !state ? (
       <p class="wrap">No benchmark results are published yet.</p>
     ) : (
@@ -57,24 +58,33 @@ const jsonLd = {
             <p class="eyebrow"><a href="/benchmarks/" data-carry><span aria-hidden="true">←</span> Benchmarks summary</a></p>
             <h1>Every number</h1>
             {arches.map((a, i) => (
-              <div data-arch-idx={i}>
-                <p class="b-sub">
-                  Celeris {a.version}<span class="long">: {a.servers.length} servers in {a.configCount} configurations, {a.workloads.length} workloads
-                  in {a.categories.length} categories.</span>
-                </p>
-                <p class="b-meta">{f.archName(a.arch)}: {a.runs}.</p>
-              </div>
+              <p class="b-sub" data-arch-idx={i}>Celeris {a.version} · {a.when}</p>
             ))}
+            <p class="how"><a href="/methodology">How these numbers are made</a></p>
           </div>
           {arches.map((a, i) =>
-            SCOPES.map((k) => (
-              <a class="standing" href="/benchmarks/" data-carry data-arch-idx={i} data-s={k}>
-                <span class="n-a"><b>{a.tallies[k].ahead}</b> ahead</span>
-                <span class="n-l"><b>{a.tallies[k].level}</b> level</span>
-                <span class="n-b"><b>{a.tallies[k].behind}</b> behind</span>
-                <small>Celeris against {AGAINST[k]}, of {a.tallies[k].counted} comparable workloads</small>
-              </a>
-            )),
+            SCOPES.map((k) =>
+              GROUPS.map((g) => {
+                const t = a.tallies[g][k];
+                return (
+                  (t.counted > 0 || (k === "go" && g === "realtime")) && (
+                    <a class="standing" href="/benchmarks/" data-carry data-arch-idx={i} data-s={k} data-g={g}>
+                      <strong>{GROUP_TITLES[g]}{BETA[g as keyof typeof BETA] && <em class="beta">beta</em>}</strong>
+                      {t.counted > 0 ? (
+                        <>
+                          <span class="n-a"><b>{t.ahead}</b> ahead</span>
+                          <span class="n-l"><b>{t.level}</b> level</span>
+                          <span class="n-b"><b>{t.behind}</b> behind</span>
+                          <small>Celeris {AGAINST[k]}, {t.counted} workloads</small>
+                        </>
+                      ) : (
+                        <small>No Go framework runs these.</small>
+                      )}
+                    </a>
+                  )
+                );
+              }),
+            ),
           )}
         </header>
 
@@ -125,7 +135,7 @@ const jsonLd = {
             <span class="lbl">Show</span>
             <div class="checks">
               <label class="check"><input type="checkbox" data-configs /> Each configuration separately</label>
-              <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> p99 latency (not ranked)</label>
+              <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> p99 latency</label>
             </div>
           </div>
         </div>
@@ -138,26 +148,12 @@ const jsonLd = {
         <div id="view" tabindex="-1" set:html={renderView(first, state, undefined, false)} />
 
         {arches.map((a, i) => (
-          <section class="about" data-arch-idx={i}>
-            <h2>About these figures</h2>
-            {SCOPES.map((k) => (
-              <p class="tally" data-s={k}>
-                Best of its {a.celerisConfigs} configurations against the fastest other server of "{SCOPE_NAMES[k]}", {f.archName(a.arch)}:{" "}
-                {a.tallies[k].ahead} ahead, {a.tallies[k].level} level, {a.tallies[k].behind} behind of {a.tallies[k].counted} counted.
-                {a.defaultTallies && `Default configuration: ${a.defaultTallies[k].ahead} ahead, ${a.defaultTallies[k].level} level, ${a.defaultTallies[k].behind} behind of ${a.defaultTallies[k].counted}.`}{" "}
-                <a href="/methodology#counting">How this is counted</a>.
-              </p>
-            ))}
-            <ul class="limits">{explorer!.limits[i].map((l) => <li>{l}</li>)}</ul>
-            <p class="setup">Setup: {a.setup}.</p>
-            <p class="links">
-              <a href="/benchmarks/" data-carry><span aria-hidden="true">←</span> Benchmarks summary</a>
-              <a href={`/data/v/${a.version}/${a.arch}.json`}>Aggregated data (JSON)</a>
-              <a href={dataUrl} rel="noopener">Raw results</a>
-              <a href="/methodology">Methodology</a>
-              <a href="https://github.com/goceleris/probatorium" rel="noopener">Benchmark harness</a>
-            </p>
-          </section>
+          <p class="links" data-arch-idx={i}>
+            <a href="/benchmarks/" data-carry><span aria-hidden="true">←</span> Benchmarks summary</a>
+            <a href="/methodology">How these numbers are made</a>
+            <a href={`/data/v/${a.version}/${a.arch}.json`}>Aggregated data (JSON)</a>
+            <a href={dataUrl} rel="noopener">Raw results</a>
+          </p>
         ))}
         <script type="application/json" id="explorer-data" set:html={JSON.stringify(arches.map(pack)).replace(/</g, "\\u003c")} />
       </div>
@@ -168,6 +164,7 @@ const jsonLd = {
 <script>
   import { detail } from "../../lib/bench/tooltip";
   import {
+    groupShown,
     MAX_COLUMNS,
     MAX_PICKS,
     NARROW_COLUMNS,
@@ -232,6 +229,8 @@ const jsonLd = {
       for (const r of all<HTMLInputElement>(".scope-switch input")) r.checked = r.value === state.scope;
       root.querySelector<HTMLSelectElement>("[data-catsel]")!.value = category(a, state);
       root.dataset.view = state.view;
+      // The count card follows what is on screen.
+      root.dataset.group = groupShown(a, state);
       for (const q of boxes) if (q.value !== state.q) q.value = state.q;
       root.querySelector<HTMLInputElement>("[data-configs]")!.checked = state.configs;
       root.querySelector<HTMLInputElement>("[data-p99]")!.checked = state.p99;

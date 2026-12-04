@@ -8,7 +8,6 @@ import type { CompetitorsRegistry, Manifest, ScenarioRegistry, VersionPayload } 
 import { buildArchModel, type BenchModel } from "./model";
 import { buildExplorerArch } from "./explore-data";
 import type { XArch } from "./explore";
-import { limits } from "./format";
 
 const payload = (version: string, arch: string) =>
   JSON.parse(readFileSync(join(process.cwd(), "public", "data", "v", version, `${arch}.json`), "utf8")) as VersionPayload;
@@ -23,12 +22,12 @@ export function loadBench(): BenchModel | null {
   return { version: version.version, arches };
 }
 
-/** The explorer's data set for the newest published version, with each architecture's limits. */
-export function loadExplorer(): { version: string; data: XArch[]; limits: string[][] } | null {
+/** The explorer's data set for the newest published version. */
+export function loadExplorer(): { version: string; data: XArch[] } | null {
   const bench = loadBench();
   if (!bench) return null;
   const data = bench.arches.map((model) =>
     buildExplorerArch(model, payload(bench.version, model.arch), competitors as CompetitorsRegistry),
   );
-  return { version: bench.version, data, limits: bench.arches.map(limits) };
+  return { version: bench.version, data };
 }

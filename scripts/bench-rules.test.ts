@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { SCOPES, atCeiling, exclusionFor, inScope, standingFor, tickCeiling, tally, verdictFor } from "../src/lib/bench/rules";
-import { isDefaultConfig } from "../src/lib/bench/labels";
+import { BETA, GROUPS, groupOf, isDefaultConfig } from "../src/lib/bench/labels";
 import type { RawServerResult } from "../src/lib/results/types";
 import { loadCell } from "../src/lib/results/load";
 import { aggregateVersionArch } from "../src/lib/results/aggregate";
@@ -47,14 +47,15 @@ describe("standing", () => {
     expect(s.excluded).toBe("duplicate");
   });
 
-  test("each scope contains the one before it; Celeris is never its own rival", () => {
+  test("two scopes: Go frameworks, and all; Celeris is never its own rival", () => {
     const gin = { key: "gin", kind: "framework", language: "go" };
     const axum = { key: "axum", kind: "framework", language: "rust" };
     const gnet = { key: "gnet", kind: "lib", language: "go" };
-    expect(SCOPES.map((k) => inScope(k, gin))).toEqual([true, true, true]);
-    expect(SCOPES.map((k) => inScope(k, axum))).toEqual([false, true, true]);
-    expect(SCOPES.map((k) => inScope(k, gnet))).toEqual([false, false, true]);
-    expect(SCOPES.map((k) => inScope(k, { key: "celeris", kind: "celeris", language: "go" }))).toEqual([false, false, false]);
+    expect([...SCOPES]).toEqual(["go", "all"]);
+    expect(SCOPES.map((k) => inScope(k, gin))).toEqual([true, true]);
+    expect(SCOPES.map((k) => inScope(k, axum))).toEqual([false, true]);
+    expect(SCOPES.map((k) => inScope(k, gnet))).toEqual([false, true]);
+    expect(SCOPES.map((k) => inScope(k, { key: "celeris", kind: "celeris", language: "go" }))).toEqual([false, false]);
   });
 
   test("the publish tick: 1,000 per client per second, reached within the level band", () => {
@@ -67,6 +68,15 @@ describe("standing", () => {
     expect(s.excluded).toBe("tick-limit");
     const one = standingFor({ ...base, scenario: "sse-fanout-128", celeris: [r("c", 22_000)], rivals: [r("g", 128_000)] });
     expect(one.verdict).toBe("behind");
+  });
+
+  test("a workload is counted on one card; sessions are a database client", () => {
+    expect(["get-json", "get-simple-1c", "get-json-h2", "churn-close"].map(groupOf)).toEqual(["core", "core", "core", "core"]);
+    expect(["driver-pg-read", "driver-redis-get", "driver-mc-set", "driver-session-rw"].map(groupOf)).toEqual(["data", "data", "data", "data"]);
+    expect(["ws-echo", "sse-fanout-128"].map(groupOf)).toEqual(["realtime", "realtime"]);
+    expect(groupOf("upload-new-thing")).toBe("other");
+    // Whether real-time ships as beta is the owner's decision, not yet made.
+    expect(BETA.realtime).toBe(false);
   });
 
   test("the default column is recognised by the word default", () => {
@@ -114,8 +124,18 @@ function modelFor(arch: string, mutate?: (rows: RawServerResult[]) => RawServerR
 describe("published v1.5.8, run of 20260829", () => {
   const models = { x86_64: modelFor("x86_64"), arm64: modelFor("arm64") };
 
+  /** Every card added up, for the cross-check against the release's own page. */
+  const total = (m: ReturnType<typeof modelFor>) =>
+    GROUPS.reduce(
+      (t, g) => {
+        for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += m.tallies[g].go[k];
+        return t;
+      },
+      { ahead: 0, level: 0, behind: 0, counted: 0, excluded: 0 },
+    );
+
   const withSetAside = (m: ReturnType<typeof modelFor>) => {
-    const t = { ...m.tallies.go };
+    const t = total(m);
     for (const w of m.workloads) {
       const st = w.scopes.go.standing;
       if (st.excluded !== "duplicate" && st.excluded !== "link-limit") continue;
@@ -128,7 +148,7 @@ describe("published v1.5.8, run of 20260829", () => {
   test("against Go frameworks, x86-64", () => {
     const m = models.x86_64;
     const of = (id: string) => m.workloads.find((w) => w.id === id)!.scopes.go.standing;
-    expect(m.tallies.go).toMatchObject({ ahead: 10, level: 7, behind: 1, counted: 18 });
+    expect(total(m)).toMatchObject({ ahead: 10, level: 7, behind: 1, counted: 18 });
     expect(of("post-4k").excluded).toBe("link-limit");
     expect(of("get-simple-128c").excluded).toBe("duplicate");
     expect(of("get-simple-1c").verdict).not.toBeNull();
@@ -137,35 +157,48 @@ describe("published v1.5.8, run of 20260829", () => {
 
   test("against Go frameworks, ARM64", () => {
     const m = models.arm64;
-    expect(m.tallies.go).toMatchObject({ ahead: 9, level: 6, behind: 4, counted: 19 });
+    expect(total(m)).toMatchObject({ ahead: 9, level: 6, behind: 4, counted: 19 });
     expect(m.workloads.find((w) => w.id === "post-4k")!.scopes.go.standing.excluded).toBeNull();
     expect(withSetAside(m)).toMatchObject({ ahead: 10, level: 6, behind: 4, counted: 20 });
   });
 
-  test("a wider scope never gives a better verdict on a row both count", () => {
+  test("the wider scope never gives a better verdict on a row both count", () => {
     const rank = { behind: 0, level: 1, ahead: 2 } as const;
     for (const m of Object.values(models)) {
       for (const w of m.workloads) {
-        for (const [narrow, wide] of [["go", "fw"], ["fw", "all"]] as const) {
-          const a = w.scopes[narrow].standing;
-          const b = w.scopes[wide].standing;
-          // The fastest rival can only get faster as the scope widens.
-          if (a.rival) expect(b.rival!.rps).toBeGreaterThanOrEqual(a.rival.rps);
-          if (a.verdict && b.verdict) expect(rank[b.verdict]).toBeLessThanOrEqual(rank[a.verdict]);
-        }
+        const a = w.scopes.go.standing;
+        const b = w.scopes.all.standing;
+        if (a.rival) expect(b.rival!.rps).toBeGreaterThanOrEqual(a.rival.rps);
+        if (a.verdict && b.verdict) expect(rank[b.verdict]).toBeLessThanOrEqual(rank[a.verdict]);
       }
     }
   });
 
-  test("the three scopes, counted", () => {
+  test("each card, counted", () => {
     const show = (m: ReturnType<typeof modelFor>) =>
-      SCOPES.map((k) => `${k} ${m.tallies[k].ahead}/${m.tallies[k].level}/${m.tallies[k].behind} of ${m.tallies[k].counted}`);
-    expect(show(models.x86_64)).toEqual(["go 10/7/1 of 18", "fw 8/9/5 of 22", "all 6/11/5 of 22"]);
-    expect(show(models.arm64)).toEqual(["go 9/6/4 of 19", "fw 9/6/9 of 24", "all 4/11/9 of 24"]);
+      (["core", "data", "realtime"] as const).flatMap((g) =>
+        SCOPES.map((k) => `${g} ${k} ${m.tallies[g][k].ahead}/${m.tallies[g][k].level}/${m.tallies[g][k].behind} of ${m.tallies[g][k].counted}`),
+      );
+    expect(show(models.x86_64)).toEqual([
+      "core go 7/0/0 of 7",
+      "core all 3/4/0 of 7",
+      "data go 3/7/1 of 11",
+      "data all 3/7/1 of 11",
+      "realtime go 0/0/0 of 0",
+      "realtime all 0/0/4 of 4",
+    ]);
+    expect(show(models.arm64)).toEqual([
+      "core go 8/0/0 of 8",
+      "core all 3/5/0 of 8",
+      "data go 1/6/4 of 11",
+      "data all 1/6/4 of 11",
+      "realtime go 0/0/0 of 0",
+      "realtime all 0/0/5 of 5",
+    ]);
   });
 
   test("a fan-out row is left out only when both sides reach the tick", () => {
-    const at = (arch: "x86_64" | "arm64", id: string) => models[arch].workloads.find((w) => w.id === id)!.scopes.fw.standing;
+    const at = (arch: "x86_64" | "arm64", id: string) => models[arch].workloads.find((w) => w.id === id)!.scopes.all.standing;
     expect(at("arm64", "ws-hub-broadcast-1024").verdict).toBe("behind");
     expect(at("arm64", "sse-fanout-128").verdict).toBe("behind");
     expect(at("x86_64", "sse-fanout-1024").excluded).toBe("tick-limit");
@@ -204,9 +237,9 @@ describe("a result set with a default configuration and per-scenario memory", ()
     expect(m.celerisConfigs).toBe(plain.celerisConfigs + 1);
     // A slower default no longer fills the link on POST 4 KiB, so that row can
     // separate it from the rival and counts for the default only.
-    expect(m.defaultTallies!.go.counted).toBe(m.tallies.go.counted + 1);
+    expect(m.defaultTallies!.core.go.counted).toBe(m.tallies.core.go.counted + 1);
     expect(m.workloads.find((x) => x.id === "post-4k")!.scopes.go.defaultStanding!.verdict).toBe("behind");
-    expect(m.defaultTallies!.go.behind).toBeGreaterThan(m.tallies.go.behind);
+    expect(m.defaultTallies!.core.go.behind).toBeGreaterThan(m.tallies.core.go.behind);
     const w = m.workloads.find((x) => x.id === "get-json")!;
     expect(w.defaultResult!.rps).toBeLessThan(w.celeris!.best.rps);
     expect(w.defaultResult!.config).toBe("default configuration");

@@ -9,6 +9,8 @@ export function carrySwitches(): void {
   const radios = [...document.querySelectorAll<HTMLInputElement>(".switch input")];
   if (!radios.length) return;
   const params = new URLSearchParams(location.search);
+  // "fw" was a scope for one round: it reads as "all".
+  if (params.get("scope") === "fw") params.set("scope", "all");
   for (const r of radios) if (params.get(r.name) === r.value) r.checked = true;
 
   const apply = (address: boolean) => {

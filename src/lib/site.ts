@@ -14,9 +14,10 @@ export interface HeroStat {
   peakRps: number;
   peakScenario: string;
   totalAdapters: number;
-  /** Workloads where Celeris is more than 5% ahead of every other Go web framework, of those counted, e.g. "10/20". */
-  goWinRate: string;
-  /** Of the counted workloads: within 5%, and more than 5% behind. */
+  /** HTTP-server workloads where Celeris is more than 5% ahead of every Go web framework, and of how many counted. */
+  goAhead: number;
+  goCounted: number;
+  /** Of those counted: within 5%, and more than 5% behind. */
   goLevel: number;
   goBehind: number;
   /** Median throughput lead over the next-fastest full Go framework, where Celeris wins. */
@@ -45,11 +46,11 @@ export function heroStat(): HeroStat | null {
       if (v.mean > peak.rps) peak = { rps: v.mean, scn };
     }
 
-    // Competitive standing among Go web frameworks (the pill says so): the same rule the
-    // benchmarks page uses (lib/bench/rules), so the site quotes one count.
+    // Competitive standing among Go web frameworks (the pill says so): the HTTP-server
+    // card of the benchmarks page, so the site quotes one count.
     const arched = buildArchModel(p, reg, scenarios as ScenarioRegistry);
     const goMargins = arched.workloads
-      .filter((w) => w.scopes.go.standing.verdict === "ahead")
+      .filter((w) => w.group === "core" && w.scopes.go.standing.verdict === "ahead")
       .map((w) => ({ pct: w.scopes.go.standing.lead! * 100, scn: w.id }));
     goMargins.sort((a, b) => a.pct - b.pct);
     const medianMargin = goMargins.length ? goMargins[Math.floor(goMargins.length / 2)].pct : null;
@@ -60,9 +61,10 @@ export function heroStat(): HeroStat | null {
       peakRps: Math.round(peak.rps),
       peakScenario: peak.scn,
       totalAdapters: p.meta.adapters,
-      goWinRate: `${arched.tallies.go.ahead}/${arched.tallies.go.counted}`,
-      goLevel: arched.tallies.go.level,
-      goBehind: arched.tallies.go.behind,
+      goAhead: arched.tallies.core.go.ahead,
+      goCounted: arched.tallies.core.go.counted,
+      goLevel: arched.tallies.core.go.level,
+      goBehind: arched.tallies.core.go.behind,
       goWinMarginPct: medianMargin != null ? Math.round(medianMargin) : null,
       goMaxMarginPct: maxMargin ? Math.round(maxMargin.pct) : null,
       goMaxMarginScenario: maxMargin?.scn ?? "",
@@ -116,7 +118,7 @@ export function heroBars(): HeroChart | null {
 
     // Among the counted workloads Celeris is ahead on, the one with its highest rate.
     const w = a.workloads
-      .filter((x) => x.scopes.go.standing.verdict === "ahead" && x.entries.some((e) => e.key === "stdhttp"))
+      .filter((x) => x.group === "core" && x.scopes.go.standing.verdict === "ahead" && x.entries.some((e) => e.key === "stdhttp"))
       .sort((x, y) => y.scopes.go.standing.celeris!.rps - x.scopes.go.standing.celeris!.rps)[0];
     if (!w || !w.celeris) return null;
 

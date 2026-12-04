@@ -44,7 +44,6 @@ const { name, legend, options, caption = false } = Astro.props;
   .bench:not(:has(.arch-switch input[data-idx="1"]:checked)) [data-arch-idx="1"] { display: none !important; }
   .bench:has(.arch-switch input[data-idx="1"]:checked) [data-arch-idx="0"] { display: none !important; }
   /* data-s: belongs to one scope. data-in: shown in these scopes. */
-  .bench:not(:has(.scope-switch input[value="fw"]:checked, .scope-switch input[value="all"]:checked)) :is([data-s="fw"], [data-s="all"], [data-in]:not([data-in~="go"])) { display: none !important; }
-  .bench:has(.scope-switch input[value="fw"]:checked) :is([data-s="go"], [data-s="all"], [data-in]:not([data-in~="fw"])) { display: none !important; }
-  .bench:has(.scope-switch input[value="all"]:checked) :is([data-s="go"], [data-s="fw"], [data-in]:not([data-in~="all"])) { display: none !important; }
+  .bench:not(:has(.scope-switch input[value="all"]:checked)) :is([data-s="all"], [data-in]:not([data-in~="go"])) { display: none !important; }
+  .bench:has(.scope-switch input[value="all"]:checked) :is([data-s="go"], [data-in]:not([data-in~="all"])) { display: none !important; }
 </style>

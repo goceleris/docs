@@ -1,6 +1,5 @@
 /** Number and date formatting shared by the page. */
 import type { ArchModel } from "./model";
-import type { Verdict } from "./rules";
 
 /** 1380785 -> "1.38M", 995123 -> "995k", 19321 -> "19.3k". */
 export function rps(n: number): string {
@@ -74,28 +73,6 @@ export const noDefaultRun = (a: ArchModel) =>
 /** The definition of a per-scenario peak, worded as it is to be defended. */
 export const PEAK_PER_SCENARIO =
   "Peak memory is the highest resident set size of the server process during the scenario's measured window, sampled once a second, including the rated runs that follow the saturation run; it is a per-scenario figure, not a high-water mark of the whole column.";
-
-/** The line that goes directly under every column-wide peak. */
-export const wholeRunLine = (workloads: number) => `whole-run high-water mark over ${workloads} workloads`;
-
-export const VERDICT_WORD: Record<Verdict, string> = { ahead: "Ahead", level: "Level", behind: "Behind" };
-export const VERDICT_MARK: Record<Verdict, string> = { ahead: "▲", level: "＝", behind: "▼" };
-
-/** The limits of the data, generated from what the run recorded. */
-export function limits(a: ArchModel): string[] {
-  const out = [
-    `Throughput is the saturation rate: how many requests per second a server answered when pushed as hard as the load generator could.`,
-    `"Best of its configurations" is the fastest of the ${a.celerisConfigs} native-engine configurations Celeris was entered in, picked workload by workload. Every other framework is also shown at its fastest, but none was entered in more than ${a.otherConfigsMax}, which favours Celeris.`,
-    a.defaultTallies
-      ? `"Default configuration" is Celeris as a user gets it from ${DEFAULT_MEANS}. It is one of the ${a.celerisConfigs} configurations and is also shown on its own.`
-      : `${noDefaultRun(a)} Every Celeris figure here is therefore a best of several configurations, not what ${DEFAULT_MEANS} is shown to do.`,
-    `Differences within 5% are treated as level.`,
-    `Latency is the 99th percentile while the server is saturated. It rises with load, and the latency passes of this load generator have a known limit (loadgen issue 102), so no ranking by latency is made.`,
-  ];
-  if (a.runs === 1) out.push(`This architecture has a single run, so there is no run-to-run spread.`);
-  out.push(memoryNote(a));
-  return out;
-}
 
 /** What a memory figure stands for in this result set. */
 export function memoryNote(a: ArchModel): string {

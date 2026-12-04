@@ -11,6 +11,7 @@ import {
   MAX_PICKS,
   category,
   emptyState,
+  groupShown,
   headToHead,
   pack,
   parseState,
@@ -97,8 +98,10 @@ describe("the data", () => {
 
 describe("state in the URL", () => {
   test("round-trips", () => {
-    const s = state({ arch: "arm64", scope: "fw", view: "compare", cat: "redis", langs: ["go", "rust"], kinds: ["lib"], q: "a b&c", configs: true, vs: ["fiber", "c:gin-h2"], sort: "get-json", asc: true, p99: true });
+    const s = state({ arch: "arm64", scope: "all", view: "compare", cat: "redis", langs: ["go", "rust"], kinds: ["lib"], q: "a b&c", configs: true, vs: ["fiber", "c:gin-h2"], sort: "get-json", asc: true, p99: true });
     expect(parseState(toQuery(s, arches), arches)).toEqual(s);
+    // The middle scope of one round reads as "all", so an old link still works.
+    expect(parseState("?scope=fw", arches).scope).toBe("all");
     // Go frameworks is the default and is left out of the address.
     expect(toQuery(emptyState("x86_64"), arches)).toBe("");
     expect(parseState("", arches).scope).toBe("go");
@@ -125,8 +128,7 @@ describe("filtering and views", () => {
   test("the scope narrows the rows, chips narrow further, and Celeris survives every filter", () => {
     const rows = (scope: State["scope"]) => visibleRows(x86, state({ scope })).map((r) => r.id).sort();
     expect(rows("go")).toEqual(["chi", "echo", "fiber", "gin", "hertz", "iris"]);
-    expect(rows("fw")).toContain("actix-web");
-    expect(rows("fw")).not.toContain("gnet");
+    for (const id of ["actix-web", "gnet", "lithium", "h2o", "hyper", "stdhttp"]) expect(rows("all")).toContain(id);
     expect(rows("all").length).toBe(x86.servers.length - 1);
     // A contradiction shows nothing rather than overriding either choice.
     expect(visibleRows(x86, state({ scope: "go", langs: ["rust"] }))).toEqual([]);
@@ -153,14 +155,31 @@ describe("filtering and views", () => {
     expect(html()).not.toContain("data-sort=\"p99");
   });
 
-  test("no view renders a blank or a broken value, and the default row has its place", () => {
+  test("no view renders a blank or a broken value", () => {
     for (const view of ["matrix", "rank", "compare", "servers"] as const) {
       const out = html({ view, cat: view === "matrix" ? "all" : "", vs: ["fiber", "gin", "actix-web"] });
       expect(out).not.toMatch(/undefined|NaN|\[object|<td><\/td>/);
-      expect(out).toContain("Celeris default configuration: not run in v1.5.8.");
-      // Said once, not repeated as an empty row in every table.
-      expect(out.match(/not run in v1\.5\.8/g)!.length).toBe(1);
     }
+  });
+
+  test("nothing on the surface hedges: no mark, footnote, tag or announcement of missing data", () => {
+    // What a sighted reader sees: without the words for screen readers and the hover detail.
+    const seen = (out: string) => out.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, "").replace(/ (title|data-tip|data-tip-title|aria-label)="[^"]*"/g, "");
+    for (const scope of ["go", "all"] as const) {
+      for (const view of ["matrix", "rank", "compare", "servers"] as const) {
+        for (const w of view === "rank" ? ["get-json", "churn-close", "post-4k", "ws-echo"] : [""]) {
+          const out = seen(html({ scope, view, w, cat: "all", vs: ["fiber", "gin", "gnet"] }));
+          expect(out).not.toMatch(/default configuration|not run|not recorded|did not finish|not counted|high-water|best of \d|suspect|<sup|†|minimum only|Within 5%/i);
+        }
+      }
+    }
+  });
+
+  test("a figure that cannot be compared keeps the figure and shows a dash, with the reason on hover", () => {
+    const out = html({ cat: "plain", q: "fiber" });
+    expect(out).toMatch(/<span class="v">[\d.]+k<\/span><span class="cue none"><span aria-hidden="true">–<\/span>/);
+    expect(out).toContain("Not compared: the network link limits both");
+    expect(out).toContain("The network link is the limit");
   });
 
   test("tints are from Celeris's side and three strengths each way", () => {
@@ -187,14 +206,13 @@ describe("filtering and views", () => {
     for (const max of [7, 990, 19_700, 1_380_785]) expect(scale(max).top).toBeGreaterThanOrEqual(max);
   });
 
-  test("not-counted workloads carry their reason, which depends on the scope", () => {
-    expect(html()).toContain("The network link is the limit");
+  test("not-counted workloads carry their reason, spoken and on hover", () => {
     expect(html({ view: "rank", w: "churn-close" })).toContain("Not counted:");
-    // No Go framework speaks WebSocket; in wider scopes the row is compared.
-    expect(html({ scope: "go", cat: "realtime" })).toContain("Nothing in this comparison runs this workload");
+    // No Go framework speaks WebSocket: say so once and offer the way to the rest.
+    expect(html({ scope: "go", cat: "realtime" })).toContain("No Go framework runs these.");
     expect(html({ scope: "go", cat: "realtime" })).toContain('data-scope="all"');
-    expect(html({ scope: "all", cat: "realtime" })).not.toContain("Nothing in this comparison");
-    expect(html({ scope: "fw", cat: "realtime" })).toContain("1 ms publish tick");
+    expect(html({ scope: "all", cat: "realtime" })).not.toContain("No Go framework");
+    expect(html({ scope: "all", cat: "realtime" })).toContain("1 ms publish tick");
   });
 
   test("names are escaped", () => {
@@ -203,9 +221,25 @@ describe("filtering and views", () => {
   });
 
   test("head to head counts only what can be compared", () => {
-    const t = headToHead(x86, x86.servers.find((r) => r.id === "fiber")!);
-    expect(t.f + t.l + t.s).toBe(t.n);
-    expect(t.n).toBeLessThan(x86.workloads.length);
+    const fiber = x86.servers.find((r) => r.id === "fiber")!;
+    for (const group of ["core", "data"] as const) {
+      const t = headToHead(x86, fiber, group);
+      expect(t.f + t.l + t.s).toBe(t.n);
+      expect(t.n).toBeGreaterThan(0);
+      expect(t.n).toBeLessThanOrEqual(x86.workloads.filter((w) => w.group === group).length);
+    }
+  });
+});
+
+describe("the count shown", () => {
+  test("follows what is on screen and never mixes the parts", () => {
+    expect(groupShown(x86, state())).toBe("core");
+    expect(groupShown(x86, state({ cat: "redis" }))).toBe("data");
+    expect(groupShown(x86, state({ cat: "sessions" }))).toBe("data");
+    expect(groupShown(x86, state({ cat: "realtime" }))).toBe("realtime");
+    expect(groupShown(x86, state({ cat: "all" }))).toBe("core");
+    expect(groupShown(x86, state({ view: "rank", w: "ws-echo", cat: "all" }))).toBe("realtime");
+    expect(groupShown(x86, state({ view: "servers", cat: "redis" }))).toBe("core");
   });
 });
 

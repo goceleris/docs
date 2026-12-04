@@ -27,13 +27,12 @@
 .bench.explorer::before, .bench.explorer::after { height: 28rem; }
 
 /* ---------- cards with depth ---------- */
-.bench .card, .bench .score, .bench table.mx, .bench table.cmp, .bench .chartcard, .bench table.servers, .bench .h2h-card, .bench .filterpanel, .bench .b-empty, .bench .nc > li {
+.bench .card, .bench .score, .bench table.mx, .bench table.cmp, .bench .chartcard, .bench table.servers, .bench .h2h-card, .bench .filterpanel, .bench .b-empty {
   background-color: var(--surface-1);
   background-image: linear-gradient(180deg, color-mix(in oklab, var(--surface-2) 70%, transparent), transparent 12rem);
   border: 1px solid var(--border-strong);
   box-shadow: var(--edge-highlight), var(--shadow-3);
 }
-.bench .nc > li { border-radius: var(--card-r); padding: var(--sp-4) var(--sp-5); }
 
 /* ---------- selection ---------- */
 .bench .seg button[aria-pressed="true"],
@@ -65,7 +64,6 @@
 .bench .score .tiles li { border: 1px solid color-mix(in oklab, var(--text) 8%, transparent); border-radius: var(--r-sm); transition: transform var(--dur-1) var(--ease); }
 .bench .score .tiles li:hover { transform: translateY(-2px); }
 .bench .score .tiles .t-val { font-size: var(--t-h3); font-weight: var(--fw-semibold); }
-.bench .score .b-meta { margin-top: var(--sp-3); }
 @media (min-width: 1080px) {
   .bench.story .b-hero .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--sp-7); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
   .bench.story .b-hero .container > :not(.score) { grid-column: 1; }
@@ -143,13 +141,8 @@
   .bench.story .b-hero .container { display: block !important; }
 }
 
-/* ---------- the comparison's reach, in the lead chart ---------- */
-.bench:not(:has(.scope-switch input[value="fw"]:checked, .scope-switch input[value="all"]:checked)) tr:has(.out-go) :is(th, td.val, td.p99),
-.bench:has(.scope-switch input[value="fw"]:checked) tr:has(.out-fw) :is(th, td.val, td.p99) { color: var(--text-faint); }
-.bench:not(:has(.scope-switch input[value="fw"]:checked, .scope-switch input[value="all"]:checked)) .bars .track .out-go,
-.bench:has(.scope-switch input[value="fw"]:checked) .bars .track .out-fw { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--text) 14%, transparent) 0 4px, transparent 4px 7px); }
-.bench:not(:has(.scope-switch input[value="fw"]:checked, .scope-switch input[value="all"]:checked)) .bars .track .ref-go,
-.bench:has(.scope-switch input[value="fw"]:checked) .bars .track .ref-fw,
+/* ---------- the fastest of the comparison, in the lead chart ---------- */
+.bench:not(:has(.scope-switch input[value="all"]:checked)) .bars .track .ref-go,
 .bench:has(.scope-switch input[value="all"]:checked) .bars .track .ref-all { background: color-mix(in oklab, var(--text) 55%, var(--surface-1)); }
 
 /* ---------- explorer: the story page's character ---------- */
@@ -184,7 +177,7 @@
 [data-theme="light"] .bench.story .b-hero { background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 9%, var(--canvas)), var(--canvas) 85%); }
 [data-theme="light"] .bench.story .b-hero::after, [data-theme="light"] .bench.explorer::after { background: radial-gradient(48% 52% at 76% -6%, oklch(0.75 0.17 142 / 0.24) 0%, transparent 68%); }
 [data-theme="light"] .bench.story .b-hero::before, [data-theme="light"] .bench.explorer::before { background-image: linear-gradient(oklch(0.4 0.05 150 / 0.07) 1px, transparent 1px), linear-gradient(90deg, oklch(0.4 0.05 150 / 0.07) 1px, transparent 1px); }
-[data-theme="light"] .bench :is(.card, .score, table.mx, table.cmp, .chartcard, table.servers, .h2h-card, .standing, .rankhead, .fold) {
+[data-theme="light"] .bench :is(.card, .score, table.mx, table.cmp, .chartcard, table.servers, .h2h-card, .standing, .rankhead) {
   background-color: #fff;
   background-image: none;
   border-color: oklch(0.55 0.03 150 / 0.18);
@@ -217,3 +210,27 @@
   .bench.story .b-hero { padding-top: var(--sp-5); }
 }
 @media (max-width: 360px) { .bench .score .tiles { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- the count card: title, count, one tile per workload ---------- */
+.bench .score figcaption h2 { font-size: var(--t-h3); letter-spacing: 0; }
+.bench .score figcaption p { margin-top: 2px; font-size: var(--t-ui); color: var(--text-muted); }
+.bench .score .tiles .t-vs { font-size: 0.75rem; color: var(--text-faint); line-height: 1.25; }
+.bench .score .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-5); padding-top: var(--sp-3); border-top: 1px solid var(--border); font-size: var(--t-fine); color: var(--text-muted); }
+.bench .score .foot a { color: var(--text-muted); text-underline-offset: 3px; }
+.bench .score .foot a:hover { color: var(--accent-text); }
+/* the parts counted apart: the same card, quieter */
+.bench.story .apart .score { margin-top: 0; }
+.bench.story .apart .score figcaption { max-width: none; }
+.bench.story .apart .score-nums { max-width: 34rem; margin: 0 auto var(--sp-4) 0; }
+.bench.story .apart .score-nums dd { font-size: clamp(2.75rem, 5vw, 4rem); }
+.bench.story .apart .score-nums .n-l dd { font-size: clamp(2.25rem, 4vw, 3rem); }
+.bench .alone-say { font-size: var(--t-body); color: var(--text); margin-bottom: var(--sp-4); }
+.bench .alone-say label { margin-left: var(--sp-2); }
+.bench .alone { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 4px; }
+.bench .alone a { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 0.6rem 0.7rem; border: 1px solid color-mix(in oklab, var(--text) 8%, transparent); border-radius: var(--r-sm); text-decoration: none; }
+.bench .alone a:hover { border-color: var(--border-accent); }
+.bench .alone span { font-size: var(--t-fine); color: var(--text-muted); }
+.bench .alone b { font-family: var(--font-mono); font-size: var(--t-h3); color: var(--accent-text); }
+.bench .more-link { margin-top: var(--sp-3); font-size: var(--t-ui); }
+.bench .more-link a { color: var(--accent-text); text-underline-offset: 3px; }
+.bench .alone-unit { font-size: var(--t-fine); color: var(--text-muted); margin-bottom: var(--sp-2); }

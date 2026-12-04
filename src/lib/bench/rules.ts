@@ -27,22 +27,22 @@ export const LOADGEN_CLIENT_FIX = "v1.4.14";
 export const LINK_LIMIT_SHARE = 0.8;
 
 /**
- * WHO Celeris is compared with. Each is a subset of the next, so a wider scope
- * can only add rivals.
+ * WHO Celeris is compared with.
  *   go   Go web frameworks (the default)
- *   fw   web frameworks in any language
- *   all  every server measured, libraries and standard libraries included
- * The framework / library / standard-library split is this site's own list
- * (lib/results/taxonomy), not a field of the results.
+ *   all  every server measured: frameworks, libraries and standard libraries,
+ *        in any language
+ * A server's kind (the framework / library / standard-library split of
+ * lib/results/taxonomy) is a label and an explorer filter, never a scope.
  */
-export const SCOPES = ["go", "fw", "all"] as const;
+export const SCOPES = ["go", "all"] as const;
 export type Scope = (typeof SCOPES)[number];
-export const SCOPE_NAMES: Record<Scope, string> = { go: "Go frameworks", fw: "All frameworks", all: "Everything" };
+export const SCOPE_NAMES: Record<Scope, string> = { go: "Go frameworks", all: "All" };
+/** An address's `scope=` value. "fw" is a scope the pages had for one round. */
+export const scopeFrom = (v: string | null): Scope => (v === "all" || v === "fw" ? "all" : "go");
 
 export function inScope(scope: Scope, server: { key: string; kind: string; language: string }): boolean {
   if (server.key === "celeris") return false;
-  if (scope === "all") return true;
-  return server.kind === "framework" && (scope === "fw" || server.language === "go");
+  return scope === "all" || (server.kind === "framework" && server.language === "go");
 }
 
 /**

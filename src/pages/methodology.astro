@@ -1,9 +1,11 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { heroStat } from "../lib/site";
-import { LEVEL_BAND, LINK_LIMIT_SHARE, LOADGEN_CLIENT_FIX } from "../lib/bench/rules";
+import { EXCLUSION_TEXT, LEVEL_BAND, LINK_LIMIT_SHARE, LOADGEN_CLIENT_FIX, SCOPES, SCOPE_NAMES, inScope, type ExclusionId } from "../lib/bench/rules";
+import { BETA, DATA_BETA_LINE } from "../lib/bench/labels";
+import { andList } from "../lib/bench/card";
 import { loadBench } from "../lib/bench/load";
-import { DEFAULT_MEANS, archName, memoryNote } from "../lib/bench/format";
+import { DEFAULT_MEANS, archName, date, memoryNote, noDefaultRun, rps, runDates } from "../lib/bench/format";
 import manifest from "../data/generated/manifest.json";
 import type { Manifest } from "../lib/results/types";
 
@@ -16,7 +18,7 @@ const arches = m.arches.length ? m.arches.join(" · ") : "x86_64 · arm64";
 const metrics = [
   { n: "Requests per second", d: "At saturation: how many the server answered when pushed as hard as the load generator could. Higher is better, and the only thing ranked." },
   { n: "p99 at full load", d: "99th-percentile response time during the same saturation pass: the median of the second half of the per-second series, averaged over runs. Shown, never ranked." },
-  { n: "Peak and steady memory", d: "Resident memory of the server process. What a figure covers depends on the result set; see below." },
+  { n: "Peak and steady memory", d: "Resident memory of the server process." },
   { n: "In the files only", d: "Rated-pass p99, requests per second within a latency bound, CPU use, the file-descriptor high-water mark and the load generator's own CPU are published where recorded, and not shown on the pages." },
 ];
 
@@ -38,16 +40,62 @@ const statuses = [
 ];
 
 const counting = [
-  "The benchmarks page compares Celeris with the fastest other server of the scope you choose: <strong>Go web frameworks</strong> (the default, and what the landing page states), <strong>web frameworks in any language</strong>, or <strong>everything</strong> measured, libraries and standard libraries included. Which server is a framework, a library or a standard library is this site's own list, not a field of the results.",
-  "Celeris is its fastest native-engine configuration on each workload; its std engine is left out. Every other server is also at its fastest tested configuration.",
-  "A workload nothing in the chosen scope runs is <strong>not counted</strong>.",
-  `A difference of ${LEVEL_BAND * 100}% or less either way is <strong>level</strong>.`,
-  `A row that repeats another one exactly is counted once: <em>get-simple-128c</em> is the same endpoint and connection count as <em>get-simple</em>.`,
-  `A row the network link limits is not counted: when the request bodies of both Celeris and the fastest other server fill ${LINK_LIMIT_SHARE * 100}% or more of the link, the figure cannot separate them.`,
-  `The WebSocket broadcast and SSE fan-out workloads are paced by a 1 ms publish tick, so no server can pass 1,000 messages per client per second. Such a row is not counted when <strong>both</strong> Celeris and the fastest other server are within ${LEVEL_BAND * 100}% of that ceiling; when one falls short, it counts. The benchmark harness's own ranking leaves all of these rows out, and also the single-connection one, which this site counts.`,
-  `HTTP/2 and connection-churn workloads measured with a load generator older than ${LOADGEN_CLIENT_FIX} are shown but not counted, because of client defects fixed in that release.`,
-  `Where a result set has a run of Celeris in its <strong>default configuration</strong> (${DEFAULT_MEANS}), it is shown and tallied beside the best of the configurations, by the same rule.`,
+  "Two comparisons are offered. <strong>Go frameworks</strong> is the default and is what the landing page states. <strong>All</strong> is every server measured: web frameworks, libraries and standard libraries, in any language.",
+  "Celeris is its fastest native-engine configuration on each workload, picked workload by workload. Its std engine is left out. Every other server is also at its fastest tested configuration.",
+  "On each workload Celeris is compared with the fastest other server of the comparison.",
+  `A difference of ${LEVEL_BAND * 100}% or less either way is <strong>level</strong>. More than that is <strong>ahead</strong> or <strong>behind</strong>.`,
+  "A workload nothing in the comparison runs is not counted.",
+  "A row that repeats another exactly is counted once: <em>get-simple-128c</em> is the same endpoint and connection count as <em>get-simple</em>.",
+  `A row is not counted when the network link limits it: the request bodies of both Celeris and the fastest other server fill ${LINK_LIMIT_SHARE * 100}% or more of the link. The share is estimated from the body size. The harness's own network-bound flag is narrower.`,
+  `WebSocket broadcast and SSE fan-out are paced by a 1 ms publish tick, so no server can pass 1,000 messages per client per second. Such a row is not counted when both Celeris and the fastest other server are within ${LEVEL_BAND * 100}% of that ceiling. When one falls short, it counts. The harness's own ranking leaves all of these rows out, and the single-connection row too. This site counts it.`,
+  `HTTP/2 and connection-churn workloads measured with a load generator older than ${LOADGEN_CLIENT_FIX} are not counted, because of client defects fixed in that release.`,
+  "A suspect Celeris result is never counted as a lead.",
 ];
+
+// The three counts, and why they are apart.
+const cards = [
+  "<strong>HTTP server</strong>: plain HTTP, the concurrency sweep and HTTP/2. This is the count at the top of the benchmarks page and on the landing page.",
+  `<strong>Database clients</strong>: PostgreSQL, Redis, memcached and the session workload, which is a Redis GET and SET with no cookie. It measures the Redis client. ${BETA.data ? DATA_BETA_LINE + " Beta parts are reported on their own." : ""}`,
+  "<strong>Real-time</strong>: WebSocket and server-sent events, reported on their own.",
+];
+
+// Everything left out, with the figures, so nothing is hidden by leaving it out.
+const leftOut = (model?.arches ?? []).map((a) => {
+  const rows = a.workloads.flatMap((w) => {
+    const byReason = new Map<ExclusionId, string[]>();
+    for (const k of SCOPES) {
+      const why = w.scopes[k].standing.excluded;
+      if (why) byReason.set(why, [...(byReason.get(why) ?? []), SCOPE_NAMES[k]]);
+    }
+    const other = w.entries.find((e) => inScope("all", e));
+    return [...byReason].map(([why, scopes]) => ({
+      name: w.name,
+      why,
+      scopes: andList(scopes),
+      celeris: w.celeris ? rps(w.celeris.best.rps) : "–",
+      other: other ? `${rps(other.best.rps)}, ${other.name}` : "–",
+    }));
+  });
+  return { arch: a.arch, reasons: [...new Set(rows.map((r) => r.why))].map((why) => ({ why, rows: rows.filter((r) => r.why === why) })) };
+});
+
+const runs = model?.arches ?? [];
+// A caution that belongs to one published set, and leaves with it.
+const arm = runs.find((a) => a.arch === "arm64");
+const armRealtimeOneRun = !!arm && arm.version === "v1.5.8" && arm.runs === 1 && arm.dates[0] === "20260829";
+const otherConfigs = Math.max(0, ...runs.map((a) => a.otherConfigsMax));
+const limits = [
+  runs.length ? `Celeris is entered in ${runs[0].celerisConfigs} native-engine configurations and its figure is the best of them. No other server is entered in more than ${otherConfigs}. This favours Celeris.` : "",
+  runs.some((a) => a.defaultTallies)
+    ? `Where a result set has a run of Celeris in its default configuration (${DEFAULT_MEANS}), the pages show it beside the best configuration.`
+    : runs.length ? `${noDefaultRun(runs[0])} The Celeris figures are not what ${DEFAULT_MEANS} is shown to do.` : "",
+  ...runs.filter((a) => a.runs === 1).map((a) => `The ${archName(a.arch)} figures come from a single run, on ${date(a.lastDate)}, so they carry no run-to-run spread.`),
+  armRealtimeOneRun ? `The ARM64 real-time figures come from that one run. They are being measured again.` : "",
+  "p99 is the 99th-percentile response time while the server is saturated. It rises with load, and the latency passes of this load generator have a known limit (loadgen issue 102). No ranking by latency is made.",
+  "A suspect result completed but went over its error budget. The pages say so when you hover or focus the figure.",
+  "A dash means there is no figure or no fair comparison. Hovering or focusing it says which.",
+  "Which server is a framework, a library or a standard library is this site's own list, not a field of the results. Lithium is listed as a library although its authors call it a web framework. Bun.serve is listed as a library.",
+].filter(Boolean);
 
 const families = [
   { n: "HTTP requests", d: "Plain-text and JSON GET, a 4 KiB POST, a new connection per request, and HTTP/2 cleartext.", icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>' },
@@ -60,7 +108,7 @@ const checks = [
   "Every framework is built with <strong>its own release flags</strong> and runs on identical hardware.",
   "A warm-up precedes each measurement so JITs, pools and caches are settled.",
   "The load generator's own CPU (p95) is recorded — if it's the bottleneck, the cell is flagged, not reported as a server ceiling.",
-  "<strong>Not-applicable</strong> and <strong>DNF</strong> cells are never rendered as a fake zero. <strong>Suspect</strong> results are marked, and a suspect Celeris result is never counted as a lead.",
+  "<strong>Not-applicable</strong> and <strong>DNF</strong> cells are never rendered as a fake zero.",
 ];
 
 const jsonLd = {
@@ -116,8 +164,8 @@ const jsonLd = {
           the arm64 server an <strong>Arm Cortex-A520</strong> with <strong>64 GB</strong>; the load
           generator an <strong>AMD Ryzen 9 9955HX</strong> with a brand-new <strong>32 GB Crucial
           DDR5-5600 SODIMM kit (2×16 GB), dual-channel</strong>. Each is a separate machine on a
-          high-bandwidth fabric. A few workloads with large bodies do reach the link's limit, and the
-          benchmarks pages say which.
+          high-bandwidth fabric. A few workloads with large bodies reach the link's limit. They are
+          listed under <a href="#left-out">what is left out</a>.
         </p>
       </div>
       <div class="cluster" aria-hidden="true">
@@ -149,7 +197,20 @@ const jsonLd = {
           <p>Only the workloads the harness rates: an open-loop, paced sweep that records tail latency at a target rate. The load generator has a known limit in this mode (loadgen issue 102), so these figures are not shown or ranked.</p>
         </article>
       </div>
-      <p class="m-note">A version can accumulate several runs over different dates. The pages show the mean of all of them, with the number of runs and their dates.</p>
+      <p class="m-note">A version can accumulate several runs over different dates. The pages show the mean of all of them.</p>
+      {runs.length > 0 && (
+        <div class="m-table">
+          <table>
+            <caption>What is on the pages now: Celeris {runs[0].version}</caption>
+            <thead><tr><th scope="col">Server</th><th scope="col">Runs</th><th scope="col">Dates</th><th scope="col">Window</th><th scope="col">Warm-up</th><th scope="col">Load generator</th></tr></thead>
+            <tbody>
+              {runs.map((a) => (
+                <tr><th scope="row">{archName(a.arch)}</th><td>{a.runs}</td><td>{runDates(a)}</td><td>{a.durations.join(" or ")} s</td><td>{a.warmups.join(" or ")} s</td><td>{a.loadgen.join(", ")}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
 
     <section class="m-sec reveal">
@@ -166,6 +227,7 @@ const jsonLd = {
         ))}
       </div>
       {memoryLines.map((line) => <p class="m-note">{line}</p>)}
+      <p class="m-note">A memory figure is the mean of the runs. Without per-workload figures, each server shows the configuration that ran the most workloads, and servers ran different numbers of them. The explorer lists how many.</p>
       <div class="statuses">
         <span class="st-label">cell status</span>
         {statuses.map((s) => (
@@ -235,6 +297,54 @@ const jsonLd = {
           </li>
         ))}
       </ul>
+      <h3 class="m-h3" id="cards">Three counts, never added together</h3>
+      <ul class="checks">
+        {cards.map((c) => (
+          <li>
+            <svg class="ck" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            <span set:html={c} />
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="m-sec" id="left-out">
+      <div class="sec-head">
+        <span class="idx">08 · what is left out</span>
+        <h2>Shown, not counted.</h2>
+        <p class="lede-sm">These workloads are in the explorer and in no count. Requests per second; the fastest other server is of any kind.</p>
+      </div>
+      {leftOut.map((a) => (
+        <details class="m-fold" open={a.arch === leftOut[0].arch}>
+          <summary>{archName(a.arch)}</summary>
+          {a.reasons.map(({ why, rows }) => (
+            <div class="m-table">
+              <table>
+                <caption>{EXCLUSION_TEXT[why]}.</caption>
+                <thead><tr><th scope="col">Workload</th><th scope="col">In</th><th scope="col">Celeris</th><th scope="col">Fastest other</th></tr></thead>
+                <tbody>
+                  {rows.map((r) => <tr><th scope="row">{r.name}</th><td>{r.scopes}</td><td>{r.celeris}</td><td>{r.other}</td></tr>)}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </details>
+      ))}
+    </section>
+
+    <section class="m-sec reveal" id="limits">
+      <div class="sec-head">
+        <span class="idx">09 · limits</span>
+        <h2>What the figures do not show.</h2>
+      </div>
+      <ul class="checks">
+        {limits.map((c) => (
+          <li>
+            <svg class="ck" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            <span>{c}</span>
+          </li>
+        ))}
+      </ul>
     </section>
 
     <section class="m-cta reveal">
@@ -246,6 +356,15 @@ const jsonLd = {
 </BaseLayout>
 
 <style>
+  .m-h3 { font-size: var(--h-card); font-weight: var(--fw-semibold); margin: var(--sp-6) 0 var(--sp-3); }
+  .m-table { overflow-x: auto; margin-top: var(--sp-4); }
+  .m-table table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  .m-table caption { text-align: left; color: var(--text); margin-bottom: var(--sp-2); }
+  .m-table th, .m-table td { text-align: left; padding: 0.45rem var(--sp-3) 0.45rem 0; border-bottom: 1px solid var(--border); vertical-align: top; font-weight: var(--fw-normal); }
+  .m-table thead th { color: var(--text-faint); border-bottom-color: var(--border-strong); }
+  .m-table td { color: var(--text-muted); }
+  .m-fold { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); margin-top: var(--sp-3); }
+  .m-fold summary { cursor: pointer; font-weight: var(--fw-semibold); }
   .method { padding-block: clamp(3rem, 7vw, 5.5rem) var(--sp-9); }
   .muted { color: var(--text-muted); }
   a { color: var(--accent-text); }

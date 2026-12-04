@@ -1,0 +1,69 @@
+---
+/**
+ * One count and the workloads behind it. The same component draws the hero and
+ * the cards for the parts counted apart; `main` marks the hero.
+ */
+import type { Card } from "../../lib/bench/card";
+import { tint } from "../../lib/bench/explore";
+import * as f from "../../lib/bench/format";
+
+interface Props {
+  card: Card;
+  arch: string;
+  archIdx: number;
+  /** The explorer's address for one workload. */
+  href: (id: string) => string;
+  main?: boolean;
+}
+const { card, arch, archIdx, href, main = false } = Astro.props;
+const t = card.tally;
+/** Tint from Celeris's side, the explorer's scale. */
+const tone = (r: Card["rows"][number]) => tint({ v: r.verdict === "ahead" ? "s" : r.verdict === "behind" ? "f" : "l", d: 1 / (1 + r.lead) - 1 });
+const compared = (r: Card["rows"][number]) =>
+  [`Celeris ${f.exact(r.celeris)} requests per second`, `${r.rivalName} ${f.exact(r.rival)}`, `Celeris ${f.pct(r.lead)}: ${r.verdict}`].join("|");
+---
+
+<figure class:list={["score", { main }]} data-arch-idx={archIdx} data-s={card.scope} data-tally={`${arch},${card.scope},${card.group},${t.ahead},${t.level},${t.behind},${t.counted}`}>
+  <figcaption><slot /></figcaption>
+  {t.counted > 0 ? (
+    <>
+      <dl class="score-nums">
+        <div class="n-a"><dt>ahead</dt><dd>{t.ahead}</dd></div>
+        <div class="n-l"><dt>level</dt><dd>{t.level}</dd></div>
+        <div class="n-b"><dt>behind</dt><dd>{t.behind}</dd></div>
+      </dl>
+      <div class="split" aria-hidden="true">
+        {t.ahead > 0 && <i class="k-a" style={`flex:${t.ahead}`} />}
+        {t.level > 0 && <i class="k-l" style={`flex:${t.level}`} />}
+        {t.behind > 0 && <i class="k-b" style={`flex:${t.behind}`} />}
+      </div>
+      <ul class="tiles">
+        {card.rows.map((r) => (
+          <li class={tone(r)}>
+            <a href={href(r.id)} data-tip-title={r.name} data-tip={compared(r)}>
+              <span class="t-name">{r.short}</span>
+              <span class="t-val">{f.pct(r.lead)}</span>
+              <span class="t-vs">{r.rivalName}</span>
+              <span class="sr-only">{r.name}: {r.verdict}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
+  ) : (
+    <>
+      {card.unrivalled && (
+        <p class="alone-say">
+          No Go framework runs these. <label for="scope-all" class="linklike">Compare with all</label>
+        </p>
+      )}
+      <p class="alone-unit">Celeris, requests per second</p>
+      <ul class="alone">
+        {card.alone.map((r) => (
+          <li><a href={href(r.id)}><span>{r.short}</span><b>{f.rps(r.celeris)}</b></a></li>
+        ))}
+      </ul>
+    </>
+  )}
+  <slot name="foot" />
+</figure>
