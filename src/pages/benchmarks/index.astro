@@ -58,13 +58,14 @@ const slower = (a: ArchModel) =>
 const times = (r: number) => (r >= 1.95 ? `${r.toFixed(1)}× Celeris` : `${f.pct(r - 1)} over Celeris`);
 
 /** Memory rows: Celeris (best and default) and the Go servers, in one kind of figure only. */
-type Mem = { name: string; note: string; peak: number | null; steady: number | null; me: boolean; missing?: string };
+type Mem = { name: string; note: string; scope: string; peak: number | null; steady: number | null; me: boolean; missing?: string };
 const memoryRows = (a: ArchModel): Mem[] => {
   const keys = new Set(["celeris", ...goServers(a, ["framework", "stdlib"]).map((s) => s.key)]);
   const missing = `not run in ${a.version}`;
-  const defaultRow = (m: { peakBytes: number; steadyBytes: number | null } | null | undefined, note: string, ran: boolean): Mem => ({
+  const defaultRow = (m: { peakBytes: number; steadyBytes: number | null } | null | undefined, scope: string, ran: boolean): Mem => ({
     name: "Celeris, default configuration",
-    note,
+    note: "",
+    scope,
     peak: m?.peakBytes ?? null,
     steady: m?.steadyBytes ?? null,
     me: true,
@@ -77,6 +78,7 @@ const memoryRows = (a: ArchModel): Mem[] => {
       .map((e) => ({
         name: e.key === "celeris" ? "Celeris, fastest configuration here" : e.name,
         note: e.key === "celeris" ? e.best.config : "",
+        scope: "",
         peak: e.best.memory?.peakBytes ?? null,
         steady: e.best.memory?.steadyBytes ?? null,
         me: e.key === "celeris",
@@ -88,13 +90,14 @@ const memoryRows = (a: ArchModel): Mem[] => {
     .filter((m) => keys.has(m.key))
     .map((m) => ({
       name: m.name,
-      note: `${f.wholeRunLine(a, m.workloads)}${m.key === "celeris" ? ` Configuration: ${m.config}.` : ""}`,
+      note: m.key === "celeris" ? m.config : "",
+      scope: f.wholeRunLine(m.workloads),
       peak: m.peakBytes,
       steady: m.steadyBytes,
       me: m.key === "celeris",
     }));
   const d = a.defaultMemory;
-  return [...rows, defaultRow(d, d ? f.wholeRunLine(a, d.workloads) : "", !!d)];
+  return [...rows, defaultRow(d, d ? f.wholeRunLine(d.workloads) : "", !!d)];
 };
 
 const numbers = (a: ArchModel, id?: string) => `/benchmarks/all/?arch=${a.arch}${id ? `#${a.arch}-${id}` : ""}`;
@@ -213,7 +216,10 @@ const jsonLd = {
 
               <section class="wrap block">
                 <h2>All {t.counted} counted workloads</h2>
-                <p class="say">Celeris against the fastest other Go web framework on each. The shaded middle is the 5% level band. Select a workload for every server.</p>
+                <p class="say">
+                  Celeris against the fastest other Go web framework on each. The shaded middle is the 5% level band.
+                  {d && " The bar is the best of the configurations; the dark mark is the default configuration."} Select a workload for every server.
+                </p>
                 <div class="leads-head" aria-hidden="true"><span>Workload</span><span></span><span>Best of {a.celerisConfigs}</span><span>Default</span></div>
                 <ul class="leads">
                   {list.map((w) => {
@@ -270,7 +276,7 @@ const jsonLd = {
               <section class="wrap block">
                 <h2>{a.memoryScope === "workload" ? `Memory during ${lead.name}` : "Memory"}</h2>
                 <p class="say">Resident memory of the server process, Celeris and the Go servers. Lower is better.</p>
-                <p class="say note">{f.memoryNote(a)}</p>
+                <p class="say note">{f.memoryNote(a)}{a.memoryScope === "run" && a.runs > 1 && ` Each figure is the mean of ${a.runs} runs.`}</p>
                 <table class="plain mem">
                   <caption class="sr-only">Peak and steady memory per server on {f.archName(a.arch)}</caption>
                   <thead><tr><th scope="col">Server</th><th scope="col">Peak</th><th scope="col">Steady</th></tr></thead>
@@ -286,7 +292,7 @@ const jsonLd = {
                           <td class="gap" colspan="2">{m.missing}</td>
                         ) : (
                           <>
-                            <td>{f.bytes(m.peak)}</td>
+                            <td>{f.bytes(m.peak)}{m.scope && <small>{m.scope}</small>}</td>
                             <td>{f.bytes(m.steady)}</td>
                           </>
                         )}
@@ -386,7 +392,7 @@ const jsonLd = {
   .story thead th { font-size: var(--fs-2xs); color: var(--text-faint); }
   .story .gap { color: var(--text-faint); font-size: var(--fs-xs); }
 
-  .story .bars th[scope="row"] { width: 12rem; line-height: 1.25; }
+  .story .bars th[scope="row"] { line-height: 1.25; white-space: nowrap; }
   .story .bars th, .story .bars td { padding: 5px 0 5px var(--sp-3); vertical-align: middle; }
   .story .bars th:first-child { padding-left: 0; }
   .story .bars thead th:nth-child(n + 2), .story .bars tbody td { text-align: right; white-space: nowrap; }
@@ -422,7 +428,10 @@ const jsonLd = {
   .story .plain th:first-child { padding-left: 0; }
   .story .plain thead th { border-bottom-color: var(--border-strong); }
   .story .plain thead th:nth-child(n + 2), .story .plain td { text-align: right; }
-  .story .mem th[scope="row"] { width: 62%; }
+  .story .mem th[scope="row"] { width: 50%; }
+  .story .mem td { white-space: nowrap; }
+  .story .mem td small { white-space: normal; margin-left: auto; width: 11rem; max-width: 40vw; }
+  .story .mem td.gap { white-space: normal; }
   .story .mem tr.me th, .story .mem tr.me td { color: var(--accent-text); font-weight: var(--fw-semibold); }
   .story .mem tr.me td.gap { color: var(--text-faint); font-weight: var(--fw-normal); }
   .story .mini { display: block; height: 6px; margin-top: 6px; }
@@ -438,7 +447,8 @@ const jsonLd = {
   .story .next { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-6); }
 
   @media (max-width: 640px) {
-    .story .bars th[scope="row"] { width: auto; }
+    .story .bars th[scope="row"] { white-space: normal; }
+    .story .mem th[scope="row"] { width: 40%; }
     .story .bars th, .story .bars td { padding-left: var(--sp-2); }
     .story .bars small { max-width: 8.5rem; }
     .story .bars td.track { width: 45%; }

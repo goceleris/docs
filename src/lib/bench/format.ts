@@ -75,9 +75,8 @@ export const noDefaultRun = (a: ArchModel) =>
 export const PEAK_PER_SCENARIO =
   "Peak memory is the highest resident set size of the server process during the scenario's measured window, sampled once a second, including the rated runs that follow the saturation run; it is a per-scenario figure, not a high-water mark of the whole column.";
 
-/** The line that goes next to every column-wide figure. */
-export const wholeRunLine = (a: ArchModel, workloads: number) =>
-  `High-water mark of one server process over its whole run of ${workloads} workloads, not a per-workload figure${a.runs > 1 ? `; mean of ${a.runs} runs` : ""}.`;
+/** The line that goes directly under every column-wide peak. */
+export const wholeRunLine = (workloads: number) => `whole-run high-water mark over ${workloads} workloads`;
 
 export const VERDICT_WORD: Record<Verdict, string> = { ahead: "Ahead", level: "Level", behind: "Behind" };
 export const VERDICT_MARK: Record<Verdict, string> = { ahead: "▲", level: "＝", behind: "▼" };

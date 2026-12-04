@@ -159,7 +159,7 @@ const jsonLd = {
                             <thead>
                               <tr>
                                 <th scope="col">#</th><th scope="col">Server</th><th scope="col">Requests/s</th><th scope="col">vs Celeris best</th><th scope="col">p99*</th>
-                                {perWorkload && <><th scope="col">Peak memory</th><th scope="col">Steady</th></>}
+                                {perWorkload && <th scope="col">Peak memory, steady below</th>}
                                 <th scope="col">Configuration</th>
                               </tr>
                             </thead>
@@ -173,10 +173,10 @@ const jsonLd = {
                                       <td>{f.exact(l.r.rps)}{l.r.suspect && <small> suspect</small>}</td>
                                       <td>{l.vs}</td>
                                       <td>{f.ms(l.r.p99ms)}</td>
-                                      {perWorkload && <><td>{f.bytes(l.r.memory?.peakBytes ?? null)}</td><td>{f.bytes(l.r.memory?.steadyBytes ?? null)}</td></>}
+                                      {perWorkload && <td>{f.bytes(l.r.memory?.peakBytes ?? null)}<small>steady {f.bytes(l.r.memory?.steadyBytes ?? null)}</small></td>}
                                     </>
                                   ) : (
-                                    <td class="gap" colspan={perWorkload ? 5 : 3}>not run in {a.version}</td>
+                                    <td class="gap" colspan={perWorkload ? 4 : 3}>not run in {a.version}</td>
                                   )}
                                   <td>{l.config}</td>
                                 </tr>
@@ -198,7 +198,7 @@ const jsonLd = {
 
               <section class="after">
                 <h2>{perWorkload ? "Servers and versions" : "Servers, versions and memory"}</h2>
-                <p>{f.memoryNote(a)} {perWorkload && "Open a workload above for the figures."}</p>
+                <p>{f.memoryNote(a)}{!perWorkload && a.runs > 1 && ` Each figure is the mean of ${a.runs} runs.`} {perWorkload && "Open a workload above for the figures."}</p>
                 <table class={perWorkload ? "servers" : "servers mem"}>
                   <caption class="sr-only">Servers measured on {f.archName(a.arch)}</caption>
                   <thead>
@@ -215,9 +215,8 @@ const jsonLd = {
                         <tr class={s.key === "celeris" ? "me" : undefined}>
                           <th scope="row">
                             {s.name} <small>{s.languageName} {kindName[s.kind]}{s.key === "celeris" && m ? `, ${m.config}` : ""}</small>
-                            {m && <small class="line">{f.wholeRunLine(a, m.workloads)}</small>}
                           </th>
-                          {!perWorkload && <><td>{f.bytes(m!.peakBytes)}</td><td>{f.bytes(m!.steadyBytes)}</td></>}
+                          {!perWorkload && <><td>{f.bytes(m!.peakBytes)}<small>{f.wholeRunLine(m!.workloads)}</small></td><td>{f.bytes(m!.steadyBytes)}</td></>}
                           <td>{recorded(s.version)}</td>
                           <td>{recorded(s.runtime)}</td>
                           <td>{s.workloads}</td>
@@ -226,9 +225,9 @@ const jsonLd = {
                     })}
                     {!perWorkload && (
                       <tr class="me">
-                        <th scope="row">Celeris <small>default configuration</small>{a.defaultMemory && <small class="line">{f.wholeRunLine(a, a.defaultMemory.workloads)}</small>}</th>
+                        <th scope="row">Celeris <small>default configuration</small></th>
                         {a.defaultMemory
-                          ? <><td>{f.bytes(a.defaultMemory.peakBytes)}</td><td>{f.bytes(a.defaultMemory.steadyBytes)}</td><td /><td /><td>{a.defaultMemory.workloads}</td></>
+                          ? <><td>{f.bytes(a.defaultMemory.peakBytes)}<small>{f.wholeRunLine(a.defaultMemory.workloads)}</small></td><td>{f.bytes(a.defaultMemory.steadyBytes)}</td><td /><td /><td>{a.defaultMemory.workloads}</td></>
                           : <td class="gap" colspan="5">not run in {a.version}</td>}
                       </tr>
                     )}
@@ -264,7 +263,6 @@ const jsonLd = {
     const radio = document.querySelector<HTMLInputElement>(`.arch-switch input[data-idx="${idx}"]`);
     if (radio) radio.checked = true;
     target.open = true;
-    target.querySelector("summary")?.focus({ preventScroll: true });
     target.scrollIntoView();
   };
   openTarget();
@@ -326,10 +324,11 @@ const jsonLd = {
   .sheet .rank thead th { font-family: var(--font-sans) !important; }
   .sheet .rank td:last-child { color: var(--text-muted); padding-left: var(--sp-4); }
   .sheet .rank td.gap { text-align: left; font-family: var(--font-sans); }
+  .sheet .rank.mem td small { display: block; }
   .sheet .servers.mem td:nth-child(2), .sheet .servers.mem td:nth-child(3), .sheet .servers td:last-child, .sheet .servers thead th:last-child { text-align: right; font-family: var(--font-mono); }
   .sheet .servers.mem thead th:nth-child(2), .sheet .servers.mem thead th:nth-child(3) { text-align: right; }
   .sheet .servers thead th { font-family: var(--font-sans) !important; }
-  .sheet .servers .line { display: block; }
+  .sheet .servers td small { display: block; }
   .sheet tr.me { background: var(--accent-wash); }
   .sheet tr.me th { color: var(--accent-text); font-weight: var(--fw-semibold); }
 
@@ -361,7 +360,7 @@ const jsonLd = {
     /* Opened ranking: server, requests, difference, p99 (and peak memory). */
     .sheet .rank tr > :first-child, .sheet .rank tr > :last-child { display: none; }
     .sheet .rank th small { display: block; }
-    .sheet .rank.mem tr > :nth-child(4), .sheet .rank.mem tr > :nth-child(7) { display: none; }
+    .sheet .rank.mem tr > :nth-child(4) { display: none; }
     /* Servers: each server is a block; the label of each figure comes with it. */
     .sheet .servers thead { display: none; }
     .sheet .servers, .sheet .servers tbody, .sheet .servers tr { display: block; }

@@ -372,7 +372,7 @@ const jsonLd = [
         <span class="idx">04 · benchmarked &amp; validated</span>
         <h2>Numbers you can re-run.</h2>
         <p class="muted">
-          <a href="https://github.com/goceleris/probatorium" target="_blank" rel="noopener">probatorium</a>
+          <a href="https://github.com/goceleris/probatorium" target="_blank" rel="noopener">probatorium</a>{" "}
           benchmarks Celeris on a dedicated cluster — weekly and on demand — against a broad field of
           frameworks and scenarios; browse <a href="/benchmarks/all/">every number</a>, averaged across runs. Separately, nightly
           and weekend-soak validation hammers it with realistic traffic, fuzzing and connection &amp;
@@ -663,8 +663,8 @@ const jsonLd = [
   /* hover-to-focus: spotlight the hovered row, recede the rest */
   .bench-bars:hover .bench-row { opacity: 0.5; }
   .bench-bars:hover .bench-row:hover { opacity: 1; }
-  .bench-name { display: flex; align-items: baseline; gap: 0.45ch; min-width: 0; color: var(--text-muted); }
-  .bench-name .bn { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bench-name { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; color: var(--text-muted); }
+  .bench-name .bn { font-variant-numeric: tabular-nums; }
   .bench-name .bl { flex: none; font-size: var(--fs-3xs); color: var(--text-muted); }
   .bench-row.win .bench-name .bn { color: var(--accent-text); font-weight: var(--fw-semibold); }
   .bench-row.win .bench-name .bl { color: var(--accent-text); }

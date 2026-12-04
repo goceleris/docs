@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { heroStat } from "../lib/site";
 import { LEVEL_BAND, LINK_LIMIT_SHARE, LOADGEN_CLIENT_FIX } from "../lib/bench/rules";
 import { loadBench } from "../lib/bench/load";
-import { DEFAULT_MEANS, memoryNote } from "../lib/bench/format";
+import { DEFAULT_MEANS, archName, memoryNote } from "../lib/bench/format";
 import manifest from "../data/generated/manifest.json";
 import type { Manifest } from "../lib/results/types";
 
@@ -21,7 +21,14 @@ const metrics = [
 ];
 
 const model = loadBench();
-const memoryLine = model ? memoryNote(model.arches[0]) : "";
+// Architectures can publish different kinds of memory figure; say each once.
+const memoryLines = model
+  ? [...new Set(model.arches.map(memoryNote))].map((note, _, all) =>
+      all.length > 1
+        ? `${model.arches.filter((a) => memoryNote(a) === note).map((a) => archName(a.arch)).join(" and ")}: ${note}`
+        : note,
+    )
+  : [];
 
 const statuses = [
   { k: "ok", c: "ok", d: "served cleanly" },
@@ -157,7 +164,7 @@ const jsonLd = {
           </div>
         ))}
       </div>
-      {memoryLine && <p class="m-note">{memoryLine}</p>}
+      {memoryLines.map((line) => <p class="m-note">{line}</p>)}
       <div class="statuses">
         <span class="st-label">cell status</span>
         {statuses.map((s) => (
