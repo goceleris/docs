@@ -317,7 +317,7 @@
 .bench.ready .mx tbody.pin th, .bench.ready .mx tbody.pin td { position: sticky; z-index: 4; top: calc(var(--stick) + var(--bar, 0px) + var(--head, 2.5rem)); }
 .bench.ready .mx tbody.pin tr + tr th, .bench.ready .mx tbody.pin tr + tr td { top: calc(var(--stick) + var(--bar, 0px) + var(--head, 2.5rem) + var(--first, 2.5rem)); }
 /* whatever takes focus is scrolled clear of the sticky header, controls and pinned rows */
-.bench :is(a, button, select, input, [data-stop]) { scroll-margin-top: calc(var(--header-h) + var(--bar, 0px) + 1rem); scroll-margin-bottom: 2rem; }
+.bench :is(a, button, select, input, summary, [data-stop]) { scroll-margin-top: calc(var(--header-h) + var(--bar, 0px) + 1rem); scroll-margin-bottom: 2rem; }
 .bench .mx tbody:not(.pin) :is(button, a, td, th) { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + var(--head, 3rem) + var(--first, 3rem) + 1rem); }
 .bench .nm { background: none; border: 0; padding: 0; text-align: left; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
 .bench button.nm { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
@@ -556,7 +556,11 @@
 
 @media (max-width: 360px) {
   .bench .mem td small { width: auto; max-width: 28vw; }
-  .bench .mem th, .bench .mem td { padding-left: var(--sp-2); font-size: var(--t-fine); }
+  .bench .mem th, .bench .mem td { padding-left: 4px; font-size: var(--t-fine); }
+  .bench .mem th:first-child { padding-left: 0; }
+  .bench .mem tr.me th { padding-left: var(--sp-2); }
+  .bench .mem th[scope="row"] { width: auto; overflow-wrap: anywhere; }
+  .bench .mem thead th, .bench .mem thead th small { font-size: 0.65rem; letter-spacing: 0; }
   .bench .tiles { grid-template-columns: repeat(2, 1fr); }
   .bench .tools { flex-wrap: wrap; }
   .bench .search { flex: 1 1 8rem; }

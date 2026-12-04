@@ -107,13 +107,15 @@ const times = (r: number) => (r >= 1.95 ? `${r.toFixed(1)}× Celeris` : `${f.pct
 const sameAs = (a: ArchModel, k: Scope) =>
   SCOPES.slice(0, SCOPES.indexOf(k)).find((other) => a.workloads.every((w) => w.scopes[other].standing.verdict === w.scopes[k].standing.verdict));
 
-/** Memory in plain figures: Celeris beside the range of the others listed. No cause is claimed. */
+/** Memory in plain figures: Celeris beside the range of the compared servers listed. No cause is claimed. */
+const LISTED: Record<Scope, string> = { go: "Go frameworks", fw: "web frameworks", all: "other servers" };
 const memorySentence = (rows: ReturnType<typeof memoryRows>, k: Scope) => {
   const shown = rows.filter((r) => r.in.includes(k) && r.peak != null);
   const cel = shown.find((r) => r.me === "best");
-  const others = shown.filter((r) => !r.me).map((r) => r.peak!);
+  // A server shown only for context is not part of the range.
+  const others = shown.filter((r) => !r.me && !r.out.includes(k)).map((r) => r.peak!);
   if (!cel || !others.length) return "";
-  return `Celeris peaked at ${f.bytes(cel.peak)} (steady ${f.bytes(cel.steady)}); the other servers listed peaked between ${f.bytes(Math.min(...others))} and ${f.bytes(Math.max(...others))}.`;
+  return `Celeris peaked at ${f.bytes(cel.peak)} (steady ${f.bytes(cel.steady)}); the ${LISTED[k]} listed here peaked between ${f.bytes(Math.min(...others))} and ${f.bytes(Math.max(...others))}.`;
 };
 
 /** Tint of a counted workload, from Celeris's side (same scale as the explorer). */
@@ -422,6 +424,7 @@ const jsonLd = {
                           <th scope="row">
                             {m.name}
                             {m.note && <small>{m.note}</small>}
+                            {m.out.map((k) => <small class="out" data-s={k}>not in this comparison</small>)}
                             {m.peak != null && <span class="mini" aria-hidden="true"><span style={`width:${(m.peak / memMax) * 100}%`} /></span>}
                           </th>
                           {m.missing ? (

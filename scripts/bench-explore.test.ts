@@ -177,7 +177,7 @@ describe("filtering and views", () => {
     const fiber = x86.servers.find((r) => r.id === "fiber")!;
     const lines = tipLines(fiber.cells["get-json"], false);
     expect(lines[0]).toBe(`${fiber.cells["get-json"]!.r!.toLocaleString("en-US")} requests per second`);
-    expect(lines[1]).toContain("slower than Celeris");
+    expect(lines[1]).toContain("ahead of this server");
     expect(lines.join(" ")).toContain("p99");
   });
 
@@ -243,5 +243,15 @@ describe("narrow screens", () => {
     expect(tables(out).length).toBe(1);
     expect(order(tables(out)[0]!).length).toBeGreaterThan(5);
     expect(tables(out)[0]).not.toContain('class="cue');
+  });
+});
+
+describe("cues", () => {
+  test("arrows and percentages are Celeris's side, as on the story page", () => {
+    const cell = x86.servers.find((r) => r.id === "fiber")!.cells["get-json"]!;
+    const celeris = x86.servers.find((r) => r.id === "celeris")!.cells["get-json"]!;
+    const ahead = Math.round((celeris.r! / cell.r! - 1) * 100);
+    const out = renderView(x86, state({ q: "fiber" }));
+    expect(out).toContain(`<i aria-hidden="true">▲</i>${ahead}%<span class="sr-only"> Celeris ahead</span>`);
   });
 });
