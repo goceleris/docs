@@ -89,7 +89,7 @@ function tabled(out: string): Map<string, Set<string>> {
   const got = new Map<string, Set<string>>();
   for (const row of out.match(/<tr[^>]*data-row>[\s\S]*?<\/tr>/g) ?? []) {
     const id = row.startsWith('<tr class="me"') ? "celeris" : unescape(/data-k="row:[^:]+:([^"]+)"/.exec(row)?.[1] ?? "");
-    for (const cell of row.matchAll(/<td data-stop data-cell="([^"]+)"[^>]*>(<span class="v">)?/g)) {
+    for (const cell of row.matchAll(/<td data-stop data-cell="([^"]+)"[^>]*>(<span class="c"><span class="v">)?/g)) {
       if (cell[2]) (got.get(cell[1]!) ?? got.set(cell[1]!, new Set()).get(cell[1]!)!).add(id);
     }
   }

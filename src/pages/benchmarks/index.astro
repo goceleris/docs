@@ -10,15 +10,18 @@ import CountCard from "../../components/bench/CountCard.astro";
 import Switch from "../../components/bench/Switch.astro";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
-import { andList, cardFor, covered, domainOf } from "../../lib/bench/card";
-import { scale } from "../../lib/bench/explore";
-import { BETA, DATA_BETA_LINE, GROUP_TITLES, languageName, type Group } from "../../lib/bench/labels";
+import "../../styles/bench-charts.css";
+import { andList, cardFor, covered, shareAxis } from "../../lib/bench/card";
+import { barList, type Treatment } from "../../lib/bench/chart";
+import { BETA, DATA_BETA_LINE, GROUPS, GROUP_TITLES, languageName, type Group } from "../../lib/bench/labels";
 import { loadBench } from "../../lib/bench/load";
 import * as f from "../../lib/bench/format";
 import { SCOPES, SCOPE_NAMES, inScope, type Scope } from "../../lib/bench/rules";
 import { LEAD_WORKLOADS, type ArchModel, type Entry, type Result, type Workload } from "../../lib/bench/model";
 
 const bench = loadBench();
+/** The bar treatment, while the two are compared. */
+const BARS = (process.env.BARS ?? "rails") as Treatment;
 const leadOf = (a: ArchModel) =>
   LEAD_WORKLOADS.map((id) => a.workloads.find((w) => w.id === id)).find(Boolean) ?? a.workloads[0];
 
@@ -66,12 +69,33 @@ const chartRows = (w: Workload): Row[] => {
   if (w.defaultResult) list.push({ name: "Celeris", tag: "default configuration", r: w.defaultResult, me: "default", key: "celeris", in: all, ref: [] });
   return list.sort((x, y) => y.r.rps - x.r.rps);
 };
-const barTip = (w: Workload, b: Row) =>
-  [
-    `${f.exact(b.r.rps)} requests per second`,
-    b.me === "best" ? b.r.config : `${f.pct(b.r.rps / w.celeris!.best.rps - 1)} against Celeris`,
-    `p99 at full load ${f.ms(b.r.p99ms)}`,
-  ].join("|");
+const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+/** The lead chart, drawn by the same code as the explorer's ranking. */
+const leadChart = (w: Workload, rows: Row[]) => {
+  const decimals = f.msDecimals(Math.max(...rows.map((r) => r.r.p99ms ?? 0)));
+  const celeris = w.celeris?.best.rps;
+  return barList(
+    rows.map((b) => {
+      const meta = b.tag;
+      return {
+        cls: b.me === "default" ? "me def" : b.me ? "me" : undefined,
+        attrs: ` data-in="${b.in.join(" ")}"`,
+        who: `<span class="nm" title="${esc(b.name)}">${esc(b.name)}</span><span class="meta" title="${esc(meta)}">${esc(meta)}</span>`,
+        value: b.r.rps,
+        shown: f.rps(b.r.rps),
+        p99: f.msAt(b.r.p99ms, decimals),
+      };
+    }),
+    {
+      max: Math.max(...rows.map((r) => r.r.rps)),
+      head: { who: "Server", value: "req/s", p99: "p99" },
+      tick: (v) => (v ? f.rps(v).replace(/\.0+(?=[kM])|(\.\d*?)0+(?=[kM])/, "$1") : "0"),
+      line: celeris ? { value: celeris, label: f.rps(celeris) } : undefined,
+      rank: false,
+    },
+    BARS,
+  );
+};
 
 // ---- where others are faster: every counted workload Celeris is behind on ----
 const behind = (a: ArchModel, k: Scope) =>
@@ -117,8 +141,8 @@ const numbers = (a: ArchModel, k: Scope, id?: string) => {
   return `/benchmarks/all/${text ? `?${text}` : ""}`;
 };
 
-/** One axis per group, over every architecture and scope. */
-const domain = (group: Group) => domainOf(bench!.arches.flatMap((a) => SCOPES.map((k) => cardFor(a, group, k))));
+/** The axis the "fields" cards share. */
+const axis = bench ? shareAxis(bench.arches.flatMap((a) => SCOPES.flatMap((k) => GROUPS.map((g) => cardFor(a, g, k))))) : 2;
 
 /** The parts counted apart, in page order; "other" only when a set has such workloads. */
 const APART: { group: Group; line: string }[] = [
@@ -145,7 +169,7 @@ const jsonLd = {
   image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
-  <main id="main" tabindex="-1" class="bench story">
+  <main id="main" tabindex="-1" class="bench story viz" data-bars={BARS}>
     {!bench ? (
       <p class="container">No benchmark results are published yet.</p>
     ) : (
@@ -171,7 +195,7 @@ const jsonLd = {
               SCOPES.map((k) => {
                 const card = cardFor(a, "core", k);
                 return (
-                  <CountCard card={card} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)} domain={domain("core")} main>
+                  <CountCard card={card} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)} bars={BARS} axis={axis} main>
                     <h2>{GROUP_TITLES.core}</h2>
                     <p>
                       {card.tally.counted} workloads of {covered(card)} on {f.archName(a.arch)}.
@@ -188,11 +212,8 @@ const jsonLd = {
         {bench.arches.map((a, i) => {
           const lead = leadOf(a);
           const rows = chartRows(lead);
-          const axis = scale(Math.max(...rows.map((r) => r.r.rps)));
           const cel = lead.celeris;
           const memory = memoryRows(a, rows);
-          const memMax = Math.max(...memory.map((m) => m.peak), 1);
-          const pos = (v: number) => `${((v / axis.top) * 100).toFixed(2)}%`;
           return (
             <div data-arch-idx={i} class="container">
               <nav class="toc" aria-label="On this page">
@@ -217,31 +238,9 @@ const jsonLd = {
                     );
                   })}
                 </header>
-                <figure class="card chart">
-                  <table class="bars" data-grid style={`--step:${pos(axis.ticks[1])}`}>
-                    <caption class="sr-only">{lead.name} on {f.archName(a.arch)}: requests per second and p99 latency per server. Arrow keys move between servers.</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Server</th>
-                        <th scope="col" class="axis"><span class="sr-only">Chart</span>{axis.ticks.map((v) => <i aria-hidden="true" style={`left:${pos(v)}`}>{v ? f.rps(v).replace(/\.0+(?=[kM])/, "") : "0"}</i>)}</th>
-                        <th scope="col">Requests/s</th>
-                        <th scope="col">p99</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((b) => (
-                        <tr class={b.me ? `me ${b.me}` : undefined} data-row data-in={b.in.join(" ")} data-tip-title={b.tag ? `${b.name}, ${b.tag}` : b.name} data-tip={barTip(lead, b)}>
-                          <th scope="row" data-stop tabindex="-1">
-                            {b.name}
-                            {b.tag && <small>{b.tag}</small>}
-                          </th>
-                          <td class="track" aria-hidden="true"><span class={b.ref.map((k) => `ref-${k}`).join(" ") || undefined} style={`width:${pos(b.r.rps)}`} /></td>
-                          <td class="val">{f.rps(b.r.rps)}</td>
-                          <td class="p99">{f.ms(b.r.p99ms)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <figure class="card chart" data-grow>
+                  <p class="sr-only">{lead.name} on {f.archName(a.arch)}: requests per second and p99 latency per server.</p>
+                  <Fragment set:html={leadChart(lead, rows)} />
                 </figure>
                 <p class="more-link" data-s="all"><a href={numbers(a, "all", lead.id)}>All {lead.entries.length} servers <span aria-hidden="true">→</span></a></p>
               </section>
@@ -253,7 +252,7 @@ const jsonLd = {
                     <p class="say">{line}{group === "data" && BETA.data && ` ${DATA_BETA_LINE}`}</p>
                   </header>
                   {SCOPES.map((k) => (
-                    <CountCard card={cardFor(a, group, k)} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)} domain={domain(group)}>
+                    <CountCard card={cardFor(a, group, k)} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)} bars={BARS} axis={axis}>
                       <span class="sr-only">{sectionTitle(group)} on {f.archName(a.arch)}</span>
                     </CountCard>
                   ))}
@@ -271,13 +270,16 @@ const jsonLd = {
                       {list.length ? (
                         <table class="plain slow">
                           <caption class="sr-only">Workloads where another server is faster than Celeris</caption>
-                          <thead><tr><th scope="col">Workload</th><th scope="col">Fastest</th><th scope="col">Celeris</th></tr></thead>
+                          <thead><tr><th scope="col">Workload</th><th scope="col">Fastest</th><th scope="col">req/s</th><th scope="col">Celeris</th><th scope="col">Celeris lead</th></tr></thead>
                           <tbody>
                             {list.map(({ w, name, rps, lead }) => (
                               <tr>
                                 <th scope="row"><a href={numbers(a, k, w.id)}>{w.name}</a></th>
-                                <td>{f.rps(rps)}<small>{name}</small></td>
-                                <td>{f.rps(w.scopes[k].standing.celeris!.rps)}<small class="behind">{f.pct(lead)}</small></td>
+                                <td class="fast text">{name}</td>
+                                <td class="fnum">{f.rps(rps)}</td>
+                                <td class="mine">{f.rps(w.scopes[k].standing.celeris!.rps)}</td>
+                                <td class="lead"><span class="ld v-behind">{f.pct(lead)}</span></td>
+                                <td class="line" aria-hidden="true">{name} {f.rps(rps)} · Celeris {f.rps(w.scopes[k].standing.celeris!.rps)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -310,11 +312,10 @@ const jsonLd = {
                         <tr class={m.me ? "me" : undefined} data-in={m.in.join(" ")}>
                           <th scope="row">
                             {m.name}
-                            {m.me === "default" ? <small>default configuration</small> : !m.me && m.tag && <small>{m.tag}</small>}
-                            <span class="mini" aria-hidden="true"><span style={`width:${(m.peak / memMax) * 100}%`} /></span>
+                            {m.me === "default" ? <span class="meta">default configuration</span> : !m.me && m.tag && <span class="meta">{m.tag}</span>}
                           </th>
-                          <td>{f.bytes(m.peak)}</td>
-                          <td>{m.steady == null ? <><span aria-hidden="true">–</span><span class="sr-only">not recorded</span></> : f.bytes(m.steady)}</td>
+                          <td set:html={f.mb(m.peak)} />
+                          <td set:html={m.steady == null ? '<span class="none" aria-hidden="true">–</span><span class="sr-only">not recorded</span>' : f.mb(m.steady)} />
                         </tr>
                       ))}
                     </tbody>
@@ -337,22 +338,19 @@ const jsonLd = {
 </BaseLayout>
 
 <script>
-  import { detail } from "../../lib/bench/tooltip";
   const main = document.querySelector<HTMLElement>("main.story");
-  if (main) {
-    detail(main);
-    // The chart rows depend on the scope, so the first visible row takes the tab stop.
-    const stops = () => {
-      for (const table of main.querySelectorAll<HTMLElement>("table.bars")) {
-        let first = true;
-        for (const cell of table.querySelectorAll<HTMLElement>("tbody th[data-stop]")) {
-          const take = first && cell.offsetParent !== null;
-          cell.tabIndex = take ? 0 : -1;
-          if (take) first = false;
+  if (main && "IntersectionObserver" in window) {
+    // A chart's bars grow once, when a quarter of it is in view.
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("is-in");
+          seen.unobserve(e.target);
         }
-      }
-    };
-    main.addEventListener("change", stops);
-    stops();
+      },
+      { threshold: 0.25 },
+    );
+    for (const el of main.querySelectorAll("[data-grow], .apart .score")) seen.observe(el);
   }
 </script>

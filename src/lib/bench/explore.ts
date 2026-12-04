@@ -4,6 +4,7 @@
  * the same ones on every change, so there is one renderer and no framework.
  * Nothing here may import server-only code.
  */
+import { barList, type Row as BarRow, type Treatment } from "./chart";
 import * as f from "./format";
 import { GROUP_TITLES, languageGroupName, languageGroupOrder, type Group } from "./labels";
 import { inScope, scopeFrom, type ExclusionId, type Scope, type Tally } from "./rules";
@@ -351,14 +352,14 @@ const ordinal = (n: number) => {
 };
 
 /**
- * The cue in a server's cell speaks about Celeris, like the story page does:
- * ▲ Celeris is ahead of that server, ▼ Celeris is behind it. The key is the
- * server's standing: faster (f), level (l) or slower (s) than Celeris.
+ * The cue beside a server's figure speaks about Celeris, like the story page
+ * does. The key is the server's standing: faster (f), level (l) or slower (s)
+ * than Celeris.
  */
-const GLYPH: Record<Verdict3, [string, string]> = {
-  f: ["▼", "Celeris behind"],
-  l: ["≈", "level"],
-  s: ["▲", "Celeris ahead"],
+const WORDS: Record<Verdict3, [string, "ahead" | "level" | "behind"]> = {
+  f: ["Celeris behind", "behind"],
+  l: ["level", "level"],
+  s: ["Celeris ahead", "ahead"],
 };
 const WHY_NOT: Record<string, string> = {
   loadgen: "Not compared: the load generator had a defect here",
@@ -367,29 +368,18 @@ const WHY_NOT: Record<string, string> = {
   suspect: "Not compared: the Celeris result is flagged suspect",
 };
 
-/**
- * Tint class from Celeris's side: "a" where Celeris is ahead of this server,
- * "b" where it is behind, three strengths by the size of the gap.
- */
-export function tint(c: XCell | undefined): string {
-  if (!c?.v) return "";
-  if (c.v === "l") return "t-l";
-  const gap = Math.abs(c.d!);
-  return `t-${c.v === "s" ? "a" : "b"}${gap < 0.15 ? 1 : gap < 0.35 ? 2 : 3}`;
-}
-
 /** Celeris's lead over the cell's server; `d` is the server over Celeris. */
 export const lead = (d: number) => 1 / (1 + d) - 1;
-const gapText = (c: XCell) => (c.v === "l" ? f.pct(lead(c.d!)) : `${Math.abs(Math.round(lead(c.d!) * 100))}%`);
+const gapText = (c: XCell) => `${Math.abs(Math.round(lead(c.d!) * 100))}%`;
 
 /** A dash where there is nothing to show; the words are for those who cannot see it. */
 const dash = (words: string) => `<span aria-hidden="true">–</span><span class="sr-only">${esc(words)}</span>`;
 
-/** Shape, size of the gap and words: never colour alone. */
+/** Sign, weight and words say it; colour only repeats "behind". */
 function cue(c: XCell): string {
   if (!c.v) return c.n ? `<span class="cue none">${dash(WHY_NOT[c.n])}</span>` : "";
-  const [glyph, words] = GLYPH[c.v];
-  return `<span class="cue v-${c.v}"><i aria-hidden="true">${glyph}</i>${gapText(c)}<span class="sr-only"> ${words}</span></span>`;
+  const [words, verdict] = WORDS[c.v];
+  return `<span class="ld v-${c.v}">${f.leadText(lead(c.d!), verdict)}<span class="sr-only"> ${words}</span></span>`;
 }
 
 /** What hovering or focusing a figure shows: the exact value, the difference to Celeris, p99. */
@@ -414,15 +404,9 @@ const tip = (title: string, lines: string[]) => (withTips ? ` data-tip-title="${
 /** A suspect result is said aloud and shown on hover, not marked on the figure. */
 const suspect = (c: XCell) => (c.q === "suspect" ? `<span class="sr-only">, flagged suspect</span>` : "");
 const memoryLine = (c: XCell) => (c.m ? `<small>peak ${f.bytes(c.m[0])}, steady ${f.bytes(c.m[1])}</small>` : `<small>peak ${dash("memory not recorded")}</small>`);
-/** Colour and glyph say the same thing, from Celeris's side. */
-const legend = () =>
-  `<p class="legend">${[
-    ["k-a", "▲", "Celeris ahead"],
-    ["k-b", "▼", "Celeris behind"],
-    ["k-l", "≈", "Level"],
-  ]
-    .map(([k, glyph, words]) => `<span class="key ${k}"><i aria-hidden="true">${glyph}</i> ${words}</span>`)
-    .join("")}</p>`;
+/** What the figures and the percentages are, once above a view. */
+const unit = () => `<p class="unit">Requests per second · % is Celeris’s lead</p>`;
+
 const workloadsIn = (a: XArch, cat: string) => (cat === "all" ? a.workloads : a.workloads.filter((w) => w.cat === cat));
 const chunk = <T>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const catName = (a: XArch, id: string) => a.categories.find((c) => c.id === id)?.name ?? id;
@@ -462,7 +446,7 @@ function matrixCell(c: XCell | undefined, s: State, w: XWorkload, who: string, m
   if (!c) return `<td ${at} class="x">${dash("not run")}</td>`;
   if (c.q === "dnf" && c.r == null) return `<td ${at} class="x">${dash("did not finish")}</td>`;
   const p99 = s.p99 ? `<small>p99 ${f.ms(c.p ?? null)}</small>` : "";
-  return `<td ${at} class="${me ? "" : tint(c)}"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${me ? "" : cue(c)}${p99}</td>`;
+  return `<td ${at}${me ? ' class="me"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${me ? "" : cue(c)}</span>${p99}</td>`;
 }
 
 /**
@@ -526,7 +510,7 @@ function matrix(a: XArch, s: State, columns: number): string {
   const none = !rows.some((r) => cats.some((id) => workloadsIn(a, id).some((w) => r.cells[w.id])));
   const nothing = none ? empty(!rows.length ? "No server matches these filters." : s.scope === "go" ? "No Go framework runs these." : "No matching server runs these.", s) : "";
   const tables = cats.map((id) => matrixTable(a, s, workloadsIn(a, id), columns, rows, catName(a, id), id, cats.length === 1)).join("");
-  return `<div class="viewhead">${legend()}<p class="unit">Requests per second</p></div>${nothing}${tables}`;
+  return `<div class="viewhead">${unit()}</div>${nothing}${tables}`;
 }
 
 // ---- rank one workload ----
@@ -540,14 +524,11 @@ export function rankWorkload(a: XArch, s: State): XWorkload {
   );
 }
 
-/** A round step so that about four gridlines cover the data, starting at zero. */
-export function scale(max: number): { top: number; ticks: number[] } {
-  const rough = max / 5;
-  const unit = 10 ** Math.floor(Math.log10(rough || 1));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * unit).find((v) => v >= rough)!;
-  const count = Math.max(1, Math.ceil(max / step - 1e-9));
-  return { top: step * count, ticks: Array.from({ length: count + 1 }, (_, i) => i * step) };
-}
+/** Which of the two bar drawings the page uses. The page sets it once. */
+let treatment: Treatment = "rails";
+export const setBars = (t: Treatment) => {
+  treatment = t;
+};
 
 const tickText = (v: number) => (v === 0 ? "0" : v >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${v}`);
 
@@ -575,29 +556,59 @@ function rank(a: XArch, s: State): string {
   const rows = [cel, ...filtered];
   const ran = sortRows(rows.filter((r) => r.cells[w.id]?.r != null), w.id, false);
   const d = a.def?.cells[w.id];
-  const axis = scale(Math.max(...ran.map((r) => r.cells[w.id].r!), d?.r ?? 0, 1));
+  const max = Math.max(...ran.map((r) => r.cells[w.id].r!), d?.r ?? 0, 1);
   const celCell = cel.cells[w.id];
   const celPlace = ran.indexOf(cel) + 1;
-  const width = (v: number) => ((v / axis.top) * 100).toFixed(2);
+  const decimals = f.msDecimals(Math.max(0, ...ran.map((r) => r.cells[w.id].p ?? 0)));
 
-  const line = (r: XRow, c: XCell, n: string, me: boolean, title: string, sub: string, cls = me ? "me" : "") =>
-    `<li class="${cls}" data-row${tip(`${title} · ${w.name}`, [...tipLines(c, me || r.server === "celeris"), ...(r === cel ? whyLine(a, w, s.scope) : [])])}>
-<span class="n">${n}</span><span class="who" data-stop>${me ? `<span class="nm">${esc(title)}</span>` : `<button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="rk:${esc(r.id)}">${label(title)}</button>`}${sub ? `<small>${esc(sub)}</small>` : ""}</span>
-<span class="bar" aria-hidden="true"><i style="width:${width(c.r!)}%"></i></span>
-<span class="rps">${f.rps(c.r!)}${suspect(c)}</span><span class="vs ${me || r.server === "celeris" ? "" : tint(c)}">${me || r.server === "celeris" ? "" : cue(c)}</span><span class="p99">p99 ${f.ms(c.p ?? null)}</span>${a.memoryScope === "workload" ? `<span class="mem">${memoryLine(c)}</span>` : ""}</li>`;
+  const line = (r: XRow, c: XCell, n: string, me: boolean, title: string, sub: string, cls: string): BarRow => {
+    const own = me || r.server === "celeris";
+    const name = me
+      ? `<span class="nm">${esc(title)}</span>`
+      : `<button type="button" class="nm" title="${esc(title)}" data-compare="${esc(ref(r, s))}" data-k="rk:${esc(r.id)}">${label(title)}</button>`;
+    // Only what is not already on the row is worth a hover: a flag, or why there is no comparison.
+    const more = [
+      ...(c.q === "suspect" ? ["Flagged suspect by the harness"] : []),
+      ...(!own && !c.v && c.n ? [WHY_NOT[c.n]] : []),
+      ...(r === cel ? whyLine(a, w, s.scope) : []),
+    ];
+    const verdict = !own && c.v ? WORDS[c.v][1] : "";
+    return {
+      cls,
+      rank: n,
+      attrs: more.length ? tip(`${title} · ${w.name}`, more) : "",
+      who: `${name}${sub ? `<span class="meta" title="${esc(sub)}">${esc(sub)}</span>` : ""}`,
+      value: c.r!,
+      shown: `${f.rps(c.r!)}${suspect(c)}`,
+      // Where it cannot be compared, the reason is on hover as well as spoken.
+      lead: own ? "" : cue(c),
+      verdict: verdict ? `v-${verdict}` : "",
+      p99: f.msAt(c.p ?? null, decimals),
+      after: a.memoryScope === "workload" ? `<span class="mem">${memoryLine(c)}</span>` : "",
+    };
+  };
 
   const items = ran.map((r, i) => {
     const me = r === cel;
     const picked = r.pick?.[w.id];
     const cfg = picked ? a.configs.find((c) => c.id === picked)?.cfg ?? "" : r.cfg;
-    return line(r, r.cells[w.id], String(i + 1), me, r.name, me ? cfg : `${tag(r)}${cfg ? `, ${cfg}` : ""}`);
+    return line(r, r.cells[w.id], String(i + 1), me, r.name, me ? cfg : `${tag(r)}${cfg ? `, ${cfg}` : ""}`, me ? "me" : "");
   });
   // The default configuration sits where it falls and takes no place in the ranking.
   if (a.def && d?.r != null) {
     const at = ran.findIndex((r) => r.cells[w.id].r! < d.r!);
     items.splice(at < 0 ? items.length : at, 0, line(a.def, d, "–", true, "Celeris", "default configuration", "me def"));
   }
-
+  const list = barList(
+    items,
+    {
+      max,
+      head: { who: "Server", value: "req/s", lead: "Celeris lead", p99: "p99" },
+      tick: tickText,
+      line: celCell?.r != null ? { value: celCell.r, label: f.rps(celCell.r) } : undefined,
+    },
+    treatment,
+  );
   const stats =
     celCell?.r != null
       ? `<div class="rankstats"><p><b>${f.rps(celCell.r)}</b><span>Celeris, requests per second</span></p><p><b>${ordinal(celPlace)}</b><span>of ${ran.length}</span></p></div>`
@@ -606,8 +617,7 @@ function rank(a: XArch, s: State): string {
 
   return `${chooser}<div class="rankhead"><div><h2>${esc(w.name)}</h2><p class="hint">${esc(w.what)}${why}</p></div>${stats}</div>
 ${ran.length > 1 ? "" : empty(s.scope === "go" && !s.langs.length && !s.kinds.length && !s.q ? "No Go framework runs this." : "No matching server runs this.", s)}
-<div class="chartcard">${legend()}<div class="axis" aria-hidden="true">${axis.ticks.map((t) => `<span style="left:${width(t)}%">${tickText(t)}</span>`).join("")}</div>
-<ol class="ranks" data-grid style="--step:${width(axis.ticks[1] ?? axis.top)}%">${items.join("")}</ol></div>`;
+<div class="chartcard" data-grow>${list}</div>`;
 }
 
 // ---- compare ----
@@ -640,28 +650,12 @@ const suggestions = (a: XArch, scope: Scope) => {
   return sortRows(a.servers.filter((r) => inScope(scope, { key: r.server, kind: r.kind, language: r.group })), key, false).slice(0, 3);
 };
 
-/** The head-to-head as a picture: a proportional bar and one mark per comparable workload. */
+/** The head-to-head as a count, on one card of workloads. */
 function summary(a: XArch, name: string, row: XRow, group: Group): string {
   const t = headToHead(a, row, group);
-  const part = (n: number, cls: string, words: string) => (n ? `<i class="${cls}" style="flex:${n}" title="${words}">${n}</i>` : "");
-  const marks = a.workloads
-    .filter((w) => w.group === group)
-    .flatMap((w) => {
-      const c = row.cells[w.id];
-      if (!c?.v || w.dup) return [];
-      return [{ w, c }];
-    })
-    .sort((x, y) => x.c.d! - y.c.d!)
-    .map(
-      ({ w, c }) =>
-        `<li><button type="button" class="${tint(c)}" data-rank="${w.id}" data-k="sm:${esc(row.id)}:${w.id}"${tip(`${name} · ${w.name}`, tipLines(c, false))}><span class="sr-only">${esc(w.name)}: Celeris ${c.v === "s" ? "ahead" : c.v === "f" ? "behind" : "level"}</span></button></li>`,
-    )
-    .join("");
-  const words = t.n ? `Ahead on <b>${t.s}</b>, level on <b>${t.l}</b>, behind on <b>${t.f}</b>.` : "Nothing to compare here.";
+  const part = (n: number, cls: string, words: string) => `<span class="${cls}${n ? "" : " zero"}"><b>${n}</b> ${words}</span>`;
   return `<li class="h2h-card"><h3>Celeris and ${esc(name)}</h3><p class="of">${GROUP_TITLES[group]}</p>
-<div class="split" aria-hidden="true">${part(t.s, "k-a", "Celeris ahead")}${part(t.l, "k-l", "Level")}${part(t.f, "k-b", "Celeris behind")}</div>
-<p>${words}</p>
-<ul class="strip" aria-label="Each workload">${marks}</ul></li>`;
+${t.n ? `<p class="tally-small">${part(t.s, "n-a", "ahead")} ${part(t.l, "n-l", "level")} ${part(t.f, "n-b", "behind")}</p>` : `<p>Nothing to compare here.</p>`}</li>`;
 }
 
 function compare(a: XArch, s: State, columns: number): string {
@@ -698,11 +692,11 @@ function compare(a: XArch, s: State, columns: number): string {
   // Never fewer than one chosen server in view.
   const sets = chunk(others, Math.max(1, columns - own.length));
   const cols = [...own, ...sets[Math.min(s.part, sets.length - 1)]];
-  const cell = (c: XCell | undefined, col: Col, w: XWorkload, max: number) => {
+  const cell = (c: XCell | undefined, col: Col, w: XWorkload) => {
     const at = `data-stop data-cell="${w.id}"${tip(`${col.name} · ${w.name}`, tipLines(c, col.me))}`;
     if (!c) return `<td ${at} class="x">${dash("not run")}</td>`;
     if (c.q === "dnf" && c.r == null) return `<td ${at} class="x">${dash("did not finish")}</td>`;
-    return `<td ${at} class="${col.me ? "me" : tint(c)}"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${col.me ? "" : cue(c)}<span class="mini" aria-hidden="true"><i style="width:${((c.r! / max) * 100).toFixed(1)}%"></i></span><small>p99 ${f.ms(c.p ?? null)}</small>${a.memoryScope === "workload" ? memoryLine(c) : ""}</td>`;
+    return `<td ${at}${col.me ? ' class="me"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${col.me ? "" : cue(c)}</span><small>p99 ${f.ms(c.p ?? null)}</small>${a.memoryScope === "workload" ? memoryLine(c) : ""}</td>`;
   };
   const head = (first: string) =>
     `<thead><tr><th scope="col">${first}</th>${cols.map((c) => `<th scope="col"${c.me ? ' class="me"' : ""}>${esc(c.name)}</th>`).join("")}</tr></thead>`;
@@ -714,8 +708,7 @@ function compare(a: XArch, s: State, columns: number): string {
       const ran = all.filter((w) => others.some((o) => o.row.cells[w.id]));
       const body = ran
         .map((w) => {
-          const max = Math.max(...[...own, ...others].map((c) => c.row.cells[w.id]?.r ?? 0), 1);
-          return `<tr data-row><th scope="row" data-stop><button type="button" class="nm" data-rank="${w.id}" data-k="cw:${w.id}">${esc(w.short)}</button>${mark(a, w, s.scope)}</th>${cols.map((c) => cell(c.row.cells[w.id], c, w, max)).join("")}</tr>`;
+          return `<tr data-row><th scope="row" data-stop><button type="button" class="nm" data-rank="${w.id}" data-k="cw:${w.id}">${esc(w.short)}</button>${mark(a, w, s.scope)}</th>${cols.map((c) => cell(c.row.cells[w.id], c, w)).join("")}</tr>`;
         })
         .join("");
       const table = ran.length
@@ -730,14 +723,14 @@ function compare(a: XArch, s: State, columns: number): string {
   const memory =
     a.memoryScope === "run"
       ? `<section class="cat"><header><h2>Memory over the whole run</h2></header><table class="cmp" style="--cols:${cols.length}"><caption class="sr-only">Memory over the whole run</caption>${head("Figure")}
-<tbody><tr><th scope="row">Peak</th>${cols.map((c) => (c.row.mem ? `<td><span class="v">${f.bytes(c.row.mem.p)}</span></td>` : none)).join("")}</tr>
-<tr><th scope="row">Steady</th>${cols.map((c) => (c.row.mem ? `<td><span class="v">${f.bytes(c.row.mem.s)}</span></td>` : none)).join("")}</tr>
-<tr><th scope="row">Workloads run</th>${cols.map((c) => (c.row.mem ? `<td><span class="v">${c.row.mem.w}</span></td>` : none)).join("")}</tr></tbody></table></section>`
+<tbody><tr><th scope="row">Peak</th>${cols.map((c) => (c.row.mem ? `<td${c.me ? ' class="me"' : ""}><span class="v">${f.mb(c.row.mem.p)}</span></td>` : none)).join("")}</tr>
+<tr><th scope="row">Steady</th>${cols.map((c) => (c.row.mem?.s != null ? `<td${c.me ? ' class="me"' : ""}><span class="v">${f.mb(c.row.mem.s)}</span></td>` : none)).join("")}</tr>
+<tr><th scope="row">Workloads run</th>${cols.map((c) => (c.row.mem ? `<td${c.me ? ' class="me"' : ""}><span class="v">${c.row.mem.w}</span></td>` : none)).join("")}</tr></tbody></table></section>`
       : "";
 
   const swap = switcher(s, sets.map((set) => set.map((c) => c.name).join(" · ")), "cmp");
   const group = groupShown(a, s);
-  return `${picker}<ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row, group)).join("")}</ul><div class="viewhead">${legend()}</div>${swap}${tables}${memory}`;
+  return `${picker}<ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row, group)).join("")}</ul><div class="viewhead">${unit()}</div>${swap}${tables}${memory}`;
 }
 
 // ---- servers ----
@@ -750,12 +743,12 @@ function serversView(a: XArch, s: State): string {
   const rows = [celerisOf(a), ...filtered];
   const run = a.memoryScope === "run";
   const workloads = (r: XRow) => Object.values(r.cells).filter((c) => c.r != null).length;
-  const text = (v: string, label_: string) => (v ? `<td data-l="${label_}">${esc(recorded(v))}</td>` : `<td data-l="${label_}" class="x">${dash("not recorded")}</td>`);
+  const text = (v: string, label_: string) => (v ? `<td data-l="${label_}" class="code">${esc(recorded(v))}</td>` : `<td data-l="${label_}" class="x">${dash("not recorded")}</td>`);
   const row = (r: XRow, me: boolean, name: string, sub: string) =>
     `<tr${me ? ' class="me"' : ""}><th scope="row">${me ? `<span class="nm">${esc(name)}</span>` : `<button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="sv:${esc(r.id)}">${label(name)}</button>`}${sub ? `<small>${esc(sub)}</small>` : ""}</th>${
       run
         ? r.mem
-          ? `<td data-l="Peak, whole run">${f.bytes(r.mem.p)}</td><td data-l="Steady">${f.bytes(r.mem.s)}</td>`
+          ? `<td data-l="Peak, whole run">${f.mb(r.mem.p)}</td><td data-l="Steady">${r.mem.s != null ? f.mb(r.mem.s) : dash("not recorded")}</td>`
           : `<td data-l="Peak, whole run" class="x">${dash("not recorded")}</td><td data-l="Steady" class="x">${dash("not recorded")}</td>`
         : ""
     }${text(r.version, "Version")}${text(r.runtime, "Runtime")}<td data-l="Workloads">${workloads(r)}</td></tr>`;

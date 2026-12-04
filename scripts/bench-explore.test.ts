@@ -17,9 +17,8 @@ import {
   parseState,
   rankWorkload,
   renderView,
-  scale,
+  setBars,
   sortRows,
-  tint,
   tipLines,
   toQuery,
   unpack,
@@ -27,6 +26,7 @@ import {
   type State,
   type XArch,
 } from "../src/lib/bench/explore";
+import { ticks } from "../src/lib/bench/chart";
 
 function explorer(arch: string): XArch {
   const root = join(process.cwd(), "results");
@@ -48,6 +48,20 @@ const arches = ["x86_64", "arm64"];
 // Most tests are about everything the explorer can show; the scope has its own.
 const state = (patch: Partial<State> = {}): State => ({ ...emptyState("x86_64"), scope: "all", ...patch });
 const html = (patch: Partial<State> = {}) => renderView(x86, state(patch));
+
+describe("the ranked list", () => {
+  test("both bar drawings start at zero and end at the largest figure", () => {
+    for (const bars of ["rails", "fields"] as const) {
+      setBars(bars);
+      const out = renderView(x86, state({ view: "rank", w: "get-json" }));
+      const shares = [...out.matchAll(/--v:([0-9.]+);/g)].map((m) => Number(m[1]));
+      expect(Math.max(...shares)).toBe(1);
+      expect(Math.min(...shares)).toBeGreaterThan(0);
+      expect(shares.length).toBe(x86.servers.length);
+    }
+    setBars("rails");
+  });
+});
 
 describe("the data", () => {
   test("states the real counts", () => {
@@ -182,14 +196,14 @@ describe("filtering and views", () => {
     expect(out).toContain("The network link is the limit");
   });
 
-  test("tints are from Celeris's side and three strengths each way", () => {
-    expect(tint({ v: "s", d: -0.1 })).toBe("t-a1");
-    expect(tint({ v: "s", d: -0.2 })).toBe("t-a2");
-    expect(tint({ v: "s", d: -0.6 })).toBe("t-a3");
-    expect(tint({ v: "f", d: 0.5 })).toBe("t-b3");
-    expect(tint({ v: "l", d: 0.01 })).toBe("t-l");
-    expect(tint({ n: "link", d: 0.01 })).toBe("");
-    expect(tint(undefined)).toBe("");
+  test("no figure sits on a tint: level, ahead and behind are told in words, sign and weight", () => {
+    const out = html({ cat: "all" });
+    expect(out).not.toMatch(/class="t-[abl]/);
+    expect(out).not.toMatch(/[▲▼]/);
+    // Level says so with "≈"; ahead and behind carry their sign.
+    expect(out).toMatch(/<span class="ld v-l">≈\u2009[+−]?\d+%/);
+    expect(out).toMatch(/<span class="ld v-s">\+\d+%/);
+    expect(out).toMatch(/<span class="ld v-f">−\d+%/);
   });
 
   test("hover detail gives the exact figure, the difference and p99", () => {
@@ -200,10 +214,15 @@ describe("filtering and views", () => {
     expect(lines.join(" ")).toContain("p99");
   });
 
-  test("a ranking's scale starts at zero on round steps", () => {
-    expect(scale(1_025_222).ticks).toEqual([0, 250_000, 500_000, 750_000, 1_000_000, 1_250_000]);
-    expect(scale(93_500).ticks[0]).toBe(0);
-    for (const max of [7, 990, 19_700, 1_380_785]) expect(scale(max).top).toBeGreaterThanOrEqual(max);
+  test("gridlines are round values from zero, never past the largest figure", () => {
+    expect(ticks(1_025_222)).toEqual([0, 250_000, 500_000, 750_000, 1_000_000]);
+    for (const max of [7, 990, 19_700, 93_500, 1_380_785]) {
+      const at = ticks(max);
+      expect(at[0]).toBe(0);
+      expect(at.length).toBeLessThanOrEqual(5);
+      expect(at[at.length - 1]).toBeLessThanOrEqual(max);
+      expect(at.length).toBeGreaterThanOrEqual(3);
+    }
   });
 
   test("not-counted workloads carry their reason, spoken and on hover", () => {
@@ -276,16 +295,16 @@ describe("narrow screens", () => {
     const out = renderView(x86, state({ configs: true, q: "celeris", scope: "go" }));
     expect(tables(out).length).toBe(1);
     expect(order(tables(out)[0]!).length).toBeGreaterThan(5);
-    expect(tables(out)[0]).not.toContain('class="cue');
+    expect(tables(out)[0]).not.toMatch(/class="(cue|ld)/);
   });
 });
 
 describe("cues", () => {
-  test("arrows and percentages are Celeris's side, as on the story page", () => {
+  test("signs and percentages are Celeris's side, as on the story page", () => {
     const cell = x86.servers.find((r) => r.id === "fiber")!.cells["get-json"]!;
     const celeris = x86.servers.find((r) => r.id === "celeris")!.cells["get-json"]!;
     const ahead = Math.round((celeris.r! / cell.r! - 1) * 100);
     const out = renderView(x86, state({ q: "fiber" }));
-    expect(out).toContain(`<i aria-hidden="true">▲</i>${ahead}%<span class="sr-only"> Celeris ahead</span>`);
+    expect(out).toContain(`<span class="ld v-s">+${ahead}%<span class="sr-only"> Celeris ahead</span></span>`);
   });
 });

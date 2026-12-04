@@ -1,10 +1,14 @@
 ---
 /**
- * One count, drawn: every counted workload on one axis from behind to ahead.
- * The same component is the hero and the cards for the parts counted apart.
+ * One count, and a row per counted workload. The same component is the hero and
+ * the cards for the parts counted apart. Two drawings of a row:
+ *   rails   Celeris and the fastest other, two bars from zero on a scale of
+ *           their own: the longer one fills its track.
+ *   fields  one bar, Celeris as a share of the fastest other, on one axis with
+ *           the other server's own figure as the line at 100%.
  */
-import type { Card, Domain } from "../../lib/bench/card";
-import { axisTicks } from "../../lib/bench/card";
+import type { Card } from "../../lib/bench/card";
+import type { Treatment } from "../../lib/bench/chart";
 import * as f from "../../lib/bench/format";
 
 interface Props {
@@ -13,17 +17,14 @@ interface Props {
   archIdx: number;
   /** The explorer's address for one workload. */
   href: (id: string) => string;
-  /** The axis, shared by every architecture and scope so a switch never rescales it. */
-  domain: Domain;
+  bars: Treatment;
+  /** The end of the shared axis (fields), as a share of the other server. */
+  axis: number;
   main?: boolean;
 }
-const { card, arch, archIdx, href, domain, main = false } = Astro.props;
+const { card, arch, archIdx, href, bars, axis, main = false } = Astro.props;
 const t = card.tally;
-const at = (v: number) => ((v - domain.lo) / (domain.hi - domain.lo)) * 100;
-const pc = (v: number) => `${v.toFixed(2)}%`;
-const ticks = axisTicks(domain);
-const compared = (r: Card["rows"][number]) =>
-  [`Celeris ${f.exact(r.celeris)} requests per second`, `${r.rivalName} ${f.exact(r.rival)}`, `Celeris ${f.pct(r.lead)}: ${r.verdict}`].join("|");
+const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 const figures = [
   { cls: "n-a", n: t.ahead, word: "ahead" },
   { cls: "n-l", n: t.level, word: "level" },
@@ -40,33 +41,57 @@ const figures = [
           <span class:list={[cls, { zero: n === 0 }]}><b>{n}</b> {word}</span>
         ))}
       </p>
-      <div class="plot">
-        <div class="plot-row plot-scale" aria-hidden="true">
-          <span class="p-name" />
-          <span class="plot-track">{ticks.map(({ v, alt }) => <i class={alt ? "alt" : undefined} style={`left:${pc(at(v))}`}>{f.pct(v)}</i>)}</span>
-          <span class="p-rps">Celeris</span>
-          <span class="p-val" />
+      {bars === "rails" ? (
+        <div class="rails">
+          <div class="rails-head" aria-hidden="true"><span><i class="sq" />Celeris</span></div>
+          <ul class="rows rails-rows">
+            {card.rows.map((r, i) => {
+              const top = Math.max(r.celeris, r.rival);
+              return (
+                <li class={`v-${r.verdict}`} style={`--i:${i}`}>
+                  <a class="rail" href={href(r.id)} title={r.name}>
+                    <span class="r-name">{r.short}</span>
+                    <span class="r-rival">{r.rivalName}</span>
+                    <span class="r-bar me" aria-hidden="true"><i style={`--v:${(r.celeris / top).toFixed(4)}`} /></span>
+                    <span class="r-bar other" aria-hidden="true"><i style={`--v:${(r.rival / top).toFixed(4)}`} /></span>
+                    <span class="r-val me"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
+                    <span class="r-val other"><span class="sr-only">against </span>{f.rps(r.rival)}</span>
+                    <span class="r-lead ld">{f.leadText(r.lead, r.verdict)}<span class="sr-only"> {r.verdict}</span></span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-        <ul>
-          {card.rows.map((r) => (
-            <li class={`v-${r.verdict}`}>
-              <a class="plot-row" href={href(r.id)} data-tip-title={r.name} data-tip={compared(r)}>
-                <span class="p-name">{r.short}<small>{r.rivalName} {f.rps(r.rival)}</small></span>
-                <span class="plot-track" aria-hidden="true">
-                  <span class="p-band" style={`left:${pc(at(-0.05))};width:${pc(at(0.05) - at(-0.05))}`} />
-                  <span class="p-zero" style={`left:${pc(at(0))}`} />
-                  {r.verdict !== "level" && (
-                    <span class="p-stem" style={`left:${pc(at(Math.min(0, r.lead)))};width:${pc(at(Math.max(0, r.lead)) - at(Math.min(0, r.lead)))}`} />
-                  )}
-                  <span class="p-dot" style={`left:${pc(at(r.lead))}`} />
-                </span>
-                <span class="p-rps"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
-                <span class="p-val">{f.pct(r.lead)}<span class="sr-only"> {r.verdict}</span></span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+      ) : (
+        <div class="fields" style={`--p50:${pc(0.5 / axis)};--p100:${pc(1 / axis)};--p150:${pc(1.5 / axis)}`}>
+          <div class="fields-head" aria-hidden="true">
+            <span class="f-axis">{[[0.5, "−50%"], [1, "0%"], [1.5, "+50%"]].map(([v, label]) => <i style={`left:${pc(Number(v) / axis)}`}>{label}</i>)}</span>
+            <span class="r-val"><i class="sq" />Celeris</span>
+            <span />
+          </div>
+          <ul class="rows">
+            {card.rows.map((r, i) => (
+              <li class={`v-${r.verdict}`} style={`--i:${i}`}>
+                <a class="fieldrow" href={href(r.id)} title={r.name}>
+                  <span class="f-name r-name">{r.short}</span>
+                  <span class:list={["f-area", { short: (1 + r.lead) / axis < 0.34 }]} style={`--v:${((1 + r.lead) / axis).toFixed(4)}`}>
+                    <i class="f-field" aria-hidden="true" />
+                    <i class="f-lines" aria-hidden="true" />
+                    <span class="f-text">
+                      <span class="r-name f-wide">{r.short}</span>
+                      <span class="r-val me f-narrow"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
+                      <span class="r-rival">{r.rivalName} {f.rps(r.rival)}</span>
+                    </span>
+                  </span>
+                  <span class="r-val me f-wide"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
+                  <span class="r-lead ld">{f.leadText(r.lead, r.verdict)}<span class="sr-only"> {r.verdict}</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   ) : (
     <>

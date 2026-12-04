@@ -1,11 +1,13 @@
 /** Number and date formatting shared by the page. */
 import type { ArchModel } from "./model";
+import type { Verdict } from "./rules";
 
-/** 1380785 -> "1.38M", 995123 -> "995k", 19321 -> "19.3k". */
+/** Three significant figures: 1380785 -> "1.38M", 995123 -> "995k", 19321 -> "19.3k", 9500 -> "9.50k". */
 export function rps(n: number): string {
   if (n >= 999_500) return `${(n / 1e6).toFixed(2)}M`;
   if (n >= 100_000) return `${Math.round(n / 1000)}k`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  if (n >= 9_995) return `${(n / 1000).toFixed(1)}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(2)}k`;
   return `${Math.round(n)}`;
 }
 
@@ -19,6 +21,20 @@ export function pct(ratio: number): string {
   if (v === 0) return "0%";
   return `${v > 0 ? "+" : "−"}${Math.abs(v)}%`;
 }
+
+/**
+ * Celeris's lead as it is printed beside a figure. A level result says so with
+ * "≈" before its percentage; ahead and behind are told by sign and weight.
+ */
+export const leadText = (ratio: number, verdict: Verdict) => (verdict === "level" ? `≈\u2009${pct(ratio)}` : pct(ratio));
+
+/** Memory in whole megabytes in tables, so a column never mixes units. */
+export const mb = (n: number) => `${Math.round(n / 1e6).toLocaleString("en-US")} <span class="u">MB</span>`;
+
+/** Milliseconds at one precision per column, set by the column's largest value. */
+export const msDecimals = (max: number) => (max < 10 ? 2 : max < 100 ? 1 : 0);
+export const msAt = (v: number | null, decimals: number) =>
+  v == null ? `<span class="none" aria-hidden="true">–</span><span class="sr-only">not recorded</span>` : `${v.toFixed(decimals)}<span class="u"> ms</span>`;
 
 export function ms(v: number | null): string {
   if (v == null) return "not recorded";
