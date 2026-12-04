@@ -10,7 +10,7 @@ import ArchSwitch from "../../components/bench/ArchSwitch.astro";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
 import { scale, tint } from "../../lib/bench/explore";
-import { shortName } from "../../lib/bench/labels";
+import { fullShortName } from "../../lib/bench/labels";
 import { loadBench } from "../../lib/bench/load";
 import * as f from "../../lib/bench/format";
 import { EXCLUSION_TEXT, type ExclusionId } from "../../lib/bench/rules";
@@ -194,7 +194,7 @@ const jsonLd = {
                     {tiles(a).map((w) => (
                       <li class={tone(w)}>
                         <a href={numbers(a, w.id)} data-tip-title={w.name} data-tip={compared(w)}>
-                          <span class="t-name">{shortName(w.id)}</span>
+                          <span class="t-name">{fullShortName(w.id)}</span>
                           <span class="t-val">{f.pct(w.standing.lead!)}</span>
                           <span class="sr-only">{w.name}: {w.standing.verdict}</span>
                         </a>

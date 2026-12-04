@@ -177,6 +177,22 @@ const SHORT: Record<string, string> = {
 
 export const shortName = (id: string) => SHORT[id] ?? id.replace(/^driver-/, "").replace(/-/g, " ");
 
+/** A short name that still says which database or sweep it belongs to, for use outside a category. */
+const PREFIX: Partial<Record<CategoryId, string>> = {
+  concurrency: "GET, ",
+  postgres: "Postgres ",
+  redis: "Redis ",
+  memcached: "Memcached ",
+  sessions: "Session ",
+};
+export const fullShortName = (id: string) => {
+  const prefix = PREFIX[categoryOf(id)] ?? "";
+  const short = shortName(id);
+  if (!prefix) return short;
+  // Keep acronyms and verbs in capitals; lower-case an ordinary first word.
+  return prefix + (/^[A-Z][a-z]/.test(short) ? short.charAt(0).toLowerCase() + short.slice(1) : short);
+};
+
 /** Position of a workload within its category: the order they are listed above. */
 export const workloadOrder = (id: string) => {
   const i = Object.keys(SHORT).indexOf(id);
