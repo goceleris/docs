@@ -466,6 +466,9 @@
 
 @media (max-width: 360px) {
   .bench .tiles { grid-template-columns: repeat(2, 1fr); }
+  .bench .b-head { flex-wrap: wrap; }
+  .bench .tools { flex-wrap: wrap; }
+  .bench .search { flex: 1 1 8rem; }
   .bench .mx th, .bench .mx td, .bench .cmp th, .bench .cmp td { padding-inline: 2px; }
   .bench .mx td .cue i, .bench .cmp td .cue i { margin-right: 0; }
 }
