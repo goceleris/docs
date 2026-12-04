@@ -139,8 +139,9 @@ function p99AtLoad(p: VersionPayload, scenario: string, server: string): number 
   return back.length ? median(back) : null;
 }
 
-/** Request body size implied by the scenario id, used only for the link note. */
+/** Request body (or message) size of a scenario, used for the network-link rule. */
 function bodyBytes(id: string): number {
+  if (id === "ws-large-echo") return 64 * 1024; // probatorium: 64 KiB messages
   const m = /^post-(\d+)k/.exec(id);
   return m ? Number(m[1]) * 1024 : 0;
 }

@@ -498,7 +498,7 @@ function rank(a: XArch, s: State): string {
   const notes = [
     w.what ? `${w.what}.` : "",
     w.why ? `Not counted: ${a.reasons[w.why]}.` : "",
-    w.link ? `Request bodies of the fastest result alone fill about ${w.link}% of the network link.` : "",
+    w.link ? `Bodies sent by the load generator for the fastest result alone fill about ${w.link}% of the network link.` : "",
   ].join(" ");
 
   return `${chooser}<h2>${esc(w.name)}</h2><p class="hint">${esc(notes)}</p>

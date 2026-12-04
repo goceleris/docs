@@ -53,7 +53,7 @@ export const GET: APIRoute = async () => {
   out.push("");
   out.push(
     `- [Benchmarks](${SITE}/benchmarks): where Celeris is ahead, level and behind other Go web frameworks, with memory and the limits of the measurement.`,
-    `- [Benchmarks, every number](${SITE}/benchmarks/all): throughput, p99 at full load and memory for every server on every workload.`,
+    `- [Benchmarks, every number](${SITE}/benchmarks/all): an explorer of every server on every workload. Filter by language and kind, see a category as a matrix, rank one workload, or compare up to four servers with Celeris.`,
   );
   out.push(
     `- [Methodology](${SITE}/methodology): How the benchmark numbers are produced — the cluster, the two passes (saturation and rated), what is measured, how the comparison is counted, and the fairness rules.`,

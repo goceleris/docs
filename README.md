@@ -47,7 +47,7 @@ bun run demo    # the same, against a synthesized demo dataset for a richer prev
 
 - `/` is the landing page with the headline benchmark stats.
 - `/docs` is the documentation.
-- `/benchmarks` is the benchmarks summary and `/benchmarks/all` has every number.
+- `/benchmarks` is the benchmarks summary and `/benchmarks/all` is the explorer of every number.
 - `/methodology` explains how the numbers are made.
 
 `bun run dev` builds the benchmark data from the committed `results/` tree, so it shows the published
@@ -95,7 +95,9 @@ badges above read `package.json` on `main`.
 - Integrations: **@astrojs/mdx** and **@astrojs/sitemap**.
 - **Benchmarks**: static pages rendered at build time from the aggregated results. The counting rule is in
   [`src/lib/bench/rules.ts`](src/lib/bench/rules.ts) and the view model in
-  [`src/lib/bench/model.ts`](src/lib/bench/model.ts); the landing page uses the same ones.
+  [`src/lib/bench/model.ts`](src/lib/bench/model.ts); the landing page uses the same ones. The explorer's
+  state and views are pure functions in [`src/lib/bench/explore.ts`](src/lib/bench/explore.ts), called at
+  build time and by the page's one script.
 - **Search**: full-text search over the documentation pages with **[Pagefind](https://pagefind.app)**,
   indexed against the built site (`pagefind --site dist`); it degrades silently in dev.
 - **Fonts**: self-hosted, subset **Inter** and **JetBrains Mono** through Astro's Fonts API (the
