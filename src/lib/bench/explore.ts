@@ -289,10 +289,14 @@ export function visibleRows(a: XArch, s: State): XRow[] {
   );
 }
 
+/** How many are on screen: a server that ran nothing in view is not counted as shown. */
 export function statusText(a: XArch, s: State): string {
-  const n = visibleRows(a, s).length;
   if (s.view === "compare") return `Comparing ${picks(a, s).length} of up to ${MAX_PICKS} servers with Celeris`;
-  return s.configs ? `${n + (a.def ? 1 : 0)} of ${a.configCount} configurations` : `${n + 1} of ${a.servers.length} servers`;
+  const cat = category(a, s);
+  const inView =
+    s.view === "rank" ? [rankWorkload(a, s).id] : s.view === "matrix" ? a.workloads.filter((w) => cat === "all" || w.cat === cat).map((w) => w.id) : null;
+  const rows = visibleRows(a, s).filter((r) => !inView || inView.some((id) => (s.view === "rank" ? r.cells[id]?.r != null : r.cells[id])));
+  return s.configs ? `${rows.length + (a.def ? 1 : 0)} of ${a.configCount} configurations` : `${rows.length + 1} of ${a.servers.length} servers`;
 }
 
 /**
@@ -677,7 +681,7 @@ function compare(a: XArch, s: State, columns: number): string {
   const picker = `<div class="picker"><span class="chosen me">Celeris</span>${chosen
     .map((p) => `<button type="button" class="chosen" data-remove="${esc(p.id)}" data-k="rm:${esc(p.id)}">${esc(full_(p.row))} <span aria-hidden="true">×</span><span class="sr-only">remove</span></button>`)
     .join("")}
-<label class="pick"><span class="sr-only">Add a server to compare</span><select data-add data-k="add"${full ? " disabled" : ""}><option value="">Add a server…</option>${options}</select></label></div>`;
+<label class="pick"><span class="sr-only">Add a server to compare</span><select data-add data-k="add"${full ? " disabled" : ""}><option value="">${full ? `${MAX_PICKS} of ${MAX_PICKS} added` : "Add a server…"}</option>${options}</select></label></div>`;
 
   if (!chosen.length) {
     return `${picker}<div class="b-empty"><p>Pick a server to put beside Celeris.</p>${suggestions(a, s.scope)

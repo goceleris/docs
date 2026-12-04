@@ -10,7 +10,7 @@ import CountCard from "../../components/bench/CountCard.astro";
 import Switch from "../../components/bench/Switch.astro";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
-import { andList, cardFor, covered } from "../../lib/bench/card";
+import { andList, cardFor, covered, domainOf } from "../../lib/bench/card";
 import { scale } from "../../lib/bench/explore";
 import { BETA, DATA_BETA_LINE, GROUP_TITLES, languageName, type Group } from "../../lib/bench/labels";
 import { loadBench } from "../../lib/bench/load";
@@ -79,10 +79,10 @@ const behind = (a: ArchModel, k: Scope) =>
     .filter((w) => w.scopes[k].standing.verdict === "behind")
     .map((w) => {
       const s = w.scopes[k];
-      return { w, name: s.rivalEntry!.name, rps: s.standing.rival!.rps, ratio: s.standing.rival!.rps / s.standing.celeris!.rps };
+      // The same measure as the cards: Celeris over the fastest other server.
+      return { w, name: s.rivalEntry!.name, rps: s.standing.rival!.rps, lead: s.standing.lead! };
     })
-    .sort((x, y) => y.ratio - x.ratio);
-const times = (r: number) => (r >= 1.95 ? `${r.toFixed(1)}×` : f.pct(r - 1));
+    .sort((x, y) => x.lead - y.lead);
 
 // ---- memory: the servers of the lead chart, in one kind of figure only ----
 const memoryRows = (a: ArchModel, chart: Row[]) =>
@@ -116,6 +116,9 @@ const numbers = (a: ArchModel, k: Scope, id?: string) => {
   const text = q.toString();
   return `/benchmarks/all/${text ? `?${text}` : ""}`;
 };
+
+/** One axis per group, over every architecture and scope. */
+const domain = (group: Group) => domainOf(bench!.arches.flatMap((a) => SCOPES.map((k) => cardFor(a, group, k))));
 
 /** The parts counted apart, in page order; "other" only when a set has such workloads. */
 const APART: { group: Group; line: string }[] = [
@@ -157,7 +160,7 @@ const jsonLd = {
               </p>
             ))}
             <div class="selectors">
-              <Switch name="scope" legend="Compare with" caption options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k], count: members(bench.arches[0], k).length }))} />
+              <Switch name="scope" legend="Compare with" caption options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k] }))} />
               <Switch name="arch" legend="Server" caption options={bench.arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
             </div>
             <div class="actions">
@@ -168,13 +171,13 @@ const jsonLd = {
               SCOPES.map((k) => {
                 const card = cardFor(a, "core", k);
                 return (
-                  <CountCard card={card} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)} main>
+                  <CountCard card={card} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)} domain={domain("core")} main>
                     <h2>{GROUP_TITLES.core}</h2>
-                    <p>{card.tally.counted} workloads of {covered(card)}, on {f.archName(a.arch)}.</p>
-                    <p class="foot" slot="foot">
-                      <span>{apart.length > 0 && <>Counted apart: {apart.map(({ group }, n) => <>{n > 0 && " and "}<a href={`#${group}-${a.arch}`}>{sectionTitle(group).toLowerCase()}</a></>)}.</>}</span>
-                      <a href="/methodology">How these numbers are made</a>
+                    <p>
+                      {card.tally.counted} workloads of {covered(card)} on {f.archName(a.arch)}.
+                      {apart.length > 0 && <> {andList(apart.map(({ group }, n) => (n ? sectionTitle(group).toLowerCase() : sectionTitle(group))))} are <a href={`#${apart[0].group}-${a.arch}`}>below</a>.</>}
                     </p>
+                    <p class="foot" slot="foot"><a href="/methodology">How these numbers are made</a></p>
                   </CountCard>
                 );
               }),
@@ -250,7 +253,7 @@ const jsonLd = {
                     <p class="say">{line}{group === "data" && BETA.data && ` ${DATA_BETA_LINE}`}</p>
                   </header>
                   {SCOPES.map((k) => (
-                    <CountCard card={cardFor(a, group, k)} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)}>
+                    <CountCard card={cardFor(a, group, k)} arch={a.arch} archIdx={i} href={(id) => numbers(a, k, id)} domain={domain(group)}>
                       <span class="sr-only">{sectionTitle(group)} on {f.archName(a.arch)}</span>
                     </CountCard>
                   ))}
@@ -270,11 +273,11 @@ const jsonLd = {
                           <caption class="sr-only">Workloads where another server is faster than Celeris</caption>
                           <thead><tr><th scope="col">Workload</th><th scope="col">Fastest</th><th scope="col">Celeris</th></tr></thead>
                           <tbody>
-                            {list.map(({ w, name, rps, ratio }) => (
+                            {list.map(({ w, name, rps, lead }) => (
                               <tr>
                                 <th scope="row"><a href={numbers(a, k, w.id)}>{w.name}</a></th>
-                                <td>{f.rps(rps)}<small>{name} · {times(ratio)}</small></td>
-                                <td>{f.rps(w.scopes[k].standing.celeris!.rps)}</td>
+                                <td>{f.rps(rps)}<small>{name}</small></td>
+                                <td>{f.rps(w.scopes[k].standing.celeris!.rps)}<small class="behind">{f.pct(lead)}</small></td>
                               </tr>
                             ))}
                           </tbody>

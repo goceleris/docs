@@ -72,9 +72,9 @@ const jsonLd = {
                       <strong>{GROUP_TITLES[g]}{BETA[g as keyof typeof BETA] && <em class="beta">beta</em>}</strong>
                       {t.counted > 0 ? (
                         <>
-                          <span class="n-a"><b>{t.ahead}</b> ahead</span>
-                          <span class="n-l"><b>{t.level}</b> level</span>
-                          <span class="n-b"><b>{t.behind}</b> behind</span>
+                          <span class:list={["n-a", { zero: t.ahead === 0 }]}><b>{t.ahead}</b> ahead</span>
+                          <span class:list={["n-l", { zero: t.level === 0 }]}><b>{t.level}</b> level</span>
+                          <span class:list={["n-b", { zero: t.behind === 0 }]}><b>{t.behind}</b> behind</span>
                           <small>Celeris {AGAINST[k]}, {t.counted} workloads</small>
                         </>
                       ) : (

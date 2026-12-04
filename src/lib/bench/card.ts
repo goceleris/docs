@@ -82,3 +82,23 @@ export function cardFor(a: ArchModel, group: Group, scope: Scope): Card {
     unrivalled: workloads.every((w) => !w.scopes[scope].standing.rival),
   };
 }
+
+/** The ends of a card's axis, as leads: -0.1 is ten per cent behind. */
+export interface Domain {
+  lo: number;
+  hi: number;
+}
+
+/** One axis for a set of cards: at least -10% to +15%, with a little room past the furthest figure. */
+export function domainOf(cards: Card[]): Domain {
+  const leads = cards.flatMap((c) => c.rows.map((r) => r.lead));
+  return { lo: Math.min(-0.1, ...leads.map((v) => v * 1.08)), hi: Math.max(0.15, ...leads.map((v) => v * 1.08)) };
+}
+
+/** Round gridline values, zero always among them; every other one is dropped on a phone. */
+export function axisTicks({ lo, hi }: Domain): { v: number; alt: boolean }[] {
+  const step = [0.05, 0.1, 0.2, 0.25, 0.5, 1].find((x) => (hi - lo) / x <= 6) ?? 1;
+  const first = Math.ceil(lo / step);
+  const last = Math.floor(hi / step);
+  return Array.from({ length: last - first + 1 }, (_, i) => ({ v: Math.round((first + i) * step * 100) / 100, alt: Math.abs(first + i) % 2 === 1 }));
+}

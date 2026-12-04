@@ -1,10 +1,10 @@
 ---
 /**
- * One count and the workloads behind it. The same component draws the hero and
- * the cards for the parts counted apart; `main` marks the hero.
+ * One count, drawn: every counted workload on one axis from behind to ahead.
+ * The same component is the hero and the cards for the parts counted apart.
  */
-import type { Card } from "../../lib/bench/card";
-import { tint } from "../../lib/bench/explore";
+import type { Card, Domain } from "../../lib/bench/card";
+import { axisTicks } from "../../lib/bench/card";
 import * as f from "../../lib/bench/format";
 
 interface Props {
@@ -13,42 +13,60 @@ interface Props {
   archIdx: number;
   /** The explorer's address for one workload. */
   href: (id: string) => string;
+  /** The axis, shared by every architecture and scope so a switch never rescales it. */
+  domain: Domain;
   main?: boolean;
 }
-const { card, arch, archIdx, href, main = false } = Astro.props;
+const { card, arch, archIdx, href, domain, main = false } = Astro.props;
 const t = card.tally;
-/** Tint from Celeris's side, the explorer's scale. */
-const tone = (r: Card["rows"][number]) => tint({ v: r.verdict === "ahead" ? "s" : r.verdict === "behind" ? "f" : "l", d: 1 / (1 + r.lead) - 1 });
+const at = (v: number) => ((v - domain.lo) / (domain.hi - domain.lo)) * 100;
+const pc = (v: number) => `${v.toFixed(2)}%`;
+const ticks = axisTicks(domain);
 const compared = (r: Card["rows"][number]) =>
   [`Celeris ${f.exact(r.celeris)} requests per second`, `${r.rivalName} ${f.exact(r.rival)}`, `Celeris ${f.pct(r.lead)}: ${r.verdict}`].join("|");
+const figures = [
+  { cls: "n-a", n: t.ahead, word: "ahead" },
+  { cls: "n-l", n: t.level, word: "level" },
+  { cls: "n-b", n: t.behind, word: "behind" },
+];
 ---
 
 <figure class:list={["score", { main }]} data-arch-idx={archIdx} data-s={card.scope} data-tally={`${arch},${card.scope},${card.group},${t.ahead},${t.level},${t.behind},${t.counted}`}>
   <figcaption><slot /></figcaption>
   {t.counted > 0 ? (
     <>
-      <dl class="score-nums">
-        <div class="n-a"><dt>ahead</dt><dd>{t.ahead}</dd></div>
-        <div class="n-l"><dt>level</dt><dd>{t.level}</dd></div>
-        <div class="n-b"><dt>behind</dt><dd>{t.behind}</dd></div>
-      </dl>
-      <div class="split" aria-hidden="true">
-        {t.ahead > 0 && <i class="k-a" style={`flex:${t.ahead}`} />}
-        {t.level > 0 && <i class="k-l" style={`flex:${t.level}`} />}
-        {t.behind > 0 && <i class="k-b" style={`flex:${t.behind}`} />}
-      </div>
-      <ul class="tiles">
-        {card.rows.map((r) => (
-          <li class={tone(r)}>
-            <a href={href(r.id)} data-tip-title={r.name} data-tip={compared(r)}>
-              <span class="t-name">{r.short}</span>
-              <span class="t-val">{f.pct(r.lead)}</span>
-              <span class="t-vs">{r.rivalName}</span>
-              <span class="sr-only">{r.name}: {r.verdict}</span>
-            </a>
-          </li>
+      <p class="score-nums">
+        {figures.map(({ cls, n, word }) => (
+          <span class:list={[cls, { zero: n === 0 }]}><b>{n}</b> {word}</span>
         ))}
-      </ul>
+      </p>
+      <div class="plot">
+        <div class="plot-row plot-scale" aria-hidden="true">
+          <span class="p-name" />
+          <span class="plot-track">{ticks.map(({ v, alt }) => <i class={alt ? "alt" : undefined} style={`left:${pc(at(v))}`}>{f.pct(v)}</i>)}</span>
+          <span class="p-rps">Celeris</span>
+          <span class="p-val" />
+        </div>
+        <ul>
+          {card.rows.map((r) => (
+            <li class={`v-${r.verdict}`}>
+              <a class="plot-row" href={href(r.id)} data-tip-title={r.name} data-tip={compared(r)}>
+                <span class="p-name">{r.short}<small>{r.rivalName} {f.rps(r.rival)}</small></span>
+                <span class="plot-track" aria-hidden="true">
+                  <span class="p-band" style={`left:${pc(at(-0.05))};width:${pc(at(0.05) - at(-0.05))}`} />
+                  <span class="p-zero" style={`left:${pc(at(0))}`} />
+                  {r.verdict !== "level" && (
+                    <span class="p-stem" style={`left:${pc(at(Math.min(0, r.lead)))};width:${pc(at(Math.max(0, r.lead)) - at(Math.min(0, r.lead)))}`} />
+                  )}
+                  <span class="p-dot" style={`left:${pc(at(r.lead))}`} />
+                </span>
+                <span class="p-rps"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
+                <span class="p-val">{f.pct(r.lead)}<span class="sr-only"> {r.verdict}</span></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </>
   ) : (
     <>

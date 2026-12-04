@@ -365,6 +365,11 @@ const jsonLd = {
   .m-table td { color: var(--text-muted); }
   .m-fold { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); margin-top: var(--sp-3); }
   .m-fold summary { cursor: pointer; font-weight: var(--fw-semibold); }
+  @media (max-width: 480px) {
+    .m-table table { font-size: var(--fs-3xs); overflow-wrap: anywhere; }
+    .m-table th, .m-table td { padding-right: var(--sp-2); }
+    .m-fold { padding-inline: var(--sp-2); }
+  }
   .method { padding-block: clamp(3rem, 7vw, 5.5rem) var(--sp-9); }
   .muted { color: var(--text-muted); }
   a { color: var(--accent-text); }
