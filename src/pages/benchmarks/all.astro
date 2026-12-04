@@ -6,6 +6,8 @@
  */
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ArchSwitch from "../../components/bench/ArchSwitch.astro";
+import "../../styles/bench.css";
+import "../../styles/bench-skin.css";
 import { loadExplorer } from "../../lib/bench/load";
 import * as f from "../../lib/bench/format";
 import {
@@ -39,50 +41,52 @@ const jsonLd = {
 
 <BaseLayout
   title="Every number · Celeris benchmarks"
-  description="Explore every Celeris benchmark figure: filter servers by language and kind, compare them side by side, and rank any workload on x86-64 and ARM64."
+  description="Explore the Celeris benchmarks: filter servers by language and kind, compare them side by side and rank any workload, on x86-64 and ARM64."
+  image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
   <main id="main" tabindex="-1" class="bench explorer">
     {!first || !state ? (
       <p class="wrap">No benchmark results are published yet.</p>
     ) : (
-      <div class="wrap">
-        <p class="back"><a href="/benchmarks/" data-arch-link><span aria-hidden="true">←</span> Benchmarks summary</a></p>
-        <header class="top">
+      <div class="container">
+        <header class="b-head">
           <div>
+            <p class="eyebrow"><a href="/benchmarks/" data-arch-link><span aria-hidden="true">←</span> Benchmarks summary</a></p>
             <h1>Every number</h1>
             {arches.map((a, i) => (
-              <p class="sub" data-arch-idx={i}>
-                Celeris {a.version}: {a.servers.length} servers in {a.configCount} configurations, {a.workloads.length} workloads
-                in {a.categories.length} categories.
-                <span>{f.archName(a.arch)}: {a.runs}.</span>
-              </p>
+              <div data-arch-idx={i}>
+                <p class="b-sub">
+                  Celeris {a.version}<span class="long">: {a.servers.length} servers in {a.configCount} configurations, {a.workloads.length} workloads
+                  in {a.categories.length} categories.</span>
+                </p>
+                <p class="b-meta">{f.archName(a.arch)}: {a.runs}.</p>
+              </div>
             ))}
           </div>
           <ArchSwitch arches={arches.map((a) => a.arch)} />
         </header>
 
-        <noscript><p class="nojs">Filtering, sorting and comparing need JavaScript. Below is the first view; every figure is in the <a href={dataUrl}>results files</a>.</p></noscript>
+        <noscript><p class="b-meta">Filtering, sorting and comparing need JavaScript. Below is the first view; every figure is in the <a href={dataUrl}>results files</a>.</p></noscript>
 
-        <div class="controls" id="controls">
-          <div class="tabs" role="group" aria-label="View">
+        <div class="stickybar" id="controls">
+          <div class="seg tabs" role="group" aria-label="View">
             {VIEWS.map((v) => <button type="button" data-view={v.id} aria-pressed={v.id === "matrix" ? "true" : "false"}>{v.name}</button>)}
           </div>
-
-          <div class="line narrow" role="group" aria-label="Narrow the servers">
-            <button type="button" class="go" data-go aria-pressed="false">Go web frameworks only</button>
+          <div class="tools" role="group" aria-label="Narrow the servers">
+            <button type="button" class="go" data-go aria-pressed="false">Go <span class="long">web </span>frameworks only</button>
             <label class="search"><span class="sr-only">Search servers by name</span><input type="search" data-q placeholder="Search" autocomplete="off" spellcheck="false" /></label>
-            <button type="button" class="morebtn" data-more aria-expanded="false" aria-controls="more-filters">More filters</button>
+            <button type="button" class="morebtn" data-more aria-expanded="false" aria-controls="more-filters">Filters</button>
           </div>
-
-          <div class="line workloads" data-not="servers">
-            <span class="lbl" id="l-cat">Workloads</span>
-            <div class="chips" role="group" aria-labelledby="l-cat">
+          <div class="workloads" data-not="servers">
+            <div class="seg cats" role="group" aria-label="Workload category">
               {categories.map((c, i) => <button type="button" data-cat={c.id} aria-pressed={i === 0 ? "true" : "false"}>{c.name}</button>)}
               <button type="button" data-cat="all" aria-pressed="false">All</button>
             </div>
           </div>
-          <div class="more" id="more-filters">
+        </div>
+
+        <div class="filterpanel" id="more-filters" hidden>
           <div class="line">
             <span class="lbl" id="l-lang">Language</span>
             <div class="chips" role="group" aria-labelledby="l-lang">
@@ -95,22 +99,24 @@ const jsonLd = {
               {kinds.map((k) => <button type="button" data-kind={k.id} aria-pressed="false">{k.name}</button>)}
             </div>
           </div>
-            <div class="line rowopts">
-              <span class="lbl">Rows</span>
-              <label class="check"><input type="checkbox" data-configs /> Every configuration</label>
-  <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> Show p99 (never ranked)</label>
+          <div class="line">
+            <span class="lbl">Show</span>
+            <div class="checks">
+              <label class="check"><input type="checkbox" data-configs /> Each configuration separately</label>
+              <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> p99 latency (not ranked)</label>
             </div>
           </div>
-          <div class="line tail">
-            <p class="status" id="status" role="status">{statusText(first, state)}</p>
-            <button type="button" class="reset" data-reset hidden>Clear filters</button>
-          </div>
+        </div>
+
+        <div class="statusline">
+          <p class="status" id="status" role="status">{statusText(first, state)}</p>
+          <button type="button" class="reset" data-reset hidden>Clear filters</button>
         </div>
 
         <div id="view" tabindex="-1" set:html={renderView(first, state)} />
 
         {arches.map((a, i) => (
-          <section class="after" data-arch-idx={i}>
+          <section class="about" data-arch-idx={i}>
             <h2>About these figures</h2>
             <p class="tally">
               Best of its {a.celerisConfigs} configurations against the best other Go web framework, {f.archName(a.arch)}:{" "}
@@ -139,6 +145,7 @@ const jsonLd = {
 </BaseLayout>
 
 <script>
+  import { detail } from "../../lib/bench/tooltip";
   import {
     MAX_COLUMNS,
     MAX_PICKS,
@@ -167,14 +174,21 @@ const jsonLd = {
     const view = document.getElementById("view")!;
     const status = document.getElementById("status")!;
     const q = root.querySelector<HTMLInputElement>("[data-q]")!;
+    const bar = document.getElementById("controls")!;
+    const panel = document.getElementById("more-filters")!;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const stacked = matchMedia("(max-width: 760px)");
     let state: State = parseState(location.search, arches);
     const phone = matchMedia("(max-width: 479px)");
     const arch = () => data.find((a) => a.arch === state.arch)!;
     const all = <T extends HTMLElement = HTMLButtonElement>(sel: string) => root.querySelectorAll<T>(sel);
     const press = (el: Element, on: boolean) => el.setAttribute("aria-pressed", String(on));
 
-    // The sticky header rows stack under the site header; their heights depend on wrapping.
+    // Sticky layers stack under the site header; their heights depend on wrapping.
     const stack = () => {
+      // On a phone only the view tabs stay; on wider screens the whole bar does.
+      const stays = stacked.matches ? bar.querySelector<HTMLElement>(".tabs")! : bar;
+      root.style.setProperty("--bar", `${stays.offsetHeight}px`);
       for (const t of view.querySelectorAll<HTMLElement>("table.mx")) {
         t.style.setProperty("--head", `${t.querySelector("thead")!.offsetHeight}px`);
         t.style.setProperty("--first", `${t.querySelector<HTMLElement>("tbody.pin tr")!.offsetHeight}px`);
@@ -201,23 +215,30 @@ const jsonLd = {
       for (const el of all<HTMLElement>("[data-only]")) el.hidden = el.dataset.only !== state.view;
       for (const el of all<HTMLElement>("[data-not]")) el.hidden = el.dataset.not === state.view;
       const hiddenFilters = state.langs.length + state.kinds.length + (state.configs ? 1 : 0);
-      root.querySelector("[data-more]")!.textContent = hiddenFilters ? `More filters (${hiddenFilters} on)` : "More filters";
+      root.querySelector("[data-more]")!.textContent = hiddenFilters ? `Filters (${hiddenFilters} on)` : "Filters";
       root.querySelector<HTMLElement>("[data-reset]")!.hidden = !(hiddenFilters || state.q);
       for (const r of all<HTMLInputElement>(".arch-switch input")) r.checked = r.value === state.arch;
       for (const el of all<HTMLAnchorElement>("a[data-arch-link]")) el.href = `/benchmarks/?arch=${state.arch}`;
     }
 
     /** A new view or selection is a history entry; narrowing it is not. */
-    function change(patch: Partial<State>, { push = false, note = "", jump = false } = {}) {
-      state = { ...state, ...patch };
+    function change(patch: Partial<State>, { push = false, note = "", jump = false, fade = true } = {}) {
+      // A different view, category or comparison starts at its first columns.
+      const restart = patch.view !== undefined || patch.cat !== undefined || patch.vs !== undefined;
+      state = { ...state, ...(restart ? { part: 0 } : {}), ...patch };
       const url = location.pathname + toQuery(state, arches);
       if (push) history.pushState(null, "", url);
       else history.replaceState(null, "", url);
-      draw(note);
-      if (jump) {
-        view.focus({ preventScroll: true });
-        view.scrollIntoView({ block: "start" });
-      }
+      const apply = () => {
+        draw(note);
+        if (jump) {
+          view.focus({ preventScroll: true });
+          view.scrollIntoView({ block: "start" });
+        }
+      };
+      // A short cross-fade, where the browser has one and motion is welcome.
+      if (fade && !motion.matches && "startViewTransition" in document) document.startViewTransition(apply);
+      else apply();
     }
 
     const toggle = (xs: string[], x: string) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
@@ -235,8 +256,10 @@ const jsonLd = {
       else if ("more" in d) {
         const open = el.getAttribute("aria-expanded") !== "true";
         el.setAttribute("aria-expanded", String(open));
-        root.querySelector("#more-filters")!.classList.toggle("open", open);
-      } else if ("reset" in d) change({ langs: [], kinds: [], q: "", configs: false });
+        panel.hidden = !open;
+        stack();
+      } else if (d.part !== undefined) change({ part: Number(d.part) });
+      else if ("reset" in d) change({ langs: [], kinds: [], q: "", configs: false });
       else if (d.sort) change({ sort: d.sort, asc: state.sort === d.sort ? !state.asc : false });
       else if (d.rank) {
         const w = arch().workloads.find((x) => x.id === d.rank)!;
@@ -259,12 +282,13 @@ const jsonLd = {
       else if ("workload" in el.dataset) change({ w: el.value }, { push: true });
       else if ("add" in el.dataset && el.value && state.vs.length < MAX_PICKS) change({ vs: [...state.vs, el.value] }, { push: true });
     });
-    q.addEventListener("input", () => change({ q: q.value }));
+    q.addEventListener("input", () => change({ q: q.value }, { fade: false }));
     addEventListener("popstate", () => {
       state = parseState(location.search, arches);
       draw();
     });
     addEventListener("resize", stack);
+    detail(view);
     phone.addEventListener("change", () => draw());
 
     // A link from the story page names a workload: show it.
@@ -277,184 +301,3 @@ const jsonLd = {
     root.classList.add("ready");
   }
 </script>
-
-<style is:global>
-  .explorer { --behind: var(--warn); --stick: calc(var(--header-h) - 8px); padding-block: var(--sp-5) var(--sp-9); font-size: var(--fs-sm); }
-  [data-theme="light"] .explorer { --behind: oklch(0.5 0.13 50); }
-  .explorer .wrap, .explorer > .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
-  .explorer [hidden] { display: none !important; }
-  .explorer h1 { font-size: var(--fs-2xl); letter-spacing: -0.025em; line-height: 1.15; font-weight: var(--fw-semibold); }
-  .explorer h2 { font-size: var(--fs-md); font-weight: var(--fw-semibold); margin-top: var(--sp-5); }
-  .explorer small { display: block; font-size: var(--fs-3xs); color: var(--text-faint); font-weight: var(--fw-normal); font-family: var(--font-sans); line-height: 1.3; }
-  .explorer a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
-  .explorer ol, .explorer ul { list-style: none; margin: 0; padding: 0; }
-  .explorer .back { margin-bottom: var(--sp-3); }
-  .explorer .top { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: space-between; align-items: flex-end; }
-  .explorer .sub { color: var(--text-muted); font-size: var(--fs-xs); margin-top: 2px; }
-  .explorer .sub span { display: block; color: var(--text-faint); }
-  .explorer .nojs { margin-top: var(--sp-4); font-size: var(--fs-xs); color: var(--text-muted); }
-
-  /* controls */
-  .explorer button { font: inherit; color: inherit; cursor: pointer; }
-  .explorer button:focus-visible, .explorer input:focus-visible, .explorer select:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-  .explorer .tabs { display: flex; gap: var(--sp-5); margin-top: var(--sp-4); border-bottom: 1px solid var(--border); }
-  .explorer .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.5rem 0; font-weight: var(--fw-semibold); color: var(--text-muted); text-align: left; }
-  .explorer .tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--text); }
-  .explorer .line { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-3); }
-  .explorer .lbl { flex: none; width: 5.5rem; font-size: var(--fs-2xs); color: var(--text-faint); }
-  .explorer .chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-  .explorer .chips button, .explorer .try { flex: none; background: none; border: 1px solid var(--border-strong); border-radius: var(--r-full); padding: 0.2rem 0.7rem; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
-  .explorer .chips button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--canvas); font-weight: var(--fw-semibold); }
-  .explorer .go { border: 1.5px solid var(--accent-text); border-radius: var(--r-md); background: none; padding: 0.35rem 0.8rem; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--accent-text); }
-  .explorer .go[aria-pressed="true"] { background: var(--accent-text); color: var(--canvas); }
-  .explorer .search input, .explorer select { font: inherit; font-size: var(--fs-base); background: var(--surface-1); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 0.3rem 0.6rem; max-width: 100%; }
-  .explorer .search { flex: 0 1 16rem; min-width: 0; }
-  .explorer .search input { width: 100%; }
-  .explorer .check { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
-  .explorer .check input { accent-color: var(--accent-text); }
-  .explorer .morebtn { display: none; }
-  .explorer .rowopts { flex-wrap: wrap; }
-  .explorer .tail { flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: var(--sp-2); }
-  .explorer .status { margin-right: auto; font-size: var(--fs-2xs); color: var(--text-faint); }
-  .explorer .reset { background: none; border: 0; padding: 0; font-size: var(--fs-xs); color: var(--accent-text); text-decoration: underline; }
-  .explorer #view { scroll-margin-top: var(--header-h); outline: none; }
-
-  /* shared */
-  .explorer .hint { font-size: var(--fs-xs); color: var(--text-faint); margin-top: var(--sp-2); max-width: 90ch; }
-  .explorer .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin-top: var(--sp-3); }
-  .explorer .cue { font-family: var(--font-sans); font-size: var(--fs-3xs); color: var(--text-faint); white-space: nowrap; font-weight: var(--fw-normal); }
-  .explorer .cue i { font-style: normal; margin-right: 0.2em; }
-  .explorer .cue.v-f { color: var(--behind); font-weight: var(--fw-bold); }
-  .explorer .cue.v-l { color: var(--text-muted); }
-  .explorer .v-f { color: var(--behind); }
-  .explorer .h2h .v-s { color: var(--text-muted); }
-  .explorer .warn { color: var(--behind); }
-  .explorer sup { margin-left: 2px; color: var(--text-faint); font-size: var(--fs-3xs); }
-  .explorer .marks { margin-top: var(--sp-4); display: grid; gap: 2px; font-size: var(--fs-2xs); color: var(--text-muted); }
-  .explorer .marks sup { display: inline-block; width: 1rem; }
-  .explorer .nm { background: none; border: 0; padding: 0; text-align: left; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
-  .explorer button.nm { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-  .explorer button.nm:hover { text-decoration-color: currentColor; }
-
-  /* tables */
-  .explorer table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; margin-top: var(--sp-2); }
-  .explorer th, .explorer td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.5rem; vertical-align: top; text-align: right; font-weight: var(--fw-normal); }
-  .explorer th:first-child { text-align: left; padding-left: 0.25rem; }
-  .explorer td { font-family: var(--font-mono); font-size: var(--fs-xs); }
-  .explorer td.x { font-family: var(--font-sans); font-size: var(--fs-3xs); color: var(--text-faint); }
-  .explorer thead th { font-size: var(--fs-2xs); color: var(--text-muted); vertical-align: bottom; border-bottom-color: var(--border-strong); }
-  .explorer td .cue { display: block; }
-
-  .explorer table.mx, .explorer table.cmp { table-layout: fixed; }
-  .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 15rem; }
-  .explorer .mx thead th, .explorer .cmp thead th { position: sticky; top: var(--stick); z-index: 3; background: var(--canvas); }
-  .explorer .mx thead button { background: none; border: 0; padding: 0; font-weight: var(--fw-semibold); text-align: inherit; }
-  .explorer .mx thead [aria-sort] button { color: var(--text); }
-  .explorer .mx .dir { margin-left: 2px; }
-  .explorer .mx tbody.pin th, .explorer .mx tbody.pin td { background: linear-gradient(var(--accent-wash), var(--accent-wash)), var(--canvas); }
-  .explorer .mx tbody.pin .nm, .explorer .mx tbody.pin td:not(.x) { color: var(--accent-text); font-weight: var(--fw-semibold); }
-  .explorer.ready .mx tbody.pin th, .explorer.ready .mx tbody.pin td { position: sticky; z-index: 2; top: calc(var(--stick) + var(--head, 2.5rem)); }
-  .explorer.ready .mx tbody.pin tr + tr th, .explorer.ready .mx tbody.pin tr + tr td { top: calc(var(--stick) + var(--head, 2.5rem) + var(--first, 2.5rem)); }
-  .explorer .mx td:has(.v-f) { background: color-mix(in oklch, var(--behind) 12%, transparent); }
-  .explorer .mx tbody:not(.pin) button { scroll-margin-top: calc(var(--header-h) + 9rem); }
-  .explorer .ranklinks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.8rem; margin-top: var(--sp-2); font-size: var(--fs-2xs); color: var(--text-faint); }
-  .explorer .ranklinks button { background: none; border: 0; padding: 0; color: var(--accent-text); text-decoration: underline; }
-
-  /* rank */
-  .explorer .pick { display: inline-flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); max-width: 100%; }
-  .explorer .chips.sub { margin-top: var(--sp-3); }
-  .explorer .sum { margin-top: var(--sp-3); }
-  .explorer .ranks { margin-top: var(--sp-3); border-top: 1px solid var(--border-strong); }
-  .explorer .ranks li { display: grid; grid-template-columns: 2rem 13rem minmax(0, 1fr) 4.5rem 4.5rem 5.5rem; gap: 0 var(--sp-3); align-items: center; padding-block: 0.35rem; border-bottom: 1px solid var(--border); }
-  .explorer .ranks .n { text-align: right; color: var(--text-faint); font-size: var(--fs-2xs); }
-  .explorer .ranks .who { line-height: 1.25; min-width: 0; }
-  .explorer .ranks .bar { height: 13px; }
-  .explorer .ranks .bar i { display: block; height: 100%; background: var(--border-strong); border-radius: 0 3px 3px 0; }
-  .explorer .ranks .rps, .explorer .ranks .vs, .explorer .ranks .p99 { text-align: right; font-family: var(--font-mono); font-size: var(--fs-xs); }
-  .explorer .ranks .p99 { color: var(--text-faint); }
-  .explorer .ranks .mem { grid-column: 2 / -1; }
-  .explorer .ranks li.me { background: var(--accent-wash); }
-  .explorer .ranks li.me .nm, .explorer .ranks li.me .rps { color: var(--accent-text); }
-  .explorer .ranks li.me .bar i { background: var(--accent-text); }
-  .explorer .ranks li.gap .none { grid-column: 3 / -1; font-size: var(--fs-2xs); color: var(--text-faint); border: 1px dashed var(--border-strong); padding: 0.15rem 0.5rem; }
-
-  /* compare */
-  .explorer .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--sp-3); }
-  .explorer .picker .pick { margin: 0; }
-  .explorer .chosen { border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-1); padding: 0.25rem 0.6rem; font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
-  .explorer .chosen.me { border-color: var(--accent-text); color: var(--accent-text); }
-  .explorer .h2h { margin-top: var(--sp-3); display: grid; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-xs); }
-  .explorer .h2h b { color: var(--text); }
-  .explorer .gapline { border: 1px dashed var(--border-strong); border-radius: var(--r-sm); padding: 0.3rem 0.6rem; display: inline-block; }
-  .explorer .cmp thead th { overflow-wrap: anywhere; }
-  .explorer .cmp thead th.me { color: var(--accent-text); }
-  .explorer .cmp tbody th .nm { font-weight: var(--fw-normal); }
-
-  /* servers */
-  .explorer .servers th[scope="row"] { text-align: left; }
-  .explorer .servers td { font-size: var(--fs-2xs); }
-  .explorer .servers tr.me th, .explorer .servers tr.me td { background: var(--accent-wash); }
-  .explorer .servers tr.me .nm { color: var(--accent-text); }
-
-  .explorer .after { margin-top: var(--sp-8); border-top: 1px solid var(--border); }
-  .explorer .tally, .explorer .setup { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-muted); max-width: 90ch; }
-  .explorer .limits { margin-top: var(--sp-3); display: grid; gap: var(--sp-2); max-width: 80ch; font-size: var(--fs-xs); color: var(--text-muted); }
-  .explorer .links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-5); }
-
-  /* phone: rows of choices scroll inside themselves; tables fit the screen */
-  @media (max-width: 760px) {
-    .explorer { padding-top: var(--sp-3); }
-    .explorer .back { margin-bottom: var(--sp-2); font-size: var(--fs-xs); }
-    .explorer h1 { font-size: var(--fs-xl); }
-    .explorer .top { gap: var(--sp-2); }
-    .explorer .sub { font-size: var(--fs-2xs); }
-    .explorer .tabs { gap: var(--sp-4); font-size: var(--fs-xs); margin-top: var(--sp-2); }
-    .explorer .line { margin-top: var(--sp-2); }
-    .explorer .narrow .go { flex: none; padding-inline: 0.5rem; }
-    .explorer .search { flex: 1 1 6rem; }
-    .explorer .narrow { flex-wrap: wrap; gap: var(--sp-2); }
-    .explorer.ready .morebtn { display: block; background: none; border: 0; padding: 0; font-size: var(--fs-xs); color: var(--accent-text); text-decoration: underline; }
-    .explorer.ready .more:not(.open) { display: none; }
-    .explorer #view > .hint:first-of-type { display: none; }
-    .explorer .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .explorer .line { gap: 0; }
-    .explorer .narrow, .explorer .tail { gap: var(--sp-2); }
-    .explorer .line > .chips { flex-wrap: nowrap; overflow-x: auto; padding-block: 3px; scrollbar-width: thin; mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent); }
-    .explorer .line > .chips > button:last-child { margin-right: 1.5rem; }
-    .explorer th, .explorer td { padding: 0.25rem 0.15rem; }
-    .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 27%; }
-    .explorer .mx th, .explorer .cmp th { font-size: var(--fs-2xs); overflow-wrap: anywhere; }
-    .explorer .mx td, .explorer .cmp td { font-size: 0.75rem; }
-    .explorer td .cue, .explorer .mx td .cue, .explorer .cmp td .cue { font-size: 0.7rem; }
-    .explorer .mx small, .explorer .cmp small, .explorer .mx td.x, .explorer .cmp td.x { font-size: 0.69rem; }
-    /* every category in sight: wrapped, not scrolled */
-    .explorer .line.workloads > .chips { flex-wrap: wrap; overflow: visible; mask-image: none; gap: 4px; }
-    .explorer .line.workloads > .chips > button { padding: 0.1rem 0.55rem; font-size: var(--fs-2xs); }
-    .explorer .line.workloads > .chips > button:last-child { margin-right: 0; }
-
-    .explorer .ranks li { grid-template-columns: 1.5rem minmax(0, 1fr) auto auto; row-gap: 3px; column-gap: var(--sp-2); }
-    .explorer .ranks .n { grid-area: 1 / 1; }
-    .explorer .ranks .who { grid-area: 1 / 2; }
-    .explorer .ranks .rps { grid-area: 1 / 3 / 2 / 5; }
-    .explorer .ranks .bar { grid-area: 2 / 2 / 3 / 5; height: 8px; }
-    .explorer .ranks .vs { grid-area: 3 / 2 / 4 / 3; text-align: left; }
-    .explorer .ranks .p99 { grid-area: 3 / 3 / 4 / 5; }
-    .explorer .ranks .mem { grid-area: 4 / 2 / 5 / 5; }
-    .explorer .ranks li.gap .none { grid-area: 2 / 2 / 3 / 5; }
-
-    .explorer .cmp small { overflow-wrap: anywhere; hyphens: auto; }
-
-    .explorer .servers thead { display: none; }
-    .explorer .servers, .explorer .servers tbody, .explorer .servers tr { display: block; }
-    .explorer .servers tr { display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); padding-block: 0.45rem; border-bottom: 1px solid var(--border); }
-    .explorer .servers th { flex: 1 0 100%; border: 0; }
-    .explorer .servers td { border: 0; text-align: left; font-family: var(--font-sans); background: none !important; }
-    .explorer .servers td[data-l]::before { content: attr(data-l) " "; color: var(--text-faint); }
-    .explorer .servers tr.me { background: var(--accent-wash); }
-  }
-  @media (max-width: 360px) {
-    .explorer th, .explorer td { padding-inline: 1px; }
-    .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 26%; padding-left: 0; }
-    .explorer .mx td .cue i { margin-right: 0; }
-  }
-</style>

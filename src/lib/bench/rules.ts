@@ -38,7 +38,7 @@ export type ExclusionId = "no-rival" | "duplicate" | "link-limit" | "loadgen-h2"
 
 export const EXCLUSION_TEXT: Record<ExclusionId, string> = {
   "no-rival": "No other Go web framework runs this workload",
-  duplicate: "The same endpoint and connection count as Plain-text GET, so it would count one test twice",
+  duplicate: "The same test as the 128-connection plain-text GET under HTTP requests, so it would be counted twice",
   "link-limit": "The network link is the limit for both Celeris and the best other Go framework, so it cannot separate them",
   "loadgen-h2": `The load generator's HTTP/2 client had a defect, fixed in loadgen ${LOADGEN_CLIENT_FIX}`,
   "loadgen-churn": `The load generator's reconnecting client had a defect, fixed in loadgen ${LOADGEN_CLIENT_FIX}`,

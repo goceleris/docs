@@ -9,9 +9,9 @@ export interface WorkloadLabel {
 }
 
 const WORKLOADS: Record<string, WorkloadLabel> = {
-  "get-simple": { name: "Plain-text GET", what: "A short fixed response" },
+  "get-simple": { name: "Plain-text GET, 128 connections", what: "A short fixed response" },
   "get-simple-1c": { name: "Plain-text GET, 1 connection", what: "One request at a time over a single connection" },
-  "get-simple-128c": { name: "Plain-text GET, 128 connections", what: "Concurrency sweep" },
+  "get-simple-128c": { name: "Plain-text GET, 128 connections (sweep)", what: "The 128-connection point of the concurrency sweep" },
   "get-simple-256c": { name: "Plain-text GET, 256 connections", what: "Concurrency sweep" },
   "get-simple-512c": { name: "Plain-text GET, 512 connections", what: "Concurrency sweep" },
   "get-simple-1024c": { name: "Plain-text GET, 1,024 connections", what: "A short fixed response under many connections" },
@@ -144,7 +144,7 @@ export function configName(isCeleris: boolean, engine: string, id: string): stri
 
 /** Column headings narrow enough for a phone. Unknown workloads use their id. */
 const SHORT: Record<string, string> = {
-  "get-simple": "Plain GET",
+  "get-simple": "GET, 128 conns",
   "get-simple-1c": "1 conn",
   "get-simple-128c": "128 conns",
   "get-simple-256c": "256 conns",

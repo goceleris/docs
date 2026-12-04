@@ -17,7 +17,10 @@ import {
   parseState,
   rankWorkload,
   renderView,
+  scale,
   sortRows,
+  tint,
+  tipLines,
   toQuery,
   unpack,
   visibleRows,
@@ -141,8 +144,34 @@ describe("filtering and views", () => {
     for (const view of ["matrix", "rank", "compare", "servers"] as const) {
       const out = html({ view, cat: view === "matrix" ? "all" : "", vs: ["fiber", "gin", "actix-web"] });
       expect(out).not.toMatch(/undefined|NaN|\[object|<td><\/td>/);
-      expect(out).toContain("not run in v1.5.8");
+      expect(out).toContain("Celeris default configuration: not run in v1.5.8.");
+      // Said once, not repeated as an empty row in every table.
+      expect(out.match(/not run in v1\.5\.8/g)!.length).toBe(1);
     }
+  });
+
+  test("tints are from Celeris's side and three strengths each way", () => {
+    expect(tint({ v: "s", d: -0.1 })).toBe("t-a1");
+    expect(tint({ v: "s", d: -0.2 })).toBe("t-a2");
+    expect(tint({ v: "s", d: -0.6 })).toBe("t-a3");
+    expect(tint({ v: "f", d: 0.5 })).toBe("t-b3");
+    expect(tint({ v: "l", d: 0.01 })).toBe("t-l");
+    expect(tint({ n: "link", d: 0.01 })).toBe("");
+    expect(tint(undefined)).toBe("");
+  });
+
+  test("hover detail gives the exact figure, the difference and p99", () => {
+    const fiber = x86.servers.find((r) => r.id === "fiber")!;
+    const lines = tipLines(fiber.cells["get-json"], false);
+    expect(lines[0]).toBe(`${fiber.cells["get-json"]!.r!.toLocaleString("en-US")} requests per second`);
+    expect(lines[1]).toContain("slower than Celeris");
+    expect(lines.join(" ")).toContain("p99");
+  });
+
+  test("a ranking's scale starts at zero on round steps", () => {
+    expect(scale(1_025_222).ticks).toEqual([0, 250_000, 500_000, 750_000, 1_000_000, 1_250_000]);
+    expect(scale(93_500).ticks[0]).toBe(0);
+    for (const max of [7, 990, 19_700, 1_380_785]) expect(scale(max).top).toBeGreaterThanOrEqual(max);
   });
 
   test("not-counted workloads carry their reason", () => {
@@ -165,20 +194,29 @@ describe("filtering and views", () => {
 describe("narrow screens", () => {
   const tables = (out: string) => out.match(/<table class="(mx|cmp)"[\s\S]*?<\/table>/g) ?? [];
   const order = (t: string) => [...t.matchAll(/data-k="row:[^:]+:([^"]+)"/g)].map((m) => m[1]!);
+  const columns = (t: string) => [...t.matchAll(/data-sort="([^"]+)"/g)].map((m) => m[1]!);
 
-  test("a split category keeps one order and one set of rows", () => {
+  test("one table per category, columns switched, rows never repeated and in one order", () => {
     for (const patch of [{ cat: "realtime" }, { cat: "plain", sort: "churn-close" }]) {
-      const parts = tables(renderView(x86, state(patch), 3));
-      expect(parts.length).toBe(2);
-      expect(order(parts[1]!)).toEqual(order(parts[0]!));
-      expect(order(parts[0]!).length).toBeGreaterThan(1);
+      const [first, second] = [0, 1].map((part) => renderView(x86, state({ ...patch, part }), 3));
+      expect(tables(first!).length).toBe(1);
+      expect(first).toContain('data-part="1"');
+      expect(order(tables(second!)[0]!)).toEqual(order(tables(first!)[0]!));
+      expect(columns(tables(second!)[0]!)).not.toEqual(columns(tables(first!)[0]!));
     }
+    // A column set past the end shows the last one.
+    expect(renderView(x86, state({ cat: "realtime", part: 9 }), 3)).toEqual(
+      renderView(x86, state({ cat: "realtime", part: 1 }), 3).replace(/part=9/g, "part=1"),
+    );
   });
 
-  test("a comparison splits the servers and repeats Celeris", () => {
-    const parts = tables(renderView(x86, state({ view: "compare", cat: "redis", vs: ["fiber", "gin", "echo", "chi"] }), 3));
-    expect(parts.length).toBeGreaterThanOrEqual(2);
-    for (const t of parts) expect(t).toContain(">Celeris</th>");
+  test("a comparison that does not fit switches servers and keeps Celeris", () => {
+    const patch = { view: "compare" as const, cat: "redis", vs: ["fiber", "gin", "echo", "chi"] };
+    for (const part of [0, 1]) {
+      const [table] = tables(renderView(x86, state({ ...patch, part }), 3));
+      expect(table).toContain(">Celeris</th>");
+    }
+    expect(renderView(x86, state(patch), 3)).toContain('data-part="1"');
   });
 
   test("Celeris's own configurations carry no faster-or-slower cue", () => {
