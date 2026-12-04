@@ -250,7 +250,7 @@
 .bench .key.k-a::before { background: color-mix(in oklab, var(--ahead) 60%, transparent); }
 .bench .key.k-b::before { background: color-mix(in oklab, var(--behind) 60%, transparent); }
 .bench .key.k-l::before { background: color-mix(in oklab, var(--text) 10%, transparent); }
-.bench .key-note { color: var(--text-faint); }
+.bench .key i { font-style: normal; color: var(--text); }
 .bench .marks { margin-top: var(--sp-5); display: grid; gap: var(--sp-1); font-size: var(--t-fine); color: var(--text-muted); }
 .bench .marks sup { display: inline-block; width: 1rem; }
 .bench sup { margin-left: 2px; color: var(--text-faint); font-size: var(--fs-2xs); }

@@ -37,9 +37,10 @@ export function detail(root: HTMLElement): void {
     const at = el.getBoundingClientRect();
     const box = tip.getBoundingClientRect();
     const left = Math.min(Math.max(8, at.left + at.width / 2 - box.width / 2), innerWidth - box.width - 8);
-    const above = at.top - box.height - 8;
+    // Below the figure by preference: above it would cover the Celeris row being compared against.
+    const below = at.bottom + 8;
     tip.style.left = `${left}px`;
-    tip.style.top = `${above > 8 ? above : Math.min(at.bottom + 8, innerHeight - box.height - 8)}px`;
+    tip.style.top = `${below + box.height < innerHeight - 8 ? below : Math.max(8, at.top - box.height - 8)}px`;
   };
 
   const subject = (target: EventTarget | null): HTMLElement | null => {

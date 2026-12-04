@@ -381,8 +381,18 @@ const suspect = (c: XCell) =>
 const SUSPECT_NOTE = `<p class="hint"><span class="sus" aria-hidden="true">†</span> Flagged suspect by the harness: the run completed but went over its error budget.</p>`;
 const memoryLine = (c: XCell) =>
   c.m ? `<small>peak ${f.bytes(c.m[0])}, steady ${f.bytes(c.m[1])}</small>` : `<small>memory not recorded</small>`;
+/** Ties the colour (Celeris's side) to the glyph in the cell (that server's side). */
 const legend = () =>
-  `<p class="legend"><span class="key k-a">Celeris ahead</span><span class="key k-b">Celeris behind</span><span class="key k-l">Within 5%</span></p>`;
+  `<p class="legend">${[
+    ["k-a", "▼", "server slower", "Celeris ahead"],
+    ["k-b", "▲", "server faster", "Celeris behind"],
+    ["k-l", "≈", "", "Within 5%"],
+  ]
+    .map(
+      ([k, glyph, theirs, ours]) =>
+        `<span class="key ${k}"><i aria-hidden="true">${glyph}</i> ${theirs ? `<span class="long">${theirs}: </span>` : ""}${ours}</span>`,
+    )
+    .join("")}</p>`;
 const noDefaultLine = (a: XArch) =>
   a.def ? "" : `<p class="defline">Celeris default configuration: not run in ${esc(a.version)}.</p>`;
 
