@@ -116,13 +116,14 @@ const memoryRows = (a: ArchModel, chart: Row[]) =>
     })
     .sort((x, y) => x.peak - y.peak);
 const THE_OTHERS: Record<Scope, string> = { go: "The Go frameworks", all: "The other servers here" };
+const mbText = (n: number) => `${Math.round(n / 1e6).toLocaleString("en-US")} MB`;
 const memorySentence = (a: ArchModel, rows: ReturnType<typeof memoryRows>, k: Scope) => {
   const shown = rows.filter((r) => r.in.includes(k));
   const cel = shown.find((r) => r.me === "best");
   const others = shown.filter((r) => !r.me).map((r) => r.peak);
   if (!cel || !others.length) return "";
   const when = a.memoryScope === "run" ? "Over its whole run" : "During this workload";
-  return `${when}, Celeris peaked at ${f.bytes(cel.peak)}. ${THE_OTHERS[k]} peaked at ${f.bytes(Math.min(...others))} to ${f.bytes(Math.max(...others))}.`;
+  return `${when}, Celeris peaked at ${mbText(cel.peak)}. ${THE_OTHERS[k]} peaked at ${mbText(Math.min(...others))} to ${mbText(Math.max(...others))}.`;
 };
 
 const numbers = (a: ArchModel, k: Scope, id?: string) => {
