@@ -271,6 +271,8 @@
 .bench .mx td, .bench .cmp td { font-family: var(--font-mono); font-size: var(--t-ui); background-image: linear-gradient(var(--tone, transparent), var(--tone, transparent)); box-shadow: inset 2px 0 0 var(--surface-1); }
 .bench .mx td .v, .bench .cmp td .v { display: block; font-weight: 500; }
 .bench .mx td .cue, .bench .cmp td .cue { display: block; }
+/* figures sit on tints: the faint ink is not enough there */
+.bench .mx td small, .bench .cmp td small { color: var(--text-muted); }
 .bench .mx td.x, .bench .cmp td.x { font-family: var(--font-sans); font-size: var(--t-fine); color: var(--text-faint); }
 .bench table.mx thead th:first-child, .bench table.cmp thead th:first-child { border-top-left-radius: var(--card-r); }
 .bench table.mx thead th:last-child, .bench table.cmp thead th:last-child { border-top-right-radius: var(--card-r); }
