@@ -156,7 +156,7 @@ const jsonLd = [
                 ))}
               </div>
               <p class="bench-note">
-                Celeris: best of its {bench.celerisConfigs} configurations{bench.hasDefault ? ", and its default." : "; the default configuration has not been measured."}
+                Celeris: best of its {bench.celerisConfigs} configurations{bench.hasDefault ? "; the default, one of them, is also shown on its own." : "; the default configuration has not been measured."}
                 {" "}{archName(bench.arch)}, {stat?.version}. Shown: the fastest other servers, the fastest other Go web framework and net/http.
               </p>
               {stat && (
