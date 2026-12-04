@@ -141,3 +141,88 @@ export function configName(isCeleris: boolean, engine: string, id: string): stri
   if (e === "hybrid") return "HTTP/1 + HTTP/2";
   return "HTTP/1";
 }
+
+/** Column headings narrow enough for a phone. Unknown workloads use their id. */
+const SHORT: Record<string, string> = {
+  "get-simple": "Plain GET",
+  "get-simple-1c": "1 conn",
+  "get-simple-128c": "128 conns",
+  "get-simple-256c": "256 conns",
+  "get-simple-512c": "512 conns",
+  "get-simple-1024c": "1,024 conns",
+  "get-json": "JSON",
+  "get-json-1k": "JSON 1 KiB",
+  "post-4k": "POST 4 KiB",
+  "churn-close": "New conn",
+  "get-json-h2": "JSON h2",
+  "post-4k-h2": "POST 4 KiB h2",
+  "driver-pg-read": "Read 1 row",
+  "driver-pg-read-range": "Read 50 rows",
+  "driver-pg-write": "Insert",
+  "driver-pg-update-tx": "Tx",
+  "driver-redis-get": "GET",
+  "driver-redis-set": "SET",
+  "driver-redis-pipeline": "Pipeline 10",
+  "driver-mc-get": "Get",
+  "driver-mc-set": "Set",
+  "driver-mc-multiget": "Get 10 keys",
+  "driver-session-rw": "Read + write",
+  "ws-echo": "WS echo",
+  "ws-large-echo": "WS 64 KiB",
+  "ws-hub-broadcast-128": "WS cast 128",
+  "ws-hub-broadcast-1024": "WS cast 1k",
+  "sse-fanout-128": "SSE 128",
+  "sse-fanout-1024": "SSE 1k",
+};
+
+export const shortName = (id: string) => SHORT[id] ?? id.replace(/^driver-/, "").replace(/-/g, " ");
+
+/** Position of a workload within its category: the order they are listed above. */
+export const workloadOrder = (id: string) => {
+  const i = Object.keys(SHORT).indexOf(id);
+  return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+};
+
+/**
+ * The explorer's workload categories, derived from the id so a new scenario
+ * lands somewhere sensible (and in "Other" at worst).
+ */
+export const CATEGORIES = [
+  { id: "plain", name: "Plain HTTP" },
+  { id: "concurrency", name: "Concurrency sweep" },
+  { id: "h2", name: "HTTP/2" },
+  { id: "postgres", name: "PostgreSQL" },
+  { id: "redis", name: "Redis" },
+  { id: "memcached", name: "Memcached" },
+  { id: "sessions", name: "Sessions" },
+  { id: "realtime", name: "WebSocket and SSE" },
+  { id: "tls", name: "TLS" },
+  { id: "other", name: "Other" },
+] as const;
+
+export type CategoryId = (typeof CATEGORIES)[number]["id"];
+
+export function categoryOf(id: string): CategoryId {
+  if (id.startsWith("tls-")) return "tls";
+  if (id.startsWith("driver-pg-")) return "postgres";
+  if (id.startsWith("driver-redis-")) return "redis";
+  if (id.startsWith("driver-mc-")) return "memcached";
+  if (id.startsWith("driver-session")) return "sessions";
+  if (id.startsWith("ws-") || id.startsWith("sse-")) return "realtime";
+  if (/-h2$/.test(id)) return "h2";
+  if (/-\d+c$/.test(id) || id.startsWith("auto-mix")) return "concurrency";
+  if (/^(get|post|churn)-/.test(id)) return "plain";
+  return "other";
+}
+
+/** Languages as a visitor would pick them: C with C++, Node.js with Bun. */
+const LANGUAGE_GROUPS: Record<string, string> = { c: "c", cpp: "c", node: "js", bun: "js" };
+const GROUP_NAMES: Record<string, string> = { c: "C and C++", js: "JavaScript (Node.js, Bun)" };
+const GROUP_ORDER = ["go", "rust", "c", "java", "csharp", "js", "python", "zig"];
+
+export const languageGroup = (lang: string) => LANGUAGE_GROUPS[lang] ?? lang;
+export const languageGroupName = (group: string) => GROUP_NAMES[group] ?? languageName(group);
+export const languageGroupOrder = (group: string) => {
+  const i = GROUP_ORDER.indexOf(group);
+  return i < 0 ? GROUP_ORDER.length : i;
+};

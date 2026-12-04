@@ -1,63 +1,32 @@
 ---
 /**
- * Every number: every workload on one sheet, every server one row away. No
- * charts, and no script beyond the architecture switch: rows open with
- * <details>. Styles are global and scoped by `.sheet`, and cells are styled by
- * position, to keep a long page light.
+ * Every number: the explorer. The first view is rendered here at build time;
+ * the script re-renders it with the same functions (lib/bench/explore) from the
+ * data built into the page. No framework, no requests.
  */
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ArchSwitch from "../../components/bench/ArchSwitch.astro";
-import { loadBench } from "../../lib/bench/load";
+import { loadExplorer } from "../../lib/bench/load";
 import * as f from "../../lib/bench/format";
-import { FAMILIES } from "../../lib/bench/labels";
-import { EXCLUSION_TEXT, LEVEL_BAND, type ExclusionId, type Standing } from "../../lib/bench/rules";
-import type { ArchModel, Entry, Result, Workload } from "../../lib/bench/model";
+import {
+  VIEWS,
+  emptyState,
+  kindChoices,
+  languageChoices,
+  pack,
+  renderView,
+  statusText,
+} from "../../lib/bench/explore";
 
-const bench = loadBench();
-const groups = (a: ArchModel) =>
-  FAMILIES.map((fam) => ({ ...fam, items: a.workloads.filter((w) => w.family === fam.id) })).filter((g) => g.items.length);
-
-const MARKS: ExclusionId[] = ["no-rival", "duplicate", "link-limit", "loadgen-h2", "loadgen-churn", "no-celeris"];
-const used = (a: ArchModel) => MARKS.filter((id) => a.workloads.some((w) => w.standing.excluded === id));
-const mark = (a: ArchModel, id: ExclusionId) => String.fromCharCode(97 + used(a).indexOf(id));
-
-const tag = (e: Entry) =>
-  [e.languageName, e.kind === "lib" ? "library" : e.kind === "stdlib" ? "std library" : ""].filter(Boolean).join(", ");
-
-/** The ranking of one workload; the default configuration sits where it falls, without taking a place. */
-type Line = { rank: string; name: string; tag: string; r: Result | null; vs: string; config: string; me: boolean };
-const ranking = (w: Workload): Line[] => {
-  const best = w.celeris?.best.rps;
-  const lines: Line[] = w.entries.map((e, n) => ({
-    rank: String(n + 1),
-    name: e.name,
-    tag: e.key === "celeris" ? "best configuration" : tag(e),
-    r: e.best,
-    vs: e.key === "celeris" || !best ? "" : f.pct(e.best.rps / best - 1),
-    config: `${e.best.config}${e.configs.length > 1 ? ` (best of ${e.configs.length})` : ""}`,
-    me: e.key === "celeris",
-  }));
-  const d = w.defaultResult;
-  const line: Line = {
-    rank: "–",
-    name: "Celeris",
-    tag: "default configuration",
-    r: d,
-    vs: d && best ? f.pct(d.rps / best - 1) : "",
-    config: f.DEFAULT_MEANS,
-    me: true,
-  };
-  const at = d ? lines.findIndex((l) => l.r!.rps < d.rps) : lines.findIndex((l) => l.me) + 1;
-  lines.splice(at < 0 ? lines.length : at, 0, line);
-  return lines;
-};
-
-const verdictText = (s: Standing<Result>) => (s.verdict ? `${f.VERDICT_MARK[s.verdict]} ${f.pct(s.lead!)}` : "");
-const kindName = { celeris: "framework", framework: "framework", lib: "library", stdlib: "standard library" } as const;
-// Say what the results file holds: some adapters record only a minimum, some nothing.
-const recorded = (v: string) =>
-  !v ? "not recorded" : v.startsWith(">") ? `${v.replace(">=", "≥ ")} (minimum only)` : v;
-const dataUrl = bench ? `https://github.com/goceleris/docs/tree/main/results/${bench.version}` : "";
+const explorer = loadExplorer();
+const arches = explorer?.data ?? [];
+const first = arches[0];
+const state = first ? emptyState(first.arch) : null;
+const union = <T extends { id: string; name: string }>(xs: T[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
+const languages = union(arches.flatMap(languageChoices));
+const kinds = union(arches.flatMap(kindChoices));
+const categories = union(arches.flatMap((a) => a.categories));
+const dataUrl = explorer ? `https://github.com/goceleris/docs/tree/main/results/${explorer.version}` : "";
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Dataset",
@@ -70,11 +39,11 @@ const jsonLd = {
 
 <BaseLayout
   title="Every number · Celeris benchmarks"
-  description="Every Celeris benchmark figure: throughput per workload on x86-64 and ARM64 beside other web frameworks and libraries."
+  description="Explore every Celeris benchmark figure: filter servers by language and kind, compare them side by side, and rank any workload on x86-64 and ARM64."
   jsonLd={jsonLd}
 >
-  <main id="main" tabindex="-1" class="bench sheet">
-    {!bench ? (
+  <main id="main" tabindex="-1" class="bench explorer">
+    {!first || !state ? (
       <p class="wrap">No benchmark results are published yet.</p>
     ) : (
       <div class="wrap">
@@ -82,296 +51,403 @@ const jsonLd = {
         <header class="top">
           <div>
             <h1>Every number</h1>
-            <p class="sub">Celeris {bench.version}. Requests per second at saturation, higher is better. Open a workload for every server.</p>
-            {bench.arches.map((a, i) => (
-              <p class="sub" data-arch-idx={i}>{f.archName(a.arch)}: {f.runSummary(a)}.</p>
+            {arches.map((a, i) => (
+              <p class="sub" data-arch-idx={i}>
+                Celeris {a.version}: {a.servers.length} servers in {a.configCount} configurations, {a.workloads.length} workloads
+                in {a.categories.length} categories.
+                <span>{f.archName(a.arch)}: {a.runs}.</span>
+              </p>
             ))}
           </div>
-          <ArchSwitch arches={bench.arches.map((a) => a.arch)} />
+          <ArchSwitch arches={arches.map((a) => a.arch)} />
         </header>
 
-        {bench.arches.map((a, i) => {
-          const d = a.defaultTally;
-          const perWorkload = a.memoryScope === "workload";
-          return (
-            <div data-arch-idx={i}>
-              <dl class="facts">
-                <div><dt>Best of its {a.celerisConfigs} configurations, against the best other Go web framework</dt>
-                  <dd><b class="v-ahead">{a.tally.ahead} ahead</b> <b>{a.tally.level} level</b> <b class="v-behind">{a.tally.behind} behind</b> of {a.tally.counted}</dd></div>
-                <div><dt>Default configuration ({f.DEFAULT_MEANS})</dt>
-                  <dd>{d ? `${d.ahead} ahead, ${d.level} level, ${d.behind} behind of ${d.counted}` : `Not measured. ${f.noDefaultRun(a)}`}</dd></div>
-                <div><dt>Setup</dt><dd>{f.archName(a.arch)}, {a.fabric}, load generator {a.loadgen.join(", ")}</dd></div>
-              </dl>
+        <noscript><p class="nojs">Filtering, sorting and comparing need JavaScript. Below is the first view; every figure is in the <a href={dataUrl}>results files</a>.</p></noscript>
 
-              <div class="row cols" aria-hidden="true">
-                <span>Workload</span>
-                <span>Celeris best</span>
-                <span>Celeris default</span>
-                <span>Best other Go</span>
-                <span>Celeris best is</span>
-                <span>Fastest of all</span>
-                <span>Best's p99*</span>
-              </div>
+        <div class="controls" id="controls">
+          <div class="tabs" role="group" aria-label="View">
+            {VIEWS.map((v) => <button type="button" data-view={v.id} aria-pressed={v.id === "matrix" ? "true" : "false"}>{v.name}</button>)}
+          </div>
 
-              {groups(a).map((g) => (
-                <section class="group">
-                  <h2>{g.name}</h2>
-                  {g.items.map((w) => {
-                    const s = w.standing;
-                    const top = w.entries[0];
-                    const dr = w.defaultResult;
-                    return (
-                      <details id={`${a.arch}-${w.id}`}>
-                        <summary class="row">
-                          <span>
-                            {w.name}
-                            {s.excluded && <><sup aria-hidden="true">{mark(a, s.excluded)}</sup><span class="sr-only">. Not counted: {EXCLUSION_TEXT[s.excluded]}</span></>}
-                          </span>
-                          <span><i class="sr-only">. Celeris best: </i>{w.celeris ? f.rps(w.celeris.best.rps) : "not run"}</span>
-                          <span class={dr ? undefined : "gap"}>
-                            <i class="sr-only">. Celeris default: </i>{dr ? f.rps(dr.rps) : "not run"}
-                            {w.defaultStanding?.verdict && <small>{verdictText(w.defaultStanding)} {w.defaultStanding.verdict}</small>}
-                          </span>
-                          <span>
-                            <i class="sr-only">. Best other Go framework: </i>
-                            {s.rival && w.rivalEntry ? <>{f.rps(s.rival.rps)} <small>{w.rivalEntry.name}</small></> : <small>none runs it</small>}
-                          </span>
-                          <span class={s.verdict ? `v-${s.verdict}` : "off"}>
-                            <i class="sr-only">. Celeris best is: </i>
-                            {s.verdict
-                              ? <><span aria-hidden="true">{f.VERDICT_MARK[s.verdict]} </span>{f.pct(s.lead!)} <small>{s.verdict}</small></>
-                              : <small>not counted</small>}
-                          </span>
-                          <span>
-                            <i class="sr-only">. Fastest of all: </i><em>fastest of all: </em>
-                            {top.key === "celeris" ? "Celeris" : <>{f.rps(top.best.rps)} <small>{top.name}</small></>}
-                          </span>
-                          <span><i class="sr-only">. p99 of Celeris best: </i>{w.celeris ? f.ms(w.celeris.best.p99ms) : "not run"}</span>
-                        </summary>
-                        <div class="open">
-                          <p>
-                            {w.what}{w.what && ". "}
-                            {s.excluded && `Not counted: ${EXCLUSION_TEXT[s.excluded]}. `}
-                            {w.linkShare && `Request bodies of the fastest result alone fill about ${Math.round(w.linkShare * 100)}% of the network link.`}
-                          </p>
-                          <table class={perWorkload ? "rank mem" : "rank"}>
-                            <caption class="sr-only">{w.name}, {f.archName(a.arch)}: every server by requests per second</caption>
-                            <thead>
-                              <tr>
-                                <th scope="col">#</th><th scope="col">Server</th><th scope="col">Requests/s</th><th scope="col">vs Celeris best</th><th scope="col">p99*</th>
-                                {perWorkload && <th scope="col">Peak memory, steady below</th>}
-                                <th scope="col">Configuration</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {ranking(w).map((l) => (
-                                <tr class={l.me ? "me" : undefined}>
-                                  <td>{l.rank}</td>
-                                  <th scope="row">{l.name} <small>{l.tag}</small></th>
-                                  {l.r ? (
-                                    <>
-                                      <td>{f.exact(l.r.rps)}{l.r.suspect && <small> suspect</small>}</td>
-                                      <td>{l.vs}</td>
-                                      <td>{f.ms(l.r.p99ms)}</td>
-                                      {perWorkload && <td>{f.bytes(l.r.memory?.peakBytes ?? null)}<small>steady {f.bytes(l.r.memory?.steadyBytes ?? null)}</small></td>}
-                                    </>
-                                  ) : (
-                                    <td class="gap" colspan={perWorkload ? 4 : 3}>not run in {a.version}</td>
-                                  )}
-                                  <td>{l.config}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </details>
-                    );
-                  })}
-                </section>
-              ))}
+          <div class="line narrow" role="group" aria-label="Narrow the servers">
+            <button type="button" class="go" data-go aria-pressed="false">Go web frameworks only</button>
+            <label class="search"><span class="sr-only">Search servers by name</span><input type="search" data-q placeholder="Search" autocomplete="off" spellcheck="false" /></label>
+            <button type="button" class="morebtn" data-more aria-expanded="false" aria-controls="more-filters">More filters</button>
+          </div>
 
-              <ul class="marks">
-                {used(a).map((id) => <li><sup>{mark(a, id)}</sup> Not counted. {EXCLUSION_TEXT[id]}.</li>)}
-                <li><sup>*</sup> p99 response time at full load. Shown, never ranked.</li>
-                <li>“Level” is a difference of {LEVEL_BAND * 100}% or less either way. <a href="/methodology#counting">How this is counted</a>.</li>
-              </ul>
-
-              <section class="after">
-                <h2>{perWorkload ? "Servers and versions" : "Servers, versions and memory"}</h2>
-                <p>{f.memoryNote(a)}{!perWorkload && a.runs > 1 && ` Each figure is the mean of ${a.runs} runs.`} {perWorkload && "Open a workload above for the figures."}</p>
-                <table class={perWorkload ? "servers" : "servers mem"}>
-                  <caption class="sr-only">Servers measured on {f.archName(a.arch)}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Server</th>
-                      {!perWorkload && <><th scope="col">Peak memory</th><th scope="col">Steady</th></>}
-                      <th scope="col">Version</th><th scope="col">Runtime</th><th scope="col">Workloads run</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(perWorkload ? a.servers : a.memory.map((m) => a.servers.find((s) => s.key === m.key)!)).map((s) => {
-                      const m = a.memory.find((x) => x.key === s.key);
-                      return (
-                        <tr class={s.key === "celeris" ? "me" : undefined}>
-                          <th scope="row">
-                            {s.name} <small>{s.languageName} {kindName[s.kind]}{s.key === "celeris" && m ? `, ${m.config}` : ""}</small>
-                          </th>
-                          {!perWorkload && <><td>{f.bytes(m!.peakBytes)}<small>{f.wholeRunLine(m!.workloads)}</small></td><td>{f.bytes(m!.steadyBytes)}</td></>}
-                          <td>{recorded(s.version)}</td>
-                          <td>{recorded(s.runtime)}</td>
-                          <td>{s.workloads}</td>
-                        </tr>
-                      );
-                    })}
-                    {!perWorkload && (
-                      <tr class="me">
-                        <th scope="row">Celeris <small>default configuration</small></th>
-                        {a.defaultMemory
-                          ? <><td>{f.bytes(a.defaultMemory.peakBytes)}<small>{f.wholeRunLine(a.defaultMemory.workloads)}</small></td><td>{f.bytes(a.defaultMemory.steadyBytes)}</td><td /><td /><td>{a.defaultMemory.workloads}</td></>
-                          : <td class="gap" colspan="5">not run in {a.version}</td>}
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </section>
-
-              <section class="after">
-                <h2>Limits of these numbers</h2>
-                <ul class="limits">{f.limits(a).map((l) => <li>{l}</li>)}</ul>
-                <p class="links">
-                  <a href="/benchmarks/" data-arch-link><span aria-hidden="true">←</span> Benchmarks summary</a>
-                  <a href={`/data/v/${bench.version}/${a.arch}.json`}>Aggregated data (JSON)</a>
-                  <a href={dataUrl} rel="noopener">Raw results</a>
-                  <a href="/methodology">Methodology</a>
-                  <a href="https://github.com/goceleris/probatorium" rel="noopener">Benchmark harness</a>
-                </p>
-              </section>
+          <div class="line workloads" data-not="servers">
+            <span class="lbl" id="l-cat">Workloads</span>
+            <div class="chips" role="group" aria-labelledby="l-cat">
+              {categories.map((c, i) => <button type="button" data-cat={c.id} aria-pressed={i === 0 ? "true" : "false"}>{c.name}</button>)}
+              <button type="button" data-cat="all" aria-pressed="false">All</button>
             </div>
-          );
-        })}
+          </div>
+          <div class="more" id="more-filters">
+          <div class="line">
+            <span class="lbl" id="l-lang">Language</span>
+            <div class="chips" role="group" aria-labelledby="l-lang">
+              {languages.map((l) => <button type="button" data-lang={l.id} aria-pressed="false">{l.name}</button>)}
+            </div>
+          </div>
+          <div class="line">
+            <span class="lbl" id="l-kind">Kind</span>
+            <div class="chips" role="group" aria-labelledby="l-kind">
+              {kinds.map((k) => <button type="button" data-kind={k.id} aria-pressed="false">{k.name}</button>)}
+            </div>
+          </div>
+            <div class="line">
+              <span class="lbl">Rows</span>
+              <label class="check"><input type="checkbox" data-configs /> Every configuration</label>
+            </div>
+          </div>
+          <div class="line tail">
+            <p class="status" id="status" role="status">{statusText(first, state)}</p>
+            <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> Show p99 (never ranked)</label>
+            <button type="button" class="reset" data-reset hidden>Clear filters</button>
+          </div>
+        </div>
+
+        <div id="view" tabindex="-1" set:html={renderView(first, state)} />
+
+        {arches.map((a, i) => (
+          <section class="after" data-arch-idx={i}>
+            <h2>About these figures</h2>
+            <p class="tally">
+              Best of its {a.celerisConfigs} configurations against the best other Go web framework, {f.archName(a.arch)}:{" "}
+              {a.tally.ahead} ahead, {a.tally.level} level, {a.tally.behind} behind of {a.tally.counted} counted.
+              Default configuration ({a.defaultMeans}):
+              {a.defaultTally
+                ? ` ${a.defaultTally.ahead} ahead, ${a.defaultTally.level} level, ${a.defaultTally.behind} behind of ${a.defaultTally.counted}.`
+                : ` not run in ${a.version}.`}{" "}
+              <a href="/methodology#counting">How this is counted</a>.
+            </p>
+            <ul class="limits">{explorer!.limits[i].map((l) => <li>{l}</li>)}</ul>
+            <p class="setup">Setup: {a.setup}.</p>
+            <p class="links">
+              <a href="/benchmarks/" data-arch-link><span aria-hidden="true">←</span> Benchmarks summary</a>
+              <a href={`/data/v/${a.version}/${a.arch}.json`}>Aggregated data (JSON)</a>
+              <a href={dataUrl} rel="noopener">Raw results</a>
+              <a href="/methodology">Methodology</a>
+              <a href="https://github.com/goceleris/probatorium" rel="noopener">Benchmark harness</a>
+            </p>
+          </section>
+        ))}
+        <script type="application/json" id="explorer-data" set:html={JSON.stringify(arches.map(pack)).replace(/</g, "\\u003c")} />
       </div>
     )}
   </main>
 </BaseLayout>
 
 <script>
-  // Open the workload named in the address bar, on its own architecture.
-  const openTarget = () => {
-    const target = location.hash && document.getElementById(location.hash.slice(1));
-    if (!(target instanceof HTMLDetailsElement)) return;
-    const idx = target.closest("[data-arch-idx]")?.getAttribute("data-arch-idx");
-    const radio = document.querySelector<HTMLInputElement>(`.arch-switch input[data-idx="${idx}"]`);
-    if (radio) radio.checked = true;
-    target.open = true;
-    target.scrollIntoView();
-  };
-  openTarget();
-  addEventListener("hashchange", openTarget);
+  import {
+    MAX_PICKS,
+    category,
+    emptyState,
+    isGoOnly,
+    parseState,
+    rankWorkload,
+    renderView,
+    statusText,
+    toQuery,
+    unpack,
+    type PackedArch,
+    type State,
+    type View,
+    type XArch,
+  } from "../../lib/bench/explore";
+
+  const root = document.querySelector<HTMLElement>("main.explorer")!;
+  const source = document.getElementById("explorer-data");
+  if (source) start((JSON.parse(source.textContent!) as PackedArch[]).map(unpack));
+
+  function start(data: XArch[]) {
+    const arches = data.map((a) => a.arch);
+    const view = document.getElementById("view")!;
+    const status = document.getElementById("status")!;
+    const q = root.querySelector<HTMLInputElement>("[data-q]")!;
+    let state: State = parseState(location.search, arches);
+    const arch = () => data.find((a) => a.arch === state.arch)!;
+    const all = <T extends HTMLElement = HTMLButtonElement>(sel: string) => root.querySelectorAll<T>(sel);
+    const press = (el: Element, on: boolean) => el.setAttribute("aria-pressed", String(on));
+
+    // The sticky header rows stack under the site header; their heights depend on wrapping.
+    const stack = () => {
+      for (const t of view.querySelectorAll<HTMLElement>("table.mx")) {
+        t.style.setProperty("--head", `${t.querySelector("thead")!.offsetHeight}px`);
+        t.style.setProperty("--first", `${t.querySelector<HTMLElement>("tbody.pin tr")!.offsetHeight}px`);
+      }
+    };
+
+    function draw(note = "") {
+      const a = arch();
+      const key = (document.activeElement as HTMLElement | null)?.dataset.k;
+      view.innerHTML = renderView(a, state);
+      stack();
+      // Keep keyboard users where they were.
+      if (key) view.querySelector<HTMLElement>(`[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+
+      status.textContent = note || statusText(a, state);
+      for (const b of all("[data-view]")) press(b, b.dataset.view === state.view);
+      for (const b of all("[data-lang]")) press(b, state.langs.includes(b.dataset.lang!));
+      for (const b of all("[data-kind]")) press(b, state.kinds.includes(b.dataset.kind!));
+      for (const b of all("[data-cat]")) press(b, b.dataset.cat === category(a, state));
+      press(root.querySelector("[data-go]")!, isGoOnly(state));
+      if (q.value !== state.q) q.value = state.q;
+      root.querySelector<HTMLInputElement>("[data-configs]")!.checked = state.configs;
+      root.querySelector<HTMLInputElement>("[data-p99]")!.checked = state.p99;
+      for (const el of all<HTMLElement>("[data-only]")) el.hidden = el.dataset.only !== state.view;
+      for (const el of all<HTMLElement>("[data-not]")) el.hidden = el.dataset.not === state.view;
+      const hiddenFilters = state.langs.length + state.kinds.length + (state.configs ? 1 : 0);
+      root.querySelector("[data-more]")!.textContent = hiddenFilters ? `More filters (${hiddenFilters} on)` : "More filters";
+      root.querySelector<HTMLElement>("[data-reset]")!.hidden = !(hiddenFilters || state.q);
+      for (const r of all<HTMLInputElement>(".arch-switch input")) r.checked = r.value === state.arch;
+      for (const el of all<HTMLAnchorElement>("a[data-arch-link]")) el.href = `/benchmarks/?arch=${state.arch}`;
+    }
+
+    /** A new view or selection is a history entry; narrowing it is not. */
+    function change(patch: Partial<State>, { push = false, note = "", jump = false } = {}) {
+      state = { ...state, ...patch };
+      const url = location.pathname + toQuery(state, arches);
+      if (push) history.pushState(null, "", url);
+      else history.replaceState(null, "", url);
+      draw(note);
+      if (jump) {
+        view.focus({ preventScroll: true });
+        view.scrollIntoView({ block: "start" });
+      }
+    }
+
+    const toggle = (xs: string[], x: string) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+
+    root.addEventListener("click", (event) => {
+      const el = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
+      if (!el) return;
+      const d = el.dataset;
+      const inView = view.contains(el);
+      if (d.view) change({ view: d.view as View }, { push: true });
+      else if (d.cat) change({ cat: d.cat, w: "", sort: "", asc: false });
+      else if (d.lang) change({ langs: toggle(state.langs, d.lang) });
+      else if (d.kind) change({ kinds: toggle(state.kinds, d.kind) });
+      else if ("go" in d) change(isGoOnly(state) ? { langs: [], kinds: [] } : { langs: ["go"], kinds: ["framework"] });
+      else if ("more" in d) {
+        const open = el.getAttribute("aria-expanded") !== "true";
+        el.setAttribute("aria-expanded", String(open));
+        root.querySelector("#more-filters")!.classList.toggle("open", open);
+      } else if ("reset" in d) change({ langs: [], kinds: [], q: "", configs: false });
+      else if (d.sort) change({ sort: d.sort, asc: state.sort === d.sort ? !state.asc : false });
+      else if (d.rank) {
+        const w = arch().workloads.find((x) => x.id === d.rank)!;
+        const leaving = state.view !== "rank";
+        change({ view: "rank", w: w.id, cat: leaving ? w.cat : state.cat }, { push: true, jump: inView && leaving });
+      } else if (d.compare) {
+        const full = !state.vs.includes(d.compare) && state.vs.length >= MAX_PICKS;
+        change(
+          { view: "compare", vs: full || state.vs.includes(d.compare) ? state.vs : [...state.vs, d.compare], cat: state.view === "compare" ? state.cat : "" },
+          { push: true, jump: state.view !== "compare", note: full ? `${MAX_PICKS} servers is the most side by side. Remove one to add another.` : "" },
+        );
+      } else if (d.remove) change({ vs: state.vs.filter((x) => x !== d.remove) }, { push: true });
+    });
+
+    root.addEventListener("change", (event) => {
+      const el = event.target as HTMLInputElement & HTMLSelectElement;
+      if (el.name === "arch") change({ arch: el.value });
+      else if ("configs" in el.dataset) change({ configs: el.checked });
+      else if ("p99" in el.dataset) change({ p99: el.checked });
+      else if ("workload" in el.dataset) change({ w: el.value }, { push: true });
+      else if ("add" in el.dataset && el.value && state.vs.length < MAX_PICKS) change({ vs: [...state.vs, el.value] }, { push: true });
+    });
+    q.addEventListener("input", () => change({ q: q.value }));
+    addEventListener("popstate", () => {
+      state = parseState(location.search, arches);
+      draw();
+    });
+    addEventListener("resize", stack);
+
+    // A link from the story page names a workload: show it.
+    if (state.view === "rank" && state.w && !state.cat) {
+      const w = rankWorkload(arch(), state);
+      state = { ...state, cat: w.cat };
+    }
+    if (!location.search) state = emptyState(arches[0]);
+    draw();
+    root.classList.add("ready");
+  }
 </script>
 
 <style is:global>
-  .sheet { --behind: var(--warn); --cols-h: 2.2rem; padding-block: var(--sp-5) var(--sp-9); font-size: var(--fs-sm); }
-  [data-theme="light"] .sheet { --behind: oklch(0.5 0.13 50); }
-  .sheet .wrap, .sheet > .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto; }
-  .sheet h1 { font-size: var(--fs-2xl); letter-spacing: -0.025em; line-height: 1.15; font-weight: var(--fw-semibold); }
-  .sheet h2 { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
-  .sheet small { font-size: var(--fs-3xs); color: var(--text-faint); font-weight: var(--fw-normal); font-family: var(--font-sans); }
-  .sheet a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
-  .sheet ul { list-style: none; margin: 0; padding: 0; }
-  .sheet .back { margin-bottom: var(--sp-4); }
-  .sheet .top { display: flex; flex-wrap: wrap; gap: var(--sp-4); justify-content: space-between; align-items: flex-end; }
-  .sheet .sub, .sheet .open p, .sheet .after > p { color: var(--text-muted); font-size: var(--fs-xs); margin-top: 2px; max-width: 90ch; }
+  .explorer { --behind: var(--warn); --stick: calc(var(--header-h) - 8px); padding-block: var(--sp-5) var(--sp-9); font-size: var(--fs-sm); }
+  [data-theme="light"] .explorer { --behind: oklch(0.5 0.13 50); }
+  .explorer .wrap, .explorer > .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+  .explorer [hidden] { display: none !important; }
+  .explorer h1 { font-size: var(--fs-2xl); letter-spacing: -0.025em; line-height: 1.15; font-weight: var(--fw-semibold); }
+  .explorer h2 { font-size: var(--fs-md); font-weight: var(--fw-semibold); margin-top: var(--sp-5); }
+  .explorer small { display: block; font-size: var(--fs-3xs); color: var(--text-faint); font-weight: var(--fw-normal); font-family: var(--font-sans); line-height: 1.3; }
+  .explorer a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+  .explorer ol, .explorer ul { list-style: none; margin: 0; padding: 0; }
+  .explorer .back { margin-bottom: var(--sp-3); }
+  .explorer .top { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: space-between; align-items: flex-end; }
+  .explorer .sub { color: var(--text-muted); font-size: var(--fs-xs); margin-top: 2px; }
+  .explorer .sub span { display: block; color: var(--text-faint); }
+  .explorer .nojs { margin-top: var(--sp-4); font-size: var(--fs-xs); color: var(--text-muted); }
 
-  .sheet .facts { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: var(--sp-5); margin-block: var(--sp-5); padding-block: var(--sp-4); border-block: 1px solid var(--border-strong); }
-  .sheet .facts dt { font-size: var(--fs-3xs); color: var(--text-faint); }
-  .sheet .facts dd { margin: 2px 0 0; color: var(--text-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-  .sheet .facts b { color: var(--text); white-space: nowrap; margin-right: 0.35rem; }
-  .sheet .v-ahead { color: var(--accent-text); }
-  .sheet .v-behind { color: var(--behind); }
-  .sheet .facts b.v-ahead { color: var(--accent-text); }
-  .sheet .facts b.v-behind { color: var(--behind); }
+  /* controls */
+  .explorer button { font: inherit; color: inherit; cursor: pointer; }
+  .explorer button:focus-visible, .explorer input:focus-visible, .explorer select:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .explorer .tabs { display: flex; gap: var(--sp-5); margin-top: var(--sp-4); border-bottom: 1px solid var(--border); }
+  .explorer .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.5rem 0; font-weight: var(--fw-semibold); color: var(--text-muted); text-align: left; }
+  .explorer .tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--text); }
+  .explorer .line { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-3); }
+  .explorer .lbl { flex: none; width: 5.5rem; font-size: var(--fs-2xs); color: var(--text-faint); }
+  .explorer .chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .explorer .chips button, .explorer .try { flex: none; background: none; border: 1px solid var(--border-strong); border-radius: var(--r-full); padding: 0.2rem 0.7rem; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
+  .explorer .chips button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--canvas); font-weight: var(--fw-semibold); }
+  .explorer .go { border: 1.5px solid var(--accent-text); border-radius: var(--r-md); background: none; padding: 0.35rem 0.8rem; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--accent-text); }
+  .explorer .go[aria-pressed="true"] { background: var(--accent-text); color: var(--canvas); }
+  .explorer .search input, .explorer select { font: inherit; font-size: var(--fs-base); background: var(--surface-1); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 0.3rem 0.6rem; max-width: 100%; }
+  .explorer .search { flex: 0 1 16rem; min-width: 0; }
+  .explorer .search input { width: 100%; }
+  .explorer .check { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
+  .explorer .check input { accent-color: var(--accent-text); }
+  .explorer .morebtn { display: none; }
+  .explorer .tail { flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: var(--sp-2); }
+  .explorer .status { margin-right: auto; font-size: var(--fs-2xs); color: var(--text-faint); }
+  .explorer .reset { background: none; border: 0; padding: 0; font-size: var(--fs-xs); color: var(--accent-text); text-decoration: underline; }
+  .explorer #view { scroll-margin-top: var(--header-h); outline: none; }
 
-  .sheet .row { display: grid; grid-template-columns: minmax(0, 1.8fr) 5rem 6rem minmax(0, 1.1fr) 7.5rem minmax(0, 1.2fr) 5.5rem; gap: var(--sp-3); align-items: baseline; }
-  .sheet .row > :nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
-  .sheet summary.row > :nth-child(n + 2) { font-family: var(--font-mono); font-size: var(--fs-xs); }
-  .sheet summary.row > :nth-child(2) { color: var(--accent-text); font-weight: var(--fw-semibold); }
-  .sheet summary.row > :nth-child(6), .sheet summary.row > :nth-child(7) { color: var(--text-muted); }
-  .sheet summary.row > .v-ahead, .sheet summary.row > .v-behind { font-weight: var(--fw-semibold); }
-  .sheet summary.row > .gap, .sheet .gap { color: var(--text-faint); font-family: var(--font-sans); font-size: var(--fs-3xs); font-weight: var(--fw-normal); }
-  .sheet summary i, .sheet summary em { font-style: normal; }
-  .sheet summary em { display: none; }
-  .sheet summary small { display: inline-block; }
-  .sheet .cols { position: sticky; top: var(--header-h); z-index: 2; background: var(--canvas); min-height: var(--cols-h); padding-block: var(--sp-1); border-bottom: 1px solid var(--border-strong); font-size: var(--fs-3xs); color: var(--text-faint); align-items: end; }
+  /* shared */
+  .explorer .hint { font-size: var(--fs-xs); color: var(--text-faint); margin-top: var(--sp-2); max-width: 90ch; }
+  .explorer .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin-top: var(--sp-3); }
+  .explorer .cue { font-family: var(--font-sans); font-size: var(--fs-3xs); color: var(--text-faint); white-space: nowrap; font-weight: var(--fw-normal); }
+  .explorer .cue i { font-style: normal; margin-right: 0.2em; }
+  .explorer .cue.v-f { color: var(--behind); font-weight: var(--fw-bold); }
+  .explorer .cue.v-l { color: var(--text-muted); }
+  .explorer .v-f { color: var(--behind); }
+  .explorer .h2h .v-s { color: var(--text-muted); }
+  .explorer .warn { color: var(--behind); }
+  .explorer sup { margin-left: 2px; color: var(--text-faint); font-size: var(--fs-3xs); }
+  .explorer .marks { margin-top: var(--sp-4); display: grid; gap: 2px; font-size: var(--fs-2xs); color: var(--text-muted); }
+  .explorer .marks sup { display: inline-block; width: 1rem; }
+  .explorer .nm { background: none; border: 0; padding: 0; text-align: left; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+  .explorer button.nm { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+  .explorer button.nm:hover { text-decoration-color: currentColor; }
 
-  .sheet .group h2 { margin-top: var(--sp-5); padding-bottom: var(--sp-1); border-bottom: 1px solid var(--border); }
-  .sheet details { border-bottom: 1px solid var(--border); }
-  .sheet summary { list-style: none; cursor: pointer; padding-block: 0.4rem; scroll-margin-top: calc(var(--header-h) + var(--cols-h) + 0.5rem); }
-  .sheet details { scroll-margin-top: calc(var(--header-h) + var(--cols-h) + 0.5rem); }
-  .sheet summary::-webkit-details-marker { display: none; }
-  .sheet summary:hover, .sheet details[open] summary { background: var(--surface-2); }
-  .sheet summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
-  .sheet summary > :first-child::before { content: "+" / ""; display: inline-block; width: 1rem; color: var(--text-faint); font-family: var(--font-mono); }
-  .sheet details[open] summary > :first-child::before { content: "−" / ""; }
-  .sheet sup { margin-left: 2px; color: var(--text-faint); font-size: var(--fs-3xs); }
+  /* tables */
+  .explorer table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; margin-top: var(--sp-2); }
+  .explorer th, .explorer td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.5rem; vertical-align: top; text-align: right; font-weight: var(--fw-normal); }
+  .explorer th:first-child { text-align: left; padding-left: 0.25rem; }
+  .explorer td { font-family: var(--font-mono); font-size: var(--fs-xs); }
+  .explorer td.x { font-family: var(--font-sans); font-size: var(--fs-3xs); color: var(--text-faint); }
+  .explorer thead th { font-size: var(--fs-2xs); color: var(--text-muted); vertical-align: bottom; border-bottom-color: var(--border-strong); }
+  .explorer td .cue { display: block; }
 
-  .sheet .open { padding: var(--sp-3) 0 var(--sp-5) 1rem; }
-  .sheet table { width: 100%; border-collapse: collapse; margin-top: var(--sp-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-  .sheet th, .sheet td { text-align: left; padding: 0.28rem 0.6rem; border-bottom: 1px solid var(--border); font-weight: var(--fw-normal); vertical-align: baseline; }
-  .sheet th:first-child, .sheet td:first-child { padding-left: 0; }
-  .sheet thead th { font-size: var(--fs-3xs); color: var(--text-faint); border-bottom-color: var(--border-strong); }
-  .sheet .rank td:first-child { width: 2rem; color: var(--text-faint); }
-  .sheet .rank td:nth-child(n + 3):not(:last-child), .sheet .rank thead th:nth-child(n + 3):not(:last-child) { text-align: right; font-family: var(--font-mono); }
-  .sheet .rank thead th { font-family: var(--font-sans) !important; }
-  .sheet .rank td:last-child { color: var(--text-muted); padding-left: var(--sp-4); }
-  .sheet .rank td.gap { text-align: left; font-family: var(--font-sans); }
-  .sheet .rank.mem td small { display: block; }
-  .sheet .servers.mem td:nth-child(2), .sheet .servers.mem td:nth-child(3), .sheet .servers td:last-child, .sheet .servers thead th:last-child { text-align: right; font-family: var(--font-mono); }
-  .sheet .servers.mem thead th:nth-child(2), .sheet .servers.mem thead th:nth-child(3) { text-align: right; }
-  .sheet .servers thead th { font-family: var(--font-sans) !important; }
-  .sheet .servers td small { display: block; }
-  .sheet tr.me { background: var(--accent-wash); }
-  .sheet tr.me th { color: var(--accent-text); font-weight: var(--fw-semibold); }
+  .explorer table.mx, .explorer table.cmp { table-layout: fixed; }
+  .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 15rem; }
+  .explorer .mx thead th, .explorer .cmp thead th { position: sticky; top: var(--stick); z-index: 3; background: var(--canvas); }
+  .explorer .mx thead button { background: none; border: 0; padding: 0; font-weight: var(--fw-semibold); text-align: inherit; }
+  .explorer .mx thead [aria-sort] button { color: var(--text); }
+  .explorer .mx .dir { margin-left: 2px; }
+  .explorer .mx tbody.pin th, .explorer .mx tbody.pin td { background: linear-gradient(var(--accent-wash), var(--accent-wash)), var(--canvas); }
+  .explorer .mx tbody.pin .nm, .explorer .mx tbody.pin td:not(.x) { color: var(--accent-text); font-weight: var(--fw-semibold); }
+  .explorer.ready .mx tbody.pin th, .explorer.ready .mx tbody.pin td { position: sticky; z-index: 2; top: calc(var(--stick) + var(--head, 2.5rem)); }
+  .explorer.ready .mx tbody.pin tr + tr th, .explorer.ready .mx tbody.pin tr + tr td { top: calc(var(--stick) + var(--head, 2.5rem) + var(--first, 2.5rem)); }
+  .explorer .mx td:has(.v-f) { background: color-mix(in oklch, var(--behind) 12%, transparent); }
+  .explorer .mx tbody:not(.pin) button { scroll-margin-top: calc(var(--header-h) + 9rem); }
+  .explorer .ranklinks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.8rem; margin-top: var(--sp-2); font-size: var(--fs-2xs); color: var(--text-faint); }
+  .explorer .ranklinks button { background: none; border: 0; padding: 0; color: var(--accent-text); text-decoration: underline; }
 
-  .sheet .marks { margin-top: var(--sp-4); display: grid; gap: 2px; font-size: var(--fs-2xs); color: var(--text-muted); }
-  .sheet .marks sup { display: inline-block; width: 1rem; }
-  .sheet .after { margin-top: var(--sp-8); }
-  .sheet .after h2 { font-size: var(--fs-md); }
-  .sheet .limits { margin-top: var(--sp-3); display: grid; gap: var(--sp-2); max-width: 75ch; color: var(--text-muted); }
-  .sheet .links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-5); }
+  /* rank */
+  .explorer .pick { display: inline-flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); max-width: 100%; }
+  .explorer .chips.sub { margin-top: var(--sp-3); }
+  .explorer .sum { margin-top: var(--sp-3); }
+  .explorer .ranks { margin-top: var(--sp-3); border-top: 1px solid var(--border-strong); }
+  .explorer .ranks li { display: grid; grid-template-columns: 2rem 13rem minmax(0, 1fr) 4.5rem 4.5rem 5.5rem; gap: 0 var(--sp-3); align-items: center; padding-block: 0.35rem; border-bottom: 1px solid var(--border); }
+  .explorer .ranks .n { text-align: right; color: var(--text-faint); font-size: var(--fs-2xs); }
+  .explorer .ranks .who { line-height: 1.25; min-width: 0; }
+  .explorer .ranks .bar { height: 13px; }
+  .explorer .ranks .bar i { display: block; height: 100%; background: var(--border-strong); border-radius: 0 3px 3px 0; }
+  .explorer .ranks .rps, .explorer .ranks .vs, .explorer .ranks .p99 { text-align: right; font-family: var(--font-mono); font-size: var(--fs-xs); }
+  .explorer .ranks .p99 { color: var(--text-faint); }
+  .explorer .ranks .mem { grid-column: 2 / -1; }
+  .explorer .ranks li.me { background: var(--accent-wash); }
+  .explorer .ranks li.me .nm, .explorer .ranks li.me .rps { color: var(--accent-text); }
+  .explorer .ranks li.me .bar i { background: var(--accent-text); }
+  .explorer .ranks li.gap .none { grid-column: 3 / -1; font-size: var(--fs-2xs); color: var(--text-faint); border: 1px dashed var(--border-strong); padding: 0.15rem 0.5rem; }
 
-  /* Narrower screens: the name gets its own line and the four figures that
-     matter line up under one sticky header. p99 moves into the opened row. */
-  @media (max-width: 860px) {
-    .sheet .facts { grid-template-columns: 1fr; gap: var(--sp-3); }
-    .sheet .row { grid-template-columns: 1fr 1fr 1.25fr 1.1fr; column-gap: var(--sp-2); row-gap: 2px; align-items: start; }
-    .sheet .row > :nth-child(1) { grid-column: 1 / -1; }
-    .sheet .row > :nth-child(n + 2) { text-align: right; }
-    .sheet .row > :nth-child(2) { padding-left: 1rem; text-align: left; }
-    .sheet .row > :nth-child(6) { grid-column: 1 / -1; text-align: left; padding-left: 1rem; font-size: var(--fs-3xs); }
-    .sheet .row > :nth-child(7) { display: none; }
-    .sheet .cols > :nth-child(1), .sheet .cols > :nth-child(6) { display: none; }
-    .sheet .cols > :nth-child(2) { padding-left: 1rem; }
-    .sheet summary.row > :nth-child(1) { font-weight: var(--fw-semibold); }
-    .sheet summary small { display: block; }
-    .sheet summary em { display: inline; font-family: var(--font-sans); color: var(--text-faint); }
-    .sheet summary > :nth-child(6) small { display: inline; }
-    .sheet .open { padding-left: 0; }
-    .sheet th, .sheet td { padding-inline: 0.25rem; }
-    /* Opened ranking: server, requests, difference, p99 (and peak memory). */
-    .sheet .rank tr > :first-child, .sheet .rank tr > :last-child { display: none; }
-    .sheet .rank th small { display: block; }
-    .sheet .rank.mem tr > :nth-child(4) { display: none; }
-    /* Servers: each server is a block; the label of each figure comes with it. */
-    .sheet .servers thead { display: none; }
-    .sheet .servers, .sheet .servers tbody, .sheet .servers tr { display: block; }
-    .sheet .servers tr { display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); padding-block: 0.5rem; border-bottom: 1px solid var(--border); }
-    .sheet .servers th { flex: 1 0 100%; border: 0; }
-    .sheet .servers td { border: 0; font-family: var(--font-sans) !important; text-align: left !important; }
-    .sheet .servers td:empty { display: none; }
-    .sheet .servers.mem td:nth-child(2)::before { content: "Peak "; color: var(--text-faint); }
-    .sheet .servers.mem td:nth-child(3):not(.gap)::before { content: "Steady "; color: var(--text-faint); }
-    .sheet .servers td:nth-last-child(3):not(.gap)::before { content: "Version "; color: var(--text-faint); }
-    .sheet .servers td:nth-last-child(2):not(.gap)::before { content: "Runtime "; color: var(--text-faint); }
-    .sheet .servers td:last-child:not(.gap)::before { content: "Workloads "; color: var(--text-faint); }
+  /* compare */
+  .explorer .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--sp-3); }
+  .explorer .picker .pick { margin: 0; }
+  .explorer .chosen { border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-1); padding: 0.25rem 0.6rem; font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+  .explorer .chosen.me { border-color: var(--accent-text); color: var(--accent-text); }
+  .explorer .h2h { margin-top: var(--sp-3); display: grid; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-xs); }
+  .explorer .h2h b { color: var(--text); }
+  .explorer .gapline { border: 1px dashed var(--border-strong); border-radius: var(--r-sm); padding: 0.3rem 0.6rem; display: inline-block; }
+  .explorer .cmp thead th { overflow-wrap: anywhere; }
+  .explorer .cmp thead th.me { color: var(--accent-text); }
+  .explorer .cmp tbody th .nm { font-weight: var(--fw-normal); }
+
+  /* servers */
+  .explorer .servers th[scope="row"] { text-align: left; }
+  .explorer .servers td { font-size: var(--fs-2xs); }
+  .explorer .servers tr.me th, .explorer .servers tr.me td { background: var(--accent-wash); }
+  .explorer .servers tr.me .nm { color: var(--accent-text); }
+
+  .explorer .after { margin-top: var(--sp-8); border-top: 1px solid var(--border); }
+  .explorer .tally, .explorer .setup { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-muted); max-width: 90ch; }
+  .explorer .limits { margin-top: var(--sp-3); display: grid; gap: var(--sp-2); max-width: 80ch; font-size: var(--fs-xs); color: var(--text-muted); }
+  .explorer .links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-5); }
+
+  /* phone: rows of choices scroll inside themselves; tables fit the screen */
+  @media (max-width: 760px) {
+    .explorer { padding-top: var(--sp-3); }
+    .explorer .back { margin-bottom: var(--sp-2); font-size: var(--fs-xs); }
+    .explorer h1 { font-size: var(--fs-xl); }
+    .explorer .top { gap: var(--sp-2); }
+    .explorer .sub { font-size: var(--fs-2xs); }
+    .explorer .tabs { gap: var(--sp-4); font-size: var(--fs-xs); margin-top: var(--sp-2); }
+    .explorer .line { margin-top: var(--sp-2); }
+    .explorer .narrow .go { flex: none; padding-inline: 0.5rem; }
+    .explorer .search { flex: 1 1 6rem; }
+    .explorer .narrow { flex-wrap: wrap; gap: var(--sp-2); }
+    .explorer.ready .morebtn { display: block; background: none; border: 0; padding: 0; font-size: var(--fs-xs); color: var(--accent-text); text-decoration: underline; }
+    .explorer.ready .more:not(.open) { display: none; }
+    .explorer #view > .hint:first-of-type { display: none; }
+    .explorer .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .explorer .line { gap: 0; }
+    .explorer .narrow, .explorer .tail { gap: var(--sp-2); }
+    .explorer .line > .chips { flex-wrap: nowrap; overflow-x: auto; padding-block: 3px; scrollbar-width: thin; mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent); }
+    .explorer .line > .chips > button:last-child { margin-right: 1.5rem; }
+    .explorer th, .explorer td { padding: 0.25rem 0.15rem; }
+    .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 27%; }
+    .explorer .mx th, .explorer .cmp th { font-size: var(--fs-3xs); overflow-wrap: anywhere; }
+    .explorer .mx td, .explorer .cmp td { font-size: 0.66rem; }
+    .explorer .mx td .cue, .explorer .cmp td .cue { font-size: 0.62rem; }
+    .explorer .mx small, .explorer .cmp small { font-size: 0.6rem; }
+
+    .explorer .ranks li { grid-template-columns: 1.5rem minmax(0, 1fr) auto auto; row-gap: 3px; column-gap: var(--sp-2); }
+    .explorer .ranks .n { grid-area: 1 / 1; }
+    .explorer .ranks .who { grid-area: 1 / 2; }
+    .explorer .ranks .rps { grid-area: 1 / 3 / 2 / 5; }
+    .explorer .ranks .bar { grid-area: 2 / 2 / 3 / 5; height: 8px; }
+    .explorer .ranks .vs { grid-area: 3 / 2 / 4 / 3; text-align: left; }
+    .explorer .ranks .p99 { grid-area: 3 / 3 / 4 / 5; }
+    .explorer .ranks .mem { grid-area: 4 / 2 / 5 / 5; }
+    .explorer .ranks li.gap .none { grid-area: 2 / 2 / 3 / 5; }
+
+    .explorer .cmp small { overflow-wrap: anywhere; hyphens: auto; }
+
+    .explorer .servers thead { display: none; }
+    .explorer .servers, .explorer .servers tbody, .explorer .servers tr { display: block; }
+    .explorer .servers tr { display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); padding-block: 0.45rem; border-bottom: 1px solid var(--border); }
+    .explorer .servers th { flex: 1 0 100%; border: 0; }
+    .explorer .servers td { border: 0; text-align: left; font-family: var(--font-sans); background: none !important; }
+    .explorer .servers td[data-l]::before { content: attr(data-l) " "; color: var(--text-faint); }
+    .explorer .servers tr.me { background: var(--accent-wash); }
+  }
+  @media (max-width: 360px) {
+    .explorer th, .explorer td { padding-inline: 1px; }
+    .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 22%; padding-left: 0; }
+    .explorer .mx td, .explorer .cmp td { font-size: 0.58rem; letter-spacing: -0.02em; }
+    .explorer .mx td .cue, .explorer .cmp td .cue { font-size: 0.55rem; letter-spacing: 0; }
+    .explorer .mx td .cue i { margin-right: 0; }
   }
 </style>

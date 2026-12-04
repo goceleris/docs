@@ -1,0 +1,163 @@
+/** The explorer's data, state and views, against the published v1.5.8 run of 2026-08-29. */
+import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { loadCell } from "../src/lib/results/load";
+import { aggregateVersionArch } from "../src/lib/results/aggregate";
+import { buildAdapterMeta, buildScenarioMeta, serverName, LANGUAGES, CATEGORY_META } from "../src/lib/results/taxonomy";
+import { buildArchModel } from "../src/lib/bench/model";
+import { buildExplorerArch } from "../src/lib/bench/explore-data";
+import { categoryOf, languageGroup } from "../src/lib/bench/labels";
+import {
+  MAX_PICKS,
+  category,
+  emptyState,
+  headToHead,
+  isGoOnly,
+  pack,
+  parseState,
+  rankWorkload,
+  renderView,
+  sortRows,
+  toQuery,
+  unpack,
+  visibleRows,
+  type State,
+  type XArch,
+} from "../src/lib/bench/explore";
+
+function explorer(arch: string): XArch {
+  const root = join(process.cwd(), "results");
+  const { cell } = loadCell(root, { version: "v1.5.8", date: "20260829", arch, runId: "run-1" }, { minDurationNs: 0 });
+  const payload = aggregateVersionArch("v1.5.8", arch, [cell!], 0);
+  const adapters: Record<string, ReturnType<typeof buildAdapterMeta>> = {};
+  const scenarios: Record<string, ReturnType<typeof buildScenarioMeta>> = {};
+  for (const sr of cell!.summary.benchmarks) {
+    adapters[serverName(sr)] = buildAdapterMeta(sr);
+    for (const s of Object.keys(sr.saturation_mode_rps ?? {})) scenarios[s] = buildScenarioMeta(s);
+  }
+  const reg = { schema_version: "competitors/1" as const, adapters, languages: LANGUAGES };
+  const model = buildArchModel(payload, reg, { schema_version: "scenarios/1", scenarios, categories: CATEGORY_META });
+  return buildExplorerArch(model, payload, reg);
+}
+
+const x86 = explorer("x86_64");
+const arches = ["x86_64", "arm64"];
+const state = (patch: Partial<State> = {}): State => ({ ...emptyState("x86_64"), ...patch });
+const html = (patch: Partial<State> = {}) => renderView(x86, state(patch));
+
+describe("the data", () => {
+  test("states the real counts", () => {
+    expect(x86.servers.length).toBe(31);
+    expect(x86.configCount).toBe(52);
+    expect(x86.workloads.length).toBe(29);
+    expect(x86.categories.map((c) => c.id)).toEqual(["plain", "concurrency", "h2", "postgres", "redis", "memcached", "sessions", "realtime"]);
+    const per = Object.fromEntries(x86.categories.map((c) => [c.id, x86.workloads.filter((w) => w.cat === c.id).length]));
+    expect(per).toEqual({ plain: 5, concurrency: 5, h2: 2, postgres: 4, redis: 3, memcached: 3, sessions: 1, realtime: 6 });
+  });
+
+  test("an unknown scenario lands in Other, not in a wrong category", () => {
+    expect(categoryOf("upload-new-thing")).toBe("other");
+    expect(categoryOf("get-new-h2")).toBe("h2");
+    expect(languageGroup("cpp")).toBe(languageGroup("c"));
+    expect(languageGroup("node")).toBe(languageGroup("bun"));
+  });
+
+  test("verdicts follow the counting rule", () => {
+    const row = (id: string) => x86.servers.find((r) => r.id === id)!;
+    expect(row("fiber").cells["get-json"].v).toBe("s");
+    // The link limits both on POST 4 KiB; the loadgen defect covers HTTP/2: numbers, no verdict.
+    expect(row("fiber").cells["post-4k"]).toMatchObject({ n: "link" });
+    expect(row("fiber").cells["post-4k"].v).toBeUndefined();
+    expect(row("hertz").cells["get-json-h2"].n).toBe("loadgen");
+    // A server far below the link on the same row can still be told apart.
+    expect(row("express").cells["post-4k"].v).toBe("s");
+  });
+
+  test("a server row is the best configuration, and Celeris never the std engine", () => {
+    const cel = x86.servers.find((r) => r.id === "celeris")!;
+    expect(Object.values(cel.pick!)).not.toContain("celeris-std-h1");
+    const gin = x86.servers.find((r) => r.id === "gin")!;
+    const own = x86.configs.filter((c) => c.server === "gin").map((c) => c.cells["get-json"]?.r ?? 0);
+    expect(gin.cells["get-json"].r).toBe(Math.max(...own));
+  });
+
+  test("packing for the page loses nothing", () => {
+    for (const arch of arches) {
+      const a = explorer(arch);
+      const back = unpack(JSON.parse(JSON.stringify(pack(a))));
+      const strip = (x: XArch) => JSON.parse(JSON.stringify({ s: x.servers.map((r) => r.cells), c: x.configs.map((r) => r.cells) }));
+      expect(strip(back)).toEqual(strip(a));
+      expect(JSON.stringify(pack(a)).length).toBeLessThan(80_000);
+    }
+  });
+});
+
+describe("state in the URL", () => {
+  test("round-trips", () => {
+    const s = state({ arch: "arm64", view: "compare", cat: "redis", langs: ["go", "rust"], kinds: ["lib"], q: "a b&c", configs: true, vs: ["fiber", "c:gin-h2"], sort: "get-json", asc: true, p99: true });
+    expect(parseState(toQuery(s, arches), arches)).toEqual(s);
+    expect(toQuery(emptyState("x86_64"), arches)).toBe("");
+  });
+
+  test("ignores nonsense and caps the comparison", () => {
+    const s = parseState("?view=nope&arch=sparc&vs=a,b,c,d,e,a", arches);
+    expect(s.view).toBe("matrix");
+    expect(s.arch).toBe("x86_64");
+    expect(s.vs.length).toBe(MAX_PICKS);
+  });
+
+  test("the matrix opens on one category, comparison on all", () => {
+    expect(category(x86, state())).toBe("plain");
+    expect(category(x86, state({ view: "compare" }))).toBe("all");
+    expect(rankWorkload(x86, state({ view: "rank" })).id).toBe("get-json");
+    expect(rankWorkload(x86, state({ view: "rank", cat: "redis" })).cat).toBe("redis");
+  });
+});
+
+describe("filtering and views", () => {
+  test("Go web frameworks only is one setting, and Celeris survives every filter", () => {
+    const only = state({ langs: ["go"], kinds: ["framework"] });
+    expect(isGoOnly(only)).toBe(true);
+    expect(visibleRows(x86, only).map((r) => r.id).sort()).toEqual(["chi", "echo", "fiber", "gin", "hertz", "iris"]);
+    const nothing = state({ q: "no such server" });
+    expect(visibleRows(x86, nothing)).toEqual([]);
+    expect(renderView(x86, nothing)).toContain('<span class="nm">Celeris</span>');
+    expect(visibleRows(x86, state({ langs: ["c"] })).map((r) => r.name).sort()).toEqual(["Drogon", "H2O", "Lithium"]);
+  });
+
+  test("every configuration can be listed", () => {
+    expect(visibleRows(x86, state({ configs: true })).length).toBe(x86.configCount);
+  });
+
+  test("sorting is by throughput or name; a workload not run goes last either way", () => {
+    for (const asc of [false, true]) {
+      const rows = sortRows(x86.servers, "driver-redis-get", asc);
+      expect(rows[rows.length - 1].cells["driver-redis-get"]).toBeUndefined();
+    }
+    expect(html()).not.toContain("data-sort=\"p99");
+  });
+
+  test("no view renders a blank or a broken value, and the default row has its place", () => {
+    for (const view of ["matrix", "rank", "compare", "servers"] as const) {
+      const out = html({ view, cat: view === "matrix" ? "all" : "", vs: ["fiber", "gin", "actix-web"] });
+      expect(out).not.toMatch(/undefined|NaN|\[object|<td><\/td>/);
+      expect(out).toContain("not run in v1.5.8");
+    }
+  });
+
+  test("not-counted workloads carry their reason", () => {
+    expect(html()).toContain("The network link is the limit");
+    expect(html({ view: "rank", w: "churn-close" })).toContain("Not counted:");
+  });
+
+  test("names are escaped", () => {
+    const evil = { ...x86, servers: x86.servers.map((r) => (r.id === "gin" ? { ...r, name: '<img src=x onerror="1">' } : r)) };
+    expect(renderView(evil, state())).not.toContain("<img");
+  });
+
+  test("head to head counts only what can be compared", () => {
+    const t = headToHead(x86, x86.servers.find((r) => r.id === "fiber")!);
+    expect(t.f + t.l + t.s).toBe(t.n);
+    expect(t.n).toBeLessThan(x86.workloads.length);
+  });
+});

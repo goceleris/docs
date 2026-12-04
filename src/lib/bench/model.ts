@@ -54,6 +54,8 @@ export interface Workload {
   rivalEntry: Entry | null;
   /** Request-body bits/s as a share of the link, when that is large. */
   linkShare: number | null;
+  /** Request body size the scenario sends, 0 when it sends none. */
+  bodyBytes: number;
 }
 
 export interface Server {
@@ -254,6 +256,7 @@ export function buildArchModel(
       defaultStanding,
       rivalEntry,
       linkShare: share >= LINK_LIMIT_SHARE ? share : null,
+      bodyBytes: bytes,
     };
   });
 

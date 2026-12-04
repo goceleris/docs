@@ -100,7 +100,7 @@ const memoryRows = (a: ArchModel): Mem[] => {
   return [...rows, defaultRow(d, d ? f.wholeRunLine(d.workloads) : "", !!d)];
 };
 
-const numbers = (a: ArchModel, id?: string) => `/benchmarks/all/?arch=${a.arch}${id ? `#${a.arch}-${id}` : ""}`;
+const numbers = (a: ArchModel, id?: string) => `/benchmarks/all/?arch=${a.arch}${id ? `&view=rank&w=${id}` : ""}`;
 const dataUrl = bench ? `https://github.com/goceleris/docs/tree/main/results/${bench.version}` : "";
 const jsonLd = {
   "@context": "https://schema.org",
@@ -127,7 +127,7 @@ const jsonLd = {
           {bench.arches.map((a, i) => (
             <p class="runs" data-arch-idx={i}>{f.archName(a.arch)}: {f.runSummary(a)}.</p>
           ))}
-          <h1>Where Celeris is faster, level and slower</h1>
+          <h1>Celeris against other Go web frameworks</h1>
           <p class="lede">
             HTTP throughput on dedicated hardware, compared on each workload with the fastest other
             Go web framework: {rivalsNamed}.
@@ -249,7 +249,7 @@ const jsonLd = {
               </section>
 
               <section class="wrap block">
-                <h2>Where something else is faster</h2>
+                <h2>Where others are faster</h2>
                 <p class="say">
                   Every workload where any server, in any language, beat Celeris's best configuration by more than 5%,
                   including libraries and the workloads left out of the count.
@@ -300,7 +300,7 @@ const jsonLd = {
                     ))}
                   </tbody>
                 </table>
-                {a.memoryScope === "workload" && <p class="fine">Other workloads: open them under <a href={numbers(a)}>every number</a>.</p>}
+                {a.memoryScope === "workload" && <p class="fine">Other workloads: rank them under <a href={numbers(a)}>every number</a>.</p>}
               </section>
 
               <section class="wrap block" id={`not-counted-${a.arch}`}>
