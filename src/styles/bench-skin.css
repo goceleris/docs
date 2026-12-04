@@ -58,8 +58,9 @@
 .bench .score-nums { justify-content: space-between; gap: var(--sp-4); margin: var(--sp-4) 0 var(--sp-5); }
 .bench .score-nums dd { font-size: clamp(4.5rem, 11vw, 8rem); font-weight: var(--fw-bold); }
 .bench .score-nums dt { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-eyebrow); font-size: var(--fs-2xs); }
-.bench .score-nums .n-a dd { background: var(--hero-ink-a); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.bench .score-nums .n-a { filter: drop-shadow(0 0 24px var(--accent-glow)); }
+/* "ahead" is polarity, so its figure takes the ahead hue, not the brand green */
+.bench .score-nums .n-a dd { background: linear-gradient(180deg, var(--ahead-ink), var(--ahead)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bench .score-nums .n-a { filter: drop-shadow(0 0 24px color-mix(in oklab, var(--ahead) 35%, transparent)); }
 .bench .score .tiles { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 4px; margin-top: var(--sp-4); }
 .bench .score .tiles li { border: 1px solid color-mix(in oklab, var(--text) 8%, transparent); border-radius: var(--r-sm); transition: transform var(--dur-1) var(--ease); }
 .bench .score .tiles li:hover { transform: translateY(-2px); }
@@ -134,7 +135,8 @@
 }
 
 @media print {
-  .bench .score-nums .n-a dd, .bench .rankstats b { background: none !important; color: var(--accent-text) !important; }
+  .bench .score-nums .n-a dd { background: none !important; color: var(--ahead-ink) !important; }
+  .bench .rankstats b { background: none !important; color: var(--accent-text) !important; }
   .bench.story .b-hero::before, .bench.story .b-hero::after, .bench.explorer::before, .bench.explorer::after { display: none; }
   .bench .card, .bench .score, .bench table.mx { background-image: none !important; }
   .bench.story .b-hero .container { display: block !important; }
