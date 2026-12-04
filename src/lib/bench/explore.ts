@@ -372,7 +372,9 @@ export function tipLines(c: XCell | undefined, celeris: boolean): string[] {
   if (c.q === "suspect") lines.push("Flagged suspect by the harness");
   return lines;
 }
-const tip = (title: string, lines: string[]) => ` data-tip-title="${esc(title)}" data-tip="${esc(lines.join("|"))}"`;
+/** Off for the build-time first view: only the script reads these, and it redraws. */
+let withTips = true;
+const tip = (title: string, lines: string[]) => (withTips ? ` data-tip-title="${esc(title)}" data-tip="${esc(lines.join("|"))}"` : "");
 
 const suspect = (c: XCell) =>
   c.q === "suspect" ? `<span class="sus" aria-hidden="true">†</span><span class="sr-only">, flagged suspect</span>` : "";
@@ -759,7 +761,8 @@ ${filtered.length ? "" : empty("No server matches these filters. Only Celeris is
 <table class="servers"><caption class="sr-only">Servers, versions and memory, ${f.archName(a.arch)}</caption><thead><tr><th scope="col">Server</th>${run ? '<th scope="col">Peak memory</th><th scope="col">Steady</th>' : ""}<th scope="col">Version</th><th scope="col">Runtime</th><th scope="col">Workloads run</th></tr></thead><tbody>${body.join("")}</tbody></table>`;
 }
 
-export function renderView(a: XArch, s: State, columns = MAX_COLUMNS): string {
+export function renderView(a: XArch, s: State, columns = MAX_COLUMNS, tips = true): string {
+  withTips = tips;
   if (s.view === "rank") return rank(a, s);
   if (s.view === "compare") return compare(a, s, columns);
   if (s.view === "servers") return serversView(a, s);

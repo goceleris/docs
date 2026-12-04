@@ -113,7 +113,7 @@ const jsonLd = {
           <button type="button" class="reset" data-reset hidden>Clear filters</button>
         </div>
 
-        <div id="view" tabindex="-1" set:html={renderView(first, state)} />
+        <div id="view" tabindex="-1" set:html={renderView(first, state, undefined, false)} />
 
         {arches.map((a, i) => (
           <section class="about" data-arch-idx={i}>
