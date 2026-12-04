@@ -103,6 +103,19 @@ const fasterIn = (a: ArchModel, k: Scope) =>
     .sort((x, y) => y.ratio - x.ratio);
 const times = (r: number) => (r >= 1.95 ? `${r.toFixed(1)}× Celeris` : `${f.pct(r - 1)} over Celeris`);
 
+/** A narrower scope whose every verdict is the same on this architecture. */
+const sameAs = (a: ArchModel, k: Scope) =>
+  SCOPES.slice(0, SCOPES.indexOf(k)).find((other) => a.workloads.every((w) => w.scopes[other].standing.verdict === w.scopes[k].standing.verdict));
+
+/** Memory in plain figures: Celeris beside the range of the others listed. No cause is claimed. */
+const memorySentence = (rows: ReturnType<typeof memoryRows>, k: Scope) => {
+  const shown = rows.filter((r) => r.in.includes(k) && r.peak != null);
+  const cel = shown.find((r) => r.me === "best");
+  const others = shown.filter((r) => !r.me).map((r) => r.peak!);
+  if (!cel || !others.length) return "";
+  return `Celeris peaked at ${f.bytes(cel.peak)} (steady ${f.bytes(cel.steady)}); the other servers listed peaked between ${f.bytes(Math.min(...others))} and ${f.bytes(Math.max(...others))}.`;
+};
+
 /** Tint of a counted workload, from Celeris's side (same scale as the explorer). */
 const tone = (w: Workload, k: Scope) => {
   const s = standingOf(w, k);
@@ -206,7 +219,7 @@ const jsonLd = {
               </p>
             ))}
             <div class="selectors">
-              <Switch name="scope" legend="Compare with" caption options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k] }))} />
+              <Switch name="scope" legend="Compare with" caption options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k], count: members(bench.arches[0], k).length }))} />
               <Switch name="arch" legend="Server" caption options={bench.arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
             </div>
             <div class="actions">
@@ -244,6 +257,9 @@ const jsonLd = {
                         </li>
                       ))}
                     </ul>
+                    {sameAs(a, k) && (
+                      <p class="same">The same count as {SCOPE_NAMES[sameAs(a, k)!]}: the extra servers are faster on some workloads, but change no verdict.</p>
+                    )}
                     <p class="b-meta">
                       {f.cap(f.runSummary(a))}. Level means within 5%.{" "}
                       <a href={`#not-counted-${a.arch}-${k}`}>{t.excluded} more workloads are not counted</a>.
@@ -386,6 +402,9 @@ const jsonLd = {
                   <h2>{a.memoryScope === "workload" ? `Memory during ${lead.name}` : "Memory"}</h2>
                   <p class="say">Resident memory of the server process. Lower is better. {f.memoryNote(a)}{a.memoryScope === "run" && a.runs > 1 && ` Each figure is the mean of ${a.runs} runs.`}</p>
                 </header>
+                {SCOPES.map((k) => (
+                  <p class="memline" data-s={k}>{memorySentence(memory, k)}</p>
+                ))}
                 <div class="card">
                   <table class="plain mem">
                     <caption class="sr-only">Peak and steady memory per server on {f.archName(a.arch)}</caption>

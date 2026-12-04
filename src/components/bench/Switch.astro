@@ -3,7 +3,7 @@
 interface Props {
   name: "arch" | "scope";
   legend: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; count?: number }[];
   /** Show the legend as a visible caption. */
   caption?: boolean;
 }
@@ -17,7 +17,7 @@ const { name, legend, options, caption = false } = Astro.props;
       {options.map((o, i) => (
         <label>
           <input type="radio" name={name} value={o.value} id={`${name}-${o.value}`} data-idx={i} checked={i === 0} />
-          <span>{o.label}</span>
+          <span>{o.label}{o.count != null && <i> {o.count}<b class="sr-only"> servers</b></i>}</span>
         </label>
       ))}
     </div>
@@ -37,6 +37,7 @@ const { name, legend, options, caption = false } = Astro.props;
   .switch input { position: absolute; opacity: 0; pointer-events: none; }
   .switch span { display: block; padding: 0.35rem 0.8rem; border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-muted); white-space: nowrap; }
   .switch input:checked + span { background: var(--text); color: var(--canvas); }
+  .switch span i { font-style: normal; font-weight: var(--fw-normal); font-family: var(--font-mono); margin-left: 0.15em; }
   .switch input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
   /* Show only the checked architecture and scope. */

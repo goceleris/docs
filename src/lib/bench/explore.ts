@@ -340,10 +340,15 @@ const ordinal = (n: number) => {
   return `${n}${t > 10 && t < 14 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`;
 };
 
+/**
+ * The cue in a server's cell speaks about Celeris, like the story page does:
+ * ▲ Celeris is ahead of that server, ▼ Celeris is behind it. The key is the
+ * server's standing: faster (f), level (l) or slower (s) than Celeris.
+ */
 const GLYPH: Record<Verdict3, [string, string]> = {
-  f: ["▲", "faster than Celeris"],
-  l: ["≈", "level with Celeris"],
-  s: ["▼", "slower than Celeris"],
+  f: ["▼", "Celeris behind"],
+  l: ["≈", "level"],
+  s: ["▲", "Celeris ahead"],
 };
 const WHY_NOT: Record<string, string> = {
   loadgen: "Not compared: the load generator had a defect here",
@@ -363,7 +368,9 @@ export function tint(c: XCell | undefined): string {
   return `t-${c.v === "s" ? "a" : "b"}${gap < 0.15 ? 1 : gap < 0.35 ? 2 : 3}`;
 }
 
-const gapText = (c: XCell) => (c.v === "l" ? f.pct(c.d!) : `${Math.abs(Math.round(c.d! * 100))}%`);
+/** Celeris's lead over the cell's server; `d` is the server over Celeris. */
+export const lead = (d: number) => 1 / (1 + d) - 1;
+const gapText = (c: XCell) => (c.v === "l" ? f.pct(lead(c.d!)) : `${Math.abs(Math.round(lead(c.d!) * 100))}%`);
 
 /** Shape, size of the gap and words: never colour alone. */
 function cue(c: XCell): string {
@@ -378,8 +385,8 @@ export function tipLines(c: XCell | undefined, celeris: boolean): string[] {
   if (c.q === "dnf" && c.r == null) return ["Did not finish"];
   const lines = [`${f.exact(c.r!)} requests per second`];
   if (!celeris) {
-    if (c.v === "l") lines.push(`Level with Celeris (${f.pct(c.d!)})`);
-    else if (c.v) lines.push(`${gapText(c)} ${GLYPH[c.v][1]}: Celeris ${c.v === "s" ? "ahead" : "behind"}`);
+    if (c.v === "l") lines.push(`Level: Celeris ${f.pct(lead(c.d!))}`);
+    else if (c.v) lines.push(`Celeris is ${gapText(c)} ${c.v === "s" ? "ahead of" : "behind"} this server`);
     else if (c.n) lines.push(WHY_NOT[c.n]);
   }
   lines.push(`p99 at full load ${f.ms(c.p ?? null)}`);
@@ -396,17 +403,14 @@ const suspect = (c: XCell) =>
 const SUSPECT_NOTE = `<p class="hint"><span class="sus" aria-hidden="true">†</span> Flagged suspect by the harness: the run completed but went over its error budget.</p>`;
 const memoryLine = (c: XCell) =>
   c.m ? `<small>peak ${f.bytes(c.m[0])}, steady ${f.bytes(c.m[1])}</small>` : `<small>memory not recorded</small>`;
-/** Ties the colour (Celeris's side) to the glyph in the cell (that server's side). */
+/** Colour and glyph say the same thing, from Celeris's side. */
 const legend = () =>
   `<p class="legend">${[
-    ["k-a", "▼", "server slower", "Celeris ahead"],
-    ["k-b", "▲", "server faster", "Celeris behind"],
-    ["k-l", "≈", "", "Within 5%"],
+    ["k-a", "▲", "Celeris ahead"],
+    ["k-b", "▼", "Celeris behind"],
+    ["k-l", "≈", "Within 5%"],
   ]
-    .map(
-      ([k, glyph, theirs, ours]) =>
-        `<span class="key ${k}"><i aria-hidden="true">${glyph}</i> ${theirs ? `<span class="long">${theirs}: </span>` : ""}${ours}</span>`,
-    )
+    .map(([k, glyph, words]) => `<span class="key ${k}"><i aria-hidden="true">${glyph}</i> ${words}</span>`)
     .join("")}</p>`;
 const noDefaultLine = (a: XArch) =>
   a.def ? "" : `<p class="defline">Celeris default configuration: not run in ${esc(a.version)}.</p>`;
@@ -538,7 +542,7 @@ function matrix(a: XArch, s: State, columns: number): string {
   const tables = cats.map((id) => matrixTable(a, s, workloadsIn(a, id), columns, rows, catName(a, id), id, cats.length === 1)).join("");
   const shown = workloadsIn(a, cat);
   const anySuspect = shown.some((w) => [celerisOf(a), ...rows].some((r) => r.cells[w.id]?.q === "suspect"));
-  return `<div class="viewhead">${legend()}</div>${nothing}${tables}${noDefaultLine(a)}<p class="hint">Requests per second, higher is better. Select a column heading to sort, a server to compare it with Celeris. ▲ ▼ and % say how that server compares with Celeris.</p>${footnotes(a, shown, s.scope)}${anySuspect ? SUSPECT_NOTE : ""}`;
+  return `<div class="viewhead">${legend()}</div>${nothing}${tables}${noDefaultLine(a)}<p class="hint">Requests per second, higher is better. Select a column heading to sort, a server to compare it with Celeris. ▲ ▼ and % are Celeris's lead over that server.</p>${footnotes(a, shown, s.scope)}${anySuspect ? SUSPECT_NOTE : ""}`;
 }
 
 // ---- rank one workload ----
@@ -629,7 +633,7 @@ ${ran.length > 1 ? "" : empty(`No server in "${SCOPE_NAMES[s.scope]}" matching t
 ${missing(false).length ? `<p class="hint">Not run by: ${esc(missing(false).join(", "))}.</p>` : ""}
 ${missing(true).length ? `<p class="hint">Did not finish: ${esc(missing(true).join(", "))}.</p>` : ""}
 ${ran.some((r) => r.cells[w.id].q === "suspect") ? SUSPECT_NOTE : ""}
-<p class="hint">Bars start at zero. ▲ ▼ and % say how that server compares with Celeris. p99 is the 99th-percentile response time at full load: shown, never ranked.</p>`;
+<p class="hint">Bars start at zero. ▲ ▼ and % are Celeris's lead over that server. p99 is the 99th-percentile response time at full load: shown, never ranked.</p>`;
 }
 
 // ---- compare ----
@@ -758,7 +762,7 @@ function compare(a: XArch, s: State, columns: number): string {
       : `<p class="hint">${esc(a.memoryNote)}</p>`;
 
   const swap = switcher(s, sets.map((set) => set.map((c) => c.name).join(" · ")), "cmp");
-  return `${picker}<ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row)).join("")}</ul><div class="viewhead">${legend()}${noDefaultLine(a)}</div>${swap}${tables}${memory}${footnotes(a, workloadsIn(a, cat), s.scope)}<p class="hint">▲ ▼ and % say how that server compares with Celeris. p99 is shown, never ranked.</p>`;
+  return `${picker}<ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row)).join("")}</ul><div class="viewhead">${legend()}${noDefaultLine(a)}</div>${swap}${tables}${memory}${footnotes(a, workloadsIn(a, cat), s.scope)}<p class="hint">▲ ▼ and % are Celeris's lead over that server. p99 is shown, never ranked.</p>`;
 }
 
 // ---- servers ----

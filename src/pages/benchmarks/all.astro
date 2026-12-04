@@ -144,10 +144,7 @@ const jsonLd = {
               <p class="tally" data-s={k}>
                 Best of its {a.celerisConfigs} configurations against the fastest other server of "{SCOPE_NAMES[k]}", {f.archName(a.arch)}:{" "}
                 {a.tallies[k].ahead} ahead, {a.tallies[k].level} level, {a.tallies[k].behind} behind of {a.tallies[k].counted} counted.
-                Default configuration ({a.defaultMeans}):
-                {a.defaultTallies
-                  ? ` ${a.defaultTallies[k].ahead} ahead, ${a.defaultTallies[k].level} level, ${a.defaultTallies[k].behind} behind of ${a.defaultTallies[k].counted}.`
-                  : ` not run in ${a.version}.`}{" "}
+                {a.defaultTallies && `Default configuration: ${a.defaultTallies[k].ahead} ahead, ${a.defaultTallies[k].level} level, ${a.defaultTallies[k].behind} behind of ${a.defaultTallies[k].counted}.`}{" "}
                 <a href="/methodology#counting">How this is counted</a>.
               </p>
             ))}

@@ -169,18 +169,20 @@
   .bench .h2h-card .split i { font-size: var(--t-fine); }
 }
 
-/* ---------- light: depth from tint and shadow, selection drawn softly ---------- */
-[data-theme="light"] .bench .seg button[aria-pressed="true"],
-[data-theme="light"] .bench .chips button[aria-pressed="true"],
-[data-theme="light"] .bench .switch input:checked + span {
-  background: #fff;
-  color: var(--accent-text);
-  border-color: var(--border-accent);
-  box-shadow: inset 0 0 0 1px var(--border-accent), 0 1px 3px oklch(0.45 0.08 150 / 0.18);
+/* ---------- light: depth from tint and shadow ---------- */
+/* selected is filled, in a tint dark text reads on; the button keeps the landing's own recipe */
+[data-theme="light"] .bench .switch input:checked + span,
+[data-theme="light"] .bench .seg.parts button[aria-pressed="true"],
+[data-theme="light"] .bench .seg.wl button[aria-pressed="true"],
+[data-theme="light"] .bench .chips button[aria-pressed="true"] {
+  background: oklch(0.86 0.14 145);
+  color: oklch(0.2 0.05 150);
+  border-color: oklch(0.55 0.16 145);
+  box-shadow: inset 0 0 0 1px oklch(0.55 0.16 145);
 }
 [data-theme="light"] .bench .switch-row, [data-theme="light"] .bench .seg.parts { background: color-mix(in oklab, var(--accent) 7%, #eef1f4); border-color: transparent; }
 [data-theme="light"] .bench.story .b-hero { background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 9%, var(--canvas)), var(--canvas) 85%); }
-[data-theme="light"] .bench.story .b-hero::after, [data-theme="light"] .bench.explorer::after { background: radial-gradient(48% 52% at 76% -6%, oklch(0.75 0.17 142 / 0.34) 0%, transparent 68%); }
+[data-theme="light"] .bench.story .b-hero::after, [data-theme="light"] .bench.explorer::after { background: radial-gradient(48% 52% at 76% -6%, oklch(0.75 0.17 142 / 0.24) 0%, transparent 68%); }
 [data-theme="light"] .bench.story .b-hero::before, [data-theme="light"] .bench.explorer::before { background-image: linear-gradient(oklch(0.4 0.05 150 / 0.07) 1px, transparent 1px), linear-gradient(90deg, oklch(0.4 0.05 150 / 0.07) 1px, transparent 1px); }
 [data-theme="light"] .bench :is(.card, .score, table.mx, table.cmp, .chartcard, table.servers, .h2h-card, .standing, .rankhead, .fold) {
   background-color: #fff;
@@ -188,5 +190,30 @@
   border-color: oklch(0.55 0.03 150 / 0.18);
   box-shadow: 0 1px 2px oklch(0.4 0.05 150 / 0.08), 0 10px 30px oklch(0.4 0.06 150 / 0.1);
 }
-[data-theme="light"] .bench .b-hero .b-btn, [data-theme="light"] .bench .next .b-btn { background: #0b6e33; color: #fff; box-shadow: 0 6px 18px oklch(0.45 0.12 150 / 0.28); }
-[data-theme="light"] .bench .b-hero .b-btn:hover, [data-theme="light"] .bench .next .b-btn:hover { color: #fff; }
+[data-theme="light"] .bench .score-nums .n-b dd, [data-theme="light"] .bench .standing .n-b b { color: var(--behind); }
+
+/* ---------- the count: ahead and behind lead, level steps back, each centred ---------- */
+.bench .score-nums { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; text-align: center; }
+.bench .score-nums div { align-items: center; }
+.bench .score-nums .n-l dd { font-size: clamp(3rem, 7vw, 5rem); font-weight: var(--fw-semibold); color: var(--text-faint); }
+.bench .score .tiles li.t-a1 { --tone: color-mix(in oklab, var(--ahead) 22%, transparent); }
+.bench .score .tiles li.t-a2 { --tone: color-mix(in oklab, var(--ahead) 32%, transparent); }
+.bench .score .tiles li.t-b1 { --tone: color-mix(in oklab, var(--behind) 22%, transparent); }
+.bench .score .tiles li.t-b2 { --tone: color-mix(in oklab, var(--behind) 32%, transparent); }
+.bench .score .tiles { grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr)); }
+
+/* narrower than the two columns: the count comes before the explanation */
+@media (max-width: 1079px) {
+  .bench.story .b-hero .container { display: flex; flex-direction: column; }
+  .bench.story .b-hero .selectors { order: 1; margin-top: var(--sp-4); }
+  .bench.story .b-hero .score { order: 2; margin-top: var(--sp-4); }
+  .bench.story .b-hero .lede { order: 3; font-size: var(--t-body); }
+  .bench.story .b-hero .actions { order: 4; }
+  .bench.story .b-hero .selectors + .actions { margin-top: var(--sp-4); }
+}
+@media (max-width: 760px) {
+  .bench .score .tiles { grid-template-columns: repeat(3, 1fr); }
+  .bench .score figcaption { font-size: var(--t-note); }
+  .bench.story .b-hero { padding-top: var(--sp-5); }
+}
+@media (max-width: 360px) { .bench .score .tiles { grid-template-columns: repeat(2, 1fr); } }

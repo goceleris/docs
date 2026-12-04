@@ -26,6 +26,7 @@
   --t-body: 1rem;
   --t-ui: 0.875rem;
   --t-fine: 0.8125rem; /* 13px: the smallest text that carries meaning */
+  --t-note: 0.875rem;  /* 14px: explanations, which carry the credibility */
 
   --stick: calc(var(--header-h) - 8px);
   --card-r: var(--r-lg);
@@ -62,7 +63,7 @@
 .bench .say { color: var(--text-muted); line-height: 1.6; max-width: 62ch; margin-top: var(--sp-3); }
 .bench .say.note { border-left: 2px solid var(--border-strong); padding-left: var(--sp-4); font-size: var(--t-ui); }
 .bench .b-sub { color: var(--text-muted); font-size: var(--t-ui); margin-top: var(--sp-3); }
-.bench .b-meta, .bench .hint, .bench .fine { font-size: var(--t-fine); line-height: 1.55; color: var(--text-faint); max-width: 90ch; }
+.bench .b-meta, .bench .hint, .bench .fine { font-size: var(--t-note); line-height: 1.55; color: var(--text-muted); max-width: 90ch; }
 .bench .b-meta, .bench .hint { margin-top: var(--sp-2); }
 .bench .defline { font-size: var(--t-fine); color: var(--text-faint); margin-top: var(--sp-2); }
 
@@ -92,7 +93,7 @@
 .bench .toc { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); padding-block: var(--sp-4); border-block: 1px solid var(--border); font-size: var(--t-ui); }
 .bench .toc a { color: var(--text-muted); text-decoration: none; }
 .bench .toc a:hover { color: var(--accent-text); }
-.bench .b-section { margin-top: var(--section-y); scroll-margin-top: calc(var(--header-h) + var(--sp-4)); }
+.bench .b-section { margin-top: clamp(2.75rem, 5vw, 4.5rem); scroll-margin-top: calc(var(--header-h) + var(--sp-4)); }
 .bench .b-section > header { margin-bottom: var(--sp-5); }
 
 /* ---------- selectors ---------- */
@@ -152,7 +153,9 @@
 .bench .bars td.gap { text-align: left; }
 .bench .bars small.ref { color: var(--text-muted); font-weight: var(--fw-semibold); }
 .bench .bars tr[data-row]:hover > * { background-color: color-mix(in oklab, var(--text) 4%, transparent); }
-.bench .chart figcaption { margin-top: var(--sp-4); font-size: var(--t-fine); line-height: 1.55; color: var(--text-faint); max-width: 90ch; }
+.bench .chart figcaption { margin-top: var(--sp-4); font-size: var(--t-note); line-height: 1.55; color: var(--text-muted); max-width: 90ch; }
+.bench .memline { font-size: var(--t-body); color: var(--text); margin-bottom: var(--sp-4); max-width: 70ch; }
+.bench .same { margin-top: var(--sp-3); font-size: var(--t-note); color: var(--text-muted); }
 
 /* ---------- story: all counted ---------- */
 .bench .leads-head, .bench .leads li { display: grid; grid-template-columns: 20rem 1fr 6rem; align-items: center; gap: var(--sp-4); }
@@ -196,7 +199,7 @@
 .bench .mem tr.me th { box-shadow: inset 3px 0 0 var(--accent); padding-left: var(--sp-3); font-weight: var(--fw-semibold); }
 .bench .mem tr.me td { font-weight: var(--fw-semibold); }
 .bench .mem thead th small { display: block; font-size: var(--fs-2xs); }
-.bench .mini { display: block; height: 6px; margin-top: 6px; }
+.bench .mini { display: block; height: 10px; margin-top: 6px; }
 .bench .mini > * { display: block; height: 100%; min-width: 2px; background: color-mix(in oklab, var(--text) 22%, transparent); border-radius: 0 3px 3px 0; }
 .bench .mem .me .mini > * { background: var(--accent); }
 
@@ -239,13 +242,14 @@
 .bench .seg button:hover { background: var(--surface-2); color: var(--text); }
 .bench .seg button[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); font-weight: var(--fw-semibold); }
 
-.bench .stickybar { position: sticky; top: var(--stick); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding-block: var(--sp-2); background: var(--canvas); border-bottom: 1px solid var(--border); }
+.bench .stickybar { position: sticky; top: var(--stick); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding-block: var(--sp-2); background: var(--canvas); border-bottom: 1px solid var(--border); }
 .bench .stickybar .workloads { flex: 1 0 100%; }
-.bench .tools { display: flex; flex-wrap: wrap; flex: 1 1 24rem; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
+.bench .tools { display: flex; flex-wrap: wrap; flex: 1 1 30rem; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
+.bench .tools .switch span { padding-inline: 0.6rem; }
 .bench .narrowsearch { display: none; }
 .bench .morebtn { background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 0.35rem 0.75rem; font-size: var(--t-ui); white-space: nowrap; }
 .bench .morebtn[aria-expanded="true"] { border-color: var(--accent-text); color: var(--accent-text); }
-.bench .search { flex: 0 1 11rem; min-width: 0; }
+.bench .search { flex: 0 1 9rem; min-width: 0; }
 .bench input[type="search"], .bench select { width: 100%; font: inherit; font-size: var(--t-ui); color: var(--text); background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 0.4rem 0.7rem; }
 .bench select { appearance: none; padding-right: 2rem; width: auto; max-width: 100%; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 0.95rem center, right 0.65rem center; background-size: 5px 5px; background-repeat: no-repeat; }
 .bench select:disabled { opacity: 0.5; }
@@ -532,7 +536,9 @@
   .bench .selectors .switch, .bench .selectors .switch-row { width: 100%; }
   .bench .selectors .switch-row { display: flex; }
   .bench .selectors label { flex: 1 1 auto; text-align: center; }
-  .bench .selectors .switch span { padding-inline: 0.35rem; font-size: var(--t-fine); }
+  .bench .selectors .switch span { padding-inline: 0.25rem; font-size: var(--t-fine); }
+  .bench .selectors .switch span i { display: block; font-size: 0.75rem; margin: 0; }
+  .bench .selectors label { flex: 1 1 0; }
   .bench .fold > summary { padding: var(--sp-3) var(--sp-4); }
   .bench .fold > :not(summary) { margin-inline: var(--sp-4); }
   .bench .fold > summary small { flex: 1 0 100%; padding-left: 1.9rem; }
@@ -575,3 +581,8 @@
   .bench .b-section, .bench section.cat { margin-top: 1.5rem; }
   .bench tr, .bench .ranks li, .bench .tiles li { break-inside: avoid; }
 }
+
+/* ---------- explorer: navigation, selection and filtering each look their own ---------- */
+.bench .stickybar .tabs button, .bench .tabs button { border-radius: 0; border: 0; border-bottom: 2px solid transparent; font-weight: var(--fw-medium); padding-inline: 0.45rem; }
+.bench .stickybar .tabs button[aria-pressed="true"], .bench .tabs button[aria-pressed="true"] { background: none; box-shadow: none; color: var(--text); border-bottom-color: var(--accent); font-weight: var(--fw-semibold); }
+.bench .seg.cats button[aria-pressed="true"] { background: var(--accent-wash); box-shadow: none; color: var(--accent-text); border-color: var(--border-accent); }
