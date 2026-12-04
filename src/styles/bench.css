@@ -18,7 +18,7 @@
   --level: var(--text-faint);
   --tint-1: 13%;
   --tint-2: 24%;
-  --tint-3: 36%;
+  --tint-3: 32%;
 
   --t-display: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem);
   --t-h2: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
@@ -34,11 +34,11 @@
 [data-theme="light"] .bench {
   --ahead: #00805f;
   --behind: #c2570c;
-  --ahead-ink: #00684d;
-  --behind-ink: #944208;
+  --ahead-ink: #005c44;
+  --behind-ink: #8a3d07;
   --tint-1: 10%;
-  --tint-2: 18%;
-  --tint-3: 28%;
+  --tint-2: 17%;
+  --tint-3: 25%;
 }
 
 .bench [hidden] { display: none !important; }
@@ -272,7 +272,7 @@
 .bench .mx td .v, .bench .cmp td .v { display: block; font-weight: 500; }
 .bench .mx td .cue, .bench .cmp td .cue { display: block; }
 /* figures sit on tints: the faint ink is not enough there */
-.bench .mx td small, .bench .cmp td small { color: var(--text-muted); }
+.bench .mx td small, .bench .cmp td small, .bench .mx tbody.pin small { color: var(--text-muted); }
 .bench .mx td.x, .bench .cmp td.x { font-family: var(--font-sans); font-size: var(--t-fine); color: var(--text-faint); }
 .bench table.mx thead th:first-child, .bench table.cmp thead th:first-child { border-top-left-radius: var(--card-r); }
 .bench table.mx thead th:last-child, .bench table.cmp thead th:last-child { border-top-right-radius: var(--card-r); }
