@@ -181,6 +181,7 @@ const jsonLd = [
                     </div>
                   ))}
                 </div>
+                <p class="bench-note">Same rows, in the same order as the throughput side. p99 is not a ranking: the load generator's latency passes have a known limit.</p>
                 {celP99 != null && (
                   <div class="bench-kpi">
                     <span class="kpi-n">{fmtMs(celP99)}</span>
