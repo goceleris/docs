@@ -317,7 +317,8 @@
 /* ---------- explorer: ranking ---------- */
 .bench .seg.wl { margin-top: var(--sp-4); }
 .bench .seg.wl button { border-color: var(--border); }
-.bench .pick { display: inline-flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-4); font-size: var(--t-fine); color: var(--text-faint); max-width: 100%; }
+.bench .pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-4); font-size: var(--t-fine); color: var(--text-faint); max-width: 100%; }
+.bench .pick select { min-width: 0; text-overflow: ellipsis; }
 .bench .rankhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--sp-4) var(--sp-7); margin-top: var(--sp-5); }
 .bench .rankstats { display: flex; gap: var(--sp-6); }
 .bench .rankstats p { display: flex; flex-direction: column; }
