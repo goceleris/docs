@@ -465,6 +465,8 @@
 }
 
 @media (max-width: 360px) {
+  .bench .mem td small { width: auto; max-width: 28vw; }
+  .bench .mem th, .bench .mem td { padding-left: var(--sp-2); font-size: var(--t-fine); }
   .bench .tiles { grid-template-columns: repeat(2, 1fr); }
   .bench .b-head { flex-wrap: wrap; }
   .bench .tools { flex-wrap: wrap; }
