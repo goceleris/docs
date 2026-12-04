@@ -113,6 +113,8 @@
 .bench .mx tbody.pin td .v { color: var(--accent-text); }
 
 @media (max-width: 760px) {
+  .bench.explorer h1 { font-size: 1.625rem; }
+  .bench.explorer::before, .bench.explorer::after { height: 18rem; }
   .bench .stickybar { display: contents; }
   .bench .tabs { border-bottom: 1px solid var(--border-strong); }
   .bench .mx td .v { font-size: var(--t-fine); }
