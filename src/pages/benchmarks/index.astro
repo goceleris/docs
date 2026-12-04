@@ -32,7 +32,12 @@ const PHRASE: Record<Scope, string> = {
 const detail = (a: ArchModel, k: Scope) => {
   const m = members(a, k);
   if (k === "go") return andList(m.map((s) => s.name), "or");
-  const languages = [...new Set(m.map((s) => languageName(s.language)))];
+  // Go first, then by how many servers each language has.
+  const tally = new Map<string, number>();
+  for (const s of m) tally.set(s.language, (tally.get(s.language) ?? 0) + 1);
+  const languages = [...tally]
+    .sort(([x, a_], [y, b]) => Number(y === "go") - Number(x === "go") || b - a_ || languageName(x).localeCompare(languageName(y)))
+    .map(([l]) => languageName(l));
   return k === "fw"
     ? `${m.length} of them, in ${andList(languages)}`
     : `${m.length} of them, libraries and standard libraries included`;

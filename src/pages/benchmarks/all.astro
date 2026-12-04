@@ -21,6 +21,7 @@ import {
   statusText,
 } from "../../lib/bench/explore";
 
+const AGAINST = { go: "Go frameworks", fw: "all frameworks", all: "everything" } as const;
 const explorer = loadExplorer();
 const arches = explorer?.data ?? [];
 const first = arches[0];
@@ -65,14 +66,13 @@ const jsonLd = {
               </div>
             ))}
           </div>
-          <Switch name="arch" legend="Server" options={arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
           {arches.map((a, i) =>
             SCOPES.map((k) => (
               <a class="standing" href="/benchmarks/" data-carry data-arch-idx={i} data-s={k}>
                 <span class="n-a"><b>{a.tallies[k].ahead}</b> ahead</span>
                 <span class="n-l"><b>{a.tallies[k].level}</b> level</span>
                 <span class="n-b"><b>{a.tallies[k].behind}</b> behind</span>
-                <small>Celeris against {SCOPE_NAMES[k].toLowerCase()}, of {a.tallies[k].counted} comparable workloads</small>
+                <small>Celeris against {AGAINST[k]}, of {a.tallies[k].counted} comparable workloads</small>
               </a>
             )),
           )}
@@ -86,6 +86,7 @@ const jsonLd = {
           </div>
           <div class="tools" role="group" aria-label="Narrow the servers">
             <Switch name="scope" legend="Compare with" options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k] }))} />
+            <Switch name="arch" legend="Server" options={arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
             <label class="catsel" data-not="servers"><span class="sr-only">Workload category</span>
               <select data-catsel>
                 {categories.map((c) => <option value={c.id}>{c.name}</option>)}
@@ -115,6 +116,10 @@ const jsonLd = {
             <div class="chips" role="group" aria-labelledby="l-kind">
               {kinds.map((k) => <button type="button" data-kind={k.id} aria-pressed="false">{k.name}</button>)}
             </div>
+          </div>
+          <div class="line narrowsearch">
+            <span class="lbl">Name</span>
+            <label class="search"><span class="sr-only">Search servers by name</span><input type="search" data-q placeholder="Search" autocomplete="off" spellcheck="false" /></label>
           </div>
           <div class="line">
             <span class="lbl">Show</span>
@@ -191,7 +196,8 @@ const jsonLd = {
     const arches = data.map((a) => a.arch);
     const view = document.getElementById("view")!;
     const status = document.getElementById("status")!;
-    const q = root.querySelector<HTMLInputElement>("[data-q]")!;
+    // Two places for the search box: the bar, and the filter panel on a phone.
+    const boxes = [...root.querySelectorAll<HTMLInputElement>("[data-q]")];
     const bar = document.getElementById("controls")!;
     const panel = document.getElementById("more-filters")!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -229,7 +235,7 @@ const jsonLd = {
       for (const r of all<HTMLInputElement>(".scope-switch input")) r.checked = r.value === state.scope;
       root.querySelector<HTMLSelectElement>("[data-catsel]")!.value = category(a, state);
       root.dataset.view = state.view;
-      if (q.value !== state.q) q.value = state.q;
+      for (const q of boxes) if (q.value !== state.q) q.value = state.q;
       root.querySelector<HTMLInputElement>("[data-configs]")!.checked = state.configs;
       root.querySelector<HTMLInputElement>("[data-p99]")!.checked = state.p99;
       for (const el of all<HTMLElement>("[data-only]")) el.hidden = el.dataset.only !== state.view;
@@ -311,7 +317,7 @@ const jsonLd = {
       }
       else if ("add" in el.dataset && el.value && state.vs.length < MAX_PICKS) change({ vs: [...state.vs, el.value] }, { push: true });
     });
-    q.addEventListener("input", () => change({ q: q.value }, { fade: false }));
+    for (const q of boxes) q.addEventListener("input", () => change({ q: q.value }, { fade: false }));
     addEventListener("popstate", () => {
       state = parseState(location.search, arches);
       draw();
