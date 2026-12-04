@@ -1,0 +1,139 @@
+/*
+ * Direction 2, "expressive": the landing hero's language, carried through.
+ * Designed for dark first, correct in light. It reuses the landing page's own
+ * tokens (depth, edge highlight, grid, glow, neutral bar) rather than new ones.
+ * Gradient and glow are only ever Celeris's bars and the headline figures,
+ * never the matrix tints, which have to stay readable as data.
+ */
+
+.bench { --hero-ink-a: linear-gradient(180deg, var(--accent-bright), var(--accent-dim)); --other-bar: var(--bar-neutral); }
+[data-theme="light"] .bench { --hero-ink-a: linear-gradient(180deg, #0b7d3d, #005c42); }
+
+/* ---------- backdrop: the landing grid and glow ---------- */
+.bench.story .b-hero, .bench.explorer { position: relative; isolation: isolate; }
+.bench.story .b-hero { overflow: clip; }
+.bench.story .b-hero::before, .bench.explorer::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 40rem; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(color-mix(in oklab, var(--text) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--text) 5%, transparent) 1px, transparent 1px);
+  background-size: 30px 30px;
+  -webkit-mask-image: radial-gradient(120% 80% at 28% 0%, #000, transparent 72%);
+  mask-image: radial-gradient(120% 80% at 28% 0%, #000, transparent 72%);
+}
+.bench.story .b-hero::after, .bench.explorer::after {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 40rem; z-index: -1; pointer-events: none;
+  background: radial-gradient(48% 52% at 76% -6%, var(--accent-glow) 0%, transparent 68%);
+}
+.bench.story .b-hero { border-bottom: 1px solid var(--border); padding-block: clamp(2.5rem, 6vw, 5rem) var(--sp-8); }
+.bench.explorer::before, .bench.explorer::after { height: 28rem; }
+
+/* ---------- cards with depth ---------- */
+.bench .card, .bench .score, .bench table.mx, .bench table.cmp, .bench .chartcard, .bench table.servers, .bench .h2h-card, .bench .filterpanel, .bench .b-empty, .bench .nc > li {
+  background-color: var(--surface-1);
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--surface-2) 70%, transparent), transparent 12rem);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--edge-highlight), var(--shadow-3);
+}
+.bench .nc > li { border-radius: var(--card-r); padding: var(--sp-4) var(--sp-5); }
+
+/* ---------- selection ---------- */
+.bench .seg button[aria-pressed="true"],
+.bench .chips button[aria-pressed="true"],
+.bench .go[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+  border-color: transparent;
+  color: var(--text-on-accent);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.45), 0 2px 12px var(--accent-glow);
+}
+.bench .b-hero .b-btn, .bench .next .b-btn {
+  border: 0; color: var(--text-on-accent);
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.45), 0 4px 16px var(--accent-glow);
+}
+.bench .b-hero .b-btn:hover, .bench .next .b-btn:hover { filter: brightness(1.06); color: var(--text-on-accent); }
+
+/* ---------- story hero: copy beside the count ---------- */
+.bench.story h1 { font-size: var(--fs-hero); line-height: var(--lh-display); }
+.bench .score { margin-top: var(--sp-7); border-radius: var(--r-lg); padding: clamp(1.1rem, 2.5vw, 2rem); }
+.bench .score figcaption { font-size: var(--t-body); }
+.bench .score-nums { justify-content: space-between; gap: var(--sp-4); margin: var(--sp-4) 0 var(--sp-5); }
+.bench .score-nums dd { font-size: clamp(4.5rem, 11vw, 8rem); font-weight: var(--fw-bold); }
+.bench .score-nums dt { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-eyebrow); font-size: var(--fs-2xs); }
+.bench .score-nums .n-a dd { background: var(--hero-ink-a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bench .score-nums .n-a { filter: drop-shadow(0 0 24px var(--accent-glow)); }
+.bench .score .tiles { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 4px; margin-top: var(--sp-4); }
+.bench .score .tiles li { border: 1px solid color-mix(in oklab, var(--text) 8%, transparent); border-radius: var(--r-sm); transition: transform var(--dur-1) var(--ease); }
+.bench .score .tiles li:hover { transform: translateY(-2px); }
+.bench .score .tiles .t-val { font-size: var(--t-h3); font-weight: var(--fw-semibold); }
+@media (min-width: 1080px) {
+  .bench.story .b-hero .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--sp-7); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
+  .bench.story .b-hero .container > :not(.score) { grid-column: 1; }
+  .bench.story .b-hero h1 { font-size: clamp(2.75rem, 4vw, 3.5rem); }
+  .bench.story .b-hero .score { grid-column: 2; grid-row: 1 / -1; margin-top: 0; }
+}
+
+/* ---------- sections ---------- */
+.bench .toc { border: 0; padding-block: var(--sp-5) 0; }
+.bench .toc a { border: 1px solid var(--border); border-radius: var(--r-full); padding: 0.3rem 0.85rem; background: var(--surface-1); }
+.bench .toc a:hover { border-color: var(--border-accent); }
+.bench .b-section h2 { font-size: var(--fs-2xl); }
+.bench.story .eyebrow { color: var(--accent-text); }
+.bench .card { padding: clamp(1.25rem, 3vw, 2.25rem); }
+
+/* ---------- larger charts, Celeris lit ---------- */
+.bench .bars { font-size: var(--t-body); }
+.bench .bars th, .bench .bars td { height: 3.1rem; }
+.bench .bars .track span { height: 24px; background: var(--other-bar); border-radius: 0 5px 5px 0; }
+.bench .bars .me .track span, .bench .ranks li.me .bar i, .bench .mem .me .mini > *, .bench .cmp td.me .mini > * {
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent-bright));
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+.bench .bars .me.default .track span, .bench .ranks li.me.def .bar i { background: color-mix(in oklab, var(--accent) 40%, transparent); box-shadow: none; }
+.bench .bars .me > * { background-color: var(--accent-wash); }
+.bench .lead-track { height: 18px; }
+.bench .ranks .bar i { height: 22px; background: var(--other-bar); border-radius: 0 5px 5px 0; }
+.bench .ranks li { min-height: 3.1rem; }
+.bench .ranks li.me { background: linear-gradient(90deg, var(--accent-wash), transparent 85%); }
+.bench .rankstats b { font-size: 3rem; font-weight: var(--fw-bold); background: var(--hero-ink-a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- explorer ---------- */
+.bench.explorer h1 { font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem); }
+.bench .stickybar {
+  margin-inline: calc(-1 * var(--sp-3)); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--surface-1) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: var(--edge-highlight), var(--shadow-2);
+}
+.bench .mx th, .bench .mx td { padding-block: 0.6rem; }
+.bench .mx td .v { font-size: var(--t-body); }
+.bench .mx tbody.pin th, .bench .mx tbody.pin td {
+  background-color: var(--surface-2);
+  background-image: linear-gradient(var(--accent-wash), var(--accent-wash));
+  border-bottom-color: var(--border-accent);
+}
+.bench .mx tbody.pin td .v { color: var(--accent-text); }
+
+@media (max-width: 760px) {
+  .bench .stickybar { display: contents; }
+  .bench .tabs { border-bottom: 1px solid var(--border-strong); }
+  .bench .mx td .v { font-size: var(--t-fine); }
+  .bench .score-nums dd { font-size: 4.5rem; }
+  .bench .score .tiles { grid-template-columns: repeat(3, 1fr); }
+  .bench .score .tiles .t-val { font-size: var(--t-body); }
+  .bench .ranks .bar i { height: 12px; }
+  .bench .bars .track span { height: 20px; }
+}
+@media (max-width: 640px) {
+  .bench .card { padding: var(--sp-4); }
+  .bench .bars th, .bench .bars td { height: 2.75rem; }
+}
+@media (max-width: 360px) {
+  .bench .score .tiles { grid-template-columns: repeat(2, 1fr); }
+  .bench .score-nums dd { font-size: 3.5rem; }
+}
+
+@media print {
+  .bench .score-nums .n-a dd, .bench .rankstats b { background: none !important; color: var(--accent-text) !important; }
+  .bench.story .b-hero::before, .bench.story .b-hero::after, .bench.explorer::before, .bench.explorer::after { display: none; }
+  .bench .card, .bench .score, .bench table.mx { background-image: none !important; }
+  .bench.story .b-hero .container { display: block !important; }
+}
