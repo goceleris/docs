@@ -4,7 +4,7 @@
  * the same ones on every change, so there is one renderer and no framework.
  * Nothing here may import server-only code.
  */
-import { barList, type Row as BarRow, type Treatment } from "./chart";
+import { barList, type Row as BarRow } from "./chart";
 import * as f from "./format";
 import { GROUP_TITLES, languageGroupName, languageGroupOrder, type Group } from "./labels";
 import { inScope, scopeFrom, type ExclusionId, type Scope, type Tally } from "./rules";
@@ -524,14 +524,6 @@ export function rankWorkload(a: XArch, s: State): XWorkload {
   );
 }
 
-/** Which of the two bar drawings the page uses. The page sets it once. */
-let treatment: Treatment = "rails";
-export const setBars = (t: Treatment) => {
-  treatment = t;
-};
-
-const tickText = (v: number) => (v === 0 ? "0" : v >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${v}`);
-
 function rank(a: XArch, s: State): string {
   const cat = category(a, s);
   const w = rankWorkload(a, s);
@@ -604,10 +596,8 @@ function rank(a: XArch, s: State): string {
     {
       max,
       head: { who: "Server", value: "req/s", lead: "Celeris lead", p99: "p99" },
-      tick: tickText,
-      line: celCell?.r != null ? { value: celCell.r, label: f.rps(celCell.r) } : undefined,
+      line: celCell?.r,
     },
-    treatment,
   );
   const stats =
     celCell?.r != null

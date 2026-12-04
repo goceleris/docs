@@ -82,13 +82,3 @@ export function cardFor(a: ArchModel, group: Group, scope: Scope): Card {
     unrivalled: workloads.every((w) => !w.scopes[scope].standing.rival),
   };
 }
-
-/**
- * The one axis of the "fields" treatment: Celeris as a share of the fastest
- * other server, where 1 is level. It ends at 200% or the next half above the
- * largest share anywhere, so it never moves when a reader switches.
- */
-export function shareAxis(cards: Card[]): number {
-  const top = Math.max(0, ...cards.flatMap((c) => c.rows.map((r) => 1 + r.lead)));
-  return Math.max(2, Math.ceil((top + 0.05) / 0.5) * 0.5);
-}

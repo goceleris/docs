@@ -11,7 +11,6 @@ import { BETA, GROUPS, GROUP_TITLES } from "../../lib/bench/labels";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
 import "../../styles/bench-charts.css";
-import type { Treatment } from "../../lib/bench/chart";
 import { loadExplorer } from "../../lib/bench/load";
 import * as f from "../../lib/bench/format";
 import {
@@ -21,15 +20,11 @@ import {
   languageChoices,
   pack,
   renderView,
-  setBars,
   statusText,
 } from "../../lib/bench/explore";
 
 const AGAINST = { go: "against Go frameworks", all: "against all servers" } as const;
 const explorer = loadExplorer();
-/** The bar treatment, while the two are compared. */
-const BARS = (process.env.BARS ?? "rails") as Treatment;
-setBars(BARS);
 const arches = explorer?.data ?? [];
 const first = arches[0];
 const state = first ? emptyState(first.arch) : null;
@@ -54,7 +49,7 @@ const jsonLd = {
   image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
-  <main id="main" tabindex="-1" class="bench explorer viz" data-bars={BARS} data-owns-url data-group="core">
+  <main id="main" tabindex="-1" class="bench explorer viz" data-owns-url data-group="core">
     {!first || !state ? (
       <p class="wrap">No benchmark results are published yet.</p>
     ) : (
@@ -179,7 +174,6 @@ const jsonLd = {
     parseState,
     rankWorkload,
     renderView,
-    setBars,
     statusText,
     toQuery,
     unpack,
@@ -204,7 +198,6 @@ const jsonLd = {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const stacked = matchMedia("(max-width: 760px)");
     let state: State = parseState(location.search, arches);
-    setBars(root.dataset.bars as Parameters<typeof setBars>[0]);
     // Bars grow once when a ranking comes into view, not on every filter.
     let grown = "";
     const phone = matchMedia("(max-width: 479px)");

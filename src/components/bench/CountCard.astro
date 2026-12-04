@@ -1,14 +1,11 @@
 ---
 /**
- * One count, and a row per counted workload. The same component is the hero and
- * the cards for the parts counted apart. Two drawings of a row:
- *   rails   Celeris and the fastest other, two bars from zero on a scale of
- *           their own: the longer one fills its track.
- *   fields  one bar, Celeris as a share of the fastest other, on one axis with
- *           the other server's own figure as the line at 100%.
+ * One count, and a row per counted workload: Celeris and the fastest other
+ * server as two bars from zero, on a scale of the row's own, so the longer one
+ * fills its track. The same component is the hero and the cards for the parts
+ * counted apart.
  */
 import type { Card } from "../../lib/bench/card";
-import type { Treatment } from "../../lib/bench/chart";
 import * as f from "../../lib/bench/format";
 
 interface Props {
@@ -17,14 +14,10 @@ interface Props {
   archIdx: number;
   /** The explorer's address for one workload. */
   href: (id: string) => string;
-  bars: Treatment;
-  /** The end of the shared axis (fields), as a share of the other server. */
-  axis: number;
   main?: boolean;
 }
-const { card, arch, archIdx, href, bars, axis, main = false } = Astro.props;
+const { card, arch, archIdx, href, main = false } = Astro.props;
 const t = card.tally;
-const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 const figures = [
   { cls: "n-a", n: t.ahead, word: "ahead" },
   { cls: "n-l", n: t.level, word: "level" },
@@ -41,7 +34,6 @@ const figures = [
           <span class:list={[cls, { zero: n === 0 }]}><b>{n}</b> {word}</span>
         ))}
       </p>
-      {bars === "rails" ? (
         <div class="rails">
           <div class="rails-head" aria-hidden="true"><span><i class="sq" />Celeris</span></div>
           <ul class="rows rails-rows">
@@ -62,36 +54,8 @@ const figures = [
               );
             })}
           </ul>
+          <i class="zero-line" aria-hidden="true" />
         </div>
-      ) : (
-        <div class="fields" style={`--p50:${pc(0.5 / axis)};--p100:${pc(1 / axis)};--p150:${pc(1.5 / axis)}`}>
-          <div class="fields-head" aria-hidden="true">
-            <span class="f-axis">{[[0.5, "−50%"], [1, "0%"], [1.5, "+50%"]].map(([v, label]) => <i style={`left:${pc(Number(v) / axis)}`}>{label}</i>)}</span>
-            <span class="r-val"><i class="sq" />Celeris</span>
-            <span />
-          </div>
-          <ul class="rows">
-            {card.rows.map((r, i) => (
-              <li class={`v-${r.verdict}`} style={`--i:${i}`}>
-                <a class="fieldrow" href={href(r.id)} title={r.name}>
-                  <span class="f-name r-name">{r.short}</span>
-                  <span class:list={["f-area", { short: (1 + r.lead) / axis < 0.34 }]} style={`--v:${((1 + r.lead) / axis).toFixed(4)}`}>
-                    <i class="f-field" aria-hidden="true" />
-                    <i class="f-lines" aria-hidden="true" />
-                    <span class="f-text">
-                      <span class="r-name f-wide">{r.short}</span>
-                      <span class="r-val me f-narrow"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
-                      <span class="r-rival">{r.rivalName} {f.rps(r.rival)}</span>
-                    </span>
-                  </span>
-                  <span class="r-val me f-wide"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
-                  <span class="r-lead ld">{f.leadText(r.lead, r.verdict)}<span class="sr-only"> {r.verdict}</span></span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </>
   ) : (
     <>

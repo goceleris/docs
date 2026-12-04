@@ -17,7 +17,6 @@ import {
   parseState,
   rankWorkload,
   renderView,
-  setBars,
   sortRows,
   tipLines,
   toQuery,
@@ -26,7 +25,6 @@ import {
   type State,
   type XArch,
 } from "../src/lib/bench/explore";
-import { ticks } from "../src/lib/bench/chart";
 
 function explorer(arch: string): XArch {
   const root = join(process.cwd(), "results");
@@ -50,16 +48,19 @@ const state = (patch: Partial<State> = {}): State => ({ ...emptyState("x86_64"),
 const html = (patch: Partial<State> = {}) => renderView(x86, state(patch));
 
 describe("the ranked list", () => {
-  test("both bar drawings start at zero and end at the largest figure", () => {
-    for (const bars of ["rails", "fields"] as const) {
-      setBars(bars);
-      const out = renderView(x86, state({ view: "rank", w: "get-json" }));
-      const shares = [...out.matchAll(/--v:([0-9.]+);/g)].map((m) => Number(m[1]));
-      expect(Math.max(...shares)).toBe(1);
-      expect(Math.min(...shares)).toBeGreaterThan(0);
-      expect(shares.length).toBe(x86.servers.length);
-    }
-    setBars("rails");
+  test("bars start at zero, the largest fills the track, and every server has one", () => {
+    const out = renderView(x86, state({ view: "rank", w: "get-json" }));
+    const shares = [...out.matchAll(/--v:([0-9.]+);/g)].map((m) => Number(m[1]));
+    expect(Math.max(...shares)).toBe(1);
+    expect(Math.min(...shares)).toBeGreaterThan(0);
+    expect(shares.length).toBe(x86.servers.length);
+  });
+
+  test("Celeris's line crosses the rows only when something is above it", () => {
+    // Beaten on WebSocket echo: the line says who ends past it.
+    expect(renderView(x86, state({ view: "rank", w: "ws-echo" }))).toMatch(/class="ranks" data-grid style="--line:/);
+    // First among Go frameworks: a line at the end of the plot would say nothing.
+    expect(renderView(x86, state({ view: "rank", w: "get-json", scope: "go" }))).toMatch(/class="ranks" data-grid>/);
   });
 });
 
@@ -212,17 +213,6 @@ describe("filtering and views", () => {
     expect(lines[0]).toBe(`${fiber.cells["get-json"]!.r!.toLocaleString("en-US")} requests per second`);
     expect(lines[1]).toContain("ahead of this server");
     expect(lines.join(" ")).toContain("p99");
-  });
-
-  test("gridlines are round values from zero, never past the largest figure", () => {
-    expect(ticks(1_025_222)).toEqual([0, 250_000, 500_000, 750_000, 1_000_000]);
-    for (const max of [7, 990, 19_700, 93_500, 1_380_785]) {
-      const at = ticks(max);
-      expect(at[0]).toBe(0);
-      expect(at.length).toBeLessThanOrEqual(5);
-      expect(at[at.length - 1]).toBeLessThanOrEqual(max);
-      expect(at.length).toBeGreaterThanOrEqual(3);
-    }
   });
 
   test("not-counted workloads carry their reason, spoken and on hover", () => {

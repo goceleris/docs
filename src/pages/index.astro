@@ -3,16 +3,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import CodeWindow from "../components/CodeWindow.astro";
 import { heroStat, heroBars, fmtRpsShort, SITE_URL } from "../lib/site";
 import { archName } from "../lib/bench/format";
-import { barList, type Treatment } from "../lib/bench/chart";
+import { barList } from "../lib/bench/chart";
 import * as f from "../lib/bench/format";
 import "../styles/bench-charts.css";
 
 const stat = heroStat();
 const bench = heroBars();
 const maxRps = bench ? bench.bars[0].rps : 0;
-
-/** The bar treatment, while the two are compared. */
-const BARS = (process.env.BARS ?? "rails") as Treatment;
 
 // One list, two measures: throughput, and p99 at full load in the SAME order.
 // Latency is shown, never ranked (the load generator's latency passes have a
@@ -33,14 +30,9 @@ const chart = bench
       {
         max: maxRps,
         head: { who: "Server", value: "req/s" },
-        tick: fmtRpsShort,
-        line: (() => {
-          const c = bench.bars.find((b) => b.isCeleris && !b.isDefault);
-          return c ? { value: c.rps, label: fmtRpsShort(c.rps) } : undefined;
-        })(),
+        line: bench.bars.find((b) => b.isCeleris && !b.isDefault)?.rps,
         rank: false,
       },
-      BARS,
     )
   : "";
 
@@ -162,7 +154,7 @@ const jsonLd = [
       </div>
 
       {bench && (
-        <figure class="bench viz" data-bars={BARS} aria-label={`Requests per second, ${bench.workload}: ${bench.bars.map((b) => `${b.name} ${b.rps.toLocaleString("en-US")}`).join(", ")}`}>
+        <figure class="bench viz" aria-label={`Requests per second, ${bench.workload}: ${bench.bars.map((b) => `${b.name} ${b.rps.toLocaleString("en-US")}`).join(", ")}`}>
           {hasLatency && (
             <button type="button" class="bench-flip" data-bench-flip aria-pressed="false" aria-label="Show p99 latency">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2v6h-6" /><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M3 22v-6h6" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /></svg>
