@@ -6,7 +6,7 @@
  */
 import * as f from "./format";
 import { languageGroupName, languageGroupOrder } from "./labels";
-import type { ExclusionId, Tally } from "./rules";
+import { SCOPES, SCOPE_NAMES, inScope, type ExclusionId, type Scope, type Tally } from "./rules";
 
 // ---- data ----
 
@@ -23,7 +23,7 @@ export interface XCell {
   /** r / Celeris best - 1. */
   d?: number;
   /** Why there is no verdict. */
-  n?: "loadgen" | "link" | "suspect";
+  n?: "loadgen" | "link" | "tick" | "suspect";
   q?: "suspect" | "dnf";
   /** Per-scenario peak and steady memory, when the results publish them. */
   m?: [number, number | null];
@@ -53,7 +53,10 @@ export interface XWorkload {
   short: string;
   cat: string;
   what: string;
-  why?: ExclusionId;
+  /** Why this workload is left out of the count, per comparison scope; "" when it counts. */
+  why: Record<Scope, ExclusionId | "">;
+  /** It repeats another workload exactly. */
+  dup?: boolean;
   link?: number;
 }
 
@@ -66,8 +69,8 @@ export interface XArch {
   memoryNote: string;
   runCount: number;
   celerisConfigs: number;
-  tally: Tally;
-  defaultTally: Tally | null;
+  tallies: Record<Scope, Tally>;
+  defaultTallies: Record<Scope, Tally> | null;
   defaultMeans: string;
   reasons: Record<string, string>;
   categories: { id: string; name: string }[];
@@ -105,7 +108,7 @@ function unpackCell(v: PackedCell): XCell | undefined {
   if (typeof r === "number") c.r = r;
   if (r != null) c.p = typeof p === "number" ? p : null;
   if (verdict === "f" || verdict === "l" || verdict === "s") c.v = verdict;
-  else if (verdict === "loadgen" || verdict === "link" || verdict === "suspect") c.n = verdict;
+  else if (verdict === "loadgen" || verdict === "link" || verdict === "tick" || verdict === "suspect") c.n = verdict;
   if (typeof d === "number") c.d = d;
   if (q === "suspect" || q === "dnf") c.q = q;
   if (typeof peak === "number") c.m = [peak, typeof steady === "number" ? steady : null];
@@ -179,6 +182,8 @@ const RANK_DEFAULT = ["get-json", "get-simple", "get-simple-1024c"];
 export interface State {
   view: View;
   arch: string;
+  /** Who Celeris is compared with: the same choice as on the story page. */
+  scope: Scope;
   /** Category id, "all", or "" for the view's own default. */
   cat: string;
   langs: string[];
@@ -197,6 +202,7 @@ export interface State {
 export const emptyState = (arch: string): State => ({
   view: "matrix",
   arch,
+  scope: "go",
   cat: "",
   langs: [],
   kinds: [],
@@ -219,6 +225,7 @@ export function parseState(search: string, arches: string[]): State {
   return {
     view: VIEWS.some((v) => v.id === view) ? view : "matrix",
     arch: arches.includes(arch) ? arch : arches[0],
+    scope: (SCOPES as readonly string[]).includes(p.get("scope") ?? "") ? (p.get("scope") as Scope) : "go",
     cat: p.get("cat") ?? "",
     langs: list(p.get("lang")),
     kinds: list(p.get("kind")),
@@ -236,6 +243,7 @@ export function parseState(search: string, arches: string[]): State {
 export function toQuery(s: State, arches: string[]): string {
   const p = new URLSearchParams();
   if (s.arch !== arches[0]) p.set("arch", s.arch);
+  if (s.scope !== "go") p.set("scope", s.scope);
   if (s.view !== "matrix") p.set("view", s.view);
   if (s.cat) p.set("cat", s.cat);
   if (s.langs.length) p.set("lang", s.langs.join(","));
@@ -252,9 +260,6 @@ export function toQuery(s: State, arches: string[]): string {
   return q ? `?${q}` : "";
 }
 
-export const isGoOnly = (s: State) =>
-  s.langs.length === 1 && s.langs[0] === "go" && s.kinds.length === 1 && s.kinds[0] === "framework";
-
 /** The category in force: matrix opens on the first one, the other views on all. */
 export function category(a: XArch, s: State): string {
   const known = s.cat === "all" || a.categories.some((c) => c.id === s.cat);
@@ -265,15 +270,22 @@ export function category(a: XArch, s: State): string {
 // ---- filtering ----
 
 const celerisOf = (a: XArch) => a.servers.find((r) => r.id === "celeris")!;
-const matches = (r: XRow, s: State) =>
+/** Language, kind and search. */
+const chips = (r: XRow, s: State) =>
   (!s.langs.length || s.langs.includes(r.group)) &&
   (!s.kinds.length || s.kinds.includes(r.kind)) &&
   (!s.q || `${r.name} ${r.cfg} ${r.lang}`.toLowerCase().includes(s.q.trim().toLowerCase()));
 
-/** The rows under the pinned Celeris row that pass the server filters. */
+/**
+ * The rows under the pinned Celeris row. The scope and the chips both narrow: a
+ * contradiction shows nothing rather than overriding either. Celeris's own
+ * configurations belong to every scope.
+ */
 export function visibleRows(a: XArch, s: State): XRow[] {
   const pool = s.configs ? a.configs : a.servers.filter((r) => r.id !== "celeris");
-  return pool.filter((r) => matches(r, s));
+  return pool.filter(
+    (r) => (r.server === "celeris" || inScope(s.scope, { key: r.server, kind: r.kind, language: r.group })) && chips(r, s),
+  );
 }
 
 export function statusText(a: XArch, s: State): string {
@@ -285,7 +297,7 @@ export function statusText(a: XArch, s: State): string {
   const [shown, total, what] = s.configs
     ? [n + (a.def ? 1 : 0), a.configCount, "configurations"]
     : [n + 1, a.servers.length, "servers"];
-  return `Showing ${shown} of ${total} ${what}, Celeris included`;
+  return `Showing ${shown} of ${total} ${what}, Celeris included · ${SCOPE_NAMES[s.scope]}`;
 }
 
 export const languageChoices = (a: XArch) =>
@@ -309,11 +321,13 @@ export const kindChoices = (a: XArch) =>
 export const esc = (v: string) =>
   v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-const MARKS: ExclusionId[] = ["no-rival", "duplicate", "link-limit", "loadgen-h2", "loadgen-churn", "no-celeris"];
-const usedMarks = (a: XArch) => MARKS.filter((id) => a.workloads.some((w) => w.why === id));
-const letter = (a: XArch, id: ExclusionId) => String.fromCharCode(97 + usedMarks(a).indexOf(id));
-const mark = (a: XArch, w: XWorkload) =>
-  w.why ? `<sup aria-hidden="true">${letter(a, w.why)}</sup><span class="sr-only">, not counted: ${esc(a.reasons[w.why])}</span>` : "";
+const MARKS: ExclusionId[] = ["no-rival", "duplicate", "link-limit", "tick-limit", "loadgen-h2", "loadgen-churn", "no-celeris"];
+const usedMarks = (a: XArch, scope: Scope) => MARKS.filter((id) => a.workloads.some((w) => w.why[scope] === id));
+const letter = (a: XArch, scope: Scope, id: ExclusionId) => String.fromCharCode(97 + usedMarks(a, scope).indexOf(id));
+const mark = (a: XArch, w: XWorkload, scope: Scope) => {
+  const why = w.why[scope];
+  return why ? `<sup aria-hidden="true">${letter(a, scope, why)}</sup><span class="sr-only">, not counted: ${esc(a.reasons[why])}</span>` : "";
+};
 
 /** A server's name, allowed to wrap after a slash rather than mid-word. */
 const label = (name: string) => esc(name).replace(/\//g, "/<wbr>");
@@ -334,6 +348,7 @@ const GLYPH: Record<Verdict3, [string, string]> = {
 const WHY_NOT: Record<string, string> = {
   loadgen: "Not compared: the load generator had a defect here",
   link: "Not compared: the network link limits both",
+  tick: "Not compared: both reach what the server's publish tick allows",
   suspect: "Not compared: the Celeris result is flagged suspect",
 };
 
@@ -396,9 +411,9 @@ const legend = () =>
 const noDefaultLine = (a: XArch) =>
   a.def ? "" : `<p class="defline">Celeris default configuration: not run in ${esc(a.version)}.</p>`;
 
-function footnotes(a: XArch, shown: XWorkload[]): string {
-  const ids = MARKS.filter((id) => shown.some((w) => w.why === id));
-  const items = ids.map((id) => `<li><sup>${letter(a, id)}</sup> Not counted. ${esc(a.reasons[id])}.</li>`);
+function footnotes(a: XArch, shown: XWorkload[], scope: Scope): string {
+  const ids = MARKS.filter((id) => shown.some((w) => w.why[scope] === id));
+  const items = ids.map((id) => `<li><sup>${letter(a, scope, id)}</sup> Not counted. ${esc(a.reasons[id])}.</li>`);
   return items.length ? `<ul class="marks">${items.join("")}</ul>` : "";
 }
 
@@ -415,8 +430,11 @@ function switcher(s: State, labels: string[], key: string): string {
     .join("")}</div>`;
 }
 
-const empty = (message: string) =>
-  `<div class="b-empty"><p>${esc(message)}</p><button type="button" data-reset data-k="reset">Clear filters</button></div>`;
+const empty = (message: string, s: State) => {
+  const wider = s.scope !== "all" ? `<button type="button" data-scope="all" data-k="widen">Compare with everything</button>` : "";
+  const clear = s.langs.length || s.kinds.length || s.q ? `<button type="button" data-reset data-k="reset">Clear filters</button>` : "";
+  return `<div class="b-empty"><p>${esc(message)}</p>${wider}${clear}</div>`;
+};
 
 // ---- matrix ----
 
@@ -473,7 +491,7 @@ function matrixTable(a: XArch, s: State, group: XWorkload[], columns: number, ro
     `<th scope="col"${aria("name")}><button type="button" data-sort="name" data-k="sort:${id}:name">Server${arrow("name")}</button></th>`,
     ...cols.map(
       (w) =>
-        `<th scope="col"${aria(w.id)}><button type="button" data-sort="${w.id}" data-k="sort:${w.id}" title="${esc(w.name)}">${esc(w.short)}${arrow(w.id)}</button>${mark(a, w)}${quiet.has(w.id) ? `<span class="sus" aria-hidden="true">†</span><span class="sr-only">, most results flagged suspect</span>` : ""}</th>`,
+        `<th scope="col"${aria(w.id)}><button type="button" data-sort="${w.id}" data-k="sort:${w.id}" title="${esc(w.name)}">${esc(w.short)}${arrow(w.id)}</button>${mark(a, w, s.scope)}${quiet.has(w.id) ? `<span class="sus" aria-hidden="true">†</span><span class="sr-only">, most results flagged suspect</span>` : ""}</th>`,
     ),
   ].join("");
 
@@ -512,12 +530,15 @@ ${hidden ? `<p class="hint">Sorted by ${esc(hidden.short)}, in the other set of 
 function matrix(a: XArch, s: State, columns: number): string {
   const cat = category(a, s);
   const rows = visibleRows(a, s);
-  const nothing = !rows.length ? empty("No server matches these filters. Celeris is still shown below.") : "";
   const cats = cat === "all" ? a.categories.map((c) => c.id) : [cat];
+  const none = !rows.some((r) => cats.some((id) => workloadsIn(a, id).some((w) => r.cells[w.id])));
+  const nothing = none
+    ? empty(rows.length ? `No server in "${SCOPE_NAMES[s.scope]}" runs these workloads. Celeris is shown below.` : "No server matches these filters. Celeris is still shown below.", s)
+    : "";
   const tables = cats.map((id) => matrixTable(a, s, workloadsIn(a, id), columns, rows, catName(a, id), id, cats.length === 1)).join("");
   const shown = workloadsIn(a, cat);
   const anySuspect = shown.some((w) => [celerisOf(a), ...rows].some((r) => r.cells[w.id]?.q === "suspect"));
-  return `<div class="viewhead">${legend()}</div>${nothing}${tables}${noDefaultLine(a)}<p class="hint">Requests per second, higher is better. Select a column heading to sort, a server to compare it with Celeris. ▲ ▼ and % say how that server compares with Celeris.</p>${footnotes(a, shown)}${anySuspect ? SUSPECT_NOTE : ""}`;
+  return `<div class="viewhead">${legend()}</div>${nothing}${tables}${noDefaultLine(a)}<p class="hint">Requests per second, higher is better. Select a column heading to sort, a server to compare it with Celeris. ▲ ▼ and % say how that server compares with Celeris.</p>${footnotes(a, shown, s.scope)}${anySuspect ? SUSPECT_NOTE : ""}`;
 }
 
 // ---- rank one workload ----
@@ -545,19 +566,21 @@ const tickText = (v: number) => (v === 0 ? "0" : v >= 1e6 ? `${+(v / 1e6).toFixe
 function rank(a: XArch, s: State): string {
   const cat = category(a, s);
   const w = rankWorkload(a, s);
+  const menu = (cls: string, key: string) =>
+    `<label class="pick ${cls}"><span>Workload</span><select data-workload data-k="${key}">${a.categories
+      .map(
+        (c) =>
+          `<optgroup label="${esc(c.name)}">${workloadsIn(a, c.id)
+            .map((x) => `<option value="${x.id}"${x.id === w.id ? " selected" : ""}>${esc(x.name)}</option>`)
+            .join("")}</optgroup>`,
+      )
+      .join("")}</select></label>`;
   const chooser =
     cat === "all"
-      ? `<label class="pick">Workload <select data-workload data-k="workload">${a.categories
-          .map(
-            (c) =>
-              `<optgroup label="${esc(c.name)}">${workloadsIn(a, c.id)
-                .map((x) => `<option value="${x.id}"${x.id === w.id ? " selected" : ""}>${esc(x.name)}</option>`)
-                .join("")}</optgroup>`,
-          )
-          .join("")}</select></label>`
+      ? menu("always", "workload")
       : `<div class="seg wl" role="group" aria-label="Workload">${workloadsIn(a, cat)
           .map((x) => `<button type="button" data-rank="${x.id}" data-k="w:${x.id}" aria-pressed="${x.id === w.id}">${esc(x.short)}</button>`)
-          .join("")}</div>`;
+          .join("")}</div>${menu("narrow", "workload-narrow")}`;
 
   const cel = celerisOf(a);
   const filtered = visibleRows(a, s);
@@ -590,7 +613,7 @@ function rank(a: XArch, s: State): string {
   const missing = (q: boolean) => [...new Set(rows.filter((r) => (q ? r.cells[w.id]?.q === "dnf" : !r.cells[w.id])).map((r) => r.name))];
   const notes = [
     w.what ? `${w.what}.` : "",
-    w.why ? `Not counted: ${a.reasons[w.why]}.` : "",
+    w.why[s.scope] ? `Not counted: ${a.reasons[w.why[s.scope] as ExclusionId]}.` : "",
     w.link ? `Bodies sent by the load generator for the fastest result alone fill about ${w.link}% of the network link.` : "",
   ].join(" ");
   const stats =
@@ -600,7 +623,7 @@ function rank(a: XArch, s: State): string {
   const noDefault = a.def ? (d?.r == null ? `<p class="defline">Celeris default configuration: did not run this workload.</p>` : "") : noDefaultLine(a);
 
   return `${chooser}<div class="rankhead"><div><h2>${esc(w.name)}</h2><p class="hint">${esc(notes)}</p></div>${stats}</div>${noDefault}
-${filtered.length ? "" : empty("No server matches these filters. Only Celeris is shown.")}
+${ran.length > 1 ? "" : empty(`No server in "${SCOPE_NAMES[s.scope]}" matching the filters ran this workload. Only Celeris is shown.`, s)}
 <div class="chartcard">${legend()}<div class="axis" aria-hidden="true">${axis.ticks.map((t) => `<span style="left:${width(t)}%">${tickText(t)}</span>`).join("")}</div>
 <ol class="ranks" data-grid style="--step:${width(axis.ticks[1] ?? axis.top)}%">${items.join("")}</ol></div>
 ${missing(false).length ? `<p class="hint">Not run by: ${esc(missing(false).join(", "))}.</p>` : ""}
@@ -626,17 +649,17 @@ export function headToHead(a: XArch, row: XRow) {
   const t = { f: 0, l: 0, s: 0, n: 0 };
   for (const w of a.workloads) {
     const c = row.cells[w.id];
-    if (!c?.v || w.why === "duplicate") continue;
+    if (!c?.v || w.dup) continue;
     t[c.v]++;
     t.n++;
   }
   return t;
 }
 
-/** The three fastest Go web frameworks on the lead workload, to start a comparison from. */
-const suggestions = (a: XArch) => {
+/** The three fastest servers of the scope on the lead workload, to start a comparison from. */
+const suggestions = (a: XArch, scope: Scope) => {
   const key = RANK_DEFAULT.find((id) => a.workloads.some((w) => w.id === id)) ?? a.workloads[0].id;
-  return sortRows(a.servers.filter((r) => r.id !== "celeris" && r.group === "go" && r.kind === "framework"), key, false).slice(0, 3);
+  return sortRows(a.servers.filter((r) => inScope(scope, { key: r.server, kind: r.kind, language: r.group })), key, false).slice(0, 3);
 };
 
 /** The head-to-head as a picture: a proportional bar and one mark per comparable workload. */
@@ -646,7 +669,7 @@ function summary(a: XArch, name: string, row: XRow): string {
   const marks = a.workloads
     .flatMap((w) => {
       const c = row.cells[w.id];
-      if (!c?.v || w.why === "duplicate") return [];
+      if (!c?.v || w.dup) return [];
       return [{ w, c }];
     })
     .sort((x, y) => x.c.d! - y.c.d!)
@@ -682,7 +705,7 @@ function compare(a: XArch, s: State, columns: number): string {
 <p class="hint">${full ? `${MAX_PICKS} is the most side by side. Remove one to add another.` : `Celeris is always first. Add up to ${MAX_PICKS} servers.`}</p>`;
 
   if (!chosen.length) {
-    return `${picker}<div class="b-empty"><p>Pick a server to put beside Celeris, or start with one of these:</p>${suggestions(a)
+    return `${picker}<div class="b-empty"><p>Pick a server to put beside Celeris, or start with one of these:</p>${suggestions(a, s.scope)
       .map((r) => `<button type="button" class="try" data-compare="${esc(r.id)}" data-k="try:${esc(r.id)}">${esc(r.name)}</button>`)
       .join(" ")}</div>`;
   }
@@ -714,7 +737,7 @@ function compare(a: XArch, s: State, columns: number): string {
       const body = ran
         .map((w) => {
           const max = Math.max(...[...own, ...others].map((c) => c.row.cells[w.id]?.r ?? 0), 1);
-          return `<tr data-row><th scope="row" data-stop><button type="button" class="nm" data-rank="${w.id}" data-k="cw:${w.id}">${esc(w.short)}</button>${mark(a, w)}</th>${cols.map((c) => cell(c.row.cells[w.id], c, w, max)).join("")}</tr>`;
+          return `<tr data-row><th scope="row" data-stop><button type="button" class="nm" data-rank="${w.id}" data-k="cw:${w.id}">${esc(w.short)}</button>${mark(a, w, s.scope)}</th>${cols.map((c) => cell(c.row.cells[w.id], c, w, max)).join("")}</tr>`;
         })
         .join("");
       const table = ran.length
@@ -729,12 +752,13 @@ function compare(a: XArch, s: State, columns: number): string {
   const memory =
     a.memoryScope === "run"
       ? `<section class="cat"><header><h2>Memory over the whole run</h2></header><p class="hint">${esc(a.memoryNote)}${a.runCount > 1 ? ` Each figure is the mean of ${a.runCount} runs.` : ""}</p><table class="cmp" style="--cols:${cols.length}"><caption class="sr-only">Whole-run memory</caption>${head("Figure")}
-<tbody><tr><th scope="row">Peak</th>${cols.map((c) => (c.row.mem ? `<td><span class="v">${f.bytes(c.row.mem.p)}</span><small>${f.wholeRunLine(c.row.mem.w)}</small></td>` : `<td class="x">not recorded</td>`)).join("")}</tr>
+<tbody><tr><th scope="row">Peak<small>whole-run high-water mark</small></th>${cols.map((c) => (c.row.mem ? `<td><span class="v">${f.bytes(c.row.mem.p)}</span></td>` : `<td class="x">not recorded</td>`)).join("")}</tr>
+<tr><th scope="row">Workloads<small>in that run</small></th>${cols.map((c) => (c.row.mem ? `<td><span class="v">${c.row.mem.w}</span></td>` : `<td class="x">not recorded</td>`)).join("")}</tr>
 <tr><th scope="row">Steady</th>${cols.map((c) => (c.row.mem ? `<td><span class="v">${f.bytes(c.row.mem.s)}</span></td>` : `<td class="x">not recorded</td>`)).join("")}</tr></tbody></table></section>`
       : `<p class="hint">${esc(a.memoryNote)}</p>`;
 
   const swap = switcher(s, sets.map((set) => set.map((c) => c.name).join(" · ")), "cmp");
-  return `${picker}<ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row)).join("")}</ul><div class="viewhead">${legend()}${noDefaultLine(a)}</div>${swap}${tables}${memory}${footnotes(a, workloadsIn(a, cat))}<p class="hint">▲ ▼ and % say how that server compares with Celeris. p99 is shown, never ranked.</p>`;
+  return `${picker}<ul class="h2h">${chosen.map((p) => summary(a, full_(p.row), p.row)).join("")}</ul><div class="viewhead">${legend()}${noDefaultLine(a)}</div>${swap}${tables}${memory}${footnotes(a, workloadsIn(a, cat), s.scope)}<p class="hint">▲ ▼ and % say how that server compares with Celeris. p99 is shown, never ranked.</p>`;
 }
 
 // ---- servers ----
@@ -756,8 +780,8 @@ function serversView(a: XArch, s: State): string {
     `<tr${me ? ' class="me"' : ""}><th scope="row">${me ? `<span class="nm">${esc(name)}</span>` : `<button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="sv:${esc(r.id)}">${label(name)}</button>`}<small>${esc(sub)}</small></th>${
       run
         ? r.mem
-          ? `<td data-l="Peak">${f.bytes(r.mem.p)}<small>${f.wholeRunLine(r.mem.w)}</small></td><td data-l="Steady">${f.bytes(r.mem.s)}</td>`
-          : `<td data-l="Peak" class="x">not recorded</td><td data-l="Steady" class="x">not recorded</td>`
+          ? `<td data-l="Peak, whole run">${f.bytes(r.mem.p)}</td><td data-l="Steady">${f.bytes(r.mem.s)}</td>`
+          : `<td data-l="Peak, whole run" class="x">not recorded</td><td data-l="Steady" class="x">not recorded</td>`
         : ""
     }${text(r.version, "Version")}${text(r.runtime, "Runtime")}<td data-l="Workloads">${workloads(r)}</td></tr>`;
   const body = rows.map((r, i) => {
@@ -766,9 +790,9 @@ function serversView(a: XArch, s: State): string {
     return row(r, me, r.name, cfg);
   });
   if (a.def) body.splice(1, 0, row(a.def, true, "Celeris", "default configuration"));
-  return `<div class="viewhead"><p class="hint">${esc(a.memoryNote)}${run && a.runCount > 1 ? ` Each figure is the mean of ${a.runCount} runs.` : ""}${run ? "" : " Open a workload for the figures."}</p>${noDefaultLine(a)}</div>
-${filtered.length ? "" : empty("No server matches these filters. Only Celeris is shown.")}
-<table class="servers"><caption class="sr-only">Servers, versions and memory, ${f.archName(a.arch)}</caption><thead><tr><th scope="col">Server</th>${run ? '<th scope="col">Peak memory</th><th scope="col">Steady</th>' : ""}<th scope="col">Version</th><th scope="col">Runtime</th><th scope="col">Workloads run</th></tr></thead><tbody>${body.join("")}</tbody></table>`;
+  return `${filtered.length ? "" : empty("No server matches these filters. Only Celeris is shown.", s)}
+<table class="servers"><caption class="sr-only">Servers, versions and memory, ${f.archName(a.arch)}</caption><thead><tr><th scope="col">Server</th>${run ? '<th scope="col">Peak memory<small>whole-run high-water mark</small></th><th scope="col">Steady</th>' : ""}<th scope="col">Version</th><th scope="col">Runtime</th><th scope="col">Workloads run</th></tr></thead><tbody>${body.join("")}</tbody></table>
+<p class="hint">${esc(a.memoryNote)}${run && a.runCount > 1 ? ` Each figure is the mean of ${a.runCount} runs.` : ""}${run ? "" : " Open a workload for the figures."}</p>${noDefaultLine(a)}`;
 }
 
 export function renderView(a: XArch, s: State, columns = MAX_COLUMNS, tips = true): string {

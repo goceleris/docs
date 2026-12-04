@@ -42,7 +42,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
  */
 const benchmarks = svg.slice(0, svg.indexOf('  <text x="96" y="372"')) +
   `  <text x="96" y="372" font-family="Inter, Helvetica, Arial, sans-serif" font-size="74" font-weight="800" fill="#f4f6f8" letter-spacing="-3">Benchmarks</text>
-  <text x="96" y="448" font-family="Inter, Helvetica, Arial, sans-serif" font-size="34" font-weight="400" fill="#c3cbd4">Celeris against other Go web frameworks</text>
+  <text x="96" y="448" font-family="Inter, Helvetica, Arial, sans-serif" font-size="34" font-weight="400" fill="#c3cbd4">How Celeris compares with other HTTP servers</text>
   <text x="96" y="540" font-family="Inter, Helvetica, Arial, sans-serif" font-size="28" font-weight="400" fill="#9aa4af">Measured on dedicated x86-64 and ARM64 servers · every number published</text>
 </svg>`;
 

@@ -38,7 +38,7 @@
 /* ---------- selection ---------- */
 .bench .seg button[aria-pressed="true"],
 .bench .chips button[aria-pressed="true"],
-.bench .go[aria-pressed="true"] {
+.bench .switch input:checked + span {
   background: linear-gradient(180deg, var(--accent-bright), var(--accent));
   border-color: transparent;
   color: var(--text-on-accent);
@@ -65,6 +65,7 @@
 .bench .score .tiles li { border: 1px solid color-mix(in oklab, var(--text) 8%, transparent); border-radius: var(--r-sm); transition: transform var(--dur-1) var(--ease); }
 .bench .score .tiles li:hover { transform: translateY(-2px); }
 .bench .score .tiles .t-val { font-size: var(--t-h3); font-weight: var(--fw-semibold); }
+.bench .score .b-meta { margin-top: var(--sp-3); }
 @media (min-width: 1080px) {
   .bench.story .b-hero .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--sp-7); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
   .bench.story .b-hero .container > :not(.score) { grid-column: 1; }
@@ -140,4 +141,27 @@
   .bench.story .b-hero::before, .bench.story .b-hero::after, .bench.explorer::before, .bench.explorer::after { display: none; }
   .bench .card, .bench .score, .bench table.mx { background-image: none !important; }
   .bench.story .b-hero .container { display: block !important; }
+}
+
+/* ---------- the comparison's reach, in the lead chart ---------- */
+.bench:not(:has(.scope-switch input[value="fw"]:checked, .scope-switch input[value="all"]:checked)) tr:has(.out-go) :is(th, td.val, td.p99),
+.bench:has(.scope-switch input[value="fw"]:checked) tr:has(.out-fw) :is(th, td.val, td.p99) { color: var(--text-faint); }
+.bench:not(:has(.scope-switch input[value="fw"]:checked, .scope-switch input[value="all"]:checked)) .bars .track .out-go,
+.bench:has(.scope-switch input[value="fw"]:checked) .bars .track .out-fw { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--text) 14%, transparent) 0 4px, transparent 4px 7px); }
+.bench:not(:has(.scope-switch input[value="fw"]:checked, .scope-switch input[value="all"]:checked)) .bars .track .ref-go,
+.bench:has(.scope-switch input[value="fw"]:checked) .bars .track .ref-fw,
+.bench:has(.scope-switch input[value="all"]:checked) .bars .track .ref-all { background: color-mix(in oklab, var(--text) 55%, var(--surface-1)); }
+
+/* ---------- explorer: the story page's character ---------- */
+.bench .standing { background-image: linear-gradient(180deg, color-mix(in oklab, var(--surface-2) 70%, transparent), transparent); box-shadow: var(--edge-highlight), var(--shadow-3); }
+.bench .standing b { font-size: 2.75rem; font-weight: var(--fw-bold); }
+.bench .standing .n-a b { background: linear-gradient(180deg, var(--ahead-ink), var(--ahead)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bench .rankhead { padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border-strong); border-radius: var(--card-r); background: linear-gradient(180deg, color-mix(in oklab, var(--surface-2) 70%, transparent), var(--surface-1)); box-shadow: var(--edge-highlight), var(--shadow-3); }
+.bench .h2h-card .split { height: 34px; }
+.bench .h2h-card .split i { font-size: var(--t-h3); }
+
+@media (max-width: 760px) {
+  .bench .rankhead { padding: var(--sp-3); }
+  .bench .h2h-card .split { height: 22px; }
+  .bench .h2h-card .split i { font-size: var(--t-fine); }
 }

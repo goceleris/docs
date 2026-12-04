@@ -52,8 +52,8 @@ export const GET: APIRoute = async () => {
   out.push("## Benchmarks");
   out.push("");
   out.push(
-    `- [Benchmarks](${SITE}/benchmarks): where Celeris is ahead, level and behind other Go web frameworks, with memory and the limits of the measurement.`,
-    `- [Benchmarks, every number](${SITE}/benchmarks/all): an explorer of every server on every workload. Filter by language and kind, see a category as a matrix, rank one workload, or compare up to four servers with Celeris.`,
+    `- [Benchmarks](${SITE}/benchmarks): where Celeris is ahead, level and behind, compared with Go frameworks, with web frameworks in any language or with every server measured, with memory and the limits of the measurement.`,
+    `- [Benchmarks, every number](${SITE}/benchmarks/all): an explorer of every server on every workload. Choose who Celeris is compared with, filter by language and kind, see a category as a matrix, rank one workload, or compare up to four servers with Celeris.`,
   );
   out.push(
     `- [Methodology](${SITE}/methodology): How the benchmark numbers are produced — the cluster, the two passes (saturation and rated), what is measured, how the comparison is counted, and the fairness rules.`,

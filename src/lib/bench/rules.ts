@@ -4,14 +4,14 @@
  * Pure functions, no I/O: the benchmarks page and the landing page both call
  * this, so the site can only ever quote one set of counts.
  *
- *   - Comparison set: Go web frameworks (not libraries, not net/http).
+ *   - Comparison set: the chosen scope (SCOPES below).
  *   - Celeris is its best native-engine configuration; the std engine is out.
  *   - A row with no rival is not counted at all (no walkovers, docs#86).
  *   - A gap within LEVEL_BAND either way is "level", not a win.
  *   - Rows the load generator is known to mismeasure are shown, not counted.
  *   - A suspect Celeris result is never used to claim a lead.
  *   - A row the measurement cannot separate is not counted: both sides fill the
- *     network link, or the row repeats another one exactly.
+ *     network link or reach the publish tick, or the row repeats another exactly.
  */
 
 /** A difference this small (either way) counts as level. */
@@ -27,6 +27,42 @@ export const LOADGEN_CLIENT_FIX = "v1.4.14";
 export const LINK_LIMIT_SHARE = 0.8;
 
 /**
+ * WHO Celeris is compared with. Each is a subset of the next, so a wider scope
+ * can only add rivals.
+ *   go   Go web frameworks (the default)
+ *   fw   web frameworks in any language
+ *   all  every server measured, libraries and standard libraries included
+ * The framework / library / standard-library split is this site's own list
+ * (lib/results/taxonomy), not a field of the results.
+ */
+export const SCOPES = ["go", "fw", "all"] as const;
+export type Scope = (typeof SCOPES)[number];
+export const SCOPE_NAMES: Record<Scope, string> = { go: "Go frameworks", fw: "All frameworks", all: "Everything" };
+
+export function inScope(scope: Scope, server: { key: string; kind: string; language: string }): boolean {
+  if (server.key === "celeris") return false;
+  if (scope === "all") return true;
+  return server.kind === "framework" && (scope === "fw" || server.language === "go");
+}
+
+/**
+ * The hub-broadcast and SSE fan-out workloads are paced by the server's fixed
+ * 1 ms publish tick: no server can pass 1,000 messages per client per second
+ * (probatorium report/document.go, isFanoutBound). Returns that ceiling.
+ */
+export function tickCeiling(scenario: string): number | null {
+  const m = /^(?:ws-hub-broadcast|sse-fanout)-(\d+)$/.exec(scenario);
+  return m ? Number(m[1]) * 1000 : null;
+}
+
+/**
+ * At or above this share of a ceiling nobody can pass, a server is within the
+ * level band of it: when both sides are, the run cannot separate them. A side
+ * further below is plainly behind, and the row counts.
+ */
+export const atCeiling = (rps: number, ceiling: number) => rps >= ceiling / (1 + LEVEL_BAND);
+
+/**
  * Rows that are the same test under another name: probatorium's `get-simple`
  * drives "/" with 128 connections, exactly as `get-simple-128c` does.
  */
@@ -34,12 +70,13 @@ export const DUPLICATE_OF: Record<string, string> = { "get-simple-128c": "get-si
 
 export type Verdict = "ahead" | "level" | "behind";
 
-export type ExclusionId = "no-rival" | "duplicate" | "link-limit" | "loadgen-h2" | "loadgen-churn" | "no-celeris";
+export type ExclusionId = "no-rival" | "duplicate" | "link-limit" | "tick-limit" | "loadgen-h2" | "loadgen-churn" | "no-celeris";
 
 export const EXCLUSION_TEXT: Record<ExclusionId, string> = {
-  "no-rival": "No other Go web framework runs this workload",
+  "no-rival": "Nothing in this comparison runs this workload",
   duplicate: "The same test as the 128-connection plain-text GET under HTTP requests, so it would be counted twice",
-  "link-limit": "The network link is the limit for both Celeris and the best other Go framework, so it cannot separate them",
+  "link-limit": "The network link is the limit for both Celeris and the fastest other server, so it cannot separate them",
+  "tick-limit": "Celeris and the fastest other server both reach what the server's 1 ms publish tick allows (1,000 messages per client per second), so it cannot separate them",
   "loadgen-h2": `The load generator's HTTP/2 client had a defect, fixed in loadgen ${LOADGEN_CLIENT_FIX}`,
   "loadgen-churn": `The load generator's reconnecting client had a defect, fixed in loadgen ${LOADGEN_CLIENT_FIX}`,
   "no-celeris": "Celeris has no usable result on this workload",
@@ -108,6 +145,7 @@ export function standingFor<T extends Measured>(args: {
   /** True when the row this one repeats is present in the same result set. */
   duplicate?: boolean;
 }): Standing<T> {
+  const ceiling = tickCeiling(args.scenario);
   const celeris = fastest(args.celeris);
   // A rival is never discounted for being suspect: that would favour Celeris.
   let rival: T | null = null;
@@ -122,6 +160,9 @@ export function standingFor<T extends Measured>(args: {
   const share = args.linkShare;
   if (!excluded && share && share(celeris!) >= LINK_LIMIT_SHARE && share(rival!) >= LINK_LIMIT_SHARE) {
     excluded = "link-limit";
+  }
+  if (!excluded && ceiling && atCeiling(celeris!.rps, ceiling) && atCeiling(rival!.rps, ceiling)) {
+    excluded = "tick-limit";
   }
   if (!excluded && celeris!.suspect) excluded = "no-celeris";
 

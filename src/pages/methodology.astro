@@ -38,12 +38,13 @@ const statuses = [
 ];
 
 const counting = [
-  "The headline compares Celeris with <strong>Go web frameworks</strong>. Libraries and net/http are listed beside them but are not in the count.",
-  "Celeris is its fastest native-engine configuration on each workload; its std engine is left out. Every other framework is also at its fastest tested configuration.",
-  "A workload no other Go web framework runs is <strong>not counted</strong>.",
+  "The benchmarks page compares Celeris with the fastest other server of the scope you choose: <strong>Go web frameworks</strong> (the default, and what the landing page states), <strong>web frameworks in any language</strong>, or <strong>everything</strong> measured, libraries and standard libraries included. Which server is a framework, a library or a standard library is this site's own list, not a field of the results.",
+  "Celeris is its fastest native-engine configuration on each workload; its std engine is left out. Every other server is also at its fastest tested configuration.",
+  "A workload nothing in the chosen scope runs is <strong>not counted</strong>.",
   `A difference of ${LEVEL_BAND * 100}% or less either way is <strong>level</strong>.`,
   `A row that repeats another one exactly is counted once: <em>get-simple-128c</em> is the same endpoint and connection count as <em>get-simple</em>.`,
-  `A row the network link limits is not counted: when the request bodies of both Celeris and the best other Go framework fill ${LINK_LIMIT_SHARE * 100}% or more of the link, the figure cannot separate them.`,
+  `A row the network link limits is not counted: when the request bodies of both Celeris and the fastest other server fill ${LINK_LIMIT_SHARE * 100}% or more of the link, the figure cannot separate them.`,
+  `The WebSocket broadcast and SSE fan-out workloads are paced by a 1 ms publish tick, so no server can pass 1,000 messages per client per second. Such a row is not counted when <strong>both</strong> Celeris and the fastest other server are within ${LEVEL_BAND * 100}% of that ceiling; when one falls short, it counts. The benchmark harness's own ranking leaves all of these rows out, and also the single-connection one, which this site counts.`,
   `HTTP/2 and connection-churn workloads measured with a load generator older than ${LOADGEN_CLIENT_FIX} are shown but not counted, because of client defects fixed in that release.`,
   `Where a result set has a run of Celeris in its <strong>default configuration</strong> (${DEFAULT_MEANS}), it is shown and tallied beside the best of the configurations, by the same rule.`,
 ];

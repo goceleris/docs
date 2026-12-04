@@ -10,7 +10,7 @@ import type {
   VersionPayload,
 } from "../results/types";
 import { familyOf, frameworkName, languageName, configName, isDefaultConfig, workloadLabel, type FamilyId } from "./labels";
-import { DUPLICATE_OF, LINK_LIMIT_SHARE, fastest, standingFor, tally, type Measured, type Standing, type Tally } from "./rules";
+import { DUPLICATE_OF, LINK_LIMIT_SHARE, SCOPES, fastest, inScope, standingFor, tally, type Measured, type Scope, type Standing, type Tally } from "./rules";
 
 export type Kind = "celeris" | "framework" | "stdlib" | "lib";
 
@@ -46,16 +46,22 @@ export interface Workload {
   /** One per framework, fastest first. */
   entries: Entry[];
   celeris: Entry | null;
-  standing: Standing<Result>;
   /** Celeris in its default configuration, null when the run has none. */
   defaultResult: Result | null;
-  /** The same counting rule applied to the default configuration alone. */
-  defaultStanding: Standing<Result> | null;
-  rivalEntry: Entry | null;
+  /** The counting rule applied once per comparison scope. */
+  scopes: Record<Scope, ScopeStanding>;
   /** Request-body bits/s as a share of the link, when that is large. */
   linkShare: number | null;
   /** Request body size the scenario sends, 0 when it sends none. */
   bodyBytes: number;
+}
+
+export interface ScopeStanding {
+  standing: Standing<Result>;
+  /** The same rule for the default configuration alone; null without a default run. */
+  defaultStanding: Standing<Result> | null;
+  /** The fastest server of the scope on this workload. */
+  rivalEntry: Entry | null;
 }
 
 export interface Server {
@@ -85,9 +91,9 @@ export interface ArchModel {
   arch: string;
   version: string;
   workloads: Workload[];
-  tally: Tally;
+  tallies: Record<Scope, Tally>;
   /** Null when the result set has no default-configuration run. */
-  defaultTally: Tally | null;
+  defaultTallies: Record<Scope, Tally> | null;
   defaultMemory: Memory | null;
   /**
    * What the memory figures of this result set are. "workload": per scenario
@@ -222,25 +228,31 @@ export function buildArchModel(
     entries.sort((a, b) => b.best.rps - a.best.rps);
 
     const celeris = entries.find((e) => e.key === "celeris") ?? null;
-    const goFrameworks = entries.filter((e) => e.kind === "framework" && e.language === "go");
     const bytes = bodyBytes(id);
     const rule = {
       scenario: id,
       protocol,
       loadgenVersions: loadgen,
-      rivals: goFrameworks.flatMap((e) => e.configs),
       linkShare: (r: Result) => (linkBps ? (r.rps * bytes * 8) / linkBps : 0),
       duplicate: p.headline.scenarios.includes(DUPLICATE_OF[id] ?? ""),
     };
-    const standing = standingFor<Result>({
-      ...rule,
-      celeris: celeris ? celeris.configs.filter((c) => !isStd(c.id)) : [],
-    });
     const defaultResult = celeris?.configs.find((c) => isDefaultConfig(c.id)) ?? null;
-    const defaultStanding = defaultResult ? standingFor<Result>({ ...rule, celeris: [defaultResult] }) : null;
-    const rivalEntry = standing.rival
-      ? goFrameworks.find((e) => e.configs.some((c) => c.id === standing.rival!.id)) ?? null
-      : null;
+    const standIn = (scope: Scope): ScopeStanding => {
+      const rivalEntries = entries.filter((e) => inScope(scope, e));
+      const args = { ...rule, rivals: rivalEntries.flatMap((e) => e.configs) };
+      const standing = standingFor<Result>({
+        ...args,
+        celeris: celeris ? celeris.configs.filter((c) => !isStd(c.id)) : [],
+      });
+      return {
+        standing,
+        defaultStanding: defaultResult ? standingFor<Result>({ ...args, celeris: [defaultResult] }) : null,
+        rivalEntry: standing.rival
+          ? rivalEntries.find((e) => e.configs.some((c) => c.id === standing.rival!.id)) ?? null
+          : null,
+      };
+    };
+    const scopes = { go: standIn("go"), fw: standIn("fw"), all: standIn("all") };
 
     const share = entries.length ? rule.linkShare(entries[0].best) : 0;
 
@@ -252,10 +264,8 @@ export function buildArchModel(
       protocol,
       entries,
       celeris,
-      standing,
       defaultResult,
-      defaultStanding,
-      rivalEntry,
+      scopes,
       linkShare: share >= LINK_LIMIT_SHARE ? share : null,
       bodyBytes: bytes,
     };
@@ -336,13 +346,14 @@ export function buildArchModel(
   }
   const dates = [...p.meta.dates].sort();
   const hasDefault = workloads.some((w) => w.defaultResult);
+  const perScope = <T>(of: (scope: Scope) => T) => Object.fromEntries(SCOPES.map((k) => [k, of(k)])) as Record<Scope, T>;
   return {
     arch: p.arch,
     version: p.version,
     workloads,
-    tally: tally(workloads.map((w) => w.standing)),
-    defaultTally: hasDefault
-      ? tally(workloads.map((w) => w.defaultStanding ?? { verdict: null }))
+    tallies: perScope((k) => tally(workloads.map((w) => w.scopes[k].standing))),
+    defaultTallies: hasDefault
+      ? perScope((k) => tally(workloads.map((w) => w.scopes[k].defaultStanding ?? { verdict: null })))
       : null,
     defaultMemory,
     memoryScope,

@@ -45,12 +45,12 @@ export function heroStat(): HeroStat | null {
       if (v.mean > peak.rps) peak = { rps: v.mean, scn };
     }
 
-    // Competitive standing among Go web frameworks: the same rule the
+    // Competitive standing among Go web frameworks (the pill says so): the same rule the
     // benchmarks page uses (lib/bench/rules), so the site quotes one count.
     const arched = buildArchModel(p, reg, scenarios as ScenarioRegistry);
     const goMargins = arched.workloads
-      .filter((w) => w.standing.verdict === "ahead")
-      .map((w) => ({ pct: w.standing.lead! * 100, scn: w.id }));
+      .filter((w) => w.scopes.go.standing.verdict === "ahead")
+      .map((w) => ({ pct: w.scopes.go.standing.lead! * 100, scn: w.id }));
     goMargins.sort((a, b) => a.pct - b.pct);
     const medianMargin = goMargins.length ? goMargins[Math.floor(goMargins.length / 2)].pct : null;
     const maxMargin = goMargins.length ? goMargins[goMargins.length - 1] : null;
@@ -60,9 +60,9 @@ export function heroStat(): HeroStat | null {
       peakRps: Math.round(peak.rps),
       peakScenario: peak.scn,
       totalAdapters: p.meta.adapters,
-      goWinRate: `${arched.tally.ahead}/${arched.tally.counted}`,
-      goLevel: arched.tally.level,
-      goBehind: arched.tally.behind,
+      goWinRate: `${arched.tallies.go.ahead}/${arched.tallies.go.counted}`,
+      goLevel: arched.tallies.go.level,
+      goBehind: arched.tallies.go.behind,
       goWinMarginPct: medianMargin != null ? Math.round(medianMargin) : null,
       goMaxMarginPct: maxMargin ? Math.round(maxMargin.pct) : null,
       goMaxMarginScenario: maxMargin?.scn ?? "",
@@ -116,8 +116,8 @@ export function heroBars(): HeroChart | null {
 
     // Among the counted workloads Celeris is ahead on, the one with its highest rate.
     const w = a.workloads
-      .filter((x) => x.standing.verdict === "ahead" && x.entries.some((e) => e.key === "stdhttp"))
-      .sort((x, y) => y.standing.celeris!.rps - x.standing.celeris!.rps)[0];
+      .filter((x) => x.scopes.go.standing.verdict === "ahead" && x.entries.some((e) => e.key === "stdhttp"))
+      .sort((x, y) => y.scopes.go.standing.celeris!.rps - x.scopes.go.standing.celeris!.rps)[0];
     if (!w || !w.celeris) return null;
 
     const others = w.entries.filter((e) => e.key !== "celeris");

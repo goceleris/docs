@@ -1,126 +1,122 @@
 ---
 /**
  * The benchmarks page: the answer, one chart, then the evidence. Every figure
- * behind it is on /benchmarks/all. Static HTML; the only script is the
- * architecture switch. Styles are global and scoped by `.story` so the markup
+ * behind it is on /benchmarks/all. Static HTML: the architecture and scope
+ * selectors are radio buttons and CSS; every scope is rendered at build time. Styles are global and scoped by `.story` so the markup
  * stays light.
  */
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import ArchSwitch from "../../components/bench/ArchSwitch.astro";
+import Switch from "../../components/bench/Switch.astro";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
 import { scale, tint } from "../../lib/bench/explore";
-import { fullShortName } from "../../lib/bench/labels";
+import { fullShortName, languageName } from "../../lib/bench/labels";
 import { loadBench } from "../../lib/bench/load";
 import * as f from "../../lib/bench/format";
-import { EXCLUSION_TEXT, type ExclusionId } from "../../lib/bench/rules";
+import { EXCLUSION_TEXT, SCOPES, SCOPE_NAMES, inScope, type ExclusionId, type Scope } from "../../lib/bench/rules";
 import { LEAD_WORKLOADS, type ArchModel, type Entry, type Result, type Workload } from "../../lib/bench/model";
 
 const bench = loadBench();
 const leadOf = (a: ArchModel) =>
   LEAD_WORKLOADS.map((id) => a.workloads.find((w) => w.id === id)).find(Boolean) ?? a.workloads[0];
 
-const goServers = (a: ArchModel, kinds: string[]) => a.servers.filter((s) => s.language === "go" && kinds.includes(s.kind));
-const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs.join(""));
-const rivalsNamed = bench ? orList(goServers(bench.arches[0], ["framework"]).map((s) => s.name)) : "";
-
-const kindTag = (e: Entry) =>
-  e.kind === "lib" ? "library" : e.kind === "stdlib" ? "standard library" : e.language === "go" ? "" : e.languageName;
-
-/** Lead chart: Celeris, every Go web framework, net/http, the fastest Go library, the three fastest in other languages. */
-type Bar = { name: string; tag: string; r: Result | null; me: "best" | "default" | null };
-const bars = (a: ArchModel, w: Workload): Bar[] => {
-  const go = w.entries.filter((e) => e.key === "celeris" || (e.language === "go" && e.kind === "framework") || e.key === "stdhttp");
-  const goLib = w.entries.find((e) => e.language === "go" && e.kind === "lib");
-  const others = w.entries.filter((e) => e.language !== "go").slice(0, 3);
-  const rows: Bar[] = [...go, ...(goLib ? [goLib] : []), ...others].map((e) => ({
-    name: e.name,
-    tag: e.key === "celeris" ? `best of its ${a.celerisConfigs} configurations` : kindTag(e),
-    r: e.best,
-    me: e.key === "celeris" ? "best" : null,
-  }));
-  if (w.defaultResult) rows.push({ name: "Celeris", tag: "default configuration", r: w.defaultResult, me: "default" });
-  rows.sort((x, y) => y.r!.rps - x.r!.rps);
-  // No default run: the row keeps its place, under Celeris, and says so.
-  if (!w.defaultResult) {
-    const at = rows.findIndex((r) => r.me === "best");
-    rows.splice(at + 1, 0, { name: "Celeris", tag: "default configuration", r: null, me: "default" });
-  }
-  return rows;
+// ---- who is compared ----
+const andList = (xs: string[], last = "and") => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} ${last} ${xs[xs.length - 1]}` : xs.join(""));
+const members = (a: ArchModel, k: Scope) => a.servers.filter((s) => inScope(k, s));
+/** "the fastest other …", the sentence each scope completes. Computed from the data. */
+const PHRASE: Record<Scope, string> = {
+  go: "the fastest other Go web framework",
+  fw: "the fastest other web framework in any language",
+  all: "the fastest other server of any kind",
+};
+const detail = (a: ArchModel, k: Scope) => {
+  const m = members(a, k);
+  if (k === "go") return andList(m.map((s) => s.name), "or");
+  const languages = [...new Set(m.map((s) => languageName(s.language)))];
+  return k === "fw"
+    ? `${m.length} of them, in ${andList(languages)}`
+    : `${m.length} of them, libraries and standard libraries included`;
 };
 
-const counted = (a: ArchModel) =>
-  a.workloads.filter((w) => w.standing.verdict).sort((x, y) => y.standing.lead! - x.standing.lead!);
-const notCounted = (a: ArchModel) => a.workloads.filter((w) => !w.standing.verdict);
+const kindTag = (e: Entry) =>
+  e.kind === "lib" ? `${e.languageName} library` : e.kind === "stdlib" ? "Go standard library" : e.language === "go" ? "" : e.languageName;
 
-/** Every workload where anything at all beats Celeris's best by more than 5%. */
-const slower = (a: ArchModel) =>
+// ---- the lead chart: one table, rows shown per scope ----
+type Row = {
+  name: string;
+  tag: string;
+  r: Result | null;
+  me: "best" | "default" | null;
+  key: string;
+  in: Scope[];
+  /** Shown for context in these scopes although not part of the comparison. */
+  out: Scope[];
+  /** The fastest of the comparison in these scopes. */
+  ref: Scope[];
+};
+const CHART_RIVALS = 8;
+const chartRows = (a: ArchModel, w: Workload): Row[] => {
+  const cel = w.celeris?.best.rps ?? 0;
+  const rows = new Map<string, Row>();
+  for (const k of SCOPES) {
+    const rivals = w.entries.filter((e) => inScope(k, e));
+    // Every Go framework; the fastest eight of the wider scopes.
+    const shown = k === "go" ? rivals : rivals.slice(0, CHART_RIVALS);
+    // A faster server is never hidden by the choice of scope, and net/http is the familiar baseline.
+    const context = w.entries.filter((e) => e.key !== "celeris" && !inScope(k, e) && (e.best.rps > cel || e.key === "stdhttp"));
+    for (const e of [...shown, ...context]) {
+      const row =
+        rows.get(e.key) ??
+        rows.set(e.key, { name: e.name, tag: kindTag(e), r: e.best, me: null, key: e.key, in: [], out: [], ref: [] }).get(e.key)!;
+      row.in.push(k);
+      if (!inScope(k, e)) row.out.push(k);
+      if (w.scopes[k].rivalEntry?.key === e.key) row.ref.push(k);
+    }
+  }
+  const all = [...SCOPES];
+  const celeris: Row = { name: "Celeris", tag: `best of its ${a.celerisConfigs} configurations`, r: w.celeris?.best ?? null, me: "best", key: "celeris", in: all, out: [], ref: [] };
+  const def: Row = { name: "Celeris", tag: "default configuration", r: w.defaultResult, me: "default", key: "celeris", in: all, out: [], ref: [] };
+  const list = [...rows.values(), celeris, ...(def.r ? [def] : [])].sort((x, y) => y.r!.rps - x.r!.rps);
+  // Without a default run the row keeps its place, under Celeris, and says so.
+  if (!def.r) list.splice(list.indexOf(celeris) + 1, 0, def);
+  return list;
+};
+
+// ---- per scope ----
+const standingOf = (w: Workload, k: Scope) => w.scopes[k].standing;
+const counted = (a: ArchModel, k: Scope) =>
+  a.workloads.filter((w) => standingOf(w, k).verdict).sort((x, y) => standingOf(y, k).lead! - standingOf(x, k).lead!);
+const notCounted = (a: ArchModel, k: Scope) => a.workloads.filter((w) => !standingOf(w, k).verdict);
+/** Workloads where a server of the scope is more than 5% faster than Celeris's best. */
+const fasterIn = (a: ArchModel, k: Scope) =>
   a.workloads
-    .filter((w) => w.celeris && w.entries[0].key !== "celeris" && w.entries[0].best.rps > w.celeris.best.rps * 1.05)
-    .map((w) => ({ w, top: w.entries[0], ratio: w.entries[0].best.rps / w.celeris!.best.rps }))
+    .flatMap((w) => {
+      const s = w.scopes[k];
+      const cel = w.celeris?.best.rps;
+      return cel && s.rivalEntry && s.standing.rival!.rps > cel * 1.05 ? [{ w, top: s.rivalEntry, rps: s.standing.rival!.rps, ratio: s.standing.rival!.rps / cel }] : [];
+    })
     .sort((x, y) => y.ratio - x.ratio);
 const times = (r: number) => (r >= 1.95 ? `${r.toFixed(1)}× Celeris` : `${f.pct(r - 1)} over Celeris`);
 
-/** Memory rows: Celeris (best and default) and the Go servers, in one kind of figure only. */
-type Mem = { name: string; note: string; scope: string; peak: number | null; steady: number | null; me: boolean; missing?: string };
-const memoryRows = (a: ArchModel): Mem[] => {
-  const keys = new Set(["celeris", ...goServers(a, ["framework", "stdlib"]).map((s) => s.key)]);
-  const missing = `not run in ${a.version}`;
-  const defaultRow = (m: { peakBytes: number; steadyBytes: number | null } | null | undefined, scope: string, ran: boolean): Mem => ({
-    name: "Celeris, default configuration",
-    note: "",
-    scope,
-    peak: m?.peakBytes ?? null,
-    steady: m?.steadyBytes ?? null,
-    me: true,
-    missing: ran ? undefined : missing,
-  });
-  if (a.memoryScope === "workload") {
-    const w = leadOf(a);
-    const rows: Mem[] = w.entries
-      .filter((e) => keys.has(e.key))
-      .map((e) => ({
-        name: e.key === "celeris" ? "Celeris, fastest configuration here" : e.name,
-        note: e.key === "celeris" ? e.best.config : "",
-        scope: "",
-        peak: e.best.memory?.peakBytes ?? null,
-        steady: e.best.memory?.steadyBytes ?? null,
-        me: e.key === "celeris",
-      }));
-    rows.sort((x, y) => (x.peak ?? Infinity) - (y.peak ?? Infinity));
-    return [...rows, defaultRow(w.defaultResult?.memory, "", !!w.defaultResult)];
-  }
-  const rows: Mem[] = a.memory
-    .filter((m) => keys.has(m.key))
-    .map((m) => ({
-      name: m.name,
-      note: m.key === "celeris" ? m.config : "",
-      scope: f.wholeRunLine(m.workloads),
-      peak: m.peakBytes,
-      steady: m.steadyBytes,
-      me: m.key === "celeris",
-    }));
-  const d = a.defaultMemory;
-  return [...rows, defaultRow(d, d ? f.wholeRunLine(d.workloads) : "", !!d)];
-};
-
 /** Tint of a counted workload, from Celeris's side (same scale as the explorer). */
-const tone = (w: Workload) => {
-  const v = w.standing.verdict!;
-  const rival = 1 / (1 + w.standing.lead!) - 1;
-  return tint({ v: v === "ahead" ? "s" : v === "behind" ? "f" : "l", d: rival });
+const tone = (w: Workload, k: Scope) => {
+  const s = standingOf(w, k);
+  const rival = 1 / (1 + s.lead!) - 1;
+  return tint({ v: s.verdict === "ahead" ? "s" : s.verdict === "behind" ? "f" : "l", d: rival });
 };
-const tiles = (a: ArchModel) => {
+const tiles = (a: ArchModel, k: Scope) => {
   const order = { ahead: 0, level: 1, behind: 2 } as const;
-  return counted(a).sort((x, y) => order[x.standing.verdict!] - order[y.standing.verdict!]);
+  return counted(a, k).sort((x, y) => order[standingOf(x, k).verdict!] - order[standingOf(y, k).verdict!]);
 };
-const compared = (w: Workload) =>
-  [
-    `Celeris ${f.exact(w.standing.celeris!.rps)} requests per second`,
-    `${w.rivalEntry!.name} ${f.exact(w.standing.rival!.rps)}`,
-    `Celeris ${f.pct(w.standing.lead!)}: ${w.standing.verdict}`,
+const compared = (w: Workload, k: Scope) => {
+  const s = standingOf(w, k);
+  return [
+    `Celeris ${f.exact(s.celeris!.rps)} requests per second`,
+    `${w.scopes[k].rivalEntry!.name} ${f.exact(s.rival!.rps)}`,
+    `Celeris ${f.pct(s.lead!)}: ${s.verdict}`,
   ].join("|");
-const barTip = (a: ArchModel, w: Workload, b: Bar) => {
+};
+const barTip = (a: ArchModel, w: Workload, b: Row) => {
   if (!b.r) return `Not run in ${a.version}`;
   const cel = w.celeris!.best.rps;
   return [
@@ -130,13 +126,49 @@ const barTip = (a: ArchModel, w: Workload, b: Bar) => {
   ].join("|");
 };
 /** Not-counted workloads under the reason they share. */
-const excludedBy = (a: ArchModel) => {
+const excludedBy = (a: ArchModel, k: Scope) => {
   const groups = new Map<ExclusionId, Workload[]>();
-  for (const w of notCounted(a)) (groups.get(w.standing.excluded!) ?? groups.set(w.standing.excluded!, []).get(w.standing.excluded!)!).push(w);
+  for (const w of notCounted(a, k)) {
+    const why = standingOf(w, k).excluded!;
+    (groups.get(why) ?? groups.set(why, []).get(why)!).push(w);
+  }
   return [...groups];
 };
 
-const numbers = (a: ArchModel, id?: string) => `/benchmarks/all/?arch=${a.arch}${id ? `&view=rank&w=${id}` : ""}`;
+/** Memory beside the lead chart: the same servers, in one kind of figure only. */
+const memoryRows = (a: ArchModel, chart: Row[]) => {
+  const w = leadOf(a);
+  return chart.map((c) => {
+    const celeris = c.me === "best";
+    const m =
+      c.me === "default"
+        ? a.memoryScope === "workload" ? w.defaultResult?.memory ?? null : a.defaultMemory
+        : a.memoryScope === "workload" ? c.r?.memory ?? null : a.memory.find((x) => x.key === c.key) ?? null;
+    const run = a.memoryScope === "run" ? (c.me === "default" ? a.defaultMemory : a.memory.find((x) => x.key === c.key)) : null;
+    return {
+      ...c,
+      note: celeris ? (a.memoryScope === "run" ? run?.config ?? "" : c.r!.config) : c.me === "default" ? "default configuration" : c.tag,
+      peak: m?.peakBytes ?? null,
+      steady: m?.steadyBytes ?? null,
+      workloads: run?.workloads ?? null,
+      missing: c.me === "default" && !w.defaultResult ? `not run in ${a.version}` : null,
+    };
+  });
+};
+const peakSorted = <T extends { peak: number | null; me: string | null }>(rows: T[]) =>
+  [...rows].sort((x, y) => (x.me === "default" ? 1 : y.me === "default" ? -1 : (x.peak ?? Infinity) - (y.peak ?? Infinity)));
+
+const numbers = (a: ArchModel, k: Scope, id?: string) => {
+  const q = new URLSearchParams();
+  if (a !== bench!.arches[0]) q.set("arch", a.arch);
+  if (k !== "go") q.set("scope", k);
+  if (id) {
+    q.set("view", "rank");
+    q.set("w", id);
+  }
+  const text = q.toString();
+  return `/benchmarks/all/${text ? `?${text}` : ""}`;
+};
 const dataUrl = bench ? `https://github.com/goceleris/docs/tree/main/results/${bench.version}` : "";
 const jsonLd = {
   "@context": "https://schema.org",
@@ -150,7 +182,7 @@ const jsonLd = {
 
 <BaseLayout
   title="Benchmarks · Celeris"
-  description="Celeris against other Go web frameworks: where it is ahead, level and behind, measured on dedicated x86-64 and ARM64 servers."
+  description="How Celeris compares with other HTTP servers: where it is ahead, level and behind, measured on dedicated x86-64 and ARM64 servers."
   image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
@@ -162,95 +194,98 @@ const jsonLd = {
         <section class="b-hero">
           <div class="container">
             <p class="eyebrow">Benchmarks · Celeris {bench.version}</p>
-            <h1>Celeris against other Go web frameworks</h1>
-            <p class="lede">
-              HTTP throughput on dedicated hardware. On each workload, Celeris is compared with the fastest other
-              Go web framework: {rivalsNamed}.
-            </p>
+            <h1>How Celeris compares</h1>
+            {SCOPES.map((k) => (
+              <p class="lede" data-s={k}>
+                HTTP throughput on dedicated hardware. On each workload, Celeris is compared with {PHRASE[k]}: {detail(bench.arches[0], k)}.
+              </p>
+            ))}
+            <div class="selectors">
+              <Switch name="scope" legend="Compare with" caption options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k] }))} />
+              <Switch name="arch" legend="Server" caption options={bench.arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
+            </div>
             <div class="actions">
-              <ArchSwitch arches={bench.arches.map((a) => a.arch)} />
-              <a class="b-btn" href="/benchmarks/all/" data-arch-link>Every number <span aria-hidden="true">→</span></a>
+              <a class="b-btn" href="/benchmarks/all/" data-carry>Every number <span aria-hidden="true">→</span></a>
             </div>
 
-            {bench.arches.map((a, i) => {
-              const t = a.tally;
-              const d = a.defaultTally;
-              return (
-                <figure class="score" data-arch-idx={i} data-tally={`${t.ahead},${t.level},${t.behind},${t.counted}`}>
-                  <figcaption>
-                    On {f.archName(a.arch)}, of <strong>{t.counted}</strong> comparable workloads, Celeris at the best of its {a.celerisConfigs} configurations is
-                  </figcaption>
-                  <dl class="score-nums">
-                    <div class="n-a"><dt>ahead</dt><dd>{t.ahead}</dd></div>
-                    <div class="n-l"><dt>level</dt><dd>{t.level}</dd></div>
-                    <div class="n-b"><dt>behind</dt><dd>{t.behind}</dd></div>
-                  </dl>
-                  <div class="split" aria-hidden="true">
-                    {t.ahead > 0 && <i class="k-a" style={`flex:${t.ahead}`}>{t.ahead}</i>}
-                    {t.level > 0 && <i class="k-l" style={`flex:${t.level}`}>{t.level}</i>}
-                    {t.behind > 0 && <i class="k-b" style={`flex:${t.behind}`}>{t.behind}</i>}
-                  </div>
-                  <ul class="tiles" aria-label="Each counted workload: Celeris against the best other Go web framework">
-                    {tiles(a).map((w) => (
-                      <li class={tone(w)}>
-                        <a href={numbers(a, w.id)} data-tip-title={w.name} data-tip={compared(w)}>
-                          <span class="t-name">{fullShortName(w.id)}</span>
-                          <span class="t-val">{f.pct(w.standing.lead!)}</span>
-                          <span class="sr-only">{w.name}: {w.standing.verdict}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                  <p class="b-meta">
-                    {f.cap(f.runSummary(a))}. Level means within 5%.{" "}
-                    <a href={`#not-counted-${a.arch}`}>{t.excluded} more workloads are not counted</a>.
-                  </p>
-                  <p class="defline">
-                    Default configuration ({f.DEFAULT_MEANS}):{" "}
-                    {d ? `${d.ahead} ahead, ${d.level} level, ${d.behind} behind of ${d.counted}.` : `not run in ${a.version}.`}
-                  </p>
-                </figure>
-              );
-            })}
+            {bench.arches.map((a, i) =>
+              SCOPES.map((k) => {
+                const t = a.tallies[k];
+                const d = a.defaultTallies?.[k];
+                return (
+                  <figure class="score" data-arch-idx={i} data-s={k} data-tally={`${a.arch},${k},${t.ahead},${t.level},${t.behind},${t.counted}`}>
+                    <figcaption>
+                      On {f.archName(a.arch)}, against {PHRASE[k]}: of <strong>{t.counted}</strong> comparable workloads, Celeris at the best of
+                      its {a.celerisConfigs} configurations is
+                    </figcaption>
+                    <dl class="score-nums">
+                      <div class="n-a"><dt>ahead</dt><dd>{t.ahead}</dd></div>
+                      <div class="n-l"><dt>level</dt><dd>{t.level}</dd></div>
+                      <div class="n-b"><dt>behind</dt><dd>{t.behind}</dd></div>
+                    </dl>
+                    <div class="split" aria-hidden="true">
+                      {t.ahead > 0 && <i class="k-a" style={`flex:${t.ahead}`}>{t.ahead}</i>}
+                      {t.level > 0 && <i class="k-l" style={`flex:${t.level}`}>{t.level}</i>}
+                      {t.behind > 0 && <i class="k-b" style={`flex:${t.behind}`}>{t.behind}</i>}
+                    </div>
+                    <ul class="tiles" aria-label={`Each counted workload: Celeris against ${PHRASE[k]}`}>
+                      {tiles(a, k).map((w) => (
+                        <li class={tone(w, k)}>
+                          <a href={numbers(a, k, w.id)} data-tip-title={w.name} data-tip={compared(w, k)}>
+                            <span class="t-name">{fullShortName(w.id)}</span>
+                            <span class="t-val">{f.pct(standingOf(w, k).lead!)}</span>
+                            <span class="sr-only">{w.name}: {standingOf(w, k).verdict}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    <p class="b-meta">
+                      {f.cap(f.runSummary(a))}. Level means within 5%.{" "}
+                      <a href={`#not-counted-${a.arch}-${k}`}>{t.excluded} more workloads are not counted</a>.
+                    </p>
+                    <p class="defline">
+                      Default configuration ({f.DEFAULT_MEANS}):{" "}
+                      {d ? `${d.ahead} ahead, ${d.level} level, ${d.behind} behind of ${d.counted}.` : `not run in ${a.version}.`}
+                    </p>
+                  </figure>
+                );
+              }),
+            )}
           </div>
         </section>
 
         {bench.arches.map((a, i) => {
-          const t = a.tally;
           const lead = leadOf(a);
-          const rows = bars(a, lead);
+          const rows = chartRows(a, lead);
           const axis = scale(Math.max(...rows.map((r) => r.r?.rps ?? 0)));
           const cel = lead.celeris;
-          const rival = lead.rivalEntry;
-          const lib = lead.entries.find((e) => e.kind === "lib");
-          const list = counted(a);
-          const span = Math.max(0.2, ...list.flatMap((w) => [Math.abs(w.standing.lead!), Math.abs(w.defaultStanding?.lead ?? 0)]));
-          const hasDefault = list.some((w) => w.defaultStanding?.lead != null);
-          const memory = memoryRows(a);
+          const memory = peakSorted(memoryRows(a, rows));
           const memMax = Math.max(...memory.map((m) => m.peak ?? 0), 1);
           const pos = (v: number) => `${((v / axis.top) * 100).toFixed(2)}%`;
           return (
             <div data-arch-idx={i} class="container">
               <nav class="toc" aria-label="On this page">
                 <a href={`#lead-${a.arch}`}>{lead.name}</a>
-                <a href={`#all-${a.arch}`}>All {t.counted} workloads</a>
                 <a href={`#faster-${a.arch}`}>Where others are faster</a>
                 <a href={`#memory-${a.arch}`}>Memory</a>
-                <a href={`#not-counted-${a.arch}`}>Not counted</a>
-                <a href={`#limits-${a.arch}`}>Limits</a>
+                <a href={`#details-${a.arch}`}>Every workload, exclusions, limits</a>
               </nav>
 
               <section class="b-section" id={`lead-${a.arch}`}>
                 <header>
                   <p class="eyebrow">01 · one workload</p>
                   <h2>{lead.name}</h2>
-                  {cel && rival && (
-                    <p class="say">
-                      At its best configuration Celeris answered <strong>{f.rps(cel.best.rps)}</strong> requests per second. The fastest other
-                      Go web framework, {rival.name}, answered {f.rps(lead.standing.rival!.rps)}.
-                      {lib && ` The fastest library here, ${lib.name} (${lib.languageName}), answered ${f.rps(lib.best.rps)}.`}
-                    </p>
-                  )}
+                  {SCOPES.map((k) => {
+                    const rival = lead.scopes[k].rivalEntry;
+                    return (
+                      cel && rival && (
+                        <p class="say" data-s={k}>
+                          At its best configuration Celeris answered <strong>{f.rps(cel.best.rps)}</strong> requests per second;{" "}
+                          {PHRASE[k]}, <strong>{rival.name}</strong>, answered {f.rps(lead.scopes[k].standing.rival!.rps)}.
+                        </p>
+                      )
+                    );
+                  })}
                 </header>
                 <figure class="card chart">
                   <table class="bars" data-grid style={`--step:${pos(axis.ticks[1])}`}>
@@ -264,12 +299,17 @@ const jsonLd = {
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((b, n) => (
-                        <tr class={b.me ? `me ${b.me}` : undefined} data-row data-tip-title={b.tag ? `${b.name}, ${b.tag}` : b.name} data-tip={barTip(a, lead, b)}>
-                          <th scope="row" data-stop tabindex={n === 0 ? 0 : -1}>{b.name}{b.tag && <small>{b.tag}</small>}</th>
+                      {rows.map((b) => (
+                        <tr class={b.me ? `me ${b.me}` : undefined} data-row data-in={b.in.join(" ")} data-tip-title={b.tag ? `${b.name}, ${b.tag}` : b.name} data-tip={barTip(a, lead, b)}>
+                          <th scope="row" data-stop tabindex="-1">
+                            {b.name}
+                            {b.tag && <small>{b.tag}</small>}
+                            {b.ref.map((k) => <small class="ref" data-s={k}>fastest of this comparison</small>)}
+                            {b.out.map((k) => <small class="out" data-s={k}>not in this comparison</small>)}
+                          </th>
                           {b.r ? (
                             <>
-                              <td class="track" aria-hidden="true"><span style={`width:${pos(b.r.rps)}`} /></td>
+                              <td class="track" aria-hidden="true"><span class={[...b.out.map((k) => `out-${k}`), ...b.ref.map((k) => `ref-${k}`)].join(" ") || undefined} style={`width:${pos(b.r.rps)}`} /></td>
                               <td class="val">{f.rps(b.r.rps)}</td>
                               <td class="p99">{f.ms(b.r.p99ms)}</td>
                             </>
@@ -281,171 +321,185 @@ const jsonLd = {
                     </tbody>
                   </table>
                   <figcaption>
-                    Requests per second, higher is better; bars start at zero. Celeris, every Go web framework that runs this workload,
-                    net/http, the fastest Go library and the three fastest servers in other languages, each at its fastest tested
-                    configuration. *p99 is the 99th-percentile response time at full load: shown, never ranked.
+                    Requests per second, higher is better; bars start at zero. Each server at its fastest tested configuration.
+                    Servers outside the comparison appear, faded, when they are faster than Celeris; net/http is the baseline.
+                    *p99 is the 99th-percentile response time at full load: shown, never ranked.
                   </figcaption>
                 </figure>
               </section>
 
-              <section class="b-section" id={`all-${a.arch}`}>
-                <header>
-                  <p class="eyebrow">02 · every comparable workload</p>
-                  <h2>All {t.counted} counted workloads</h2>
-                  <p class="say">
-                    Celeris against the fastest other Go web framework on each. The shaded middle is the 5% level band.
-                    {hasDefault && " The bar is the best of the configurations; the dark mark is the default configuration."} Select a workload for every server.
-                  </p>
-                </header>
-                <div class="card">
-                  <div class={hasDefault ? "leads-head with-def" : "leads-head"} aria-hidden="true">
-                    <span>Workload</span><span></span><span>Best of {a.celerisConfigs}</span>{hasDefault && <span>Default</span>}
-                  </div>
-                  <ul class={hasDefault ? "leads with-def" : "leads"}>
-                    {list.map((w) => {
-                      const v = w.standing.lead!;
-                      const size = (Math.abs(v) / span) * 50;
-                      const ds = w.defaultStanding;
-                      return (
-                        <li data-tip-title={w.name} data-tip={compared(w)}>
-                          <a href={numbers(a, w.id)}>{w.name}<small>vs {w.rivalEntry?.name}</small></a>
-                          <span class="lead-track" aria-hidden="true">
-                            <span class="band" style={`left:${50 - (0.05 / span) * 50}%;width:${(0.1 / span) * 50}%`} />
-                            <span class={`fill v-${w.standing.verdict}`} style={v >= 0 ? `left:50%;width:${size}%` : `right:50%;width:${size}%`} />
-                            {ds?.lead != null && <span class="tick" style={`left:${50 + (ds.lead / span) * 50}%`} />}
-                          </span>
-                          <span class={`lead-num v-${w.standing.verdict}`}>
-                            <span class="sr-only">best configuration: </span>{f.pct(v)}<small>{w.standing.verdict}</small>
-                          </span>
-                          {hasDefault &&
-                            (ds?.lead != null ? (
-                              <span class={`lead-def v-${ds.verdict ?? "off"}`}><span class="sr-only">default configuration: </span>{f.pct(ds.lead)}<small>{ds.verdict ?? "not counted"}</small></span>
-                            ) : (
-                              <span class="lead-def none"><span class="sr-only">default configuration: </span>not run</span>
-                            ))}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {!hasDefault && <p class="defline">Celeris default configuration: not run in {a.version}.</p>}
-                </div>
-              </section>
-
               <section class="b-section" id={`faster-${a.arch}`}>
                 <header>
-                  <p class="eyebrow">03 · the other side</p>
+                  <p class="eyebrow">02 · the other side</p>
                   <h2>Where others are faster</h2>
-                  <p class="say">
-                    Every workload where any server, in any language, beat Celeris's best configuration by more than 5%,
-                    including libraries and the workloads left out of the count.
-                  </p>
+                  <p class="say">Workloads where a server of this comparison beat Celeris's best configuration by more than 5%, counted or not.</p>
                 </header>
-                <div class="card">
-                  <table class="plain slow">
-                    <caption class="sr-only">Workloads where another server is faster than Celeris</caption>
-                    <thead><tr><th scope="col">Workload</th><th scope="col">Fastest</th><th scope="col">Celeris best</th>{hasDefault && <th scope="col">Celeris default</th>}</tr></thead>
-                    <tbody>
-                      {slower(a).map(({ w, top, ratio }) => (
-                        <tr>
-                          <th scope="row">
-                            <a href={numbers(a, w.id)}>{w.name}</a>
-                            {w.standing.excluded && w.standing.excluded !== "no-rival" && <small>Not counted. {EXCLUSION_TEXT[w.standing.excluded]}.</small>}
-                          </th>
-                          <td>{f.rps(top.best.rps)}<small>{top.name} · {times(ratio)}</small></td>
-                          <td>{f.rps(w.celeris!.best.rps)}</td>
-                          {hasDefault && <td class={w.defaultResult ? undefined : "gap"}>{w.defaultResult ? f.rps(w.defaultResult.rps) : "not run"}</td>}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                {SCOPES.map((k) => {
+                  const list = fasterIn(a, k);
+                  const elsewhere = fasterIn(a, "all").filter((x) => !list.some((y) => y.w.id === x.w.id)).length;
+                  const hasDefault = a.defaultTallies !== null;
+                  return (
+                    <div class="card" data-s={k} data-faster={`${a.arch},${k},${list.length}`}>
+                      {list.length ? (
+                        <table class="plain slow">
+                          <caption class="sr-only">Workloads where {PHRASE[k]} is faster than Celeris</caption>
+                          <thead><tr><th scope="col">Workload</th><th scope="col">Fastest here</th><th scope="col">Celeris best</th>{hasDefault && <th scope="col">Celeris default</th>}</tr></thead>
+                          <tbody>
+                            {list.map(({ w, top, rps, ratio }) => {
+                              const why = standingOf(w, k).excluded;
+                              return (
+                                <tr>
+                                  <th scope="row">
+                                    <a href={numbers(a, k, w.id)}>{w.name}</a>
+                                    {why && <small>Not counted. {EXCLUSION_TEXT[why]}.</small>}
+                                  </th>
+                                  <td>{f.rps(rps)}<small>{top.name} · {times(ratio)}</small></td>
+                                  <td>{f.rps(w.celeris!.best.rps)}</td>
+                                  {hasDefault && <td class={w.defaultResult ? undefined : "gap"}>{w.defaultResult ? f.rps(w.defaultResult.rps) : "not run"}</td>}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      ) : (
+                        <p>No server of this comparison is more than 5% faster than Celeris on any workload.</p>
+                      )}
+                      {k !== "all" && elsewhere > 0 && (
+                        <p class="wider">
+                          On {elsewhere} more workload{elsewhere > 1 ? "s" : ""} a server outside this comparison is faster.{" "}
+                          <label for="scope-all" class="linklike">Compare with everything</label>
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </section>
 
               <section class="b-section" id={`memory-${a.arch}`}>
                 <header>
-                  <p class="eyebrow">04 · resources</p>
+                  <p class="eyebrow">03 · resources</p>
                   <h2>{a.memoryScope === "workload" ? `Memory during ${lead.name}` : "Memory"}</h2>
-                  <p class="say">Resident memory of the server process, Celeris and the Go servers. Lower is better.</p>
-                  <p class="say note">{f.memoryNote(a)}{a.memoryScope === "run" && a.runs > 1 && ` Each figure is the mean of ${a.runs} runs.`}</p>
+                  <p class="say">Resident memory of the server process. Lower is better. {f.memoryNote(a)}{a.memoryScope === "run" && a.runs > 1 && ` Each figure is the mean of ${a.runs} runs.`}</p>
                 </header>
                 <div class="card">
                   <table class="plain mem">
                     <caption class="sr-only">Peak and steady memory per server on {f.archName(a.arch)}</caption>
-                    <thead><tr><th scope="col">Server</th><th scope="col">Peak</th><th scope="col">Steady</th></tr></thead>
+                    <thead>
+                      <tr>
+                        <th scope="col">Server</th>
+                        <th scope="col">{a.memoryScope === "run" ? <>Peak<small>whole-run high-water mark</small></> : <>Peak<small>during this workload</small></>}</th>
+                        <th scope="col">Steady</th>
+                        {a.memoryScope === "run" && <th scope="col">Workloads<small>in that run</small></th>}
+                      </tr>
+                    </thead>
                     <tbody>
                       {memory.map((m) => (
-                        <tr class={m.me ? "me" : undefined}>
+                        <tr class={m.me ? "me" : undefined} data-in={m.in.join(" ")}>
                           <th scope="row">
                             {m.name}
                             {m.note && <small>{m.note}</small>}
                             {m.peak != null && <span class="mini" aria-hidden="true"><span style={`width:${(m.peak / memMax) * 100}%`} /></span>}
                           </th>
                           {m.missing ? (
-                            <td class="gap" colspan="2">{m.missing}</td>
+                            <td class="gap" colspan={a.memoryScope === "run" ? 3 : 2}>{m.missing}</td>
                           ) : (
                             <>
-                              <td>{f.bytes(m.peak)}{m.scope && <small>{m.scope}</small>}</td>
+                              <td>{f.bytes(m.peak)}</td>
                               <td>{f.bytes(m.steady)}</td>
+                              {a.memoryScope === "run" && <td>{m.workloads ?? "not recorded"}</td>}
                             </>
                           )}
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  {a.memoryScope === "workload" && <p class="fine">Other workloads: rank them under <a href={numbers(a)}>every number</a>.</p>}
+                  {a.memoryScope === "workload" && <p class="fine">Other workloads: rank them under <a href={numbers(a, "go")} data-carry>every number</a>.</p>}
                 </div>
               </section>
 
-              <section class="b-section" id={`not-counted-${a.arch}`}>
+              <section class="b-section more" id={`details-${a.arch}`}>
                 <header>
-                  <p class="eyebrow">05 · left out of the count</p>
-                  <h2>Not counted</h2>
+                  <p class="eyebrow">04 · the details</p>
+                  <h2>Every workload, exclusions, limits</h2>
                 </header>
-                <ul class="nc">
-                  {excludedBy(a).map(([why, list_]) => (
-                    <li>
-                      <p>{EXCLUSION_TEXT[why]}.</p>
-                      <ul>
-                        {list_.map((w) => (
-                          <li>
-                            <a
-                              href={numbers(a, w.id)}
-                              data-tip-title={w.name}
-                              data-tip={[
-                                `Celeris best ${w.celeris ? f.exact(w.celeris.best.rps) : "not run"}`,
-                                w.entries[0].key !== "celeris" ? `Fastest: ${w.entries[0].name} ${f.exact(w.entries[0].best.rps)}` : "Celeris is the fastest",
-                                a.defaultTally ? `Default ${w.defaultResult ? f.exact(w.defaultResult.rps) : "not run"}${w.defaultStanding?.verdict ? ` (counted for the default: ${w.defaultStanding.verdict})` : ""}` : "",
-                              ].join("|")}
-                            >
-                              {w.name}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
-              </section>
 
-              <section class="b-section" id={`limits-${a.arch}`}>
-                <header>
-                  <p class="eyebrow">06 · read before quoting</p>
-                  <h2>What was measured, and its limits</h2>
-                </header>
-                <ul class="limits">
-                  {f.limits(a).map((l) => <li>{l}</li>)}
-                </ul>
-                <p class="b-meta">
-                  {a.serverCount} server configurations, {a.frameworkCount} frameworks and libraries. {f.cap(f.runSummary(a))},
-                  load generator {a.loadgen.join(", ")}, fabric {a.fabric}.
-                </p>
+                {SCOPES.map((k) => {
+                  const list = counted(a, k);
+                  const span = Math.max(0.2, ...list.flatMap((w) => [Math.abs(standingOf(w, k).lead!), Math.abs(w.scopes[k].defaultStanding?.lead ?? 0)]));
+                  const hasDefault = list.some((w) => w.scopes[k].defaultStanding?.lead != null);
+                  return (
+                    <details class="fold" data-s={k} id={`all-${a.arch}-${k}`}>
+                      <summary><span>All {a.tallies[k].counted} counted workloads, charted</span><small>Celeris against {PHRASE[k]} on each</small></summary>
+                      <p class="say">The shaded middle is the 5% level band.{hasDefault && " The bar is the best of the configurations; the dark mark is the default configuration."} Select a workload for every server.</p>
+                      <div class={hasDefault ? "leads-head with-def" : "leads-head"} aria-hidden="true">
+                        <span>Workload</span><span></span><span>Best of {a.celerisConfigs}</span>{hasDefault && <span>Default</span>}
+                      </div>
+                      <ul class={hasDefault ? "leads with-def" : "leads"}>
+                        {list.map((w) => {
+                          const v = standingOf(w, k).lead!;
+                          const verdict = standingOf(w, k).verdict;
+                          const size = (Math.abs(v) / span) * 50;
+                          const ds = w.scopes[k].defaultStanding;
+                          return (
+                            <li>
+                              <a href={numbers(a, k, w.id)}>{w.name}<small>vs {w.scopes[k].rivalEntry?.name}</small></a>
+                              <span class="lead-track" aria-hidden="true">
+                                <span class="band" style={`left:${50 - (0.05 / span) * 50}%;width:${(0.1 / span) * 50}%`} />
+                                <span class={`fill v-${verdict}`} style={v >= 0 ? `left:50%;width:${size}%` : `right:50%;width:${size}%`} />
+                                {ds?.lead != null && <span class="tick" style={`left:${50 + (ds.lead / span) * 50}%`} />}
+                              </span>
+                              <span class={`lead-num v-${verdict}`}><span class="sr-only">best configuration: </span>{f.pct(v)}<small>{verdict}</small></span>
+                              {hasDefault &&
+                                (ds?.lead != null ? (
+                                  <span class={`lead-def v-${ds.verdict ?? "off"}`}><span class="sr-only">default configuration: </span>{f.pct(ds.lead)}<small>{ds.verdict ?? "not counted"}</small></span>
+                                ) : (
+                                  <span class="lead-def none"><span class="sr-only">default configuration: </span>not run</span>
+                                ))}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  );
+                })}
+
+                {SCOPES.map((k) => (
+                  <details class="fold" data-s={k} id={`not-counted-${a.arch}-${k}`}>
+                    <summary><span>{a.tallies[k].excluded} workloads not counted</span><small>and why each is left out</small></summary>
+                    <ul class="nc">
+                      {excludedBy(a, k).map(([why, group]) => (
+                        <li>
+                          <p>{EXCLUSION_TEXT[why]}.</p>
+                          <ul>
+                            {group.map((w) => (
+                              <li>
+                                <a href={numbers(a, why === "no-rival" ? "all" : k, w.id)}>{w.name}</a>
+                              </li>
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+
+                <details class="fold" id={`limits-${a.arch}`}>
+                  <summary><span>What was measured, and its limits</span><small>read before quoting a figure</small></summary>
+                  <ul class="limits">
+                    {f.limits(a).map((l) => <li>{l}</li>)}
+                  </ul>
+                  <p class="b-meta">
+                    {a.serverCount} server configurations, {a.frameworkCount} frameworks and libraries. {f.cap(f.runSummary(a))},
+                    load generator {a.loadgen.join(", ")}, fabric {a.fabric}.
+                  </p>
+                </details>
               </section>
             </div>
           );
         })}
 
         <nav class="container next" aria-label="Verify">
-          <a class="b-btn" href="/benchmarks/all/" data-arch-link>Every number <span aria-hidden="true">→</span></a>
+          <a class="b-btn" href="/benchmarks/all/" data-carry>Every number <span aria-hidden="true">→</span></a>
           <a href="/methodology">How the numbers are made</a>
           <a href={dataUrl} rel="noopener">Raw results for {bench.version}</a>
           <a href="https://github.com/goceleris/probatorium" rel="noopener">Benchmark harness</a>
@@ -458,5 +512,40 @@ const jsonLd = {
 <script>
   import { detail } from "../../lib/bench/tooltip";
   const main = document.querySelector<HTMLElement>("main.story");
-  if (main) detail(main);
+  if (main) {
+    detail(main);
+    // The chart rows depend on the scope, so the first visible row takes the tab stop.
+    const stops = () => {
+      for (const table of main.querySelectorAll<HTMLElement>("table.bars")) {
+        let first = true;
+        for (const cell of table.querySelectorAll<HTMLElement>("tbody th[data-stop]")) {
+          const take = first && cell.offsetParent !== null;
+          cell.tabIndex = take ? 0 : -1;
+          if (take) first = false;
+        }
+      }
+    };
+    main.addEventListener("change", stops);
+    stops();
+
+    // A link to something folded away opens it.
+    const open = () => {
+      const target = location.hash && document.getElementById(location.hash.slice(1));
+      if (target instanceof HTMLDetailsElement) {
+        target.open = true;
+        target.scrollIntoView();
+      }
+    };
+    addEventListener("hashchange", open);
+    open();
+    // Print the whole page, folded parts included.
+    let folded: HTMLDetailsElement[] = [];
+    addEventListener("beforeprint", () => {
+      folded = [...main.querySelectorAll<HTMLDetailsElement>("details:not([open])")];
+      for (const d of folded) d.open = true;
+    });
+    addEventListener("afterprint", () => {
+      for (const d of folded) d.open = false;
+    });
+  }
 </script>

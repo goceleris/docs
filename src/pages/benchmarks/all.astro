@@ -5,7 +5,8 @@
  * data built into the page. No framework, no requests.
  */
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import ArchSwitch from "../../components/bench/ArchSwitch.astro";
+import Switch from "../../components/bench/Switch.astro";
+import { SCOPES, SCOPE_NAMES } from "../../lib/bench/rules";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
 import { loadExplorer } from "../../lib/bench/load";
@@ -45,14 +46,14 @@ const jsonLd = {
   image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
-  <main id="main" tabindex="-1" class="bench explorer">
+  <main id="main" tabindex="-1" class="bench explorer" data-owns-url>
     {!first || !state ? (
       <p class="wrap">No benchmark results are published yet.</p>
     ) : (
       <div class="container">
         <header class="b-head">
-          <div>
-            <p class="eyebrow"><a href="/benchmarks/" data-arch-link><span aria-hidden="true">←</span> Benchmarks summary</a></p>
+          <div class="b-title">
+            <p class="eyebrow"><a href="/benchmarks/" data-carry><span aria-hidden="true">←</span> Benchmarks summary</a></p>
             <h1>Every number</h1>
             {arches.map((a, i) => (
               <div data-arch-idx={i}>
@@ -64,7 +65,17 @@ const jsonLd = {
               </div>
             ))}
           </div>
-          <ArchSwitch arches={arches.map((a) => a.arch)} />
+          <Switch name="arch" legend="Server" options={arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
+          {arches.map((a, i) =>
+            SCOPES.map((k) => (
+              <a class="standing" href="/benchmarks/" data-carry data-arch-idx={i} data-s={k}>
+                <span class="n-a"><b>{a.tallies[k].ahead}</b> ahead</span>
+                <span class="n-l"><b>{a.tallies[k].level}</b> level</span>
+                <span class="n-b"><b>{a.tallies[k].behind}</b> behind</span>
+                <small>Celeris against {SCOPE_NAMES[k].toLowerCase()}, of {a.tallies[k].counted} comparable workloads</small>
+              </a>
+            )),
+          )}
         </header>
 
         <noscript><p class="b-meta">Filtering, sorting and comparing need JavaScript. Below is the first view; every figure is in the <a href={dataUrl}>results files</a>.</p></noscript>
@@ -74,7 +85,13 @@ const jsonLd = {
             {VIEWS.map((v) => <button type="button" data-view={v.id} aria-pressed={v.id === "matrix" ? "true" : "false"}>{v.name}</button>)}
           </div>
           <div class="tools" role="group" aria-label="Narrow the servers">
-            <button type="button" class="go" data-go aria-pressed="false">Go <span class="long">web </span>frameworks only</button>
+            <Switch name="scope" legend="Compare with" options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k] }))} />
+            <label class="catsel" data-not="servers"><span class="sr-only">Workload category</span>
+              <select data-catsel>
+                {categories.map((c) => <option value={c.id}>{c.name}</option>)}
+                <option value="all">All categories</option>
+              </select>
+            </label>
             <label class="search"><span class="sr-only">Search servers by name</span><input type="search" data-q placeholder="Search" autocomplete="off" spellcheck="false" /></label>
             <button type="button" class="morebtn" data-more aria-expanded="false" aria-controls="more-filters">Filters</button>
           </div>
@@ -118,19 +135,21 @@ const jsonLd = {
         {arches.map((a, i) => (
           <section class="about" data-arch-idx={i}>
             <h2>About these figures</h2>
-            <p class="tally">
-              Best of its {a.celerisConfigs} configurations against the best other Go web framework, {f.archName(a.arch)}:{" "}
-              {a.tally.ahead} ahead, {a.tally.level} level, {a.tally.behind} behind of {a.tally.counted} counted.
-              Default configuration ({a.defaultMeans}):
-              {a.defaultTally
-                ? ` ${a.defaultTally.ahead} ahead, ${a.defaultTally.level} level, ${a.defaultTally.behind} behind of ${a.defaultTally.counted}.`
-                : ` not run in ${a.version}.`}{" "}
-              <a href="/methodology#counting">How this is counted</a>.
-            </p>
+            {SCOPES.map((k) => (
+              <p class="tally" data-s={k}>
+                Best of its {a.celerisConfigs} configurations against the fastest other server of "{SCOPE_NAMES[k]}", {f.archName(a.arch)}:{" "}
+                {a.tallies[k].ahead} ahead, {a.tallies[k].level} level, {a.tallies[k].behind} behind of {a.tallies[k].counted} counted.
+                Default configuration ({a.defaultMeans}):
+                {a.defaultTallies
+                  ? ` ${a.defaultTallies[k].ahead} ahead, ${a.defaultTallies[k].level} level, ${a.defaultTallies[k].behind} behind of ${a.defaultTallies[k].counted}.`
+                  : ` not run in ${a.version}.`}{" "}
+                <a href="/methodology#counting">How this is counted</a>.
+              </p>
+            ))}
             <ul class="limits">{explorer!.limits[i].map((l) => <li>{l}</li>)}</ul>
             <p class="setup">Setup: {a.setup}.</p>
             <p class="links">
-              <a href="/benchmarks/" data-arch-link><span aria-hidden="true">←</span> Benchmarks summary</a>
+              <a href="/benchmarks/" data-carry><span aria-hidden="true">←</span> Benchmarks summary</a>
               <a href={`/data/v/${a.version}/${a.arch}.json`}>Aggregated data (JSON)</a>
               <a href={dataUrl} rel="noopener">Raw results</a>
               <a href="/methodology">Methodology</a>
@@ -152,7 +171,6 @@ const jsonLd = {
     NARROW_COLUMNS,
     category,
     emptyState,
-    isGoOnly,
     parseState,
     rankWorkload,
     renderView,
@@ -208,7 +226,9 @@ const jsonLd = {
       for (const b of all("[data-lang]")) press(b, state.langs.includes(b.dataset.lang!));
       for (const b of all("[data-kind]")) press(b, state.kinds.includes(b.dataset.kind!));
       for (const b of all("[data-cat]")) press(b, b.dataset.cat === category(a, state));
-      press(root.querySelector("[data-go]")!, isGoOnly(state));
+      for (const r of all<HTMLInputElement>(".scope-switch input")) r.checked = r.value === state.scope;
+      root.querySelector<HTMLSelectElement>("[data-catsel]")!.value = category(a, state);
+      root.dataset.view = state.view;
       if (q.value !== state.q) q.value = state.q;
       root.querySelector<HTMLInputElement>("[data-configs]")!.checked = state.configs;
       root.querySelector<HTMLInputElement>("[data-p99]")!.checked = state.p99;
@@ -218,13 +238,17 @@ const jsonLd = {
       root.querySelector("[data-more]")!.textContent = hiddenFilters ? `Filters (${hiddenFilters} on)` : "Filters";
       root.querySelector<HTMLElement>("[data-reset]")!.hidden = !(hiddenFilters || state.q);
       for (const r of all<HTMLInputElement>(".arch-switch input")) r.checked = r.value === state.arch;
-      for (const el of all<HTMLAnchorElement>("a[data-arch-link]")) el.href = `/benchmarks/?arch=${state.arch}`;
+      const back = new URLSearchParams();
+      if (state.arch !== arches[0]) back.set("arch", state.arch);
+      if (state.scope !== "go") back.set("scope", state.scope);
+      const query = back.toString();
+      for (const el of all<HTMLAnchorElement>("a[data-carry]")) el.href = `/benchmarks/${query ? `?${query}` : ""}`;
     }
 
     /** A new view or selection is a history entry; narrowing it is not. */
     function change(patch: Partial<State>, { push = false, note = "", jump = false, fade = true } = {}) {
       // A different view, category or comparison starts at its first columns.
-      const restart = patch.view !== undefined || patch.cat !== undefined || patch.vs !== undefined;
+      const restart = patch.view !== undefined || patch.cat !== undefined || patch.vs !== undefined || patch.scope !== undefined;
       state = { ...state, ...(restart ? { part: 0 } : {}), ...patch };
       const url = location.pathname + toQuery(state, arches);
       if (push) history.pushState(null, "", url);
@@ -252,7 +276,7 @@ const jsonLd = {
       else if (d.cat) change({ cat: d.cat, w: "", sort: "", asc: false });
       else if (d.lang) change({ langs: toggle(state.langs, d.lang) });
       else if (d.kind) change({ kinds: toggle(state.kinds, d.kind) });
-      else if ("go" in d) change(isGoOnly(state) ? { langs: [], kinds: [] } : { langs: ["go"], kinds: ["framework"] });
+      else if (d.scope) change({ scope: d.scope as State["scope"] });
       else if ("more" in d) {
         const open = el.getAttribute("aria-expanded") !== "true";
         el.setAttribute("aria-expanded", String(open));
@@ -277,9 +301,14 @@ const jsonLd = {
     root.addEventListener("change", (event) => {
       const el = event.target as HTMLInputElement & HTMLSelectElement;
       if (el.name === "arch") change({ arch: el.value });
+      else if (el.name === "scope") change({ scope: el.value as State["scope"] });
+      else if ("catsel" in el.dataset) change({ cat: el.value, w: "", sort: "", asc: false });
       else if ("configs" in el.dataset) change({ configs: el.checked });
       else if ("p99" in el.dataset) change({ p99: el.checked });
-      else if ("workload" in el.dataset) change({ w: el.value }, { push: true });
+      else if ("workload" in el.dataset) {
+        const picked = arch().workloads.find((x) => x.id === el.value)!;
+        change({ w: el.value, cat: category(arch(), state) === "all" ? state.cat : picked.cat }, { push: true });
+      }
       else if ("add" in el.dataset && el.value && state.vs.length < MAX_PICKS) change({ vs: [...state.vs, el.value] }, { push: true });
     });
     q.addEventListener("input", () => change({ q: q.value }, { fade: false }));

@@ -86,7 +86,7 @@ export function limits(a: ArchModel): string[] {
   const out = [
     `Throughput is the saturation rate: how many requests per second a server answered when pushed as hard as the load generator could.`,
     `"Best of its configurations" is the fastest of the ${a.celerisConfigs} native-engine configurations Celeris was entered in, picked workload by workload. Every other framework is also shown at its fastest, but none was entered in more than ${a.otherConfigsMax}, which favours Celeris.`,
-    a.defaultTally
+    a.defaultTallies
       ? `"Default configuration" is Celeris as a user gets it from ${DEFAULT_MEANS}. It is one of the ${a.celerisConfigs} configurations and is also shown on its own.`
       : `${noDefaultRun(a)} Every Celeris figure here is therefore a best of several configurations, not what ${DEFAULT_MEANS} is shown to do.`,
     `Differences within 5% are treated as level.`,

@@ -12,7 +12,6 @@ import {
   category,
   emptyState,
   headToHead,
-  isGoOnly,
   pack,
   parseState,
   rankWorkload,
@@ -45,7 +44,8 @@ function explorer(arch: string): XArch {
 
 const x86 = explorer("x86_64");
 const arches = ["x86_64", "arm64"];
-const state = (patch: Partial<State> = {}): State => ({ ...emptyState("x86_64"), ...patch });
+// Most tests are about everything the explorer can show; the scope has its own.
+const state = (patch: Partial<State> = {}): State => ({ ...emptyState("x86_64"), scope: "all", ...patch });
 const html = (patch: Partial<State> = {}) => renderView(x86, state(patch));
 
 describe("the data", () => {
@@ -97,9 +97,13 @@ describe("the data", () => {
 
 describe("state in the URL", () => {
   test("round-trips", () => {
-    const s = state({ arch: "arm64", view: "compare", cat: "redis", langs: ["go", "rust"], kinds: ["lib"], q: "a b&c", configs: true, vs: ["fiber", "c:gin-h2"], sort: "get-json", asc: true, p99: true });
+    const s = state({ arch: "arm64", scope: "fw", view: "compare", cat: "redis", langs: ["go", "rust"], kinds: ["lib"], q: "a b&c", configs: true, vs: ["fiber", "c:gin-h2"], sort: "get-json", asc: true, p99: true });
     expect(parseState(toQuery(s, arches), arches)).toEqual(s);
+    // Go frameworks is the default and is left out of the address.
     expect(toQuery(emptyState("x86_64"), arches)).toBe("");
+    expect(parseState("", arches).scope).toBe("go");
+    expect(toQuery(state(), arches)).toBe("?scope=all");
+    expect(parseState("?scope=nonsense", arches).scope).toBe("go");
   });
 
   test("ignores nonsense and caps the comparison", () => {
@@ -118,10 +122,15 @@ describe("state in the URL", () => {
 });
 
 describe("filtering and views", () => {
-  test("Go web frameworks only is one setting, and Celeris survives every filter", () => {
-    const only = state({ langs: ["go"], kinds: ["framework"] });
-    expect(isGoOnly(only)).toBe(true);
-    expect(visibleRows(x86, only).map((r) => r.id).sort()).toEqual(["chi", "echo", "fiber", "gin", "hertz", "iris"]);
+  test("the scope narrows the rows, chips narrow further, and Celeris survives every filter", () => {
+    const rows = (scope: State["scope"]) => visibleRows(x86, state({ scope })).map((r) => r.id).sort();
+    expect(rows("go")).toEqual(["chi", "echo", "fiber", "gin", "hertz", "iris"]);
+    expect(rows("fw")).toContain("actix-web");
+    expect(rows("fw")).not.toContain("gnet");
+    expect(rows("all").length).toBe(x86.servers.length - 1);
+    // A contradiction shows nothing rather than overriding either choice.
+    expect(visibleRows(x86, state({ scope: "go", langs: ["rust"] }))).toEqual([]);
+    expect(renderView(x86, state({ scope: "go", langs: ["rust"] }))).toContain('data-scope="all"');
     const nothing = state({ q: "no such server" });
     expect(visibleRows(x86, nothing)).toEqual([]);
     expect(renderView(x86, nothing)).toContain('<span class="nm">Celeris</span>');
@@ -130,6 +139,10 @@ describe("filtering and views", () => {
 
   test("every configuration can be listed", () => {
     expect(visibleRows(x86, state({ configs: true })).length).toBe(x86.configCount);
+    // Celeris's own configurations belong to every scope.
+    const go = visibleRows(x86, state({ configs: true, scope: "go" }));
+    expect(go.filter((r) => r.server === "celeris").length).toBeGreaterThan(5);
+    expect(go.every((r) => r.server === "celeris" || (r.group === "go" && r.kind === "framework"))).toBe(true);
   });
 
   test("sorting is by throughput or name; a workload not run goes last either way", () => {
@@ -174,9 +187,14 @@ describe("filtering and views", () => {
     for (const max of [7, 990, 19_700, 1_380_785]) expect(scale(max).top).toBeGreaterThanOrEqual(max);
   });
 
-  test("not-counted workloads carry their reason", () => {
+  test("not-counted workloads carry their reason, which depends on the scope", () => {
     expect(html()).toContain("The network link is the limit");
     expect(html({ view: "rank", w: "churn-close" })).toContain("Not counted:");
+    // No Go framework speaks WebSocket; in wider scopes the row is compared.
+    expect(html({ scope: "go", cat: "realtime" })).toContain("Nothing in this comparison runs this workload");
+    expect(html({ scope: "go", cat: "realtime" })).toContain('data-scope="all"');
+    expect(html({ scope: "all", cat: "realtime" })).not.toContain("Nothing in this comparison");
+    expect(html({ scope: "fw", cat: "realtime" })).toContain("1 ms publish tick");
   });
 
   test("names are escaped", () => {
@@ -221,7 +239,7 @@ describe("narrow screens", () => {
 
   test("Celeris's own configurations carry no faster-or-slower cue", () => {
     // Only Celeris rows are left, so the table body must hold no cue at all (the legend sits outside it).
-    const out = renderView(x86, state({ configs: true, q: "celeris" }));
+    const out = renderView(x86, state({ configs: true, q: "celeris", scope: "go" }));
     expect(tables(out).length).toBe(1);
     expect(order(tables(out)[0]!).length).toBeGreaterThan(5);
     expect(tables(out)[0]).not.toContain('class="cue');

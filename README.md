@@ -47,7 +47,7 @@ bun run demo    # the same, against a synthesized demo dataset for a richer prev
 
 - `/` is the landing page with the headline benchmark stats.
 - `/docs` is the documentation.
-- `/benchmarks` is the benchmarks summary and `/benchmarks/all` is the explorer of every number.
+- `/benchmarks` is the benchmarks summary and `/benchmarks/all` is the explorer of every number. Both take `?scope=` (who Celeris is compared with) and `?arch=`.
 - `/methodology` explains how the numbers are made.
 
 `bun run dev` builds the benchmark data from the committed `results/` tree, so it shows the published

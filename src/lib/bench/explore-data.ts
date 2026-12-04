@@ -16,7 +16,7 @@ import {
   CATEGORIES,
 } from "./labels";
 import type { ArchModel, Kind, Result } from "./model";
-import { EXCLUSION_TEXT, LEVEL_BAND, LINK_LIMIT_SHARE, exclusionFor } from "./rules";
+import { DUPLICATE_OF, EXCLUSION_TEXT, LEVEL_BAND, LINK_LIMIT_SHARE, SCOPES, atCeiling, exclusionFor, tickCeiling, type ExclusionId, type Scope } from "./rules";
 import type { XArch, XCell, XRow } from "./explore";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -36,8 +36,10 @@ export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: Comp
     const cel = w.celeris?.best;
     if (!cel) return c;
     c.d = Math.round((r.rps / cel.rps - 1) * 1000) / 1000;
+    const ceiling = tickCeiling(scenario);
     if (exclusionFor(scenario, w.protocol, model.loadgen)) c.n = "loadgen";
     else if (share(scenario, r.rps) >= LINK_LIMIT_SHARE && share(scenario, cel.rps) >= LINK_LIMIT_SHARE) c.n = "link";
+    else if (ceiling && atCeiling(r.rps, ceiling) && atCeiling(cel.rps, ceiling)) c.n = "tick";
     else if (cel.suspect) c.n = "suspect";
     else c.v = r.rps > cel.rps * (1 + LEVEL_BAND) ? "f" : cel.rps > r.rps * (1 + LEVEL_BAND) ? "s" : "l";
     return c;
@@ -50,7 +52,8 @@ export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: Comp
       short: shortName(w.id),
       cat: categoryOf(w.id),
       what: w.what,
-      why: w.standing.excluded ?? undefined,
+      why: Object.fromEntries(SCOPES.map((k) => [k, w.scopes[k].standing.excluded ?? ""])) as Record<Scope, ExclusionId | "">,
+      dup: p.headline.scenarios.includes(DUPLICATE_OF[w.id] ?? "") || undefined,
       link: w.linkShare ? Math.round(w.linkShare * 100) : undefined,
     }))
     .sort((a, b) => workloadOrder(a.id) - workloadOrder(b.id) || a.id.localeCompare(b.id));
@@ -146,8 +149,8 @@ export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: Comp
     memoryNote: f.memoryNote(model),
     runCount: model.runs,
     celerisConfigs: model.celerisConfigs,
-    tally: model.tally,
-    defaultTally: model.defaultTally,
+    tallies: model.tallies,
+    defaultTallies: model.defaultTallies,
     defaultMeans: f.DEFAULT_MEANS,
     reasons: EXCLUSION_TEXT,
     categories: CATEGORIES.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name })),
