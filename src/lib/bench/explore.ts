@@ -170,7 +170,10 @@ export const VIEWS: { id: View; name: string }[] = [
   { id: "servers", name: "Servers" },
 ];
 export const MAX_PICKS = 4;
+/** Most workload (or server) columns in one table; wider sets are split, never scrolled. */
 export const MAX_COLUMNS = 6;
+/** The same on a phone, so the figures stay readable. */
+export const NARROW_COLUMNS = 3;
 const RANK_DEFAULT = ["get-json", "get-simple", "get-simple-1024c"];
 
 export interface State {
@@ -368,16 +371,21 @@ export function sortRows(rows: XRow[], key: string, asc: boolean): XRow[] {
 }
 
 function matrixCell(c: XCell | undefined, s: State, me: boolean): string {
+  // `me`: a Celeris row, which is the reference and carries no cue.
   if (!c) return `<td class="x">not run</td>`;
   if (c.q === "dnf") return `<td class="x">did not finish</td>`;
   const p99 = s.p99 ? `<small>p99 ${f.ms(c.p ?? null)}</small>` : "";
   return `<td>${f.rps(c.r!)}${me ? "" : cue(c)}${suspect(c)}${p99}</td>`;
 }
 
-function matrixTable(a: XArch, s: State, cols: XWorkload[], rows: XRow[], title: string): string {
-  const key = s.sort === "name" || cols.some((w) => w.id === s.sort) ? s.sort : cols[0].id;
+/**
+ * One table of a category. The sort column and the rows belong to the whole
+ * category (`group`), so a category split over several tables keeps one order.
+ */
+function matrixTable(a: XArch, s: State, cols: XWorkload[], group: XWorkload[], rows: XRow[], title: string, last: boolean): string {
+  const key = s.sort === "name" || group.some((w) => w.id === s.sort) ? s.sort : group[0].id;
   const asc = key === s.sort && s.asc;
-  const ranOne = (r: XRow) => cols.some((w) => r.cells[w.id]);
+  const ranOne = (r: XRow) => group.some((w) => r.cells[w.id]);
   const sorted = sortRows(rows.filter(ranOne), key, asc);
   // With every configuration listed, a name alone would not say which one is missing.
   const absent = [...new Set(rows.filter((r) => !ranOne(r)).map((r) => (s.configs ? `${r.name} (${r.cfg})` : r.name)))].sort((a, b) =>
@@ -399,7 +407,7 @@ function matrixTable(a: XArch, s: State, cols: XWorkload[], rows: XRow[], title:
   if (key !== "name" && cel.cells[key]?.r != null) {
     const above = sorted.filter((r) => r.server !== "celeris" && (r.cells[key]?.r ?? -1) > cel.cells[key].r!).length;
     const ran = sorted.filter((r) => r.server !== "celeris" && r.cells[key]?.r != null).length + 1;
-    place = ` · ${ordinal(above + 1)} of ${ran} on ${esc(cols.find((w) => w.id === key)!.short)}`;
+    place = ` · ${ordinal(above + 1)} of ${ran} on ${esc(group.find((w) => w.id === key)!.short)}`;
   }
   const pinned =
     `<tr class="me"><th scope="row"><span class="nm">Celeris</span><small>best of ${a.celerisConfigs}${place}</small></th>${cols.map((w) => matrixCell(cel.cells[w.id], s, true)).join("")}</tr>` +
@@ -410,7 +418,7 @@ function matrixTable(a: XArch, s: State, cols: XWorkload[], rows: XRow[], title:
   const body = sorted
     .map(
       (r) =>
-        `<tr><th scope="row"><button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="row:${cols[0].id}:${esc(r.id)}" title="Compare ${esc(r.name)} with Celeris">${label(r.name)}</button><small>${esc(s.configs ? r.cfg : tag(r))}</small></th>${cols.map((w) => matrixCell(r.cells[w.id], s, false)).join("")}</tr>`,
+        `<tr><th scope="row"><button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="row:${cols[0].id}:${esc(r.id)}" title="Compare ${esc(r.name)} with Celeris">${label(r.name)}</button><small>${esc(s.configs ? r.cfg : tag(r))}</small></th>${cols.map((w) => matrixCell(r.cells[w.id], s, r.server === "celeris")).join("")}</tr>`,
     )
     .join("");
 
@@ -421,18 +429,27 @@ function matrixTable(a: XArch, s: State, cols: XWorkload[], rows: XRow[], title:
   return `<section><h2>${esc(title)}</h2>
 <table class="mx" style="--cols:${cols.length}"><caption class="sr-only">${esc(title)}, ${f.archName(a.arch)}: requests per second, servers down, workloads across</caption>
 <thead><tr>${head}</tr></thead><tbody class="pin">${pinned}</tbody><tbody>${body || `<tr><td class="x" colspan="${cols.length + 1}">${absent.length ? "No other matching server ran these workloads." : "No other server matches these filters."}</td></tr>`}</tbody></table>
-${absent.length ? `<p class="hint absent">Ran none of these (${absent.length}): ${esc(absent.join(", "))}.</p>` : ""}
+${last && absent.length ? `<p class="hint absent">Ran none of these (${absent.length}): ${esc(absent.join(", "))}.</p>` : ""}
 <p class="ranklinks"><span>Rank one:</span>${rankLinks}</p></section>`;
 }
 
-function matrix(a: XArch, s: State): string {
+function matrix(a: XArch, s: State, columns: number): string {
   const cat = category(a, s);
   const rows = visibleRows(a, s);
   const cats = cat === "all" ? a.categories.map((c) => c.id) : [cat];
   const tables = cats.flatMap((id) => {
-    const groups = chunk(workloadsIn(a, id), MAX_COLUMNS);
-    return groups.map((cols, i) =>
-      matrixTable(a, s, cols, rows, groups.length > 1 ? `${catName(a, id)} (${i + 1} of ${groups.length})` : catName(a, id)),
+    const group = workloadsIn(a, id);
+    const parts = chunk(group, columns);
+    return parts.map((cols, i) =>
+      matrixTable(
+        a,
+        s,
+        cols,
+        group,
+        rows,
+        parts.length > 1 ? `${catName(a, id)} (${i + 1} of ${parts.length})` : catName(a, id),
+        i === parts.length - 1,
+      ),
     );
   });
   return `${legend()}<p class="hint">Requests per second, higher is better. Select a column heading to sort, a server to compare it with Celeris.</p>${tables.join("")}${footnotes(a, workloadsIn(a, cat))}`;
@@ -476,7 +493,7 @@ function rank(a: XArch, s: State): string {
   const line = (r: XRow, c: XCell, n: string, me: boolean, title: string, sub: string) => `<li class="${me ? "me" : ""}">
 <span class="n">${n}</span><span class="who">${me ? `<span class="nm">${esc(title)}</span>` : `<button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="rk:${esc(r.id)}">${label(title)}</button>`}<small>${esc(sub)}</small></span>
 <span class="bar" aria-hidden="true"><i style="width:${((c.r! / max) * 100).toFixed(1)}%"></i></span>
-<span class="rps">${f.rps(c.r!)}${suspect(c)}</span><span class="vs">${me ? "" : cue(c)}</span><span class="p99">p99 ${f.ms(c.p ?? null)}</span>${a.memoryScope === "workload" ? `<span class="mem">${memoryLine(c)}</span>` : ""}</li>`;
+<span class="rps">${f.rps(c.r!)}${suspect(c)}</span><span class="vs">${me || r.server === "celeris" ? "" : cue(c)}</span><span class="p99">p99 ${f.ms(c.p ?? null)}</span>${a.memoryScope === "workload" ? `<span class="mem">${memoryLine(c)}</span>` : ""}</li>`;
 
   const items = ran.map((r, i) => {
     const me = r === cel;
@@ -539,7 +556,7 @@ const suggestions = (a: XArch) => {
   return sortRows(a.servers.filter((r) => r.id !== "celeris" && r.group === "go" && r.kind === "framework"), key, false).slice(0, 3);
 };
 
-function compare(a: XArch, s: State): string {
+function compare(a: XArch, s: State, columns: number): string {
   const chosen = picks(a, s);
   const full = chosen.length >= MAX_PICKS;
   // The server filters narrow what is offered here too.
@@ -572,37 +589,49 @@ function compare(a: XArch, s: State): string {
     })
     .join("");
 
-  const cel = celerisOf(a);
-  const cols: { row: XRow; name: string; me: boolean }[] = [
-    { row: cel, name: "Celeris", me: true },
+  type Col = { row: XRow; name: string; me: boolean };
+  const own: Col[] = [
+    { row: celerisOf(a), name: "Celeris", me: true },
     ...(a.def ? [{ row: a.def, name: "Celeris default", me: true }] : []),
-    ...chosen.map((p) => ({ row: p.row, name: full_(p.row), me: false })),
   ];
+  const others: Col[] = chosen.map((p) => ({ row: p.row, name: full_(p.row), me: false }));
+  // Never fewer than one chosen server per table.
+  const sets = chunk(others, Math.max(1, columns - own.length)).map((part) => [...own, ...part]);
   const cell = (c: XCell | undefined, me: boolean) => {
     if (!c) return `<td class="x">not run</td>`;
     if (c.q === "dnf") return `<td class="x">did not finish</td>`;
     return `<td>${f.rps(c.r!)}${me ? "" : cue(c)}${suspect(c)}<small>p99 ${f.ms(c.p ?? null)}</small>${a.memoryScope === "workload" ? memoryLine(c) : ""}</td>`;
   };
-  const head = `<tr><th scope="col">Workload</th>${cols.map((c) => `<th scope="col"${c.me ? ' class="me"' : ""}>${esc(c.name)}</th>`).join("")}</tr>`;
+  const head = (cols: Col[], first: string) =>
+    `<thead><tr><th scope="col">${first}</th>${cols.map((c) => `<th scope="col"${c.me ? ' class="me"' : ""}>${esc(c.name)}</th>`).join("")}</tr></thead>`;
   const cat = category(a, s);
   const tables = (cat === "all" ? a.categories.map((c) => c.id) : [cat])
     .map((id) => {
-      const body = workloadsIn(a, id)
-        .map(
-          (w) =>
-            `<tr><th scope="row"><button type="button" class="nm" data-rank="${w.id}" data-k="cw:${w.id}">${esc(w.short)}</button>${mark(a, w)}</th>${cols.map((c) => cell(c.row.cells[w.id], c.me)).join("")}</tr>`,
-        )
+      const inner = sets
+        .map((cols, i) => {
+          const body = workloadsIn(a, id)
+            .map(
+              (w) =>
+                `<tr><th scope="row"><button type="button" class="nm" data-rank="${w.id}" data-k="cw:${i}:${w.id}">${esc(w.short)}</button>${mark(a, w)}</th>${cols.map((c) => cell(c.row.cells[w.id], c.me)).join("")}</tr>`,
+            )
+            .join("");
+          return `<table class="cmp" style="--cols:${cols.length}"><caption class="sr-only">${esc(catName(a, id))}: Celeris and ${esc(cols.filter((c) => !c.me).map((c) => c.name).join(", "))}, requests per second</caption>${head(cols, "Workload")}<tbody>${body}</tbody></table>`;
+        })
         .join("");
-      return `<section><h2>${esc(catName(a, id))}</h2><table class="cmp" style="--cols:${cols.length}"><caption class="sr-only">${esc(catName(a, id))}: Celeris and the chosen servers, requests per second</caption><thead>${head}</thead><tbody>${body}</tbody></table></section>`;
+      return `<section><h2>${esc(catName(a, id))}</h2>${inner}</section>`;
     })
     .join("");
 
   // Whole-run memory is one figure per server process: its own table, never in a workload row.
   const memory =
     a.memoryScope === "run"
-      ? `<section><h2>Memory over the whole run</h2><p class="hint">${esc(a.memoryNote)}${a.runCount > 1 ? ` Each figure is the mean of ${a.runCount} runs.` : ""}</p><table class="cmp" style="--cols:${cols.length}"><caption class="sr-only">Whole-run memory</caption><thead><tr><th scope="col">Figure</th>${cols.map((c) => `<th scope="col"${c.me ? ' class="me"' : ""}>${esc(c.name)}</th>`).join("")}</tr></thead>
+      ? `<section><h2>Memory over the whole run</h2><p class="hint">${esc(a.memoryNote)}${a.runCount > 1 ? ` Each figure is the mean of ${a.runCount} runs.` : ""}</p>${sets
+          .map(
+            (cols) => `<table class="cmp" style="--cols:${cols.length}"><caption class="sr-only">Whole-run memory</caption>${head(cols, "Figure")}
 <tbody><tr><th scope="row">Peak</th>${cols.map((c) => (c.row.mem ? `<td>${f.bytes(c.row.mem.p)}<small>${f.wholeRunLine(c.row.mem.w)}</small></td>` : `<td class="x">not recorded</td>`)).join("")}</tr>
-<tr><th scope="row">Steady</th>${cols.map((c) => (c.row.mem ? `<td>${f.bytes(c.row.mem.s)}</td>` : `<td class="x">not recorded</td>`)).join("")}</tr></tbody></table></section>`
+<tr><th scope="row">Steady</th>${cols.map((c) => (c.row.mem ? `<td>${f.bytes(c.row.mem.s)}</td>` : `<td class="x">not recorded</td>`)).join("")}</tr></tbody></table>`,
+          )
+          .join("")}</section>`
       : `<p class="hint">${esc(a.memoryNote)}</p>`;
 
   const noDefault = a.def ? "" : `<p class="hint gapline">Celeris default configuration: not run in ${esc(a.version)}.</p>`;
@@ -640,9 +669,9 @@ function serversView(a: XArch, s: State): string {
 <table class="servers"><caption class="sr-only">Servers, versions and memory, ${f.archName(a.arch)}</caption><thead><tr><th scope="col">Server</th>${run ? '<th scope="col">Peak memory</th><th scope="col">Steady</th>' : ""}<th scope="col">Version</th><th scope="col">Runtime</th><th scope="col">Workloads run</th></tr></thead><tbody>${body.join("")}</tbody></table>`;
 }
 
-export function renderView(a: XArch, s: State): string {
+export function renderView(a: XArch, s: State, columns = MAX_COLUMNS): string {
   if (s.view === "rank") return rank(a, s);
-  if (s.view === "compare") return compare(a, s);
+  if (s.view === "compare") return compare(a, s, columns);
   if (s.view === "servers") return serversView(a, s);
-  return matrix(a, s);
+  return matrix(a, s, columns);
 }

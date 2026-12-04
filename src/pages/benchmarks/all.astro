@@ -95,14 +95,14 @@ const jsonLd = {
               {kinds.map((k) => <button type="button" data-kind={k.id} aria-pressed="false">{k.name}</button>)}
             </div>
           </div>
-            <div class="line">
+            <div class="line rowopts">
               <span class="lbl">Rows</span>
               <label class="check"><input type="checkbox" data-configs /> Every configuration</label>
+  <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> Show p99 (never ranked)</label>
             </div>
           </div>
           <div class="line tail">
             <p class="status" id="status" role="status">{statusText(first, state)}</p>
-            <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> Show p99 (never ranked)</label>
             <button type="button" class="reset" data-reset hidden>Clear filters</button>
           </div>
         </div>
@@ -140,7 +140,9 @@ const jsonLd = {
 
 <script>
   import {
+    MAX_COLUMNS,
     MAX_PICKS,
+    NARROW_COLUMNS,
     category,
     emptyState,
     isGoOnly,
@@ -166,6 +168,7 @@ const jsonLd = {
     const status = document.getElementById("status")!;
     const q = root.querySelector<HTMLInputElement>("[data-q]")!;
     let state: State = parseState(location.search, arches);
+    const phone = matchMedia("(max-width: 479px)");
     const arch = () => data.find((a) => a.arch === state.arch)!;
     const all = <T extends HTMLElement = HTMLButtonElement>(sel: string) => root.querySelectorAll<T>(sel);
     const press = (el: Element, on: boolean) => el.setAttribute("aria-pressed", String(on));
@@ -181,7 +184,7 @@ const jsonLd = {
     function draw(note = "") {
       const a = arch();
       const key = (document.activeElement as HTMLElement | null)?.dataset.k;
-      view.innerHTML = renderView(a, state);
+      view.innerHTML = renderView(a, state, phone.matches ? NARROW_COLUMNS : MAX_COLUMNS);
       stack();
       // Keep keyboard users where they were.
       if (key) view.querySelector<HTMLElement>(`[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
@@ -262,6 +265,7 @@ const jsonLd = {
       draw();
     });
     addEventListener("resize", stack);
+    phone.addEventListener("change", () => draw());
 
     // A link from the story page names a workload: show it.
     if (state.view === "rank" && state.w && !state.cat) {
@@ -309,6 +313,7 @@ const jsonLd = {
   .explorer .check { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
   .explorer .check input { accent-color: var(--accent-text); }
   .explorer .morebtn { display: none; }
+  .explorer .rowopts { flex-wrap: wrap; }
   .explorer .tail { flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: var(--sp-2); }
   .explorer .status { margin-right: auto; font-size: var(--fs-2xs); color: var(--text-faint); }
   .explorer .reset { background: none; border: 0; padding: 0; font-size: var(--fs-xs); color: var(--accent-text); text-decoration: underline; }
@@ -418,10 +423,14 @@ const jsonLd = {
     .explorer .line > .chips > button:last-child { margin-right: 1.5rem; }
     .explorer th, .explorer td { padding: 0.25rem 0.15rem; }
     .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 27%; }
-    .explorer .mx th, .explorer .cmp th { font-size: var(--fs-3xs); overflow-wrap: anywhere; }
-    .explorer .mx td, .explorer .cmp td { font-size: 0.66rem; }
-    .explorer .mx td .cue, .explorer .cmp td .cue { font-size: 0.62rem; }
-    .explorer .mx small, .explorer .cmp small { font-size: 0.6rem; }
+    .explorer .mx th, .explorer .cmp th { font-size: var(--fs-2xs); overflow-wrap: anywhere; }
+    .explorer .mx td, .explorer .cmp td { font-size: 0.75rem; }
+    .explorer td .cue, .explorer .mx td .cue, .explorer .cmp td .cue { font-size: 0.7rem; }
+    .explorer .mx small, .explorer .cmp small, .explorer .mx td.x, .explorer .cmp td.x { font-size: 0.69rem; }
+    /* every category in sight: wrapped, not scrolled */
+    .explorer .line.workloads > .chips { flex-wrap: wrap; overflow: visible; mask-image: none; gap: 4px; }
+    .explorer .line.workloads > .chips > button { padding: 0.1rem 0.55rem; font-size: var(--fs-2xs); }
+    .explorer .line.workloads > .chips > button:last-child { margin-right: 0; }
 
     .explorer .ranks li { grid-template-columns: 1.5rem minmax(0, 1fr) auto auto; row-gap: 3px; column-gap: var(--sp-2); }
     .explorer .ranks .n { grid-area: 1 / 1; }
@@ -445,9 +454,7 @@ const jsonLd = {
   }
   @media (max-width: 360px) {
     .explorer th, .explorer td { padding-inline: 1px; }
-    .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 22%; padding-left: 0; }
-    .explorer .mx td, .explorer .cmp td { font-size: 0.58rem; letter-spacing: -0.02em; }
-    .explorer .mx td .cue, .explorer .cmp td .cue { font-size: 0.55rem; letter-spacing: 0; }
+    .explorer .mx th:first-child, .explorer .cmp th:first-child { width: 26%; padding-left: 0; }
     .explorer .mx td .cue i { margin-right: 0; }
   }
 </style>

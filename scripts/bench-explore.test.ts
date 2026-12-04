@@ -161,3 +161,31 @@ describe("filtering and views", () => {
     expect(t.n).toBeLessThan(x86.workloads.length);
   });
 });
+
+describe("narrow screens", () => {
+  const tables = (out: string) => out.match(/<table class="(mx|cmp)"[\s\S]*?<\/table>/g) ?? [];
+  const order = (t: string) => [...t.matchAll(/data-k="row:[^:]+:([^"]+)"/g)].map((m) => m[1]!);
+
+  test("a split category keeps one order and one set of rows", () => {
+    for (const patch of [{ cat: "realtime" }, { cat: "plain", sort: "churn-close" }]) {
+      const parts = tables(renderView(x86, state(patch), 3));
+      expect(parts.length).toBe(2);
+      expect(order(parts[1]!)).toEqual(order(parts[0]!));
+      expect(order(parts[0]!).length).toBeGreaterThan(1);
+    }
+  });
+
+  test("a comparison splits the servers and repeats Celeris", () => {
+    const parts = tables(renderView(x86, state({ view: "compare", cat: "redis", vs: ["fiber", "gin", "echo", "chi"] }), 3));
+    expect(parts.length).toBeGreaterThanOrEqual(2);
+    for (const t of parts) expect(t).toContain(">Celeris</th>");
+  });
+
+  test("Celeris's own configurations carry no faster-or-slower cue", () => {
+    // Only Celeris rows are left, so the table body must hold no cue at all (the legend sits outside it).
+    const out = renderView(x86, state({ configs: true, q: "celeris" }));
+    expect(tables(out).length).toBe(1);
+    expect(order(tables(out)[0]!).length).toBeGreaterThan(5);
+    expect(tables(out)[0]).not.toContain('class="cue');
+  });
+});
