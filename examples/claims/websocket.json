@@ -20,12 +20,6 @@
   }
  },
  {
-  "text": "Writes are safe from any number of goroutines.",
-  "tests": [
-   "websocket.TestConcurrentWrites"
-  ]
- },
- {
   "text": "A connection is never closed for being idle unless you set `IdleTimeout`.",
   "tests": [
    "websocket.TestIdleAndDeadline"
@@ -83,6 +77,13 @@
   "pin": {
    "file": "middleware/websocket/doc.go",
    "line": "// Echoing or proxying large messages allocates on every message, and a GC\n// cycle that starts while the engine loops are busy can delay the handlers."
+  }
+ },
+ {
+  "text": "One goroutine may read while another writes.",
+  "pin": {
+   "file": "middleware/websocket/conn.go",
+   "line": "// Conn represents a WebSocket connection. It is safe for one goroutine to\n// read and another to write concurrently"
   }
  }
 ]

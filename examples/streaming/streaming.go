@@ -10,7 +10,7 @@ import (
 )
 
 // Count streams one line per tick.
-func Count(s *celeris.Server, n int, tick time.Duration, ended chan<- error) {
+func Count(s *celeris.Server) {
 	// docs:start stream
 	s.GET("/count", func(c *celeris.Context) error {
 		sw := c.StreamWriter()
@@ -19,22 +19,21 @@ func Count(s *celeris.Server, n int, tick time.Duration, ended chan<- error) {
 		}
 		done := c.Detach()
 		send := func() {
-			var err error
-			defer func() { done(); finished(ended, err) }()
+			defer done()
 			defer sw.Close()
 
 			headers := [][2]string{{"content-type", "text/plain"}}
-			if err = sw.WriteHeader(200, headers); err != nil {
+			if err := sw.WriteHeader(200, headers); err != nil {
 				return
 			}
-			for i := range n {
-				if _, err = sw.Write(fmt.Appendf(nil, "%d\n", i)); err != nil {
-					return // the client is gone
+			for i := range 5 {
+				if _, err := fmt.Fprintln(sw, i); err != nil {
+					return // the client has gone
 				}
-				if err = sw.Flush(); err != nil {
+				if err := sw.Flush(); err != nil {
 					return
 				}
-				time.Sleep(tick)
+				time.Sleep(500 * time.Millisecond)
 			}
 		}
 		if c.EngineSupportsAsyncDetach() {
@@ -45,12 +44,6 @@ func Count(s *celeris.Server, n int, tick time.Duration, ended chan<- error) {
 		return nil
 	}).Async()
 	// docs:end stream
-}
-
-func finished(ch chan<- error, err error) {
-	if ch != nil {
-		ch <- err
-	}
 }
 
 // Export sends a reader's content in one response.

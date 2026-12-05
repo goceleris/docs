@@ -67,6 +67,6 @@ The middleware serves any `fs.FS`, such as files built into the binary:
 
 ## Large files and ranges
 
-These methods, `Static` and the middleware send files up to 100 MiB. A larger file is refused with 413. Send it with a [stream](/docs/streaming).
+These methods, `Static` and the middleware send files up to 100 MiB. A larger file is refused with 413. A [stream](/docs/streaming) can send one, within the limits that page gives.
 
 A request for one byte range gets 206 and that part. A range outside the file gets 416. A request for several ranges gets the whole file.

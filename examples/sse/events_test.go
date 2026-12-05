@@ -3,9 +3,12 @@ package events_test
 import (
 	"bufio"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -161,12 +164,20 @@ func TestBroker(t *testing.T) {
 // A returning client gets the events after its Last-Event-ID.
 func TestReplay(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { events.Resume(s, 3) })
+		items := func(context.Context) <-chan string {
+			ch := make(chan string, 3)
+			ch <- "item 0"
+			ch <- "item 1"
+			ch <- "item 2"
+			close(ch)
+			return ch
+		}
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { events.Resume(s, items) })
 		first := open(t, h1(), "http://"+addr+"/feed")
 		first.expect(t, "id: 1\ndata: item 0", "id: 2\ndata: item 1", "id: 3\ndata: item 2")
 		first.cancel()
 		again := open(t, h1(), "http://"+addr+"/feed", "Last-Event-ID", "1")
-		again.expect(t, "id: 2\ndata: item 1", "id: 3\ndata: item 2", "data: item 0")
+		again.expect(t, "id: 2\ndata: item 1", "id: 3\ndata: item 2")
 	})
 }
 
@@ -208,6 +219,52 @@ func TestHTTP2WithoutAsync(t *testing.T) {
 		}
 		if h := open(t, h1(), "http://"+addr+"/e"); h.res.StatusCode != 200 {
 			t.Errorf("HTTP/1.1: %d", h.res.StatusCode)
+		}
+	})
+}
+
+// A ReplayStore is one log for the route: a client that asks for it gets what
+// was sent to other clients.
+func TestReplayIsShared(t *testing.T) {
+	var n atomic.Int32
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		s.GET("/e", sse.New(sse.Config{ReplayStore: sse.NewRingBuffer(10), Handler: func(c *sse.Client) {
+			_ = c.SendData(fmt.Sprintf("for client %d", n.Add(1)))
+		}}))
+	})
+	open(t, h1(), "http://"+addr+"/e").expect(t, "data: for client 1")
+	second := open(t, h1(), "http://"+addr+"/e", "Last-Event-ID", "0")
+	second.expect(t, "data: for client 1")
+}
+
+// "Send returns an error once the stream has ended, and may be called from
+// several goroutines."
+func TestSend(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		after := make(chan error, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/e", sse.New(sse.Config{Handler: func(c *sse.Client) {
+				var wg sync.WaitGroup
+				for range 10 {
+					wg.Go(func() {
+						for range 10 {
+							_ = c.SendData("x")
+						}
+					})
+				}
+				wg.Wait()
+				_ = c.Close()
+				after <- c.SendData("late")
+			}})).Async()
+		})
+		s := open(t, h1(), "http://"+addr+"/e")
+		for range 100 {
+			if got, err := s.next(); got != "data: x\n" || err != nil {
+				t.Fatalf("%q %v", got, err)
+			}
+		}
+		if err := <-after; err == nil {
+			t.Error("Send after Close returned nil")
 		}
 	})
 }

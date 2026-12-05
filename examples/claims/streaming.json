@@ -1,6 +1,6 @@
 [
  {
-  "text": "`StreamWriter` sends a response while your handler is still producing it. This route sends a line at a time on every engine:",
+  "text": "`StreamWriter` sends a response while your handler is still producing it.",
   "tests": [
    "streaming.TestStreamArrivesAsItIsSent"
   ]
@@ -12,13 +12,13 @@
   ]
  },
  {
-  "text": "`c.Detach()` lets the response outlive the handler.",
+  "text": "`c.Detach()` hands the request over to your code.",
   "tests": [
    "streaming.TestStreamArrivesAsItIsSent"
   ]
  },
  {
-  "text": "It is `false` on `Std` and over HTTP/2.",
+  "text": "It is `false` on `Std` and over HTTP/2, where the handler sends the stream itself.",
   "tests": [
    "streaming.TestAsyncDetachSupport"
   ]
@@ -57,18 +57,17 @@
   }
  },
  {
-  "text": "`Flush` sends nothing by itself: after `Detach` each `Write` goes to the connection at once.",
+  "text": "each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing.",
   "pin": {
    "file": "context_response.go",
    "line": "// not a guarantee, and on HTTP/1.1 on epoll, io_uring and Adaptive (the Linux\n// default, which runs on the first two) it sends nothing"
   }
  },
  {
-  "text": "Unsent data is limited to 64 MiB. A write past it returns `celeris.ErrStreamRefused`.",
-  "pin": {
-   "file": "errors.go",
-   "line": "// refused bytes of the response: the response staged and not yet sent is at\n// the engine's 64 MiB limit"
-  }
+  "text": "The writer does not wait for the client. On the Linux engines a response with more than 64 MiB unsent is cut: the write returns `celeris.ErrStreamRefused`.",
+  "tests": [
+   "streaming.TestFastProducerIsCut"
+  ]
  },
  {
   "text": "An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is.",
@@ -77,13 +76,13 @@
   ]
  },
  {
-  "text": "It reads everything before it writes anything",
+  "text": "It reads the whole reader into memory and then sends it.",
   "tests": [
    "streaming.TestStreamReaderBuffers"
   ]
  },
  {
-  "text": "A reader of more than 100 MiB gets 413.",
+  "text": "A reader of more than 100 MiB is answered with 413.",
   "tests": [
    "streaming.TestStreamReaderCap"
   ]
@@ -95,7 +94,7 @@
   ]
  },
  {
-  "text": "Over HTTP/2 it returns `ErrHijackNotSupported`.",
+  "text": "Over HTTP/2 it returns `celeris.ErrHijackNotSupported`.",
   "tests": [
    "streaming.TestHijack"
   ]

@@ -13,7 +13,7 @@
   ]
  },
  {
-  "text": "Without it, the Linux engines refuse a stream over HTTP/2 with a 500.",
+  "text": "Without it the stream holds an [event loop](/docs/engines) over HTTP/2, so the Linux engines refuse it there with a 500.",
   "tests": [
    "sse.TestHTTP2WithoutAsync"
   ]
@@ -62,7 +62,7 @@
   ]
  },
  {
-  "text": "The store records what a client's `Send` sends, and assigns the IDs. Events published through a `Broker` are not recorded, so they cannot be replayed.",
+  "text": "The store records what a client's `Send` sends and gives each event its ID, replacing any `ID` you set. Events published through a `Broker` are not recorded, so they cannot be replayed.",
   "tests": [
    "sse.TestReplay",
    "sse.TestBrokerIsNotStored"
@@ -73,6 +73,25 @@
   "pin": {
    "file": "middleware/sse/doc.go",
    "line": "//     clock starts once the buffer is full, not when the client stops"
+  }
+ },
+ {
+  "text": "A store is one log for the whole route. A returning client gets what was sent to every client",
+  "tests": [
+   "sse.TestReplayIsShared"
+  ]
+ },
+ {
+  "text": "| `Send(e Event) error` |",
+  "tests": [
+   "sse.TestSend"
+  ]
+ },
+ {
+  "text": "`ClientPolicyDrop` drops the event, `ClientPolicyClose` ends the stream and `ClientPolicyBlock` waits.",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "// ClientPolicyClose cancels the client's context, causing the\n\t// handler goroutine to exit. Send returns [ErrClientClosed]."
   }
  }
 ]

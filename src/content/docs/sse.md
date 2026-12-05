@@ -14,18 +14,18 @@ order: 2
 
 Import `github.com/goceleris/celeris/middleware/sse`. The context is cancelled when the client goes away, so return then.
 
-> Mark the route `Async`. Without it, the Linux engines refuse a stream over HTTP/2 with a 500.
+Mark the route `Async`. Without it the stream holds an [event loop](/docs/engines) over HTTP/2, so the Linux engines refuse it there with a 500.
 
 <!-- table: client -->
 
 | Method of `sse.Client` | What it does |
 |---|---|
-| `Send(e Event) error` | Sends an event. |
+| `Send(e Event) error` | Sends an event. It returns an error once the stream has ended. Several goroutines may call it. |
 | `SendData(data string) error` | Sends an event that has only data. |
 | `SendComment(text string) error` | Sends a comment line, which browsers ignore. |
 | `Context() context.Context` | Returns a context that is cancelled when the stream ends. |
 | `LastEventID() string` | Returns the `Last-Event-ID` header the client sent. |
-| `Close() error` | Ends the stream. |
+| `Close() error` | Ends the stream. Later sends return an error. |
 | `QueueDepth() int` | Returns the number of events waiting to be written. |
 | `DroppedEvents() uint64` | Returns the number of events dropped for a slow client. |
 <!-- end table -->
@@ -36,7 +36,7 @@ An `Event` has these fields:
 
 | `sse.Event` field | Type | What it holds |
 |---|---|---|
-| `ID` | `string` | The event ID, which a browser sends back when it reconnects. |
+| `ID` | `string` | The event ID, which a browser sends back when it reconnects. A `ReplayStore` replaces it. |
 | `Event` | `string` | The event type. A browser treats an empty one as `message`. |
 | `Data` | `string` | The payload. Each line of it is sent as a `data:` line. |
 | `Retry` | `int` | The reconnection delay, in milliseconds. |
@@ -48,16 +48,16 @@ An `Event` has these fields:
 
 | `sse.Config` field | Default | What it does |
 |---|---|---|
-| `Handler` | none | Runs once for each client. `New` panics without it. |
+| `Handler` | required | Runs once for each client. |
 | `HeartbeatInterval` | `15s` | Sends a comment line this often, so that proxies keep the connection. A negative value turns it off. |
-| `RetryInterval` | none | Tells the browser how long to wait before reconnecting, in milliseconds. |
-| `MaxQueueDepth` | none | Queues up to this many events for each client, so `Send` does not wait. |
+| `RetryInterval` | none | Tells the browser how long to wait before it reconnects. An `int`, in milliseconds. |
+| `MaxQueueDepth` | none | Queues up to this many events for each client. At 0 there is no queue. |
 | `OnSlowClient` | `ClientPolicyDrop` | Decides what happens when the queue is full. |
 | `ReplayStore` | none | Records events and replays them to a client that reconnects. |
 | `OnConnect` | none | Runs before the stream starts and can reject the client. |
 | `OnDisconnect` | none | Runs after the stream ends. |
-| `Skip` | none | Skips the middleware for the requests it returns `true` for. |
-| `SkipPaths` | none | Skips the middleware for these exact paths. |
+| `Skip` | none | Passes the requests it returns `true` for to the next handler. |
+| `SkipPaths` | none | Passes these exact paths to the next handler. |
 <!-- end table -->
 
 The response has `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`.
@@ -82,7 +82,7 @@ A `Broker` sends each published event to every subscriber and does not wait for 
 |---|---|---|
 | `SubscriberBuffer` | `64` | Queues up to this many events for each subscriber. |
 | `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it the event is dropped. |
-| `SlowSubscriberConcurrency` | none | Limits how many slow subscribers are handled at once. Zero means four per CPU. |
+| `SlowSubscriberConcurrency` | four per CPU | Limits how many slow subscribers are handled at once. |
 <!-- end table -->
 
 ## Resuming
@@ -92,11 +92,15 @@ A browser reconnects by itself and sends the last event ID it saw. With a `Repla
 ```go file=sse/events.go region=replay
 ```
 
-The store records what a client's `Send` sends, and assigns the IDs. Events published through a `Broker` are not recorded, so they cannot be replayed.
+The store records what a client's `Send` sends and gives each event its ID, replacing any `ID` you set. Events published through a `Broker` are not recorded, so they cannot be replayed.
+
+> A store is one log for the whole route. A returning client gets what was sent to every client, so use one only for events that all of them may see.
 
 `NewRingBuffer` keeps events in memory. `NewKVReplayStore` keeps them in a [store](/docs/data-stores).
 
-## Clients that stop reading
+## Slow clients
+
+`MaxQueueDepth` puts a queue in front of each client, and `OnSlowClient` decides what happens when it is full: `ClientPolicyDrop` drops the event, `ClientPolicyClose` ends the stream and `ClientPolicyBlock` waits.
 
 A client that stays connected and reads nothing is not noticed until the kernel's send buffer for its connection is full. `WriteTimeout` then ends the stream. For a stream with few events that can take hours, so return from `Handler` after a maximum age.
 

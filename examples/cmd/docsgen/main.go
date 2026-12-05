@@ -328,7 +328,7 @@ func render(src *source, s spec) (string, error) {
 				value = "`" + zero + "`"
 			}
 			switch {
-			case strings.HasPrefix(r.Default, "a "), strings.HasPrefix(r.Default, "an "), strings.HasPrefix(r.Default, "the "):
+			case r.Default == "required", strings.Contains(r.Default, " ") && !strings.HasSuffix(r.Default, " MiB"):
 				value = r.Default // a description, not a Go value
 			case r.Default != "":
 				value = "`" + strings.ReplaceAll(r.Default, " ", "\u00a0") + "`"
@@ -398,6 +398,9 @@ func checkDefault(dir string, r row, doc string) error {
 	}
 	if !strings.Contains(string(data), r.Pin.Line) {
 		return fmt.Errorf("default %q: %s no longer has the line %q", r.Default, r.Pin.File, r.Pin.Line)
+	}
+	if r.Default == "required" || strings.Contains(r.Default, " ") && !strings.HasSuffix(r.Default, " MiB") {
+		return nil // words: the pinned line is all there is to check
 	}
 	squeeze := func(s string) string { return strings.ReplaceAll(s, " ", "") }
 	want := r.Default

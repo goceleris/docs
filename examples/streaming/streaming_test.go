@@ -46,13 +46,13 @@ func lines(t *testing.T, client *http.Client, url string) (first, all time.Durat
 func TestStreamArrivesAsItIsSent(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
 		addr := harness.Start(t, celeris.Config{Engine: e, WriteTimeout: time.Second}, func(s *celeris.Server) {
-			streaming.Count(s, 6, 400*time.Millisecond, nil)
+			streaming.Count(s)
 		})
 		h1 := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
 		for name, client := range map[string]*http.Client{"HTTP/1.1": h1, "HTTP/2": harness.H2C()} {
 			client.Timeout = 10 * time.Second
 			first, all, body := lines(t, client, "http://"+addr+"/count")
-			if body != "0\n1\n2\n3\n4\n5\n" {
+			if body != "0\n1\n2\n3\n4\n" {
 				t.Errorf("%s: %q", name, body)
 			}
 			if first > time.Second || all < 2*time.Second {
@@ -67,7 +67,32 @@ func TestStreamSeesDisconnect(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
 		ended := make(chan error, 1)
 		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
-			streaming.Count(s, 100, 50*time.Millisecond, ended)
+			s.GET("/count", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				done := c.Detach()
+				send := func() {
+					var err error
+					defer func() { done(); ended <- err }()
+					if err = sw.WriteHeader(200, nil); err != nil {
+						return
+					}
+					for range 100 {
+						if _, err = sw.Write([]byte("x\n")); err != nil {
+							return
+						}
+						if err = sw.Flush(); err != nil {
+							return
+						}
+						time.Sleep(50 * time.Millisecond)
+					}
+				}
+				if c.EngineSupportsAsyncDetach() {
+					go send()
+				} else {
+					send()
+				}
+				return nil
+			}).Async()
 		})
 		conn, err := net.Dial("tcp", addr)
 		if err != nil {
@@ -156,7 +181,7 @@ func TestStreamBehindBuffer(t *testing.T) {
 				}
 				return c.FlushResponse()
 			})
-			streaming.Count(s, 1, time.Millisecond, nil)
+			streaming.Count(s)
 		})
 		if got := harness.Do(t, addr, "GET", "/count"); got.Status != 500 || got.Body != "cannot stream here" {
 			t.Errorf("%d %q", got.Status, got.Body)
@@ -206,6 +231,60 @@ func TestHijack(t *testing.T) {
 		_ = res.Body.Close()
 		if err := <-seen; !errors.Is(err, celeris.ErrHijackNotSupported) {
 			t.Errorf("Hijack over HTTP/2: %v", err)
+		}
+	})
+}
+
+// "The writer does not wait for the client": on the Linux engines a producer
+// that runs ahead is cut off, on Std it is held back.
+func TestFastProducerIsCut(t *testing.T) {
+	const total = 256 << 20
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		result := make(chan error, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/big", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				done := c.Detach()
+				send := func() {
+					var err error
+					defer func() { done(); result <- err }()
+					chunk := make([]byte, 64<<10)
+					if err = sw.WriteHeader(200, nil); err != nil {
+						return
+					}
+					for sent := 0; sent < total && err == nil; sent += len(chunk) {
+						_, err = sw.Write(chunk)
+					}
+					if err == nil {
+						err = sw.Close()
+					}
+				}
+				if c.EngineSupportsAsyncDetach() {
+					go send()
+				} else {
+					send()
+				}
+				return nil
+			}).Async()
+		})
+		res, err := http.Get("http://" + addr + "/big")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		buf := make([]byte, 1<<20)
+		got := 0
+		for {
+			n, err := io.ReadFull(res.Body, buf)
+			got += n
+			if err != nil {
+				break
+			}
+			time.Sleep(5 * time.Millisecond) // a client slower than the producer
+		}
+		sent := <-result
+		if cut := errors.Is(sent, celeris.ErrStreamRefused); cut != (e != celeris.Std) || (got == total) == cut {
+			t.Errorf("client received %d MiB, the writer got %v", got>>20, sent)
 		}
 	})
 }

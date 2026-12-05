@@ -10,7 +10,7 @@
     "rows": [
       {
         "name": "Send",
-        "text": "Sends an event."
+        "text": "Sends an event. It returns an error once the stream has ended. Several goroutines may call it."
       },
       {
         "name": "SendData",
@@ -30,7 +30,7 @@
       },
       {
         "name": "Close",
-        "text": "Ends the stream."
+        "text": "Ends the stream. Later sends return an error."
       },
       {
         "name": "QueueDepth",
@@ -57,7 +57,7 @@
     "rows": [
       {
         "name": "ID",
-        "text": "The event ID, which a browser sends back when it reconnects."
+        "text": "The event ID, which a browser sends back when it reconnects. A `ReplayStore` replaces it."
       },
       {
         "name": "Event",
@@ -85,7 +85,12 @@
     "rows": [
       {
         "name": "Handler",
-        "text": "Runs once for each client. `New` panics without it."
+        "text": "Runs once for each client.",
+        "default": "required",
+        "pin": {
+          "file": "middleware/sse/config.go",
+          "line": "// Required; panics at init if nil."
+        }
       },
       {
         "name": "HeartbeatInterval",
@@ -98,11 +103,11 @@
       },
       {
         "name": "RetryInterval",
-        "text": "Tells the browser how long to wait before reconnecting, in milliseconds."
+        "text": "Tells the browser how long to wait before it reconnects. An `int`, in milliseconds."
       },
       {
         "name": "MaxQueueDepth",
-        "text": "Queues up to this many events for each client, so `Send` does not wait."
+        "text": "Queues up to this many events for each client. At 0 there is no queue."
       },
       {
         "name": "OnSlowClient",
@@ -127,11 +132,11 @@
       },
       {
         "name": "Skip",
-        "text": "Skips the middleware for the requests it returns `true` for."
+        "text": "Passes the requests it returns `true` for to the next handler."
       },
       {
         "name": "SkipPaths",
-        "text": "Skips the middleware for these exact paths."
+        "text": "Passes these exact paths to the next handler."
       }
     ]
   },
@@ -160,7 +165,12 @@
       },
       {
         "name": "SlowSubscriberConcurrency",
-        "text": "Limits how many slow subscribers are handled at once. Zero means four per CPU."
+        "text": "Limits how many slow subscribers are handled at once.",
+        "default": "four per CPU",
+        "pin": {
+          "file": "middleware/sse/broker.go",
+          "line": "func DefaultBrokerSlowConcurrency() int { return runtime.GOMAXPROCS(0) * 4 }"
+        }
       }
     ]
   }

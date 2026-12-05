@@ -9,19 +9,19 @@
     "rows": [
       {
         "name": "WriteHeader",
-        "text": "Sends the status and headers. Call it once, before `Write`."
+        "text": "Sends the status and headers. Call it once, before the first `Write`."
       },
       {
         "name": "Write",
-        "text": "Sends a piece of the body."
+        "text": "Sends a piece of the body. It returns an error once the client has gone."
       },
       {
         "name": "Flush",
-        "text": "Asks the engine to send what it holds."
+        "text": "Pushes written bytes towards the client."
       },
       {
         "name": "Close",
-        "text": "Ends the body."
+        "text": "Ends the body. Without it the body ends when the handler returns."
       },
       {
         "name": "BytesWritten",

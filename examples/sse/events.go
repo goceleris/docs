@@ -2,7 +2,7 @@
 package events
 
 import (
-	"strconv"
+	"context"
 	"time"
 
 	"github.com/goceleris/celeris"
@@ -73,18 +73,17 @@ func News(s *celeris.Server) (publish func(string), broker *sse.Broker) {
 }
 
 // Resume replays what a returning client missed.
-func Resume(s *celeris.Server, n int) {
+func Resume(s *celeris.Server, updates func(context.Context) <-chan string) {
 	// docs:start replay
 	history := sse.NewRingBuffer(1000) // the last 1000 events
 	s.GET("/feed", sse.New(sse.Config{
 		ReplayStore: history,
 		Handler: func(client *sse.Client) {
-			for i := range n {
-				if client.SendData("item "+strconv.Itoa(i)) != nil {
+			for line := range updates(client.Context()) {
+				if client.SendData(line) != nil { // recorded in history
 					return
 				}
 			}
-			<-client.Context().Done()
 		},
 	})).Async()
 	// docs:end replay

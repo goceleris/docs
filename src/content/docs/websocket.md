@@ -16,7 +16,7 @@ Import `github.com/goceleris/celeris/middleware/websocket`. A request that is no
 
 ## The connection
 
-One goroutine may read while others write. Writes are safe from any number of goroutines.
+One goroutine may read while another writes.
 
 <!-- table: conn -->
 

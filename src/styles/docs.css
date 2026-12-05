@@ -318,6 +318,12 @@
   font-weight: var(--fw-semibold);
   color: var(--text);
 }
+@media (max-width: 760px) {
+  /* The description column stays readable and the table scrolls. */
+  .prose td:last-child {
+    min-width: 13rem;
+  }
+}
 .docs-nav .dir,
 .docs-nav .t {
   display: block;
