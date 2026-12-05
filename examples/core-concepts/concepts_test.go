@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -13,10 +14,7 @@ import (
 	"github.com/goceleris/celeris"
 	concepts "github.com/goceleris/docs/examples/core-concepts"
 	"github.com/goceleris/docs/examples/harness"
-	"github.com/goceleris/docs/examples/pagetable"
 )
-
-const page = "../../src/content/docs/core-concepts.md"
 
 func TestChain(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
@@ -213,34 +211,41 @@ func TestContextHTTP2(t *testing.T) {
 	})
 }
 
-// The page's table of protocol values, row by row.
-func TestPageProtocolTable(t *testing.T) {
-	values := map[string]celeris.Protocol{"celeris.Auto": celeris.Auto, "celeris.HTTP1": celeris.HTTP1, "celeris.H2C": celeris.H2C}
-	rows := pagetable.Read(t, page, "`Config.Protocol`", "HTTP/1.1", "HTTP/2 without TLS")
-	if len(rows) != len(values) {
-		t.Fatalf("%d rows", len(rows))
-	}
-	for _, row := range rows {
-		name := strings.Split(row[0], "`")[1]
-		protocol, ok := values[name]
-		if !ok {
-			t.Fatalf("unknown value %q", row[0])
+// "Config.Protocol restricts the server to one of the two."
+func TestProtocolRestricts(t *testing.T) {
+	served := func(client *http.Client, addr string) bool {
+		res, err := client.Get("http://" + addr + "/")
+		if err != nil {
+			return false
 		}
-		harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		_ = res.Body.Close()
+		return res.StatusCode == 204
+	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		for _, protocol := range []celeris.Protocol{celeris.HTTP1, celeris.H2C} {
 			addr := harness.Start(t, celeris.Config{Engine: e, Protocol: protocol}, func(s *celeris.Server) {
 				s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
 			})
 			h1 := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
-			for column, client := range map[int]*http.Client{1: h1, 2: harness.H2C()} {
-				res, err := client.Get("http://" + addr + "/")
-				served := err == nil && res.StatusCode == 204
-				if err == nil {
-					_ = res.Body.Close()
-				}
-				if served != (row[column] == "Yes" || row[column] == "Only on `Std`" && e == celeris.Std) {
-					t.Errorf("%s, column %d: served = %t, the page says %q (%v)", name, column, served, row[column], err)
-				}
+			gotH1, gotH2 := served(h1, addr), served(harness.H2C(), addr)
+			wantH1 := protocol == celeris.HTTP1 || e == celeris.Std
+			if gotH1 != wantH1 || gotH2 != (protocol == celeris.H2C) {
+				t.Errorf("%v: HTTP/1.1 %t, HTTP/2 %t", protocol, gotH1, gotH2)
 			}
-		})
+		}
+	})
+}
+
+// The curl line the page shows.
+func TestChainCurl(t *testing.T) {
+	data, err := os.ReadFile("curl.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, want, _ := strings.Cut(strings.TrimSuffix(string(data), "\n"), "\n")
+	header := strings.Split(command, "'")[1]
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, concepts.Chain)
+	if got := harness.Do(t, addr, "GET", "/", header); got.Body != want {
+		t.Errorf("%d %q, the page shows %q", got.Status, got.Body, want)
 	}
 }

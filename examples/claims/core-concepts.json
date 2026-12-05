@@ -1,18 +1,51 @@
 [
  {
-  "text": "A second start on the same server returns `ErrAlreadyStarted`. `OnShutdown` hooks run before the `Start` call returns.",
+  "text": "Call `Use` before the first route, because it panics afterwards.",
+  "tests": [
+   "routing.TestServerUseAfterRoute"
+  ]
+ },
+ {
+  "text": "`Start`, `StartWithContext`, `StartWithListener` and `StartWithListenerAndContext` block until the server stops.",
   "tests": [
    "core-concepts.TestLifecycle"
   ]
  },
  {
-  "text": "`Next` returns the first error from further down the chain, so a middleware can handle it or pass it on.",
+  "text": "Starting a server twice returns `ErrAlreadyStarted`. `OnShutdown` hooks run before the start call returns.",
   "tests": [
+   "core-concepts.TestLifecycle"
+  ]
+ },
+ {
+  "text": "The server speaks HTTP/1.1 and HTTP/2 without TLS on one port, and `Config.Protocol` can restrict it to one.",
+  "tests": [
+   "getting-started.TestHelloSpeaksH2C",
+   "core-concepts.TestProtocolRestricts"
+  ]
+ },
+ {
+  "text": "On Linux it uses its own [engines](/docs/engines), and elsewhere `Std`",
+  "tests": [
+   "getting-started.TestDefaultEngine"
+  ]
+ },
+ {
+  "text": "Without the header the answer is 401 with an empty body.",
+  "tests": [
+   "core-concepts.TestChain",
+   "core-concepts.TestChainCurl"
+  ]
+ },
+ {
+  "text": "`c.Next()` runs the rest of the chain, so code after it runs once the response is decided. A handler that writes nothing and returns `nil` without calling it is followed by the next one anyway.",
+  "tests": [
+   "core-concepts.TestChain",
    "core-concepts.TestNextReturnsError"
   ]
  },
  {
-  "text": "A handler writes a response. The handlers after it do not run.",
+  "text": "A handler writes a response.",
   "tests": [
    "core-concepts.TestWhatEndsTheChain"
   ]
@@ -25,9 +58,10 @@
   ]
  },
  {
-  "text": "A handler returns an error.",
+  "text": "A handler returns an error, which becomes the response unless a middleware handles it.",
   "tests": [
-   "core-concepts.TestNextReturnsError"
+   "core-concepts.TestNextReturnsError",
+   "error-handling.TestReturnedErrors"
   ]
  },
  {
@@ -37,67 +71,31 @@
   ]
  },
  {
-  "text": "The strings a context returns, such as parameters, headers and the path, are valid only until the handler returns. On the Linux engines they point into the connection's read buffer.",
+  "text": "On the Linux engines they point into the connection's read buffer, so a value you kept can later read as part of another request.",
   "tests": [
    "behaviour.TestKeptParamWithoutCopyChanges"
   ]
  },
  {
-  "text": "Copy what you keep with `strings.Clone`, and take the body with `BodyCopy`:",
+  "text": "Copy what you keep, with `strings.Clone` for a string and `BodyCopy` for the body:",
   "tests": [
    "core-concepts.TestBackgroundCopies"
   ]
  },
  {
-  "text": "On HTTP/2 it is cancelled when the client resets the stream or goes away.",
+  "text": "Over HTTP/2 it is cancelled when the client gives up.",
   "tests": [
    "core-concepts.TestContextHTTP2"
   ]
  },
  {
-  "text": "On HTTP/1.1 it is not cancelled when the client goes away.",
+  "text": "Over HTTP/1.1 it is not, so bound slow work with `context.WithTimeout`.",
   "tests": [
    "core-concepts.TestContextHTTP1"
   ]
  },
  {
-  "text": "| `Config.Protocol` | HTTP/1.1 | HTTP/2 without TLS |",
-  "tests": [
-   "core-concepts.TestPageProtocolTable"
-  ]
- },
- {
-  "text": "Call `Use` before the first route, and register everything before you start.",
-  "tests": [
-   "routing.TestServerUseAfterRoute"
-  ]
- },
- {
-  "text": "`Start`, `StartWithContext` and the two listener forms block until the server stops.",
-  "tests": [
-   "core-concepts.TestLifecycle"
-  ]
- },
- {
-  "text": "A middleware calls `c.Next()` when it wants to act after the rest of the chain, as `logSlow` does. One that only checks something can return `nil`: the chain goes on by itself.",
-  "tests": [
-   "core-concepts.TestChain"
-  ]
- },
- {
-  "text": "Linux has its own engines, `IOUring`, `Epoll` and `Adaptive`, which is the default there. Other systems run `Std`",
-  "tests": [
-   "getting-started.TestDefaultEngine"
-  ]
- },
- {
-  "text": "`Std`, built on `net/http`, which also serves HTTP/1.1 under `H2C`.",
-  "tests": [
-   "core-concepts.TestPageProtocolTable"
-  ]
- },
- {
-  "text": "While it waits for a database or another service, other connections on that loop wait too.",
+  "text": "While it waits for a database or another service, they wait.",
   "tests": [
    "routing.TestDispatch"
   ]
@@ -109,5 +107,11 @@
    "core-concepts.TestBlocking"
   ],
   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "`Std` gives every request its own goroutine, so the mark changes nothing there.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
  }
 ]

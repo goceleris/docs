@@ -1,50 +1,45 @@
 ---
 title: Core concepts
-description: The server, the handler chain, the context and the values you may keep.
+description: How a server handles a request, from the handler chain to the values you may keep.
 group: Getting Started
 order: 3
 ---
 
-A Celeris program builds a server, registers middleware and routes on it, and starts it. Every request then runs a chain of handlers around one context.
+A Celeris program registers middleware and routes on a server and starts it. Each request then runs a chain of handlers that share one `*celeris.Context`, which holds the request and writes the response.
 
 ## The server
 
 ```go file=core-concepts/concepts.go region=lifecycle
 ```
 
-Call `Use` before the first route, and register everything before you start. `Start`, `StartWithContext` and the two listener forms block until the server stops.
+Call `Use` before the first route, because it panics afterwards. Register your routes before you start the server.
 
-A second start on the same server returns `ErrAlreadyStarted`. `OnShutdown` hooks run before the `Start` call returns. For stopping, see [graceful shutdown](/docs/graceful-shutdown).
+`Start`, `StartWithContext`, `StartWithListener` and `StartWithListenerAndContext` block until the server stops. Starting a server twice returns `ErrAlreadyStarted`. `OnShutdown` hooks run before the start call returns. See [graceful shutdown](/docs/graceful-shutdown).
 
-## Protocols and engines
-
-`Config.Protocol` chooses what the server speaks:
-
-| `Config.Protocol` | HTTP/1.1 | HTTP/2 without TLS |
-|---|---|---|
-| `celeris.Auto`, the default | Yes | Yes |
-| `celeris.HTTP1` | Yes | No |
-| `celeris.H2C` | Only on `Std` | Yes |
-
-`Config.Engine` chooses how it does I/O. Linux has its own engines, `IOUring`, `Epoll` and `Adaptive`, which is the default there. Other systems run `Std`, built on `net/http`, which also serves HTTP/1.1 under `H2C`. See [engines](/docs/engines).
+The server speaks HTTP/1.1 and HTTP/2 without TLS on one port, and `Config.Protocol` can restrict it to one. For HTTPS see [deployment](/docs/deployment). On Linux it uses its own [engines](/docs/engines), and elsewhere `Std`, which is built on `net/http`.
 
 ## The handler chain
 
-A handler and a middleware have the same type, `celeris.HandlerFunc`:
+A handler and a middleware have the same type. These two middlewares log slow requests and check a token:
 
 ```go file=core-concepts/concepts.go region=middleware
 ```
 
+They run in the order you add them:
+
 ```go file=core-concepts/concepts.go region=chain
 ```
 
-A middleware calls `c.Next()` when it wants to act after the rest of the chain, as `logSlow` does. One that only checks something can return `nil`: the chain goes on by itself. Three things end it:
+```text file=core-concepts/curl.txt
+```
 
-- A handler writes a response. The handlers after it do not run.
+Without the header the answer is 401 with an empty body.
+
+`c.Next()` runs the rest of the chain, so code after it runs once the response is decided. A handler that writes nothing and returns `nil` without calling it is followed by the next one anyway. The chain ends when:
+
+- A handler writes a response.
 - A handler calls `c.Abort()` or `c.AbortWithStatus(code)`.
-- A handler returns an error.
-
-`Next` returns the first error from further down the chain, so a middleware can handle it or pass it on. See [error handling](/docs/error-handling).
+- A handler returns an error, which becomes the response unless a middleware handles it. See [error handling](/docs/error-handling).
 
 ## Values for later handlers
 
@@ -53,24 +48,24 @@ A middleware calls `c.Next()` when it wants to act after the rest of the chain, 
 ```go file=core-concepts/concepts.go region=values
 ```
 
-## The context ends with the request
+## The context's lifetime
 
-The server reuses a `*celeris.Context` for later requests, so do not keep one after the handler returns.
+The server reuses a context for later requests, so do not keep one after the handler returns.
 
-> The strings a context returns, such as parameters, headers and the path, are valid only until the handler returns. On the Linux engines they point into the connection's read buffer.
+> Parameters, headers, the path, the query and the body are valid only until the handler returns. On the Linux engines they point into the connection's read buffer, so a value you kept can later read as part of another request.
 
-Copy what you keep with `strings.Clone`, and take the body with `BodyCopy`:
+Copy what you keep, with `strings.Clone` for a string and `BodyCopy` for the body:
 
 ```go file=core-concepts/concepts.go region=background
 ```
 
-`c.Context()` gives the request's `context.Context`. On HTTP/2 it is cancelled when the client resets the stream or goes away. On HTTP/1.1 it is not cancelled when the client goes away.
+`c.Context()` returns the request's `context.Context`. Over HTTP/2 it is cancelled when the client gives up. Over HTTP/1.1 it is not, so bound slow work with `context.WithTimeout`.
 
 ## Blocking handlers
 
-By default a route runs on the event loop that read the request, on the Linux engines. While it waits for a database or another service, other connections on that loop wait too. Mark such a route `Async`:
+On the Linux engines a route runs by default on an event loop that serves other connections too. While it waits for a database or another service, they wait. Mark such a route `Async`:
 
 ```go file=core-concepts/concepts.go region=blocking
 ```
 
-For groups and the server-wide setting, see [dispatch mode](/docs/routing#dispatch-mode-async-sync-usesdriver).
+`Std` gives every request its own goroutine, so the mark changes nothing there. [Routing](/docs/routing#dispatch-mode-async-sync-usesdriver) covers groups and the server-wide setting.

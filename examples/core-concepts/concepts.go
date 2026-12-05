@@ -21,9 +21,8 @@ func Lifecycle(ctx context.Context, cleanup func()) error {
 		cleanup() // close what the handlers use
 	})
 
-	err := s.StartWithContext(ctx) // blocks until ctx is cancelled
+	return s.StartWithContext(ctx) // blocks until ctx is cancelled
 	// docs:end lifecycle
-	return err
 }
 
 func showUser(c *celeris.Context) error { return c.String(200, "%s", c.Param("id")) }
@@ -39,10 +38,10 @@ func logSlow(c *celeris.Context) error {
 }
 
 func requireToken(c *celeris.Context) error {
-	if c.Header("authorization") != "Bearer secret" {
+	if c.Header("Authorization") != "Bearer secret" {
 		return c.AbortWithStatus(401)
 	}
-	return nil // nothing written: the chain goes on
+	return nil // the chain goes on
 }
 
 // docs:end middleware
@@ -80,7 +79,7 @@ func Background(s *celeris.Server, audit func(name string, body []byte)) {
 	s.POST("/users/:name", func(c *celeris.Context) error {
 		name := strings.Clone(c.Param("name"))
 		body := c.BodyCopy()
-		go audit(name, body) // safe: both are copies
+		go audit(name, body) // copies, so safe to keep
 		return c.NoContent(202)
 	})
 	// docs:end background
@@ -90,7 +89,7 @@ func Background(s *celeris.Server, audit func(name string, body []byte)) {
 func Blocking(s *celeris.Server, query func() (string, error)) {
 	// docs:start blocking
 	s.GET("/report", func(c *celeris.Context) error {
-		report, err := query() // a database call: it waits
+		report, err := query() // waits for the database
 		if err != nil {
 			return err
 		}
