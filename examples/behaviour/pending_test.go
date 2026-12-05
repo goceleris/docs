@@ -175,3 +175,17 @@ func TestPendingTrailingSlash(t *testing.T) {
 		}
 	}
 }
+
+// ---- Looks like a defect: configuration ----
+
+// A timeout below -1 should be refused by Start. Defaults are applied first and
+// turn it into "no timeout", so the check never sees it.
+func TestDefectNegativeTimeoutAccepted(t *testing.T) {
+	// harness.Start fails the test if Start returns an error.
+	harness.Start(t, celeris.Config{
+		Engine:       celeris.Std,
+		ReadTimeout:  -5 * time.Second,
+		WriteTimeout: -5 * time.Second,
+		IdleTimeout:  -5 * time.Second,
+	}, func(*celeris.Server) {})
+}

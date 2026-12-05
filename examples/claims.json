@@ -312,7 +312,7 @@
    "text": "[`Config.AsyncHandlers`](/docs/configuration), `false` by default, changes the default for the whole server.",
    "pin": {
     "file": "config.go",
-    "line": "// AsyncHandlers is the SERVER-LEVEL default."
+    "line": "\t// Default: false.\n\tAsyncHandlers bool"
    }
   },
   {

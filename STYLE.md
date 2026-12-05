@@ -72,8 +72,6 @@ After:
 >     MaxRequestBodySize: 16 << 20, // 16 MiB
 > })
 > ```
->
-> `New` never fails. `Start` reports every invalid value at once.
 
 ### Graceful shutdown
 
