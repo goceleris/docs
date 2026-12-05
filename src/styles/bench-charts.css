@@ -188,6 +188,53 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
 .viz .score.main .r-bar i { animation: bar-grow 560ms var(--ease) both; animation-delay: calc(120ms + min(var(--i, 0), 11) * 28ms); }
 .viz .is-in .r-bar i, .viz .is-in .blist .bar i { animation: bar-grow 560ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 11) * 28ms); }
 
+/* ===================================================== */
+/* Latency at rated load: the story's piece and the view */
+/* ===================================================== */
+.viz .card.rated { max-width: 52rem; }
+.viz .rated-unit { font-size: var(--t-fine); color: var(--text-muted); margin-bottom: var(--sp-4); }
+.viz .rails.nolead { grid-template-columns: fit-content(15rem) minmax(0, 1fr) auto; }
+.viz .rails.nolead .rail { grid-template-areas: "name bar1 val1" "rival bar2 val2"; }
+.viz .rails.nolead .r-val small { display: inline; margin-left: 4px; font-size: var(--t-fine); font-weight: 400; color: var(--text-faint); }
+.viz .rated-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-5); margin: var(--sp-4) 0 0; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.viz .rated-top dt { color: var(--text-muted); font-size: var(--t-fine); }
+.viz .rated-top dd { margin: 0; }
+.viz .rated-top span { color: var(--text-muted); margin-right: 4px; }
+.viz .card.rated .more-link { margin: var(--sp-4) 0 0; }
+
+.viz .latchart { margin: 0 0 var(--sp-4); }
+.viz .latchart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.viz .latchart .grid { stroke: var(--grid); stroke-width: 1; }
+.viz .latchart text { fill: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.viz .latchart path { fill: none; stroke-linejoin: round; }
+.viz .latchart g.ctx path { stroke: var(--mark-other); stroke-width: 1; opacity: 0.32; }
+.viz .latchart g.ctx.lib path { stroke-dasharray: 4 3; }
+.viz .latchart g.rival path { stroke: var(--text); stroke-width: 2; }
+.viz .latchart g.rival circle { fill: var(--surface-card); stroke: var(--text); stroke-width: 2; }
+.viz .latchart g.me path { stroke: var(--mark-celeris); stroke-width: 2.5; }
+.viz .latchart g.me circle { fill: var(--mark-celeris); }
+.viz .latchart text.end { font-size: 13px; font-weight: 600; fill: var(--text); }
+.viz .latchart text.end.me { fill: var(--accent-text); }
+
+.viz table.lt td .v { font-size: var(--t-ui); font-weight: 500; display: block; }
+.viz table.lt td.me .v, .viz table.lt tbody.pin tr.me td .v { color: var(--accent-text); font-weight: 600; }
+.viz table.lt tbody.pin tr.rival td .v { color: var(--text); }
+.viz table.lt td.lib .v { color: var(--text-muted); font-weight: 400; }
+.viz table.lt tr.lib .nm { font-weight: 400; color: var(--text-muted); }
+.viz table.lt thead .pre { font-weight: 400; color: var(--text-faint); }
+/* how far up the load: one scale for the whole table, from zero */
+.viz table.lt td.held .hv { display: flex; align-items: center; gap: var(--sp-2); }
+.viz table.lt td.held .v { flex: none; min-width: 3.25rem; }
+.viz table.lt td.held .bar { flex: 1 1 0; display: block; min-width: 0; height: 8px; border-left: 1px solid var(--border-strong); }
+.viz table.lt td.held .bar i { display: block; width: calc(var(--v) * 100%); min-width: 2px; height: 100%; border-radius: 0 2px 2px 0; background: var(--mark-other); }
+.viz table.lt td.held.me .bar i { background: var(--mark-celeris); }
+.viz table.lt td.held.lib .bar i { background: transparent; box-shadow: inset 0 0 0 1px var(--mark-other); }
+@media (max-width: 760px) { .viz table.lt td.held .bar { display: none; } .viz table.lt td.held .v { flex: 1 1 0; min-width: 0; } .viz table.lt thead .pre { display: block; } }
+.viz .rivaltag { border-color: var(--text-muted); color: var(--text); }
+.viz.ready table.lt tbody.pin tr.rival > * { position: static; }
+/* it scrolls under the pinned Celeris row, so focusing it has to leave room above */
+.viz table.lt tbody.pin tr.rival :is(button, td, th) { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + var(--head, 3rem) + var(--first, 3rem) + 1rem); }
+
 /* ============ */
 /* Plain tables */
 /* ============ */
@@ -378,6 +425,9 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
   .viz .rail .r-lead { font-size: 0.9375rem; }
   .viz .rail .r-bar { height: 10px; border-left: 1px solid var(--border-strong); }
   .viz .rail .r-val.me { font-size: var(--t-fine); }
+  .viz .rails.nolead .rail { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "name rival rival" "bar1 bar1 val1" "bar2 bar2 val2"; }
+  .viz .rails.nolead .rail { grid-template-rows: auto auto auto; row-gap: 4px; }
+  .viz .rails.nolead .r-val small { display: block; margin: 0; line-height: 14px; }
 
   .viz .alone { grid-template-columns: 1fr; }
 
@@ -425,6 +475,6 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
   .viz tr, .viz .blist .ranks li, .viz .rows li { break-inside: avoid; }
   /* nothing can be pointed at on paper: every lead is printed */
   .viz .mx td .c .ld { opacity: 1; }
-  .viz .blist .bar i, .viz .rail .r-bar, .viz .rail .r-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .viz .blist .bar i, .viz .rail .r-bar, .viz .rail .r-bar i, .viz table.lt .bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .viz .score-nums .n-a b { text-shadow: none !important; }
 }

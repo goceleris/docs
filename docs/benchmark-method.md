@@ -13,14 +13,60 @@ one (server configuration, workload) pair: warm-up, then a fixed measured window
 - **p99 at full load.** The median of the second half of the per-second p99
   series of the saturation pass, averaged over runs. Shown, never ranked.
 - **Memory.** Resident memory of the server process; see "Memory" below.
-- **In the result files only:** rated-pass p99 (an open-loop, paced pass with a
-  known load-generator limit, loadgen issue 102), requests per second within a
-  latency bound, CPU use, the file-descriptor high-water mark and the load
-  generator's own CPU.
+- **p99 at rated load.** After the saturation pass the server is driven at fixed
+  rates below its peak; see "Rated passes". Shown, never ranked or counted.
+- **In the result files only:** CPU use, the file-descriptor high-water mark and
+  the load generator's own CPU.
 
 This is benchmarking, run weekly and on demand. Probatorium's separate
 validation suite (nightly, plus a weekend soak) tests correctness and stability
 and produces none of these numbers.
+
+## The cluster
+
+Three hosts, each connected to one switch by a bonded pair of 10 Gbit/s links
+(20 Gbit/s; the result files record the fabric as "3-host LACP 20G"): the load
+generator, which also runs the benchmark runner, and the two servers under test,
+x86-64 and ARM64. The load generator's one bond feeds both servers. For the
+database workloads PostgreSQL, Redis and memcached run in containers on the
+server host and are reached over loopback (probatorium `ansible/bench.yml`).
+The repositories name no switch model.
+
+## Rated passes
+
+(`src/lib/results/aggregate.ts`, `src/lib/results/publish.ts`; the harness is
+probatorium `cmd/runner`)
+
+After a clean saturation pass the runner drives one paced pass per load, at 25,
+50, 75 and 90% of that run's saturation rate, each after its own warm-up.
+Response time is measured from when each request was due (coordinated omission
+corrected). Only runs started with rated mode have them: in v1.5.8, two of the
+five x86-64 runs and the one ARM64 run.
+
+Two shapes of data exist, and the explorer draws whichever the set has:
+
+- **Per pass** (schema 5.24 and later, `rated_passes`): fraction, target and
+  achieved rate, p50, p99, p99.9, errors and a status. A pass marked `skipped`
+  or `not_run` is not published. A pass whose achieved rate fell short of its
+  target is published (the harness prints these and excludes none). Each load is
+  the mean of the kept passes.
+- **Summary only** (the v1.5.8 sets, schema 5.5): for each bound of 10, 50, 100,
+  500 and 1,000 ms the highest rated load whose p99 stayed under it
+  (`latency_at_slo`), and the p99 at the highest rated load
+  (`rated_mode_p99_at_target_rps`). No p50, p99.9, achieved rate or status was
+  recorded. Both are averaged over the runs that have them, so a rate can fall
+  between two that were offered.
+
+A server's rated figures come from the same configuration as its saturation
+figure. Latency is never counted: removing every rated field leaves each count
+unchanged (a test holds this).
+
+**Known defect.** loadgen before v1.4.15 paced each rated pass from a single
+goroutine, which could fall behind its schedule; the p99 then measures the
+generator's backlog, not the server. Its release note calls rated results above
+80,000 requests per second from older versions not comparable. The v1.5.8 sets
+used v1.4.13. The files mark no such pass, and they are published as recorded;
+`DROP_AFFECTED_RATED` in `publish.ts` leaves them out instead.
 
 ## Runs and averaging
 

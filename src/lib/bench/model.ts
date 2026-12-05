@@ -4,8 +4,10 @@
  * here is typed in by hand: versions, dates, counts and figures all come from
  * the results tree.
  */
+import { SLO_MS } from "../results/publish";
 import type {
   CompetitorsRegistry,
+  ScenarioMetrics,
   ScenarioRegistry,
   VersionPayload,
 } from "../results/types";
@@ -14,6 +16,19 @@ import { SCOPES, fastest, inScope, standingFor, tally, type Measured, type Scope
 
 export type Kind = "celeris" | "framework" | "stdlib" | "lib";
 
+/**
+ * Rated figures of one configuration: latency at fixed loads below saturation.
+ * Shown, never counted. `loads` only exists where the results record each pass;
+ * the other two are the summary every results file with rated runs carries.
+ */
+export interface Rated {
+  loads: { fraction: number; rps: number; p99ms: number; p50ms: number | null; p999ms: number | null }[];
+  /** For each of SLO_MS: the highest offered rate that stayed under it, or null. */
+  under: (number | null)[];
+  /** p99 at the top rated load, ms. */
+  topP99ms: number | null;
+}
+
 export interface Result extends Measured {
   config: string;
   min: number;
@@ -21,6 +36,8 @@ export interface Result extends Measured {
   runs: number;
   /** p99 while the server is saturated (ms). Shown, never ranked. */
   p99ms: number | null;
+  /** Null when the results have no rated pass for this cell. */
+  rated: Rated | null;
   /** Memory during this workload's own window; null when the run has none. */
   memory: { peakBytes: number; steadyBytes: number | null } | null;
 }
@@ -115,6 +132,8 @@ export interface ArchModel {
   durations: number[];
   warmups: number[];
   loadgen: string[];
+  /** How many of the runs have rated passes. */
+  ratedRuns: number;
   fabric: string;
   linkBps: number;
 }
@@ -136,6 +155,14 @@ const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)];
 };
+
+function ratedOf(m: ScenarioMetrics): Rated | null {
+  const ms = (ns: number | null | undefined) => (finite(ns) ? ns / 1e6 : null);
+  const loads = (m.rated_loads ?? []).map((l) => ({ fraction: l.fraction, rps: l.rps, p99ms: l.p99_ns / 1e6, p50ms: ms(l.p50_ns), p999ms: ms(l.p999_ns) }));
+  const under = SLO_MS.map((bound) => m.latency_at_slo?.[String(bound)]?.mean ?? null);
+  const topP99ms = ms(m.rated_p99_ns?.mean);
+  return loads.length || topP99ms != null || under.some((x) => x != null) ? { loads, under, topP99ms } : null;
+}
 
 /** Median of the second half of the per-second p99 series (skips the ramp). */
 function p99AtLoad(p: VersionPayload, scenario: string, server: string): number | null {
@@ -186,6 +213,7 @@ export function buildArchModel(
         max: sat.max,
         runs: sat.n,
         p99ms: p99AtLoad(p, id, serverId),
+        rated: ratedOf(m),
         memory: m.window_resources?.peak_rss_bytes
           ? {
               peakBytes: m.window_resources.peak_rss_bytes.mean,
@@ -353,6 +381,7 @@ export function buildArchModel(
     durations: uniq(p.meta.runs.map((r) => r.duration_ns / 1e9)).sort((a, b) => a - b),
     warmups: uniq(p.meta.runs.map((r) => r.warmup_ns / 1e9)).sort((a, b) => a - b),
     loadgen,
+    ratedRuns: p.meta.runs.filter((r) => r.rated).length,
     fabric: p.meta.fabric,
     linkBps,
   };

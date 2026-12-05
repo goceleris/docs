@@ -18,6 +18,7 @@ import {
   parseState,
   rankWorkload,
   renderView,
+  rivalOn,
   sortRows,
   tipLines,
   toQuery,
@@ -25,6 +26,7 @@ import {
   visibleRows,
   type State,
   type XArch,
+  type XRow,
 } from "../src/lib/bench/explore";
 
 function explorer(arch: string): XArch {
@@ -107,7 +109,8 @@ describe("the data", () => {
       const back = unpack(JSON.parse(JSON.stringify(pack(a))));
       const strip = (x: XArch) => JSON.parse(JSON.stringify({ s: x.servers.map((r) => r.cells), c: x.configs.map((r) => r.cells) }));
       expect(strip(back)).toEqual(strip(a));
-      expect(JSON.stringify(pack(a)).length).toBeLessThan(80_000);
+      // Rated figures included: five bounds and the top p99 per measured cell.
+      expect(JSON.stringify(pack(a)).length).toBeLessThan(140_000);
     }
   });
 });
@@ -173,7 +176,7 @@ describe("filtering and views", () => {
   });
 
   test("no view renders a blank or a broken value", () => {
-    for (const view of ["matrix", "rank", "compare", "servers"] as const) {
+    for (const view of ["matrix", "rank", "latency", "compare", "servers"] as const) {
       const out = html({ view, cat: view === "matrix" ? "all" : "", vs: ["fiber", "gin", "actix-web"] });
       expect(out).not.toMatch(/undefined|NaN|\[object|<td><\/td>/);
     }
@@ -242,6 +245,62 @@ describe("filtering and views", () => {
       expect(t.n).toBeGreaterThan(0);
       expect(t.n).toBeLessThanOrEqual(x86.workloads.filter((w) => w.group === group).length);
     }
+  });
+});
+
+describe("latency at rated load", () => {
+  const table = (patch: Partial<State> = {}) => html({ view: "latency", w: "get-json", ...patch });
+  const order = (out: string) => [...out.matchAll(/data-server="([^"]+)"/g)].map((m) => m[1]!);
+
+  test("Celeris and the framework rival lead, the rest keep throughput order; nothing is ranked or judged", () => {
+    const out = table();
+    const ids = order(out);
+    expect(ids[0]).toBe("celeris");
+    expect(ids[1]).toBe(rivalOn(x86, "all", "get-json")!.id);
+    expect(out).toContain(">framework rival</em>");
+    const rps = ids.slice(2).map((id) => x86.servers.find((r) => r.id === id)!.cells["get-json"]!.r!);
+    expect(rps).toEqual([...rps].sort((a, b) => b - a));
+    expect(out).not.toMatch(/class="(ld|cue|n)[ "]|rankstats|\d(st|nd|rd|th) of|data-v=/);
+  });
+
+  test("the rival is the framework the count uses, never a library, whatever is filtered", () => {
+    for (const scope of ["go", "all"] as const) {
+      const rival = rivalOn(x86, scope, "get-json")!;
+      expect(rival.kind).toBe("framework");
+      expect(table({ scope, libs: false, q: "zzz" })).toContain(`data-server="${rival.id}"`);
+    }
+  });
+
+  test("a published summary shows the five bounds and the top p99, and draws no curve", () => {
+    const out = table();
+    expect([...out.matchAll(/<th scope="col">(?:<span class="pre">under <\/span>)?([^<]+)<\/th>/g)].map((m) => m[1])).toEqual(["Server", "10 ms", "50 ms", "100 ms", "500 ms", "1 s", "p99, top load"]);
+    expect(out).not.toContain("<svg");
+    expect(out).toContain('class="libtag">library</em>');
+  });
+
+  test("recorded passes show p99 at each load, with the curve", () => {
+    // Server rows are packed as references to a configuration, so the figures go on those.
+    const add = (r: XRow): XRow => {
+      const c = r.cells["get-json"];
+      if (!c?.u) return r;
+      const l = [0.25, 0.5, 0.75, 0.9].map((fr, i) => [fr, Math.round(c.r! * fr), (i + 1) * 0.5, 0.2, 4] as [number, number, number, number, number]);
+      return { ...r, cells: { ...r.cells, "get-json": { ...c, l: r.server === "gin" ? l.slice(0, 3) : l } } };
+    };
+    const withLoads: XArch = { ...x86, servers: x86.servers.map(add), configs: x86.configs.map(add) };
+    const out = renderView(withLoads, state({ view: "latency", w: "get-json" }));
+    expect(out).toContain("<svg");
+    expect(out).toContain('<g class="me" data-series="celeris">');
+    expect(out).toContain(`<g class="rival" data-series="${rivalOn(x86, "all", "get-json")!.id}">`);
+    expect(out).toMatch(/<g class="ctx lib" data-series="gnet">/);
+    expect([...out.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((m) => m[1])).toEqual(["Server", "25%", "50%", "75%", "90%"]);
+    // A load with no kept pass is a dash, not a figure.
+    expect(out).toMatch(/data-server="gin"[^]*?data-cell="0.9"[^>]*class="x"/);
+    expect(unpack(JSON.parse(JSON.stringify(pack(withLoads)))).servers.map((r) => r.cells["get-json"]?.l)).toEqual(withLoads.servers.map((r) => r.cells["get-json"]?.l));
+  });
+
+  test("the address carries the view and the workload", () => {
+    const s = state({ view: "latency", w: "driver-redis-get" });
+    expect(parseState(toQuery(s, arches), arches)).toEqual(s);
   });
 });
 

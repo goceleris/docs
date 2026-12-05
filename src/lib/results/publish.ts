@@ -27,6 +27,33 @@ export function measurable(scenario: string, protocol: string, loadgenVersion: s
   return protocol !== "h2c" && !scenario.startsWith("churn-");
 }
 
+/** The latency bounds of a result file's `latency_at_slo`, in milliseconds. */
+export const SLO_MS = [10, 50, 100, 500, 1000] as const;
+
+/** The harness's default rated loads, as shares of the saturation rate. */
+export const RATED_FRACTIONS = [0.25, 0.5, 0.75, 0.9] as const;
+
+/**
+ * A rated pass is published only when the harness kept it: `skipped` and
+ * `not_run` are its marks for a pass with no usable result.
+ */
+export const passKept = (status: string | undefined) => !status || status === "ok";
+
+/**
+ * loadgen's paced (rated) mode drove every rate from one scheduler goroutine
+ * until PACING_FIX, and its release note calls results above PACING_CEILING_RPS
+ * from older versions not comparable. The result files mark nothing, so they are
+ * published as they stand. Setting DROP_AFFECTED_RATED to true leaves out every
+ * rated figure from an old loadgen at a rate above the ceiling.
+ */
+export const DROP_AFFECTED_RATED: boolean = false;
+export const PACING_FIX = "v1.4.15";
+export const PACING_CEILING_RPS = 80_000;
+
+export function ratedPublished(targetRps: number, loadgenVersion: string, drop: boolean = DROP_AFFECTED_RATED): boolean {
+  return !drop || !versionBefore(loadgenVersion, PACING_FIX) || targetRps <= PACING_CEILING_RPS;
+}
+
 /**
  * Rows that are the same test under another name: probatorium's `get-simple`
  * drives "/" with 128 connections, exactly as `get-simple-128c` does.

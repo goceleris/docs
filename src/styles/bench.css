@@ -370,3 +370,5 @@
 .bench .stickybar .tabs button, .bench .tabs button { border-radius: 0; border: 0; border-bottom: 2px solid transparent; font-weight: var(--fw-medium); padding-inline: 0.45rem; }
 .bench .stickybar .tabs button[aria-pressed="true"], .bench .tabs button[aria-pressed="true"] { background: none; box-shadow: none; color: var(--text); border-bottom-color: var(--accent); font-weight: var(--fw-semibold); }
 .bench .seg.cats button[aria-pressed="true"] { background: var(--accent-wash); box-shadow: none; color: var(--accent-text); border-color: var(--border-accent); }
+/* five views: on the narrowest phones each tab is as wide as its word */
+@media (max-width: 380px) { .bench .stickybar .tabs button { flex: 1 1 auto; padding-inline: 0; font-size: 0.8125rem; } .bench .stickybar .tabs { gap: 4px; } }

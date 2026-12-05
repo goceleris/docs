@@ -7,6 +7,7 @@
  */
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CountCard from "../../components/bench/CountCard.astro";
+import RatedPiece from "../../components/bench/RatedPiece.astro";
 import Switch from "../../components/bench/Switch.astro";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
@@ -134,12 +135,12 @@ const memorySentence = (a: ArchModel, rows: ReturnType<typeof memoryRows>, k: Sc
   return `${when}, Celeris peaked at ${mbText(cel.peak)}. ${THE_OTHERS[k]} peaked at ${mbText(Math.min(...others))} to ${mbText(Math.max(...others))}.`;
 };
 
-const numbers = (a: ArchModel, k: Scope, id?: string) => {
+const numbers = (a: ArchModel, k: Scope, id?: string, view = "rank") => {
   const q = new URLSearchParams();
   if (a !== bench!.arches[0]) q.set("arch", a.arch);
   if (k !== "go") q.set("scope", k);
   if (id) {
-    q.set("view", "rank");
+    q.set("view", view);
     q.set("w", id);
   }
   const text = q.toString();
@@ -216,10 +217,16 @@ const jsonLd = {
           const rows = chartRows(lead);
           const cel = lead.celeris;
           const memory = memoryRows(a, rows);
+          // Latency at rated load: only where Celeris and a scope's rival both have it.
+          const rated = SCOPES.flatMap((k) => {
+            const rival = lead.scopes[k].rivalEntry;
+            return cel?.best.rated && rival?.best.rated ? [{ k, rival }] : [];
+          });
           return (
             <div data-arch-idx={i} class="container">
               <nav class="toc" aria-label="On this page">
                 <a href={`#lead-${a.arch}`}>{lead.name}</a>
+                {rated.length > 0 && <a href={`#rated-${a.arch}`}>Latency at rated load</a>}
                 {apart.map(({ group }) => <a href={`#${group}-${a.arch}`}>{sectionTitle(group)}</a>)}
                 <a href={`#faster-${a.arch}`}>Where frameworks are faster</a>
                 <a href={`#memory-${a.arch}`}>Memory</a>
@@ -246,6 +253,17 @@ const jsonLd = {
                 </figure>
                 <p class="more-link" data-s="all"><a href={numbers(a, "all", lead.id)}>All {lead.entries.length} servers <span aria-hidden="true">→</span></a></p>
               </section>
+
+              {rated.length > 0 && (
+                <section class="b-section" id={`rated-${a.arch}`}>
+                  <header>
+                    <h2>Latency at rated load</h2>
+                  </header>
+                  {rated.map(({ k, rival }) => (
+                    <RatedPiece workload={lead.name} celeris={cel!.best} rival={rival.best} rivalName={rival.name} scope={k} arch={a.arch} href={numbers(a, k, lead.id, "latency")} />
+                  ))}
+                </section>
+              )}
 
               {apart.map(({ group, line }) => (
                 <section class="b-section apart" id={`${group}-${a.arch}`}>

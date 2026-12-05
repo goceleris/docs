@@ -4,13 +4,16 @@
  * how a run goes, how the comparison is made, and where to check it. The full
  * method lives in docs/benchmark-method.md.
  *
- * Versions, run counts, windows, the load generator and the network come from the
- * results; the processors, memory and operating system are written here.
+ * Versions, run counts, windows, rated loads, the load generator and the network
+ * speed come from the results. The processors, memory, operating system and the
+ * wiring (a bonded pair of 10G links per host into a switch; databases in
+ * containers on each server, from probatorium's ansible) are written here.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/bench.css";
 import "../styles/bench-skin.css";
 import { LEVEL_BAND } from "../lib/bench/rules";
+import { RATED_FRACTIONS } from "../lib/results/publish";
 import { loadBench } from "../lib/bench/load";
 import { archName } from "../lib/bench/format";
 import { andList } from "../lib/bench/card";
@@ -18,28 +21,40 @@ import { andList } from "../lib/bench/card";
 const model = loadBench();
 const arches = model?.arches ?? [];
 
-const hosts = [
-  { role: "Server", arch: "x86-64", cpu: "AMD Ryzen 7 7745HX", memory: "64 GB DDR5", detail: "2 × 32 GB, dual channel" },
-  { role: "Server", arch: "ARM64", cpu: "Arm Cortex-A520", memory: "64 GB", detail: "" },
-  { role: "Load generator", arch: "x86-64", cpu: "AMD Ryzen 9 9955HX", memory: "32 GB DDR5-5600", detail: "2 × 16 GB, dual channel" },
-];
+const hosts = {
+  gen: { role: "Load generator", arch: "x86-64", cpu: "AMD Ryzen 9 9955HX", memory: "32 GB DDR5-5600", detail: "2 × 16 GB, dual channel", runs: ["loadgen", "benchmark runner"] },
+  servers: [
+    { role: "Server under test", arch: "x86-64", cpu: "AMD Ryzen 7 7745HX", memory: "64 GB DDR5", detail: "2 × 32 GB, dual channel" },
+    { role: "Server under test", arch: "ARM64", cpu: "Arm Cortex-A520", memory: "64 GB", detail: "" },
+  ],
+};
+/** What runs on each server host: the server being measured and the databases it talks to. */
+const onServer = ["the server", "PostgreSQL", "Redis", "memcached"];
 const uniq = <T,>(xs: T[]) => [...new Set(xs)];
 const loadgen = uniq(arches.flatMap((a) => a.loadgen));
 const linkBps = arches[0]?.linkBps ?? 0;
+const link = linkBps ? `2 × ${linkBps / 2e9} Gbit/s` : "bonded";
+const total = linkBps ? `${linkBps / 1e9} Gbit/s` : "";
 const shared = [
-  { k: "Network", v: linkBps ? `${linkBps / 1e9} Gbit/s, link-aggregated` : "Link-aggregated" },
   { k: "Operating system", v: "Ubuntu 26.04, kernel 7.0" },
   { k: "Load generator", v: loadgen.length ? `loadgen ${andList(loadgen)}` : "loadgen" },
+  { k: "Databases", v: "In containers on each server, over loopback" },
 ];
 
 /** "35 or 90 s" */
 const seconds = (xs: number[]) => (xs.length ? `${andList(xs.map(String), "or")} s` : "–");
 const all = (of: (a: (typeof arches)[number]) => number[]) => uniq(arches.flatMap(of)).sort((x, y) => x - y);
 const runs = arches.map((a) => `${a.runs} on ${archName(a.arch)}`);
+const measuredLoads = uniq(arches.flatMap((a) => a.workloads.flatMap((w) => w.entries.flatMap((e) => e.configs.flatMap((c) => c.rated?.loads.map((l) => l.fraction) ?? []))))).sort((x, y) => x - y);
+const loads = (measuredLoads.length ? measuredLoads : [...RATED_FRACTIONS]).map((x) => `${Math.round(x * 100)}`);
+const withRated = arches.filter((a) => a.ratedRuns > 0);
 const steps = [
-  { k: "Warm up", v: seconds(all((a) => a.warmups)), d: "Load runs, nothing is recorded." },
-  { k: "Measure", v: seconds(all((a) => a.durations)), d: "Pushed as hard as the load generator can." },
-  { k: "Repeat", v: andList(runs), d: "The figure shown is the mean of the runs." },
+  { k: "Warm up", v: seconds(all((a) => a.warmups)), d: "Load runs, nothing is recorded. Every pass has its own." },
+  { k: "Saturate", v: seconds(all((a) => a.durations)), d: "Pushed as hard as the load generator can. Throughput comes from this pass." },
+  ...(withRated.length
+    ? [{ k: "Rated passes", v: `${andList(loads)}%`, d: "Of that top rate, each held at a fixed pace. Response time is counted from when each request was due." }]
+    : []),
+  { k: "Repeat", v: andList(runs), d: `The figure shown is the mean of the runs.${withRated.length ? ` Rated passes: ${andList(withRated.map((a) => `${a.ratedRuns} on ${archName(a.arch)}`))}.` : ""}` },
 ];
 
 const rules = [
@@ -85,26 +100,40 @@ const jsonLd = {
         <p class="m-text">
           How many requests per second each server answers on each workload when pushed as hard as the load
           generator can. That is the one figure ranked. Beside it are the 99th-percentile response time at
-          that load and the server's memory, both shown and never ranked.
+          that load and at fixed rates below it, and the server's memory, all shown and never ranked.
         </p>
       </section>
 
       <section class="b-section" id="machines">
         <header><h2>The machines</h2></header>
-        <div class="card spec">
-          <ul class="hosts">
-            {hosts.map((h) => (
-              <li class:list={["host", { gen: h.role !== "Server" }]}>
-                <h3><span>{h.role}</span> <b>{h.arch}</b></h3>
-                <dl>
-                  <dt>Processor</dt>
-                  <dd class="big">{h.cpu}</dd>
-                  <dt>Memory</dt>
-                  <dd>{h.memory}{h.detail && <small>{h.detail}</small>}</dd>
-                </dl>
-              </li>
-            ))}
-          </ul>
+        <figure class="card topo">
+          <figcaption class="sr-only">
+            The load generator and the two servers under test each connect to one switch over a bonded pair of
+            links{total && `, ${total}`}. Each server host runs the server being measured and its databases.
+          </figcaption>
+          <div class="wiring">
+            <article class="host gen">
+              <h3><span>{hosts.gen.role}</span> <b>{hosts.gen.arch}</b></h3>
+              <p class="cpu">{hosts.gen.cpu}</p>
+              <p class="mem">{hosts.gen.memory}<small>{hosts.gen.detail}</small></p>
+              <ul class="on" aria-label="Runs on this host">{hosts.gen.runs.map((x) => <li>{x}</li>)}</ul>
+            </article>
+            <div class="link trunk"><span>{link}</span></div>
+            <div class="switch"><b>Switch</b>{total && <small>{total} per host</small>}</div>
+            <div class="branches">
+              {hosts.servers.map((h) => (
+                <div class="branch">
+                  <div class="link"><span>{link}</span></div>
+                  <article class="host srv">
+                    <h3><span>{h.role}</span> <b>{h.arch}</b></h3>
+                    <p class="cpu">{h.cpu}</p>
+                    <p class="mem">{h.memory}{h.detail && <small>{h.detail}</small>}</p>
+                    <ul class="on" aria-label="Runs on this host">{onServer.map((x) => <li class:list={{ sut: x === "the server" }}>{x}</li>)}</ul>
+                  </article>
+                </div>
+              ))}
+            </div>
+          </div>
           <dl class="shared">
             {shared.map((s) => (
               <div>
@@ -113,13 +142,13 @@ const jsonLd = {
               </div>
             ))}
           </dl>
-        </div>
+        </figure>
       </section>
 
       {model && (
         <section class="b-section" id="run">
           <header><h2>How a run goes</h2></header>
-          <ol class="steps">
+          <ol class="steps" style={`--n:${steps.length}`}>
             {steps.map((s) => (
               <li class="card">
                 <span class="k">{s.k}</span>
@@ -162,26 +191,38 @@ const jsonLd = {
 
   .method .card { border-radius: var(--r-lg); }
 
-  /* the spec sheet: one column per machine, figures large, labels small */
-  .method .spec { padding: 0; overflow: hidden; }
-  .hosts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
-  .host { padding: clamp(1.1rem, 2.5vw, 1.75rem); border-left: 1px solid var(--border); }
-  .host:first-child { border-left: 0; }
-  .host h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2); padding-bottom: var(--sp-3); margin-bottom: var(--sp-4); border-bottom: 2px solid var(--accent); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+  /*
+   * The wiring and the spec sheet as one drawing: each host is a node that carries
+   * its own figures; a bonded link is drawn as two lines.
+   */
+  .method .topo { margin: 0; padding: 0; overflow: hidden; }
+  .wiring { display: grid; grid-template-columns: minmax(0, 1fr) 6.75rem 5.5rem minmax(0, 1.55fr); align-items: center; padding: clamp(1rem, 2.5vw, 1.75rem); }
+  .host { min-width: 0; padding: var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-2); box-shadow: var(--edge-highlight); }
+  .host h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--sp-2); padding-bottom: var(--sp-2); margin-bottom: var(--sp-3); border-bottom: 2px solid var(--accent); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
   .host.gen h3 { border-bottom-color: var(--border-strong); }
   .host h3 b { font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: var(--fw-normal); color: var(--text-muted); }
-  .spec dl { margin: 0; }
-  .spec dt { font-family: var(--font-mono); font-size: var(--fs-3xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); }
-  .spec dd { margin: 4px 0 var(--sp-4); color: var(--text); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-  .spec dd:last-child { margin-bottom: 0; }
-  .spec dd.big { font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: -0.02em; line-height: 1.2; min-height: 2.4em; }
-  .spec dd small { display: block; color: var(--text-muted); font-size: var(--fs-2xs); }
-  .spec .shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border-strong); background: var(--surface-2); }
-  .shared > div { padding: var(--sp-4) clamp(1.1rem, 2.5vw, 1.75rem); }
-  .shared dd { margin-bottom: 0; }
+  .method .host p { margin: 0; line-height: 1.35; }
+  .method .host p.cpu { font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.01em; color: var(--text); }
+  .method .host p.mem { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .host .mem small { display: block; font-size: var(--fs-2xs); color: var(--text-faint); }
+  .on { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
+  .on li { padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: var(--r-full); font-family: var(--font-mono); font-size: var(--fs-3xs); color: var(--text-muted); }
+  .on li.sut { border-color: var(--border-accent); color: var(--accent-text); }
+  .link { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 3rem; }
+  .link::before { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 4px); height: 8px; border-block: 2px solid var(--accent-dim); }
+  .link span { position: relative; transform: translateY(-14px); font-family: var(--font-mono); font-size: var(--fs-3xs); color: var(--text-muted); white-space: nowrap; }
+  .switch { align-self: stretch; display: grid; place-content: center; gap: 4px; padding: var(--sp-3) var(--sp-2); text-align: center; border: 1px solid var(--accent-dim); border-radius: var(--r-md); background: var(--accent-wash); }
+  .switch b { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
+  .switch small { font-family: var(--font-mono); font-size: var(--fs-3xs); color: var(--text-muted); }
+  .branches { display: grid; gap: var(--sp-4); }
+  .branch { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); align-items: stretch; }
+  .topo .shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--border-strong); background: var(--surface-2); }
+  .shared > div { padding: var(--sp-4) clamp(1rem, 2.5vw, 1.75rem); }
+  .shared dt { font-family: var(--font-mono); font-size: var(--fs-3xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); }
+  .shared dd { margin: 4px 0 0; color: var(--text); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
-  /* a run, as three steps */
-  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); list-style: none; margin: 0; padding: 0; }
+  /* a run, step by step */
+  .steps { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: var(--sp-6); list-style: none; margin: 0; padding: 0; }
   .method .steps .card { position: relative; display: grid; align-content: start; gap: var(--sp-2); padding: var(--sp-5); }
   .steps li:not(:last-child)::after { content: "→"; position: absolute; top: 50%; right: calc(-1 * var(--sp-6)); width: var(--sp-6); transform: translateY(-50%); text-align: center; color: var(--text-faint); }
   .steps .k { font-family: var(--font-mono); font-size: var(--fs-3xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); }
@@ -197,12 +238,24 @@ const jsonLd = {
   .links-list a { display: flex; justify-content: space-between; gap: var(--sp-3); min-height: 44px; align-items: center; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
   .links-list a:hover, .links-list a:focus-visible { color: var(--accent-text); border-bottom-color: var(--accent); }
 
+  @media (max-width: 1000px) {
+    /* one trunk down to the switch, which fans out to the two servers side by side */
+    .wiring { grid-template-columns: minmax(0, 1fr); }
+    .link { min-height: 3.25rem; }
+    .link::before { top: 0; bottom: 0; height: auto; left: calc(50% - 4px); right: auto; width: 8px; border-block: 0; border-inline: 2px solid var(--accent-dim); }
+    .link span { transform: none; margin-left: 8rem; }
+    .switch { align-self: auto; }
+    .branches { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+    .branch { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .branch .link span { margin-left: 0; padding: 0 4px; background: var(--surface-1); font-size: 0.625rem; }
+    .gen { justify-self: center; width: 100%; max-width: 24rem; }
+  }
+
   @media (max-width: 760px) {
-    .hosts, .spec .shared, .steps, .links-list { grid-template-columns: minmax(0, 1fr); }
-    .host { border-left: 0; border-top: 1px solid var(--border); }
-    .host:first-child { border-top: 0; }
-    .spec dd.big { min-height: 0; }
+    .topo .shared, .steps, .links-list { grid-template-columns: minmax(0, 1fr); }
     .steps { gap: var(--sp-6); }
     .steps li:not(:last-child)::after { content: "↓"; top: auto; right: 0; left: 0; bottom: calc(-1 * var(--sp-6)); width: auto; line-height: var(--sp-6); transform: none; }
+    .host { padding: var(--sp-3); }
+    .method .host p.cpu { font-size: var(--fs-sm); }
   }
 </style>

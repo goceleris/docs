@@ -275,6 +275,7 @@ const jsonLd = {
       const inView = view.contains(el);
       if (d.view) change({ view: d.view as View }, { push: true });
       else if (d.cat) change({ cat: d.cat, w: "", sort: "", asc: false });
+      else if (d.w) change({ w: d.w }, { push: true });
       else if (d.lang) change({ langs: toggle(state.langs, d.lang) });
       else if (d.scope) change({ scope: d.scope as State["scope"] });
       else if ("more" in d) {

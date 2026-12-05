@@ -56,6 +56,36 @@ export interface RawResourceStats {
   series?: RawResourceSeriesPoint[];
 }
 
+/**
+ * One rated pass of one run of a cell (probatorium schema 5.24+): a fixed rate,
+ * a share of the saturation rate. Durations are nanoseconds. A record without
+ * `status` comes from an older harness and was kept by definition.
+ */
+export interface RawRatedPass {
+  run?: number;
+  fraction?: number;
+  target_rps?: number;
+  p50?: number;
+  p99?: number;
+  p99_9?: number;
+  max?: number;
+  achieved_rps?: number;
+  achieved_ratio?: number;
+  status?: string;
+  reason?: string;
+}
+
+/** One rated load of a cell, averaged over the runs that kept it. */
+export interface RatedLoad {
+  /** Share of this configuration's own saturation rate that was offered. */
+  fraction: number;
+  rps: number;
+  p99_ns: number;
+  p50_ns: number | null;
+  p999_ns: number | null;
+  n: number;
+}
+
 export interface RawServerResult {
   /** Adapter id. Newer files use `name`; older used `server`. */
   name?: string;
@@ -70,6 +100,7 @@ export interface RawServerResult {
   saturation_mode_rps?: Record<string, number>;
   rated_mode_p99_at_target_rps?: Record<string, number>;
   latency_at_slo?: Record<string, Record<string, number>>;
+  rated_passes?: Record<string, RawRatedPass[]>;
   hdr_histogram_b64?: Record<string, string>;
   loadgen_cpu_p95?: Record<string, number>;
   sent_vs_handled_delta_pct?: Record<string, number>;
@@ -198,6 +229,8 @@ export interface ScenarioMetrics {
   saturation_rps?: Agg;
   rated_p99_ns?: SimpleAgg;
   latency_at_slo?: Record<string, { mean: number; n: number }>;
+  /** Per-load latency, only from results that record each rated pass. */
+  rated_loads?: RatedLoad[];
   resources?: ResourceAgg | null;
   /** Per-scenario resources; never mixed with the column-wide `resources`. */
   window_resources?: ResourceAgg | null;
@@ -238,7 +271,7 @@ export interface VersionPayloadMeta {
   /** Link speed of the test fabric in bits/s, 0 when the run did not record it. */
   fabric_line_rate_bps: number;
   /** One entry per included run, newest first. */
-  runs: { date: string; duration_ns: number; warmup_ns: number; loadgen_version: string }[];
+  runs: { date: string; duration_ns: number; warmup_ns: number; loadgen_version: string; rated: boolean }[];
 }
 
 export interface VersionHeadline {

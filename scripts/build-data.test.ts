@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFi
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { aggregateVersionArch } from "../src/lib/results/aggregate";
+import { DROP_AFFECTED_RATED, ratedPublished } from "../src/lib/results/publish";
 import {
   scenarioCategory,
   scenarioProtocol,
@@ -436,5 +437,32 @@ describe("what a result set publishes", () => {
   test("the 128-connection row stands when it has no twin", () => {
     const c = cell([srv("celeris-iouring-h1-async", { "get-simple-128c": 5 })]);
     expect(aggregateVersionArch("v1.0.0", "x86_64", [c], 0).headline.scenarios).toEqual(["get-simple-128c"]);
+  });
+});
+
+describe("rated passes", () => {
+  const pass = (fraction: number, p99: number, extra: Record<string, unknown> = {}) => ({ fraction, target_rps: fraction * 1000, p99, p50: p99 / 2, status: "ok", ...extra });
+  const rows = (passes: unknown[]) => [srv("celeris-iouring-h1-async", { "get-json": 1000 }, { rated_passes: { "get-json": passes } } as never)];
+  const loadsOf = (cells: LoadedCell[]) => aggregateVersionArch("v1.0.0", "x86_64", cells, 0).servers["celeris-iouring-h1-async"]!.scenarios["get-json"]!.rated_loads;
+
+  test("one row per load, the mean of the kept passes; skipped and not_run are not published", () => {
+    const loads = loadsOf([
+      cell(rows([pass(0.5, 2e6), pass(0.9, 9e6, { status: "skipped" }), pass(0.25, 1e6, { status: undefined })])),
+      cell(rows([pass(0.5, 4e6, { achieved_ratio: 0.9 }), pass(0.9, 0, { status: "not_run" })])),
+    ])!;
+    expect(loads.map((l) => [l.fraction, l.p99_ns, l.n])).toEqual([[0.25, 1e6, 1], [0.5, 3e6, 2]]);
+  });
+
+  test("an older record without a fraction is placed by its share of saturation", () => {
+    const [load] = loadsOf([cell(rows([{ target_rps: 750, p99: 1e6 }]))])!;
+    expect(load!.fraction).toBe(0.75);
+  });
+
+  test("the switch for the load generator's pacing defect is off, and would act on version and rate alone", () => {
+    expect(DROP_AFFECTED_RATED).toBe(false);
+    expect(ratedPublished(500_000, "v1.4.13")).toBe(true);
+    expect(ratedPublished(500_000, "v1.4.13", true)).toBe(false);
+    expect(ratedPublished(80_000, "v1.4.13", true)).toBe(true);
+    expect(ratedPublished(500_000, "v1.4.15", true)).toBe(true);
   });
 });

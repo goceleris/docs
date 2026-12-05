@@ -30,12 +30,15 @@ interface Raw {
   name: string;
   framework?: string;
   saturation_mode_rps?: Record<string, number>;
+  rated_mode_p99_at_target_rps?: Record<string, number>;
 }
 
 /** workload -> servers, and workload -> configurations, that have a figure in any run. */
 function rawFigures(arch: string) {
   const servers = new Map<string, Set<string>>();
   const configs = new Map<string, Set<string>>();
+  /** workload -> servers with a rated figure. */
+  const rated = new Map<string, Set<string>>();
   for (const date of dates) {
     let text: string;
     try {
@@ -53,6 +56,7 @@ function rawFigures(arch: string) {
         if (broken && (/-h2$/.test(workload) || workload.startsWith("churn-"))) continue;
         (servers.get(workload) ?? servers.set(workload, new Set()).get(workload)!).add(server);
         (configs.get(workload) ?? configs.set(workload, new Set()).get(workload)!).add(b.name);
+        if ((b.rated_mode_p99_at_target_rps?.[workload] ?? 0) > 0) (rated.get(workload) ?? rated.set(workload, new Set()).get(workload)!).add(server);
       }
     }
   }
@@ -61,7 +65,8 @@ function rawFigures(arch: string) {
     servers.delete("get-simple-128c");
     configs.delete("get-simple-128c");
   }
-  return { servers, configs };
+  rated.delete("get-simple-128c");
+  return { servers, configs, rated };
 }
 
 function explorer(arch: string) {
@@ -142,6 +147,21 @@ describe("every server with a figure is shown", () => {
         expect(missing).toEqual([]);
       });
     }
+
+    test(`${arch}: every server with a rated figure has it in the latency view`, () => {
+      expect(raw.rated.size).toBeGreaterThan(20);
+      const missing: string[] = [];
+      for (const [workload, servers] of raw.rated) {
+        const out = renderView(data, state({ view: "latency", w: workload, scope: "all", cat: "all" }), 99);
+        const figured = new Set([...out.matchAll(/<tr[^>]*data-server="([^"]+)"[^>]*>[\s\S]*?<\/tr>/g)].filter((m) => /class="lat|class="held/.test(m[0])).map((m) => unescape(m[1]!)));
+        // A server's row is its fastest configuration, which may be one without a rated pass.
+        const picked = data.servers.filter((r) => r.cells[workload]?.u).map((r) => r.id);
+        for (const s of servers) if (picked.includes(s) && !figured.has(s)) missing.push(`${workload}: ${s}`);
+        const without = [...servers].filter((s) => !picked.includes(s));
+        for (const s of without) missing.push(`${workload}: ${s} has rated figures only on another configuration`);
+      }
+      expect(missing).toEqual([]);
+    });
 
     test(`${arch}: Libraries off removes every library and nothing else`, () => {
       for (const scope of SCOPES) {

@@ -223,6 +223,16 @@ describe("published v1.5.8, run of 20260829", () => {
     ]);
   });
 
+  test("latency at rated load never moves a count", () => {
+    for (const arch of ["x86_64", "arm64"] as const) {
+      const without = modelFor(arch, (rows) => rows.map((r) => ({ ...r, latency_at_slo: undefined, rated_mode_p99_at_target_rps: undefined, rated_passes: undefined })));
+      expect(without.tallies).toEqual(models[arch].tallies);
+      expect(without.workloads.every((w) => w.entries.every((e) => e.configs.every((c) => c.rated === null)))).toBe(true);
+      expect(models[arch].workloads.some((w) => w.celeris?.best.rated)).toBe(true);
+      for (const group of GROUPS) for (const k of SCOPES) expect(cardFor(without, group, k)).toEqual(cardFor(models[arch], group, k));
+    }
+  });
+
   test("has no default configuration and only column-wide memory", () => {
     const m = models.x86_64;
     expect(m.defaultTallies).toBeNull();

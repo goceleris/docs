@@ -3,6 +3,7 @@
  * decided here, by the same rules as the story page; the browser
  * only filters, sorts and displays.
  */
+import { SLO_MS } from "../results/publish";
 import type { CompetitorsRegistry, VersionPayload } from "../results/types";
 import * as f from "./format";
 import {
@@ -31,6 +32,13 @@ export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: Comp
     const c: XCell = { r: Math.round(r.rps), p: r.p99ms == null ? null : round2(r.p99ms) };
     if (r.suspect) c.q = "suspect";
     if (r.memory) c.m = [Math.round(r.memory.peakBytes), r.memory.steadyBytes == null ? null : Math.round(r.memory.steadyBytes)];
+    if (r.rated) {
+      const whole = (x: number | null) => (x == null ? null : Math.round(x));
+      const ms = (x: number | null) => (x == null ? null : round2(x));
+      c.t = ms(r.rated.topP99ms);
+      c.u = r.rated.under.map(whole);
+      if (r.rated.loads.length) c.l = r.rated.loads.map((l) => [l.fraction, Math.round(l.rps), round2(l.p99ms), ms(l.p50ms), ms(l.p999ms)]);
+    }
     const cel = w.celeris?.best;
     if (!cel) return c;
     c.d = Math.round((r.rps / cel.rps - 1) * 1000) / 1000;
@@ -143,6 +151,7 @@ export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: Comp
     celerisConfigs: model.celerisConfigs,
     tallies: model.tallies,
     reasons: EXCLUSION_TEXT,
+    bounds: [...SLO_MS],
     categories: CATEGORIES.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name })),
     workloads,
     servers,

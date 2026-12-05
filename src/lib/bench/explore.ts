@@ -28,7 +28,15 @@ export interface XCell {
   q?: "suspect" | "dnf";
   /** Per-scenario peak and steady memory, when the results publish them. */
   m?: [number, number | null];
+  /** Rated: p99 at the top rated load, ms. */
+  t?: number | null;
+  /** Rated: for each latency bound, the highest offered rate that stayed under it. */
+  u?: (number | null)[];
+  /** Rated: [share of saturation, offered rate, p99 ms, p50 ms, p99.9 ms] per load. */
+  l?: RatedPoint[];
 }
+
+export type RatedPoint = [number, number, number, number | null, number | null];
 
 export interface XRow {
   id: string;
@@ -73,6 +81,8 @@ export interface XArch {
   tallies: Record<Group, Record<Scope, Tally>>;
   reasons: Record<string, string>;
   categories: { id: string; name: string }[];
+  /** The latency bounds of the rated summary, ms. */
+  bounds: number[];
   workloads: XWorkload[];
   /** One row per server, Celeris included. */
   servers: XRow[];
@@ -84,8 +94,9 @@ export interface XArch {
 
 // ---- the packed form built into the page ----
 
-/** [rps, p99, verdict, gap, flags, peak, steady]; 0 for a workload the row did not run. */
-type PackedCell = 0 | (number | string | null)[];
+/** [rps, p99, verdict, gap, flags, peak, steady, top p99, bounds, loads]; 0 for a workload the row did not run. */
+type PackedValue = number | string | null | (number | null)[] | RatedPoint[];
+type PackedCell = 0 | PackedValue[];
 type PackedRow = Omit<XRow, "cells" | "pick"> & { c?: PackedCell[]; k?: number[] };
 export type PackedArch = Omit<XArch, "servers" | "configs" | "def"> & {
   servers: PackedRow[];
@@ -95,14 +106,14 @@ export type PackedArch = Omit<XArch, "servers" | "configs" | "def"> & {
 
 const packCell = (c: XCell | undefined): PackedCell => {
   if (!c) return 0;
-  const out = [c.r ?? null, c.p ?? null, c.v ?? c.n ?? "", c.d ?? null, c.q ?? "", ...(c.m ?? [])];
+  const out: PackedValue[] = [c.r ?? null, c.p ?? null, c.v ?? c.n ?? "", c.d ?? null, c.q ?? "", c.m?.[0] ?? null, c.m?.[1] ?? null, c.t ?? null, c.u ?? null, c.l ?? null];
   while (out.length && (out[out.length - 1] === "" || out[out.length - 1] === null)) out.pop();
   return out;
 };
 
 function unpackCell(v: PackedCell): XCell | undefined {
   if (!v) return undefined;
-  const [r, p, verdict, d, q, peak, steady] = v;
+  const [r, p, verdict, d, q, peak, steady, top, under, loads] = v;
   const c: XCell = {};
   if (typeof r === "number") c.r = r;
   if (r != null) c.p = typeof p === "number" ? p : null;
@@ -111,6 +122,11 @@ function unpackCell(v: PackedCell): XCell | undefined {
   if (typeof d === "number") c.d = d;
   if (q === "suspect" || q === "dnf") c.q = q;
   if (typeof peak === "number") c.m = [peak, typeof steady === "number" ? steady : null];
+  if (Array.isArray(under)) {
+    c.t = typeof top === "number" ? top : null;
+    c.u = under as (number | null)[];
+  }
+  if (Array.isArray(loads)) c.l = loads as RatedPoint[];
   return c;
 }
 
@@ -164,10 +180,11 @@ export function unpack(p: PackedArch): XArch {
 
 // ---- state and URL ----
 
-export type View = "matrix" | "rank" | "compare" | "servers";
+export type View = "matrix" | "rank" | "latency" | "compare" | "servers";
 export const VIEWS: { id: View; name: string }[] = [
   { id: "matrix", name: "Matrix" },
   { id: "rank", name: "Ranking" },
+  { id: "latency", name: "Latency" },
   { id: "compare", name: "Compare" },
   { id: "servers", name: "Servers" },
 ];
@@ -250,7 +267,7 @@ export function toQuery(s: State, arches: string[]): string {
   if (!s.libs) p.set("libs", "0");
   if (s.q) p.set("q", s.q);
   if (s.configs) p.set("configs", "1");
-  if (s.w && s.view === "rank") p.set("w", s.w);
+  if (s.w && (s.view === "rank" || s.view === "latency")) p.set("w", s.w);
   if (s.vs.length) p.set("vs", s.vs.join(","));
   if (s.sort) p.set("sort", s.sort);
   if (s.sort && s.asc) p.set("dir", "asc");
@@ -294,9 +311,10 @@ export function visibleRows(a: XArch, s: State): XRow[] {
 export function statusText(a: XArch, s: State): string {
   if (s.view === "compare") return `Comparing ${picks(a, s).length} of up to ${MAX_PICKS} servers with Celeris`;
   const cat = category(a, s);
+  const one = s.view === "rank" || s.view === "latency";
   const inView =
-    s.view === "rank" ? [rankWorkload(a, s).id] : s.view === "matrix" ? a.workloads.filter((w) => cat === "all" || w.cat === cat).map((w) => w.id) : null;
-  const rows = visibleRows(a, s).filter((r) => !inView || inView.some((id) => (s.view === "rank" ? r.cells[id]?.r != null : r.cells[id])));
+    one ? [rankWorkload(a, s).id] : s.view === "matrix" ? a.workloads.filter((w) => cat === "all" || w.cat === cat).map((w) => w.id) : null;
+  const rows = visibleRows(a, s).filter((r) => !inView || inView.some((id) => (one ? r.cells[id]?.r != null : r.cells[id])));
   return s.configs ? `${rows.length + (a.def ? 1 : 0)} of ${a.configCount} configurations` : `${rows.length + 1} of ${a.servers.length} servers`;
 }
 
@@ -307,7 +325,7 @@ export function statusText(a: XArch, s: State): string {
  */
 export function groupShown(a: XArch, s: State): Group {
   if (s.view === "servers") return "core";
-  if (s.view === "rank") return rankWorkload(a, s).group;
+  if (s.view === "rank" || s.view === "latency") return rankWorkload(a, s).group;
   const cat = category(a, s);
   return (cat !== "all" && a.workloads.find((w) => w.cat === cat)?.group) || "core";
 }
@@ -522,9 +540,9 @@ export function rankWorkload(a: XArch, s: State): XWorkload {
   );
 }
 
-function rank(a: XArch, s: State): string {
+/** The workload menu above a one-workload view. `attr` is what a chip sets. */
+function workloadChooser(a: XArch, s: State, w: XWorkload, attr: "rank" | "w"): string {
   const cat = category(a, s);
-  const w = rankWorkload(a, s);
   const menu = (cls: string, key: string) =>
     `<label class="pick ${cls}"><span>Workload</span><select data-workload data-k="${key}">${a.categories
       .map(
@@ -534,12 +552,16 @@ function rank(a: XArch, s: State): string {
             .join("")}</optgroup>`,
       )
       .join("")}</select></label>`;
-  const chooser =
-    cat === "all"
-      ? menu("always", "workload")
-      : `<div class="seg wl" role="group" aria-label="Workload">${workloadsIn(a, cat)
-          .map((x) => `<button type="button" data-rank="${x.id}" data-k="w:${x.id}" aria-pressed="${x.id === w.id}">${esc(x.short)}</button>`)
-          .join("")}</div>${menu("narrow", "workload-narrow")}`;
+  return cat === "all"
+    ? menu("always", "workload")
+    : `<div class="seg wl" role="group" aria-label="Workload">${workloadsIn(a, cat)
+        .map((x) => `<button type="button" data-${attr}="${x.id}" data-k="w:${x.id}" aria-pressed="${x.id === w.id}">${esc(x.short)}</button>`)
+        .join("")}</div>${menu("narrow", "workload-narrow")}`;
+}
+
+function rank(a: XArch, s: State): string {
+  const w = rankWorkload(a, s);
+  const chooser = workloadChooser(a, s, w, "rank");
 
   const cel = celerisOf(a);
   const filtered = visibleRows(a, s);
@@ -610,6 +632,155 @@ function rank(a: XArch, s: State): string {
   return `${chooser}<div class="rankhead"><div><h2>${esc(w.name)}</h2><p class="hint">${esc(w.what)}${why}</p></div>${stats}</div>
 ${ran.length > 1 ? "" : empty(s.scope === "go" && s.libs && !s.langs.length && !s.q ? "No Go server runs this." : "No server in view runs this.", s)}
 <div class="chartcard" data-grow>${list}</div>`;
+}
+
+// ---- latency at rated load ----
+
+/** "10 ms", "1 s": the bounds of a results file, as column headings. */
+const boundName = (ms: number) => (ms >= 1000 ? `${ms / 1000} s` : `${ms} ms`);
+/** The framework the count compares Celeris with: the fastest of the scope on this workload. */
+export const rivalOn = (a: XArch, scope: Scope, workload: string): XRow | null =>
+  sortRows(
+    a.servers.filter((r) => inScope(scope, { key: r.server, kind: r.kind, language: r.group }) && r.cells[workload]?.r != null),
+    workload,
+    false,
+  )[0] ?? null;
+
+/**
+ * Latency below saturation, one workload. Rows are in throughput order, as the
+ * ranking has them: latency is shown, never ranked and never counted. Where the
+ * results record each rated pass: p99 at each load, drawn against the offered
+ * rate. Where they hold only the summary: how far up the load each server's p99
+ * stayed under each bound, and its p99 at the top load.
+ */
+function latency(a: XArch, s: State, columns: number): string {
+  const w = rankWorkload(a, s);
+  const cel = celerisOf(a);
+  const rival = rivalOn(a, s.scope, w.id);
+  const others = sortRows(visibleRows(a, s).filter((r) => r.cells[w.id]?.r != null), w.id, false);
+  // Celeris and the framework rival stay whatever is filtered: they are the pair being read.
+  const rows = [cel, ...(a.def?.cells[w.id]?.r != null ? [a.def] : []), ...(rival ? [rival] : []), ...others.filter((r) => r !== cel && r.id !== rival?.id)];
+  const cellOf = (r: XRow) => r.cells[w.id];
+  const rated = rows.filter((r) => cellOf(r)?.u);
+  const head = `${workloadChooser(a, s, w, "w")}<div class="rankhead"><div><h2>${esc(w.name)}</h2><p class="hint">${esc(w.what)}</p></div></div>`;
+  if (!rated.length) return `${head}<div class="b-empty"><p>No rated passes on this workload.</p></div>`;
+
+  const loads = [...new Set(rated.flatMap((r) => (cellOf(r)!.l ?? []).map((p) => p[0])))].sort((x, y) => x - y);
+  const perLoad = loads.length > 0;
+  type Col = { id: string; name: string };
+  const cols: Col[] = perLoad
+    ? loads.map((f_) => ({ id: String(f_), name: `${Math.round(f_ * 100)}%` }))
+    : [...a.bounds.map((ms, i) => ({ id: `u${i}`, name: boundName(ms) })), { id: "top", name: "p99, top load" }];
+  const parts = chunk(cols, columns);
+  const shown = parts[Math.min(s.part, parts.length - 1)];
+  // The bars of the ladder share one scale: the highest rate anyone held.
+  const scale = Math.max(1, ...rated.flatMap((r) => cellOf(r)!.u!.map((x) => x ?? 0)));
+  const msText = (v: number | null | undefined) => (v == null ? dash("not recorded") : msShort(v));
+
+  const value = (r: XRow, c: XCell, col: Col, who: string): string => {
+    const at = (lines: string[]) => `data-stop data-cell="${col.id}"${tip(`${who} · ${w.name}`, lines)}`;
+    const mine = r.server === "celeris" ? " me" : isLibrary(r) ? " lib" : "";
+    if (perLoad) {
+      const p = c.l?.find((x) => String(x[0]) === col.id);
+      if (!p) return `<td ${at(["No rated pass at this load"])} class="x">${dash("no rated pass")}</td>`;
+      const lines = [`p99 ${f.ms(p[2])}`, ...(p[3] == null ? [] : [`p50 ${f.ms(p[3])}`]), ...(p[4] == null ? [] : [`p99.9 ${f.ms(p[4])}`]), `Offered ${f.exact(p[1])} requests per second`];
+      return `<td ${at(lines)} class="lat${mine}"><span class="v">${msShort(p[2])}</span><small>${f.rps(p[1])}/s</small></td>`;
+    }
+    if (col.id === "top") {
+      if (c.t == null) return `<td ${at(["Not recorded"])} class="x">${dash("not recorded")}</td>`;
+      return `<td ${at([`p99 ${f.ms(c.t)} at the top rated load`])} class="lat${mine}"><span class="v">${msShort(c.t)}</span></td>`;
+    }
+    const i = Number(col.id.slice(1));
+    const rate = c.u![i];
+    const words = `p99 under ${boundName(a.bounds[i]!)}`;
+    if (rate == null) return `<td ${at([`No rated load kept ${words}`])} class="x">${dash(`no rated load kept ${words}`)}</td>`;
+    return `<td ${at([`${f.exact(rate)} requests per second`, `The highest rated load with ${words}`])} class="held${mine}"><span class="hv"><span class="bar" aria-hidden="true"><i style="--v:${(rate / scale).toFixed(4)}"></i></span><span class="v">${f.rps(rate)}</span></span></td>`;
+  };
+
+  const body = rows
+    .map((r) => {
+      const def = r === a.def;
+      const me = r.server === "celeris";
+      const isRival = rival != null && r.id === rival.id;
+      const title = def ? "Celeris default" : r.name;
+      const who = me
+        ? `<span class="nm">${esc(title)}</span>`
+        : `<button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="lt:${esc(r.id)}" title="Compare ${esc(r.name)} with Celeris">${label(r.name)}</button>`;
+      const sub = def ? "default configuration" : me ? "" : s.configs ? r.cfg : r.lang;
+      const c = cellOf(r)!;
+      const cells = shown
+        .map((col) => (c.u ? value(r, c, col, title) : `<td data-stop data-cell="${col.id}" class="x">${dash("no rated pass")}</td>`))
+        .join("");
+      const cls = def ? "me def" : me ? "me" : isRival ? "rival" : isLibrary(r) ? "lib" : "";
+      return `<tr${cls ? ` class="${cls}"` : ""} data-row data-server="${esc(r.id)}"><th scope="row" data-stop>${who}${isRival ? `<em class="libtag rivaltag">framework rival</em>` : me ? "" : libTag(r.kind)}${sub ? `<small>${esc(sub)}</small>` : ""}</th>${cells}</tr>`;
+    });
+  // Celeris and the rival lead the table, so the pair is read together.
+  const pinned = body.filter((x) => /^<tr class="(me|me def|rival)"/.test(x)).sort((x, y) => Number(/class="rival"/.test(x)) - Number(/class="rival"/.test(y)));
+  const rest = body.filter((x) => !pinned.includes(x));
+
+  const unitText = perLoad
+    ? "p99 response time at a fixed rate · each server’s loads are shares of its own top throughput"
+    : "Highest rated load held with p99 under each bound, requests per second · Last column: p99 at the highest rated load";
+  const group = perLoad ? "p99 at this share of the server’s top throughput" : "Highest rate held with p99 under";
+  const chart = perLoad ? latencyChart(a, w, rated, rival, columns <= NARROW_COLUMNS) : "";
+  return `${head}${chart}<div class="viewhead"><p class="unit">${unitText}</p></div>
+${switcher(s, parts.map((p) => (p.length > 1 ? `${p[0]!.name} – ${p[p.length - 1]!.name}` : p[0]!.name)), "lat")}
+<table class="mx lt${perLoad ? "" : " ladder"}" data-grid style="--cols:${shown.length}"><caption class="sr-only">${esc(w.name)}, ${f.archName(a.arch)}: ${group}. Servers down, in throughput order.</caption>
+<thead><tr><th scope="col">Server</th>${shown.map((c) => `<th scope="col">${c.id.startsWith("u") ? `<span class="pre">under </span>` : ""}${c.name}</th>`).join("")}</tr></thead>
+<tbody class="pin">${pinned.join("")}</tbody><tbody>${rest.join("")}</tbody></table>`;
+}
+
+/** Tick values of a log axis, in ms, from the data's range. */
+function logTicks(lo: number, hi: number): number[] {
+  const ticks: number[] = [];
+  for (let d = Math.floor(Math.log10(lo)); d <= Math.ceil(Math.log10(hi)); d++) ticks.push(10 ** d);
+  return ticks;
+}
+
+/**
+ * p99 against offered rate, latency on a log scale: the way load tests are
+ * usually read. Celeris and the framework rival are drawn over everything else,
+ * labelled at their ends; the rest are thin lines for the lie of the land. The
+ * table under it holds every figure, so the drawing is hidden from screen readers.
+ */
+function latencyChart(a: XArch, w: XWorkload, rows: XRow[], rival: XRow | null, narrow: boolean): string {
+  const points = (r: XRow) => r.cells[w.id]?.l ?? [];
+  const all = rows.flatMap(points);
+  if (!all.length) return "";
+  const W = narrow ? 340 : 960;
+  const H = narrow ? 260 : 320;
+  const m = { l: 46, r: narrow ? 62 : 130, t: 10, b: 34 };
+  const xMax = Math.max(...all.map((p) => p[1])) * 1.02;
+  const ticks = logTicks(Math.min(...all.map((p) => p[2])), Math.max(...all.map((p) => p[2])) * 1.01);
+  const [lo, hi] = [ticks[0]!, ticks[ticks.length - 1]!];
+  const x = (v: number) => m.l + (v / xMax) * (W - m.l - m.r);
+  const y = (v: number) => m.t + (1 - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo) || 1)) * (H - m.t - m.b);
+  const n = (v: number) => v.toFixed(1);
+  const line = (r: XRow, cls: string, dots: boolean) => {
+    const ps = [...points(r)].sort((p, q) => p[1] - q[1]);
+    const d = ps.map((p, i) => `${i ? "L" : "M"}${n(x(p[1]))} ${n(y(p[2]))}`).join("");
+    return `<g class="${cls}" data-series="${esc(r.id)}"><path d="${d}"/>${dots ? ps.map((p) => `<circle cx="${n(x(p[1]))}" cy="${n(y(p[2]))}" r="3.5"/>`).join("") : ""}</g>`;
+  };
+  const cel = rows.find((r) => r.id === "celeris");
+  const riv = rival && rows.find((r) => r.id === rival.id);
+  const context = rows.filter((r) => r !== cel && r !== riv && r.server !== "celeris").map((r) => line(r, isLibrary(r) ? "ctx lib" : "ctx", false));
+  // Names at the line ends, pushed apart where they would sit on each other.
+  const ends = [cel && { r: cel, name: "Celeris", cls: "me" }, riv && { r: riv, name: riv.name, cls: "rival" }]
+    .flatMap((e) => {
+      const last = e && [...points(e.r)].sort((p, q) => p[1] - q[1]).at(-1);
+      return e && last ? [{ ...e, x: x(last[1]), y: y(last[2]) }] : [];
+    })
+    .sort((p, q) => p.y - q.y);
+  for (let i = 1; i < ends.length; i++) ends[i]!.y = Math.max(ends[i]!.y, ends[i - 1]!.y + 14);
+  const yAxis = ticks.map((t) => `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${n(y(t))}" y2="${n(y(t))}"/><text class="tick" x="${m.l - 6}" y="${n(y(t) + 4)}" text-anchor="end">${boundName(t)}</text>`).join("");
+  const xAxis = [0, 0.25, 0.5, 0.75, 1]
+    .map((k) => `<text class="tick" x="${n(x(k * xMax))}" y="${H - m.b + 16}" text-anchor="${k === 0 ? "start" : "middle"}">${k === 0 ? "0" : f.rps(Math.round(k * xMax))}</text>`)
+    .join("");
+  return `<figure class="latchart chartcard"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">${yAxis}${xAxis}
+<text class="tick axis" x="${n((m.l + W - m.r) / 2)}" y="${H - 4}" text-anchor="middle">offered requests per second</text>
+${context.join("")}${riv ? line(riv, "rival", true) : ""}${cel ? line(cel, "me", true) : ""}
+${ends.map((e) => `<text class="end ${e.cls}" x="${n(e.x + 8)}" y="${n(e.y + 4)}">${esc(e.name)}</text>`).join("")}</svg>
+<figcaption class="sr-only">p99 response time against offered rate; every figure is in the table below.</figcaption></figure>`;
 }
 
 // ---- compare ----
@@ -759,6 +930,7 @@ function serversView(a: XArch, s: State): string {
 export function renderView(a: XArch, s: State, columns = MAX_COLUMNS, tips = true): string {
   withTips = tips;
   if (s.view === "rank") return rank(a, s);
+  if (s.view === "latency") return latency(a, s, columns);
   if (s.view === "compare") return compare(a, s, columns);
   if (s.view === "servers") return serversView(a, s);
   return matrix(a, s, columns);
