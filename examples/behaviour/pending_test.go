@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/middleware/session"
 	"github.com/goceleris/docs/examples/harness"
 	"io"
 	"net/http"
@@ -225,6 +226,31 @@ func TestDefectBindFormIgnoresBadBody(t *testing.T) {
 			if string(got) != "anon <nil>" {
 				t.Errorf("%s: %q, was \"anon <nil>\" at the pinned commit", contentType, got)
 			}
+		}
+	})
+}
+
+// ---- Looks like a defect: session ----
+
+// A session is stored as JSON, so an int comes back as a float64 on the next
+// request, and GetInt returns 0 for it. A counter written with GetInt never
+// passes 1.
+func TestDefectSessionGetIntAfterStore(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.Use(session.New())
+			s.GET("/", func(c *celeris.Context) error {
+				se := session.FromContext(c)
+				n := se.GetInt("n") + 1
+				se.Set("n", n)
+				return c.String(200, "%d", n)
+			})
+		})
+		first := harness.Do(t, addr, "GET", "/")
+		cookie, _, _ := strings.Cut(first.Header.Get("set-cookie"), ";")
+		second := harness.Do(t, addr, "GET", "/", "Cookie: "+cookie)
+		if first.Body != "1" || second.Body != "1" {
+			t.Errorf("visits %q then %q, was 1 then 1 at the pinned commit", first.Body, second.Body)
 		}
 	})
 }
