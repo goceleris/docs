@@ -15,7 +15,8 @@ export interface Finding {
 	text: string;
 }
 
-export function lintPage(markdown: string, allow: { history?: boolean; issues?: boolean } = {}): Finding[] {
+/** `issues`: true allows issue numbers anywhere, "limits" only under "Known limits". */
+export function lintPage(markdown: string, allow: { history?: boolean; issues?: boolean | "limits" } = {}): Finding[] {
 	const findings: Finding[] = [];
 	const add = (rule: string, line: number, text: string) => findings.push({ rule, line, text: text.slice(0, 90) });
 
@@ -35,6 +36,7 @@ export function lintPage(markdown: string, allow: { history?: boolean; issues?: 
 	let opening = "";
 	let openingDone = false;
 	let before = ""; // the last line that is not blank, outside code
+	let heading = ""; // the current second-level heading
 
 	lines.forEach((raw, i) => {
 		const line = i + 1 + offset;
@@ -53,6 +55,8 @@ export function lintPage(markdown: string, allow: { history?: boolean; issues?: 
 			return;
 		}
 		if (fence) return;
+		if (raw.startsWith("## ")) heading = raw.slice(3).trim();
+		const issuesHere = allow.issues === true || (allow.issues === "limits" && heading === "Known limits");
 		if (raw.trim()) before = raw;
 		if (raw.startsWith("<!--")) return;
 		if (raw.startsWith("|") && /`[A-Za-z_][\w.]*\([^`]*\w \*?\[?\]?\.{0,3}[A-Za-z][^`]*\)|`[^`]*\bfunc\(/.test(raw)) add("tables: members by name, no signatures", line, raw);
@@ -66,7 +70,7 @@ export function lintPage(markdown: string, allow: { history?: boolean; issues?: 
 		if (BANNED.test(visible)) add(`words: not "${BANNED.exec(visible)![0]}"`, line, raw);
 		if (HEDGE.test(visible)) add(`words: no hedge "${HEDGE.exec(visible)![0]}"`, line, raw);
 		if (!allow.history && HISTORY.test(visible)) add("history: reference text is in the present tense", line, raw);
-		if (IMPLEMENTATION.test(allow.issues ? raw.replace(/celeris#\d+|\(#\d+\)/g, "") : raw)) add("implementation: no source paths or issue numbers", line, raw);
+		if (IMPLEMENTATION.test(issuesHere ? raw.replace(/celeris#\d+|\(#\d+\)/g, "") : raw)) add("implementation: no source paths or issue numbers", line, raw);
 		if (raw.startsWith(">") && ++quotes > 1) add("notes: one per page at most", line, raw);
 
 		if (raw.startsWith("#")) {

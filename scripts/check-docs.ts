@@ -68,7 +68,7 @@ console.log(`celeris ${celeris}, go ${goVersion}, pages: ${pages.map((p) => p.na
 
 step(
 	"style",
-	pages.flatMap((p) => [...lintPage(p.markdown, { history: p.name === "upgrading", issues: p.name === "known-limits" || p.name === "memcached-behavior" }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)),
+	pages.flatMap((p) => [...lintPage(p.markdown, { history: p.name === "upgrading", issues: p.name === "known-limits" || (["memcached-behavior", "postgres-types", "redis-replies"].includes(p.name) && "limits") }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)),
 	"no findings",
 );
 
@@ -212,6 +212,14 @@ step("claims", broken, `${total} statements, each with a passing test or a sourc
 if (defects.length) {
 	console.log(`note  ${defects.length} of them are false in a known case (a library defect, not yet fixed):`);
 	for (const d of defects) console.log(`      ${d.replaceAll("\n", "\n      ")}`);
+}
+
+// The driver tables come from celeris's matrix, not from the table celeris
+// commits. Say on every run how far the two are apart.
+for (const driver of ["postgres", "redis", "memcached"]) {
+	const record = JSON.parse(readFileSync(join(EXAMPLES, "drivermatrix", `${driver}.json`), "utf8"));
+	const apart: string[] = record.disagrees_with_supported_json;
+	if (apart.length) console.log(`note  ${driver}: celeris's supported.json differs from its own matrix in ${apart.length} cells (examples/drivermatrix/${driver}.json)`);
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");

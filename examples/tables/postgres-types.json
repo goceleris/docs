@@ -1,0 +1,92 @@
+[
+ {
+  "id": "columns",
+  "matrix": "postgres",
+  "section": "column-types",
+  "kind": "scans",
+  "headers": [
+   "Column type",
+   "`any` holds",
+   "Also scans into",
+   "NULL into"
+  ],
+  "names": {
+   "enum-a-type-you-create": "an `enum`"
+  },
+  "omit": {
+   "date-bc-a-year-before-1": "the sentence under the table",
+   "timestamp-timestamptz-before-the-year-1708-or-after-2292": "the sentence under the table"
+  },
+  "rows": null
+ },
+ {
+  "id": "arrays",
+  "matrix": "postgres",
+  "section": "column-types",
+  "kind": "list",
+  "gap": "B4",
+  "lead": "The driver decodes these arrays:",
+  "headers": null,
+  "rows": null
+ },
+ {
+  "id": "undecoded",
+  "matrix": "postgres",
+  "section": "column-types",
+  "kind": "list",
+  "gap": "B3",
+  "lead": "The driver has no decoder for",
+  "names": {
+   "enum-array": "an array of an `enum`"
+  },
+  "omit": {
+   "int4-array-array-two-dimensional": "known limits"
+  },
+  "headers": null,
+  "rows": null
+ },
+ {
+  "id": "arguments",
+  "matrix": "postgres",
+  "section": "argument-kinds",
+  "kind": "arguments",
+  "headers": [
+   "Go value",
+   "Column types"
+  ],
+  "names": {
+   "array-byte": "`[]byte`",
+   "time-time": "`time.Time`"
+  },
+  "omit": {
+   "16-byte": "known limits",
+   "array-string": "known limits",
+   "array-int64": "known limits",
+   "nil-sql-null": "the sentence above the table"
+  },
+  "rows": null
+ },
+ {
+  "id": "sql-only",
+  "matrix": "postgres",
+  "section": "argument-kinds",
+  "kind": "list",
+  "gap": "B6P",
+  "lead": "`database/sql` also converts these, and the native `Pool` rejects them:",
+  "names": {
+   "byte": "`uint8`",
+   "your-own-defined-string-type": "your own string types",
+   "your-own-defined-integer-type": "your own integer types",
+   "a-type-that-implements-driver-valuer": "any `driver.Valuer`",
+   "sql-null-int32": "`sql.Null[T]`",
+   "pointer-string": "pointers such as `*string`"
+  },
+  "omit": {
+   "sql-nullstring-holding-null": "the same type as sql.NullString",
+   "sql-nullint64-holding-null": "the same type as sql.NullInt64",
+   "pointer-string-holding-null": "the same type as *string"
+  },
+  "headers": null,
+  "rows": null
+ }
+]

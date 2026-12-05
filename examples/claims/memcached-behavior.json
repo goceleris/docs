@@ -1,0 +1,45 @@
+[
+ {
+  "text": "The client speaks the text protocol unless you choose the binary one.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A counter has to exist before `Incr` can add to it, so handle `ErrCacheMiss`:",
+  "tests": [
+   "memcachedbehaviour.TestCount",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "These are the results for a key that is not there, and for counters:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "The client checks keys before it sends them, and the server limits the size of a value:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "`Gets` returns an `Item` with the value, its flags and its CAS token:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "On the binary protocol, `Add` of a key that exists returns `ErrCASConflict` instead of `ErrNotStored`.",
+  "tests": [
+   "memcachedbehaviour.TestBinaryStoreErrors"
+  ]
+ },
+ {
+  "text": "`Replace` of a missing key returns `ErrCacheMiss` instead of `ErrNotStored`",
+  "tests": [
+   "memcachedbehaviour.TestBinaryStoreErrors"
+  ]
+ }
+]

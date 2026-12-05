@@ -1,0 +1,45 @@
+[
+ {
+  "id": "replies",
+  "matrix": "redis",
+  "section": "reply-types",
+  "kind": "replies",
+  "headers": ["Reply", "`Value.Type`", "Data in", "On RESP2"],
+  "names": {
+   "simple-string": "Simple string",
+   "integer": "Integer",
+   "bulk-string": "Bulk string",
+   "null": "Null",
+   "array": "Array",
+   "map": "Map",
+   "set": "Set",
+   "double": "Double",
+   "boolean": "Boolean",
+   "big-number": "Big number",
+   "verbatim-string": "Verbatim string"
+  },
+  "rows": null
+ },
+ {
+  "id": "helpers",
+  "matrix": "redis",
+  "section": "typed-helpers",
+  "kind": "helpers",
+  "headers": ["Reply", "Converts with"],
+  "names": {
+   "helpers-bulk": "bulk string",
+   "helpers-integer": "integer",
+   "helpers-status": "simple string",
+   "helpers-double": "double",
+   "helpers-bool-true": "`true`",
+   "helpers-bool-false": "`false`",
+   "helpers-big-number": "big number",
+   "helpers-verbatim": "verbatim string",
+   "helpers-set": "set",
+   "helpers-array-of-bulk": "array of strings",
+   "helpers-array-of-int": "array of integers",
+   "helpers-map-flat-on-resp2": "map"
+  },
+  "rows": null
+ }
+]

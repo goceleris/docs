@@ -1,0 +1,76 @@
+[
+ {
+  "text": "`Do` runs any command and returns a `*redis.Value`.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "The client speaks RESP3 unless you pass `WithForceRESP2`, so one command can reply with two shapes.",
+  "tests": [
+   "redisreplies.TestExamples",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "| Simple string | `TySimple` | `Str` | the same |",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "The `Str` of a verbatim string keeps its format prefix, such as `txt:`. `DoString` removes it.",
+  "tests": [
+   "redisreplies.TestVerbatim"
+  ]
+ },
+ {
+  "text": "Each reply converts with these helpers, and the other helpers return an error:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "In a slice, a number is its text and a null element is `\"\"`.",
+  "tests": [
+   "redisreplies.TestDoSlice"
+  ]
+ },
+ {
+  "text": "A nested reply is an error, such as `ZPOPMIN` with a count on RESP3, so read it with `Do`.",
+  "tests": [
+   "redisreplies.TestDoSlice"
+  ]
+ },
+ {
+  "text": "A typed command such as `Get` returns `ErrNil` for a key that is not there.",
+  "tests": [
+   "redisreplies.TestExamples"
+  ]
+ },
+ {
+  "text": "`MGet` gives `\"\"` for it, the same as for an empty value.",
+  "tests": [
+   "redisreplies.TestExamples"
+  ]
+ },
+ {
+  "text": "An error from the server is a `*RedisError`, and `Prefix` holds its first word. The connection stays usable:",
+  "tests": [
+   "redisreplies.TestExamples"
+  ]
+ },
+ {
+  "text": "On Linux, a client opened without `WithEngine` cannot write 4 MiB or more at once.",
+  "tests": [
+   "redisreplies.TestLargeWriteFails",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A `Set` of such a value fails with a `write queue full` error",
+  "tests": [
+   "redisreplies.TestLargeWriteFails"
+  ]
+ }
+]

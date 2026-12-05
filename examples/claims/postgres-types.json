@@ -1,0 +1,185 @@
+[
+ {
+  "text": "These types are the same for `Pool` and `database/sql` unless this page says otherwise.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "This function reads a `numeric` as its decimal text, a `timestamptz` as a `time.Time` and a column that can be NULL:",
+  "tests": [
+   "postgrestypes.TestExamples"
+  ]
+ },
+ {
+  "text": "| `bool` | `bool` |",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "Dates and timestamps read the same before year 1 and far from the present.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A `char(n)` value keeps its padding spaces.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A `jsonb` column reads into a `string` as JSON text, and into `any` as the same text in a `[]byte`.",
+  "tests": [
+   "postgrestypes.TestJSONB"
+  ]
+ },
+ {
+  "text": "On `Pool`, a NULL in a plain destination such as `*int64` gives the zero value with no error. `database/sql` returns an error.",
+  "tests": [
+   "postgrestypes.TestNullIntoPlainDestination"
+  ]
+ },
+ {
+  "text": "A `sql.Null*` destination tells NULL apart on both.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them.",
+  "tests": [
+   "postgrestypes.TestPoolBytesAreTheWireBytes",
+   "postgrestypes.TestJSONB",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "The driver decodes these arrays:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "On a query with arguments they read into `any` as `[]driver.Value`:",
+  "tests": [
+   "postgrestypes.TestArrayByQuery",
+   "postgrestypes.TestExamples"
+  ]
+ },
+ {
+  "text": "A query without arguments gives the PostgreSQL literal instead, such as `{1,NULL}`, as a `[]byte`.",
+  "tests": [
+   "postgrestypes.TestArrayByQuery"
+  ]
+ },
+ {
+  "text": "The driver has no decoder for",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "Cast such a column to text in the query, and it reads into a `string`:",
+  "tests": [
+   "postgrestypes.TestExamples",
+   "postgrestypes.TestNoDecoder"
+  ]
+ },
+ {
+  "text": "Pass a type that has no Go value, such as an array or an `inet`, as its PostgreSQL text in a `string`:",
+  "tests": [
+   "postgrestypes.TestExamples"
+  ]
+ },
+ {
+  "text": "`nil` writes NULL to a column of any type.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "These Go values are written correctly to these column types:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "`database/sql` also converts these, and the native `Pool` rejects them:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "| `*string` | an error that names the type | the raw binary bytes, with no error |",
+  "tests": [
+   "postgrestypes.TestNoDecoder",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "| `*[]byte` and `*any` | the raw binary bytes | the raw binary bytes |",
+  "tests": [
+   "postgrestypes.TestNoDecoder",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "An array of an `enum` gives the raw binary bytes in a `*string` on both, with no error.",
+  "tests": [
+   "postgrestypes.TestNoDecoder"
+  ]
+ },
+ {
+  "text": "A query without arguments returns text for all of these.",
+  "tests": [
+   "postgrestypes.TestNoDecoder",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "An array does not scan into a `string` or a `[]byte` on a query with arguments, and its type in `any` depends on the query",
+  "tests": [
+   "postgrestypes.TestArrayByQuery",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A two-dimensional array is an error on a query with arguments.",
+  "tests": [
+   "postgrestypes.TestTwoDimensions",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "The native `Pool` rejects the `database/sql` conversions listed above as arguments",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A Go slice such as `[]string` is not accepted as an array argument",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A `time.Time` is rejected for a `time` column, and one before year 1 for `timestamptz`",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A `[16]byte` is not accepted as a `uuid` argument",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A `[]byte` is rejected as a `jsonb` argument.",
+  "tests": [
+   "postgrestypes.TestJSONB"
+  ]
+ }
+]

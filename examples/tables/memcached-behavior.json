@@ -1,0 +1,57 @@
+[
+ {
+  "id": "missing",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": ["Call", "Result"],
+  "omit": {
+   "values": "the values table",
+   "gets": "the items table",
+   "gets-empty": "the items table",
+   "too-large": "the values table",
+   "keys": "the values table",
+   "flags-cas": "the items table",
+   "set-kinds": "the values table",
+   "multi-get": "the items table"
+  },
+  "rows": [
+   {"id": "missing-key", "name": "`Get`, `GetBytes`, `Gets`, `Touch`, `Delete`, `CAS` on a missing key", "text": "`ErrCacheMiss`"},
+   {"id": "missing-key", "name": "`Append`, `Prepend` on a missing key", "text": "`ErrNotStored`"},
+   {"id": "missing-key", "name": "`GetMulti` of missing keys", "text": "an empty map and no error"},
+   {"id": "counters", "name": "`Incr`, `Decr` on a missing key", "text": "`ErrCacheMiss`"},
+   {"id": "counters", "name": "`Incr` past the largest `uint64`", "text": "wraps to 0"},
+   {"id": "counters", "name": "`Decr` below zero", "text": "stops at 0"},
+   {"id": "counters", "name": "`Incr` on a value that is not a number", "text": "the server's error"}
+  ]
+ },
+ {
+  "id": "values",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": ["Case", "Result"],
+  "rows": [
+   {"id": "values", "name": "Any bytes, from empty up to the server's item limit", "text": "read back unchanged, protocol text such as `END` included"},
+   {"id": "too-large", "name": "A value over the item limit, 1 MiB by default", "text": "the server's error, and the next call works"},
+   {"id": "set-kinds", "name": "A number or a boolean given to `Set`", "text": "stored as text, `true` as `1`"},
+   {"id": "keys", "name": "A key of up to 250 bytes, UTF-8 included", "text": "accepted"},
+   {"id": "keys", "name": "A key that is empty, longer, or has spaces, line breaks or control characters", "text": "`ErrMalformedKey`, before anything is sent"}
+  ]
+ },
+ {
+  "id": "items",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": ["Case", "Result"],
+  "rows": [
+   {"id": "gets", "name": "`Gets`", "text": "the value, `Flags` and `CAS`"},
+   {"id": "gets-empty", "name": "`Gets` of an empty value", "text": "an item, not a miss"},
+   {"id": "flags-cas", "name": "Every store", "text": "gives the item a new CAS token"},
+   {"id": "flags-cas", "name": "`CAS` with an old token", "text": "`ErrCASConflict`"},
+   {"id": "flags-cas", "name": "`Flags`", "text": "what another client stored, since this one cannot set them"},
+   {"id": "multi-get", "name": "`GetMulti` with a key listed twice", "text": "one entry for it"}
+  ]
+ }
+]

@@ -1,0 +1,1647 @@
+{
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117",
+  "command": "go test -count=1 -tags 'postgres pgrtbugs' -run '^(TestDocsDump|TestRoundTripTypes|TestRoundTripArgs)$' -json ./test/conformance/postgres/",
+  "sections": [
+    {
+      "id": "column-types",
+      "rows": [
+        {
+          "id": "bool",
+          "label": "bool",
+          "returns": "`bool`",
+          "works": [
+            "any",
+            "*bool"
+          ],
+          "null": [
+            "*sql.NullBool"
+          ]
+        },
+        {
+          "id": "int2",
+          "label": "int2",
+          "returns": "`int64`",
+          "works": [
+            "any",
+            "*int16",
+            "*int64",
+            "*int",
+            "*string"
+          ],
+          "null": [
+            "*sql.NullInt64"
+          ],
+          "fails": [
+            {
+              "dest": "*[]byte",
+              "gap": "B1",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "int4",
+          "label": "int4",
+          "returns": "`int64`",
+          "works": [
+            "any",
+            "*int32",
+            "*int64",
+            "*int",
+            "*string"
+          ],
+          "null": [
+            "*sql.NullInt64"
+          ],
+          "fails": [
+            {
+              "dest": "*[]byte",
+              "gap": "B1",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "int8",
+          "label": "int8",
+          "returns": "`int64`",
+          "works": [
+            "any",
+            "*int64",
+            "*int",
+            "*string"
+          ],
+          "null": [
+            "*sql.NullInt64"
+          ],
+          "fails": [
+            {
+              "dest": "*[]byte",
+              "gap": "B1",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "float4",
+          "label": "float4",
+          "returns": "`float64`",
+          "works": [
+            "any",
+            "*float32",
+            "*float64"
+          ],
+          "null": [
+            "*sql.NullFloat64"
+          ]
+        },
+        {
+          "id": "float8",
+          "label": "float8",
+          "returns": "`float64`",
+          "works": [
+            "any",
+            "*float64"
+          ],
+          "null": [
+            "*sql.NullFloat64"
+          ]
+        },
+        {
+          "id": "numeric",
+          "label": "numeric",
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*[]byte",
+              "gap": "B1",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "text",
+          "label": "text",
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
+          "null": [
+            "*sql.NullString"
+          ]
+        },
+        {
+          "id": "varchar-n",
+          "label": "varchar(n)",
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
+          "null": [
+            "*sql.NullString"
+          ]
+        },
+        {
+          "id": "char-n",
+          "label": "char(n)",
+          "returns": "`[]byte`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
+          "null": [
+            "*sql.NullString"
+          ]
+        },
+        {
+          "id": "name",
+          "label": "name",
+          "returns": "`[]byte`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
+          "null": [
+            "*sql.NullString"
+          ]
+        },
+        {
+          "id": "bytea",
+          "label": "bytea",
+          "returns": "`[]byte`",
+          "works": [
+            "any",
+            "*[]byte"
+          ],
+          "null": [
+            "*sql.NullString"
+          ]
+        },
+        {
+          "id": "json",
+          "label": "json",
+          "returns": "`[]byte`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
+          "null": [
+            "*sql.NullString"
+          ]
+        },
+        {
+          "id": "uuid",
+          "label": "uuid",
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*[]byte",
+              "gap": "B1",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "date",
+          "label": "date",
+          "returns": "`time.Time`",
+          "works": [
+            "any",
+            "*time.Time"
+          ],
+          "null": [
+            "*sql.NullTime"
+          ]
+        },
+        {
+          "id": "date-bc-a-year-before-1",
+          "label": "date (BC, a year before 1)",
+          "returns": "`time.Time`",
+          "works": [
+            "any",
+            "*time.Time"
+          ],
+          "null": [
+            "*sql.NullTime"
+          ]
+        },
+        {
+          "id": "time",
+          "label": "time",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "timetz",
+          "label": "timetz",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "timestamp",
+          "label": "timestamp",
+          "returns": "`time.Time`",
+          "works": [
+            "any",
+            "*time.Time"
+          ],
+          "null": [
+            "*sql.NullTime"
+          ]
+        },
+        {
+          "id": "timestamptz",
+          "label": "timestamptz",
+          "returns": "`time.Time`",
+          "works": [
+            "any",
+            "*time.Time"
+          ],
+          "null": [
+            "*sql.NullTime"
+          ]
+        },
+        {
+          "id": "timestamp-timestamptz-before-the-year-1708-or-after-2292",
+          "label": "timestamp, timestamptz (before the year 1708 or after 2292)",
+          "returns": "`time.Time`",
+          "works": [
+            "any",
+            "*time.Time"
+          ],
+          "null": [
+            "*sql.NullTime"
+          ]
+        },
+        {
+          "id": "interval",
+          "label": "interval",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "int2-array",
+          "label": "int2[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "int4-array",
+          "label": "int4[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "int8-array",
+          "label": "int8[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "text-array",
+          "label": "text[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "varchar-array",
+          "label": "varchar[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "float8-array",
+          "label": "float8[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bool-array",
+          "label": "bool[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "uuid-array",
+          "label": "uuid[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bytea-array",
+          "label": "bytea[]",
+          "returns": "`[]driver.Value`",
+          "works": [
+            "any"
+          ],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "*string",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B4",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "int4-array-array-two-dimensional",
+          "label": "int4[][] (two-dimensional)",
+          "returns": "Not supported (see the known gap)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B12",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B12",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B12",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "numeric-array",
+          "label": "numeric[]",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "date-array",
+          "label": "date[]",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "timestamptz-array",
+          "label": "timestamptz[]",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inet",
+          "label": "inet",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cidr",
+          "label": "cidr",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "macaddr",
+          "label": "macaddr",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oid",
+          "label": "oid",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "enum-a-type-you-create",
+          "label": "enum (a type you create)",
+          "returns": "`[]byte`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
+          "null": [
+            "*sql.NullString"
+          ]
+        },
+        {
+          "id": "enum-array",
+          "label": "enum[]",
+          "returns": "`[]byte` (text form)",
+          "works": [],
+          "null": [
+            "*sql.NullString"
+          ],
+          "fails": [
+            {
+              "dest": "any",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*string",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "*[]byte",
+              "gap": "B3",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "argument-kinds",
+      "rows": [
+        {
+          "id": "bool",
+          "label": "bool",
+          "works": [
+            "bool"
+          ]
+        },
+        {
+          "id": "int",
+          "label": "int",
+          "works": [
+            "int2",
+            "int4"
+          ]
+        },
+        {
+          "id": "int32",
+          "label": "int32",
+          "works": [
+            "int4"
+          ]
+        },
+        {
+          "id": "int64",
+          "label": "int64",
+          "works": [
+            "int8",
+            "numeric"
+          ]
+        },
+        {
+          "id": "float64",
+          "label": "float64",
+          "works": [
+            "numeric",
+            "float8"
+          ]
+        },
+        {
+          "id": "string",
+          "label": "string",
+          "works": [
+            "numeric",
+            "text",
+            "char(4)",
+            "json",
+            "uuid",
+            "time",
+            "interval",
+            "int4[]",
+            "text[]",
+            "inet",
+            "cidr"
+          ]
+        },
+        {
+          "id": "float32",
+          "label": "float32",
+          "works": [
+            "float4"
+          ]
+        },
+        {
+          "id": "array-byte",
+          "label": "[]byte",
+          "works": [
+            "text",
+            "bytea",
+            "json",
+            "uuid"
+          ]
+        },
+        {
+          "id": "time-time",
+          "label": "time.Time",
+          "works": [
+            "date",
+            "timestamp",
+            "timestamptz"
+          ],
+          "fails": [
+            {
+              "dest": "time",
+              "gap": "B9",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            },
+            {
+              "dest": "timestamptz (years before 1)",
+              "gap": "B9",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nil-sql-null",
+          "label": "nil (SQL NULL)",
+          "works": [
+            "bool",
+            "int2",
+            "int4",
+            "int8",
+            "float4",
+            "float8",
+            "numeric",
+            "text",
+            "bytea",
+            "json",
+            "uuid",
+            "date",
+            "time",
+            "timestamp",
+            "timestamptz",
+            "interval",
+            "int4[]",
+            "text[]",
+            "inet",
+            "cidr"
+          ]
+        },
+        {
+          "id": "int16",
+          "label": "int16",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int2",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "byte",
+          "label": "byte",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int4",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "uint32",
+          "label": "uint32",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int8",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "uint64",
+          "label": "uint64",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int8",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "your-own-defined-string-type",
+          "label": "your own defined string type",
+          "works": [],
+          "fails": [
+            {
+              "dest": "text",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "your-own-defined-integer-type",
+          "label": "your own defined integer type",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int4",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a-type-that-implements-driver-valuer",
+          "label": "a type that implements driver.Valuer",
+          "works": [],
+          "fails": [
+            {
+              "dest": "text",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-nullstring",
+          "label": "sql.NullString",
+          "works": [],
+          "fails": [
+            {
+              "dest": "text",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-nullstring-holding-null",
+          "label": "sql.NullString holding NULL",
+          "works": [],
+          "fails": [
+            {
+              "dest": "text",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-nullint64",
+          "label": "sql.NullInt64",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int8",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-nullint64-holding-null",
+          "label": "sql.NullInt64 holding NULL",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int8",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-nullbool",
+          "label": "sql.NullBool",
+          "works": [],
+          "fails": [
+            {
+              "dest": "bool",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-nullfloat64",
+          "label": "sql.NullFloat64",
+          "works": [],
+          "fails": [
+            {
+              "dest": "float8",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-nulltime",
+          "label": "sql.NullTime",
+          "works": [],
+          "fails": [
+            {
+              "dest": "timestamptz",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-null-int32",
+          "label": "sql.Null[int32]",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int4",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pointer-string",
+          "label": "*string",
+          "works": [],
+          "fails": [
+            {
+              "dest": "text",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pointer-string-holding-null",
+          "label": "*string holding NULL",
+          "works": [],
+          "fails": [
+            {
+              "dest": "text",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "16-byte",
+          "label": "[16]byte",
+          "works": [],
+          "fails": [
+            {
+              "dest": "uuid",
+              "gap": "B11",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "json-rawmessage",
+          "label": "json.RawMessage",
+          "works": [],
+          "fails": [
+            {
+              "dest": "json",
+              "gap": "B6P",
+              "scope": [
+                "pool/ext",
+                "pool/nocache"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "array-string",
+          "label": "[]string",
+          "works": [],
+          "fails": [
+            {
+              "dest": "text[]",
+              "gap": "B8",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "array-int64",
+          "label": "[]int64",
+          "works": [],
+          "fails": [
+            {
+              "dest": "int8[]",
+              "gap": "B8",
+              "scope": [
+                "pool/ext",
+                "pool/nocache",
+                "sql/ext",
+                "sql/nocache",
+                "sql/prep"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "disagrees_with_supported_json": [
+    "argument-kinds/a-type-that-implements-driver-valuer text: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/byte int4: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/int16 int2: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/json-rawmessage json: supported.json \"fails B6P in pool/ext,pool/nocache fails B7 in sql/ext,sql/nocache,sql/prep\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/pointer-string text: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/pointer-string-holding-null text: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-null-int32 int4: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-nullbool bool: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-nullfloat64 float8: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-nullint64 int8: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-nullint64-holding-null int8: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-nullstring text: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-nullstring-holding-null text: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/sql-nulltime timestamptz: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/uint32 int8: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/uint64 int8: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/your-own-defined-integer-type int4: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "argument-kinds/your-own-defined-string-type text: supported.json \"fails B6 in sql/ext,sql/nocache,sql/prep fails B6P in pool/ext,pool/nocache\", matrix \"fails B6P in pool/ext,pool/nocache\"",
+    "column-types/bytea *[]byte: supported.json \"fails B2 in pool/simple\", matrix \"works\"",
+    "column-types/date-bc-a-year-before-1 *time.Time: supported.json \"fails B5 in pool/simple,sql/simple\", matrix \"works\"",
+    "column-types/date-bc-a-year-before-1 any: supported.json \"fails B5 in pool/simple,sql/simple\", matrix \"works\"",
+    "column-types/int2 *string: supported.json \"fails B1 in pool/ext,pool/nocache\", matrix \"works\"",
+    "column-types/int4 *string: supported.json \"fails B1 in pool/ext,pool/nocache\", matrix \"works\"",
+    "column-types/int8 *string: supported.json \"fails B1 in pool/ext,pool/nocache\", matrix \"works\"",
+    "column-types/numeric *string: supported.json \"fails B1 in pool/ext,pool/nocache\", matrix \"works\"",
+    "column-types/uuid *string: supported.json \"fails B1 in pool/ext,pool/nocache\", matrix \"works\""
+  ]
+}

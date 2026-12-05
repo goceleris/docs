@@ -135,4 +135,4 @@ A call waits for the network. `UsesDriver` marks the route so that its handler r
 
 `GET /greeting` answers the cached value, or 404 until something stores one.
 
-[Memcached behavior](/docs/memcached-behavior) covers expiry times, key rules and value sizes.
+[Memcached behaviour](/docs/memcached-behavior) lists what each call returns for missing keys, bad keys and large values.

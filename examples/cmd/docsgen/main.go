@@ -10,6 +10,9 @@
 //   - a stated default is neither in the field's doc comment ("Default: x")
 //     nor in the source line the row pins, or the pinned line is gone.
 //
+// A spec with "matrix" is a table of driver behaviour instead, built from the
+// record in drivermatrix/ of what celeris's round-trip matrix did.
+//
 // Run from examples/:
 //
 //	go run ./cmd/docsgen          # rewrite the tables
@@ -36,6 +39,14 @@ import (
 
 type spec struct {
 	ID string `json:"id"`
+	// A table of driver behaviour, built from drivermatrix/<Matrix>.json
+	// instead of the source (see matrix.go).
+	Matrix  string            `json:"matrix,omitempty"`
+	Section string            `json:"section,omitempty"`
+	Kind    string            `json:"kind,omitempty"`
+	Gap     string            `json:"gap,omitempty"`
+	Lead    string            `json:"lead,omitempty"`
+	Names   map[string]string `json:"names,omitempty"`
 	// Package is the directory of the type inside the module, such as
 	// "middleware/healthcheck". Empty for the root package.
 	Package string `json:"package,omitempty"`
@@ -53,13 +64,15 @@ type spec struct {
 }
 
 type row struct {
-	Name    string   `json:"name"`
+	Name    string   `json:"name,omitempty"`
 	Same    []string `json:"same,omitempty"` // others described by the same line
 	Default string   `json:"default,omitempty"`
 	// Pin is the line of the source that sets the default, for a field whose
 	// doc comment does not state it.
 	Pin  *pin   `json:"pin,omitempty"`
 	Text string `json:"text"`
+	// ID is the matrix row a line of a "cases" table is about.
+	ID string `json:"id,omitempty"`
 }
 
 type pin struct {
@@ -104,6 +117,7 @@ func run(pages, tables string, check bool) error {
 	}
 	var failures []error
 	count := 0
+	matrices := matrixSet{dir: "drivermatrix"}
 	for _, file := range files {
 		var specs []spec
 		data, err := os.ReadFile(file)
@@ -122,17 +136,23 @@ func run(pages, tables string, check bool) error {
 		}
 		text := string(old)
 		ids := map[string]bool{}
+		covered := coverage{}
 		for _, s := range specs {
 			ids[s.ID] = true
 			count++
-			if packages[s.Package] == nil {
-				src, err := load(root, s.Package)
-				if err != nil {
-					return err
+			var table string
+			if s.Matrix != "" {
+				table, err = matrices.render(s, covered)
+			} else {
+				if packages[s.Package] == nil {
+					src, err := load(root, s.Package)
+					if err != nil {
+						return err
+					}
+					packages[s.Package] = src
 				}
-				packages[s.Package] = src
+				table, err = render(packages[s.Package], s)
 			}
-			table, err := render(packages[s.Package], s)
 			if err != nil {
 				failures = append(failures, fmt.Errorf("%s, table %q: %w", page, s.ID, err))
 				continue
@@ -148,6 +168,9 @@ func run(pages, tables string, check bool) error {
 				failures = append(failures, fmt.Errorf("%s, table %q differs from the source:\n%s", page, s.ID, diff(current, table)))
 			}
 			text = before + open + table + end + after
+		}
+		if err := matrices.missing(covered); err != nil {
+			failures = append(failures, fmt.Errorf("%s: %w", page, err))
 		}
 		for _, m := range regexp.MustCompile(`<!-- table: (\S+) -->`).FindAllStringSubmatch(text, -1) {
 			if !ids[m[1]] {
