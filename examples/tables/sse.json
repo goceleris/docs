@@ -1,0 +1,167 @@
+[
+  {
+    "id": "client",
+    "package": "middleware/sse",
+    "methods": "Client",
+    "headers": [
+      "Method of `sse.Client`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Send",
+        "text": "Sends an event."
+      },
+      {
+        "name": "SendData",
+        "text": "Sends an event that has only data."
+      },
+      {
+        "name": "SendComment",
+        "text": "Sends a comment line, which browsers ignore."
+      },
+      {
+        "name": "Context",
+        "text": "Returns a context that is cancelled when the stream ends."
+      },
+      {
+        "name": "LastEventID",
+        "text": "Returns the `Last-Event-ID` header the client sent."
+      },
+      {
+        "name": "Close",
+        "text": "Ends the stream."
+      },
+      {
+        "name": "QueueDepth",
+        "text": "Returns the number of events waiting to be written."
+      },
+      {
+        "name": "DroppedEvents",
+        "text": "Returns the number of events dropped for a slow client."
+      }
+    ],
+    "omit": {
+      "WritePreparedEvent": "used by the Broker"
+    }
+  },
+  {
+    "id": "event",
+    "package": "middleware/sse",
+    "struct": "Event",
+    "headers": [
+      "`sse.Event` field",
+      "Type",
+      "What it holds"
+    ],
+    "rows": [
+      {
+        "name": "ID",
+        "text": "The event ID, which a browser sends back when it reconnects."
+      },
+      {
+        "name": "Event",
+        "text": "The event type. A browser treats an empty one as `message`."
+      },
+      {
+        "name": "Data",
+        "text": "The payload. Each line of it is sent as a `data:` line."
+      },
+      {
+        "name": "Retry",
+        "text": "The reconnection delay, in milliseconds."
+      }
+    ]
+  },
+  {
+    "id": "config",
+    "package": "middleware/sse",
+    "struct": "Config",
+    "headers": [
+      "`sse.Config` field",
+      "Default",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Handler",
+        "text": "Runs once for each client. `New` panics without it."
+      },
+      {
+        "name": "HeartbeatInterval",
+        "text": "Sends a comment line this often, so that proxies keep the connection. A negative value turns it off.",
+        "default": "15s",
+        "pin": {
+          "file": "middleware/sse/config.go",
+          "line": "DefaultHeartbeatInterval = 15 * time.Second"
+        }
+      },
+      {
+        "name": "RetryInterval",
+        "text": "Tells the browser how long to wait before reconnecting, in milliseconds."
+      },
+      {
+        "name": "MaxQueueDepth",
+        "text": "Queues up to this many events for each client, so `Send` does not wait."
+      },
+      {
+        "name": "OnSlowClient",
+        "text": "Decides what happens when the queue is full.",
+        "default": "ClientPolicyDrop",
+        "pin": {
+          "file": "middleware/sse/config.go",
+          "line": "// observability or escalating policies. Default: [ClientPolicyDrop]."
+        }
+      },
+      {
+        "name": "ReplayStore",
+        "text": "Records events and replays them to a client that reconnects."
+      },
+      {
+        "name": "OnConnect",
+        "text": "Runs before the stream starts and can reject the client."
+      },
+      {
+        "name": "OnDisconnect",
+        "text": "Runs after the stream ends."
+      },
+      {
+        "name": "Skip",
+        "text": "Skips the middleware for the requests it returns `true` for."
+      },
+      {
+        "name": "SkipPaths",
+        "text": "Skips the middleware for these exact paths."
+      }
+    ]
+  },
+  {
+    "id": "broker-config",
+    "package": "middleware/sse",
+    "struct": "BrokerConfig",
+    "headers": [
+      "`sse.BrokerConfig` field",
+      "Default",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "SubscriberBuffer",
+        "text": "Queues up to this many events for each subscriber.",
+        "default": "64",
+        "pin": {
+          "file": "middleware/sse/broker.go",
+          "line": "const DefaultBrokerSubscriberBuffer = 64"
+        }
+      },
+      {
+        "name": "OnSlowSubscriber",
+        "text": "Decides what happens when a queue is full. Without it the event is dropped."
+      },
+      {
+        "name": "SlowSubscriberConcurrency",
+        "text": "Limits how many slow subscribers are handled at once. Zero means four per CPU."
+      }
+    ]
+  }
+]

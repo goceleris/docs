@@ -1,0 +1,78 @@
+[
+ {
+  "text": "Your `Handler` gets a client and sends events until it returns, which ends the stream.",
+  "tests": [
+   "sse.TestHeartbeatRetryAndReturn",
+   "sse.TestClock"
+  ]
+ },
+ {
+  "text": "The context is cancelled when the client goes away, so return then.",
+  "tests": [
+   "sse.TestDisconnect"
+  ]
+ },
+ {
+  "text": "Without it, the Linux engines refuse a stream over HTTP/2 with a 500.",
+  "tests": [
+   "sse.TestHTTP2WithoutAsync"
+  ]
+ },
+ {
+  "text": "Mark the route `Async`.",
+  "tests": [
+   "sse.TestClock"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "The response has `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`.",
+  "tests": [
+   "sse.TestClock"
+  ]
+ },
+ {
+  "text": "| `HeartbeatInterval` |",
+  "tests": [
+   "sse.TestHeartbeatRetryAndReturn"
+  ]
+ },
+ {
+  "text": "| `RetryInterval` |",
+  "tests": [
+   "sse.TestHeartbeatRetryAndReturn"
+  ]
+ },
+ {
+  "text": "`OnConnect` runs before the stream starts. An error from it is the response, and `Handler` does not run:",
+  "tests": [
+   "sse.TestGuarded"
+  ]
+ },
+ {
+  "text": "A `Broker` sends each published event to every subscriber",
+  "tests": [
+   "sse.TestBroker"
+  ]
+ },
+ {
+  "text": "With a `ReplayStore`, the middleware sends what came after that ID before `Handler` runs:",
+  "tests": [
+   "sse.TestReplay"
+  ]
+ },
+ {
+  "text": "The store records what a client's `Send` sends, and assigns the IDs. Events published through a `Broker` are not recorded, so they cannot be replayed.",
+  "tests": [
+   "sse.TestReplay",
+   "sse.TestBrokerIsNotStored"
+  ]
+ },
+ {
+  "text": "A client that stays connected and reads nothing is not noticed until the kernel's send buffer for its connection is full. `WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     clock starts once the buffer is full, not when the client stops"
+  }
+ }
+]

@@ -1,0 +1,211 @@
+package streaming_test
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/goceleris/celeris"
+	"github.com/goceleris/docs/examples/harness"
+	"github.com/goceleris/docs/examples/streaming"
+)
+
+// lines reads a response line by line and returns the arrival times.
+func lines(t *testing.T, client *http.Client, url string) (first, all time.Duration, body string) {
+	t.Helper()
+	start := time.Now()
+	res, err := client.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	r := bufio.NewReader(res.Body)
+	for {
+		line, err := r.ReadString('\n')
+		if line != "" && first == 0 {
+			first = time.Since(start)
+		}
+		body += line
+		if err != nil {
+			if !errors.Is(err, io.EOF) {
+				t.Fatal(err)
+			}
+			return first, time.Since(start), body
+		}
+	}
+}
+
+// Each line reaches the client while the handler is still sending, on every
+// engine, over HTTP/1.1 and HTTP/2. WriteTimeout does not cut the stream.
+func TestStreamArrivesAsItIsSent(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e, WriteTimeout: time.Second}, func(s *celeris.Server) {
+			streaming.Count(s, 6, 400*time.Millisecond, nil)
+		})
+		h1 := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+		for name, client := range map[string]*http.Client{"HTTP/1.1": h1, "HTTP/2": harness.H2C()} {
+			client.Timeout = 10 * time.Second
+			first, all, body := lines(t, client, "http://"+addr+"/count")
+			if body != "0\n1\n2\n3\n4\n5\n" {
+				t.Errorf("%s: %q", name, body)
+			}
+			if first > time.Second || all < 2*time.Second {
+				t.Errorf("%s: first line after %v, all after %v", name, first, all)
+			}
+		}
+	})
+}
+
+// "A write fails once the client has gone."
+func TestStreamSeesDisconnect(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		ended := make(chan error, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			streaming.Count(s, 100, 50*time.Millisecond, ended)
+		})
+		conn, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = io.WriteString(conn, "GET /count HTTP/1.1\r\nHost: x\r\n\r\n")
+		buf := make([]byte, 64)
+		_, _ = conn.Read(buf)
+		_ = conn.Close()
+		select {
+		case err := <-ended:
+			if err == nil {
+				t.Error("the stream ran to the end without an error")
+			}
+		case <-time.After(4 * time.Second):
+			t.Error("the stream did not notice that the client had gone")
+		}
+	})
+}
+
+type slow struct{ left int }
+
+func (s *slow) Read(p []byte) (int, error) {
+	if s.left == 0 {
+		return 0, io.EOF
+	}
+	s.left--
+	time.Sleep(200 * time.Millisecond)
+	return copy(p, "row\n"), nil
+}
+
+// "StreamReader reads everything before it writes anything."
+func TestStreamReaderBuffers(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			streaming.Export(s, func() io.Reader { return &slow{left: 5} })
+		})
+		first, _, body := lines(t, &http.Client{Timeout: 10 * time.Second}, "http://"+addr+"/export")
+		if body != strings.Repeat("row\n", 5) || first < 800*time.Millisecond {
+			t.Errorf("first line after %v: %q", first, body)
+		}
+	})
+}
+
+type endless struct{}
+
+func (endless) Read(p []byte) (int, error) { return len(p), nil }
+
+// "A reader of more than 100 MiB is a 413."
+func TestStreamReaderCap(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			streaming.Export(s, func() io.Reader { return endless{} })
+		})
+		if got := harness.Do(t, addr, "GET", "/export"); got.Status != 413 {
+			t.Errorf("%d", got.Status)
+		}
+	})
+}
+
+// An error returned before anything is sent through the writer is answered as
+// usual.
+func TestErrorBeforeFirstWrite(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error {
+				_ = c.StreamWriter()
+				return celeris.NewHTTPError(403, "not you")
+			})
+		})
+		if got := harness.Do(t, addr, "GET", "/"); got.Status != 403 || got.Body != "not you" {
+			t.Errorf("%d %q", got.Status, got.Body)
+		}
+	})
+}
+
+// "Behind a middleware that buffers the response, StreamWriter returns nil."
+func TestStreamBehindBuffer(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.Use(func(c *celeris.Context) error {
+				c.BufferResponse()
+				if err := c.Next(); err != nil {
+					c.DiscardBufferedResponse()
+					return err
+				}
+				return c.FlushResponse()
+			})
+			streaming.Count(s, 1, time.Millisecond, nil)
+		})
+		if got := harness.Do(t, addr, "GET", "/count"); got.Status != 500 || got.Body != "cannot stream here" {
+			t.Errorf("%d %q", got.Status, got.Body)
+		}
+	})
+}
+
+// "EngineSupportsAsyncDetach is false on Std and over HTTP/2."
+func TestAsyncDetachSupport(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error { return c.String(200, "%t", c.EngineSupportsAsyncDetach()) })
+		})
+		if got := harness.Do(t, addr, "GET", "/"); got.Body != fmt.Sprint(e != celeris.Std) {
+			t.Errorf("HTTP/1.1: %s", got.Body)
+		}
+		res, err := harness.H2C().Get("http://" + addr + "/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		if body, _ := io.ReadAll(res.Body); string(body) != "false" {
+			t.Errorf("HTTP/2: %s", body)
+		}
+	})
+}
+
+// "Hijack gives you the connection, on HTTP/1.1."
+func TestHijack(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		seen := make(chan error, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			streaming.Raw(s)
+			s.GET("/h2", func(c *celeris.Context) error {
+				_, err := c.Hijack()
+				seen <- err
+				return c.NoContent(204)
+			})
+		})
+		if got := harness.Do(t, addr, "GET", "/raw"); got.Status != 200 || got.Body != "raw\n" {
+			t.Errorf("%d %q", got.Status, got.Body)
+		}
+		res, err := harness.H2C().Get("http://" + addr + "/h2")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if err := <-seen; !errors.Is(err, celeris.ErrHijackNotSupported) {
+			t.Errorf("Hijack over HTTP/2: %v", err)
+		}
+	})
+}

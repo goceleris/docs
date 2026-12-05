@@ -1,0 +1,32 @@
+[
+  {
+    "id": "stream-writer",
+    "methods": "StreamWriter",
+    "headers": [
+      "Method of `StreamWriter`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "WriteHeader",
+        "text": "Sends the status and headers. Call it once, before `Write`."
+      },
+      {
+        "name": "Write",
+        "text": "Sends a piece of the body."
+      },
+      {
+        "name": "Flush",
+        "text": "Asks the engine to send what it holds."
+      },
+      {
+        "name": "Close",
+        "text": "Ends the body."
+      },
+      {
+        "name": "BytesWritten",
+        "text": "Returns the number of body bytes written."
+      }
+    ]
+  }
+]

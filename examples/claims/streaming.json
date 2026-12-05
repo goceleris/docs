@@ -1,0 +1,103 @@
+[
+ {
+  "text": "`StreamWriter` sends a response while your handler is still producing it. This route sends a line at a time on every engine:",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ]
+ },
+ {
+  "text": "It returns `nil` behind a middleware that buffers the response",
+  "tests": [
+   "streaming.TestStreamBehindBuffer"
+  ]
+ },
+ {
+  "text": "`c.Detach()` lets the response outlive the handler.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ]
+ },
+ {
+  "text": "It is `false` on `Std` and over HTTP/2.",
+  "tests": [
+   "streaming.TestAsyncDetachSupport"
+  ]
+ },
+ {
+  "text": "A write fails once the client has gone.",
+  "tests": [
+   "streaming.TestStreamSeesDisconnect"
+  ]
+ },
+ {
+  "text": "Over HTTP/2 on the Linux engines the handler runs for as long as the stream, and without the mark it holds an event loop.",
+  "pin": {
+   "file": "router.go",
+   "line": "// for as long as the stream does, on the event loop thread unless the route is\n// async, and holds that loop: every other connection of the loop waits."
+  }
+ },
+ {
+  "text": "Mark the route `Async`.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "`WriteTimeout` does not cut a detached stream that the client keeps reading.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ]
+ },
+ {
+  "text": "It cannot copy a string you read before the call, or a value stored with `c.Set`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// the call (a string, a Body slice, a BodyReader), values stored with\n// [Context.Set]"
+  }
+ },
+ {
+  "text": "`Flush` sends nothing by itself: after `Detach` each `Write` goes to the connection at once.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// not a guarantee, and on HTTP/1.1 on epoll, io_uring and Adaptive (the Linux\n// default, which runs on the first two) it sends nothing"
+  }
+ },
+ {
+  "text": "Unsent data is limited to 64 MiB. A write past it returns `celeris.ErrStreamRefused`.",
+  "pin": {
+   "file": "errors.go",
+   "line": "// refused bytes of the response: the response staged and not yet sent is at\n// the engine's 64 MiB limit"
+  }
+ },
+ {
+  "text": "An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is.",
+  "tests": [
+   "streaming.TestErrorBeforeFirstWrite"
+  ]
+ },
+ {
+  "text": "It reads everything before it writes anything",
+  "tests": [
+   "streaming.TestStreamReaderBuffers"
+  ]
+ },
+ {
+  "text": "A reader of more than 100 MiB gets 413.",
+  "tests": [
+   "streaming.TestStreamReaderCap"
+  ]
+ },
+ {
+  "text": "On HTTP/1.1, `Hijack` hands you the `net.Conn`, and the server stops using it:",
+  "tests": [
+   "streaming.TestHijack"
+  ]
+ },
+ {
+  "text": "Over HTTP/2 it returns `ErrHijackNotSupported`.",
+  "tests": [
+   "streaming.TestHijack"
+  ]
+ }
+]

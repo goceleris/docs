@@ -1,0 +1,88 @@
+[
+ {
+  "text": "`websocket.New` upgrades a request on its route and runs your `Handler` for the connection. The connection closes when `Handler` returns.",
+  "tests": [
+   "websocket.TestEcho",
+   "websocket.TestHandlerReturnCloses"
+  ]
+ },
+ {
+  "text": "A request that is not an upgrade goes on to the next handler. Pings are answered for you.",
+  "tests": [
+   "websocket.TestEcho"
+  ]
+ },
+ {
+  "text": "an upgrade over HTTP/2 gets 426.",
+  "pin": {
+   "file": "middleware/websocket/websocket.go",
+   "line": "return celeris.NewHTTPError(426, \"websocket: upgrade not supported over HTTP/2\")"
+  }
+ },
+ {
+  "text": "Writes are safe from any number of goroutines.",
+  "tests": [
+   "websocket.TestConcurrentWrites"
+  ]
+ },
+ {
+  "text": "A connection is never closed for being idle unless you set `IdleTimeout`.",
+  "tests": [
+   "websocket.TestIdleAndDeadline"
+  ],
+  "pin": {
+   "file": "middleware/websocket/config.go",
+   "line": "// Zero means no idle timeout, and on the native engines that means the"
+  }
+ },
+ {
+  "text": "On the Linux engines `SetReadDeadline` returns `nil` and does nothing.",
+  "tests": [
+   "websocket.TestIdleAndDeadline"
+  ]
+ },
+ {
+  "text": "By default a browser's `Origin` must match the request's `Host`, or the upgrade gets 403. A request without an `Origin` is accepted on plain HTTP",
+  "tests": [
+   "websocket.TestOrigin"
+  ]
+ },
+ {
+  "text": "refused on HTTPS.",
+  "pin": {
+   "file": "middleware/websocket/websocket.go",
+   "line": "return celeris.NewHTTPError(403, \"websocket: missing Origin on https — set Config.CheckOrigin to allow\")"
+  }
+ },
+ {
+  "text": "`CheckOrigin` replaces the rule:",
+  "tests": [
+   "websocket.TestOrigin"
+  ]
+ },
+ {
+  "text": "| `ReadLimit` |",
+  "tests": [
+   "websocket.TestReadLimit"
+  ]
+ },
+ {
+  "text": "A `Hub` holds connections and sends one message to all of them:",
+  "tests": [
+   "websocket.TestRoom"
+  ]
+ },
+ {
+  "text": "The value is applied when the server starts and put back when it stops.",
+  "tests": [
+   "websocket.TestGCPercent"
+  ]
+ },
+ {
+  "text": "Under high load, garbage collection can raise the slowest response times on the Linux engines.",
+  "pin": {
+   "file": "middleware/websocket/doc.go",
+   "line": "// Echoing or proxying large messages allocates on every message, and a GC\n// cycle that starts while the engine loops are busy can delay the handlers."
+  }
+ }
+]
