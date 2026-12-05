@@ -1,7 +1,7 @@
 package behaviour_test
 
 import (
-	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"testing"
@@ -10,6 +10,7 @@ import (
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/middleware/jwt"
 	"github.com/goceleris/celeris/middleware/keyauth"
+	"github.com/goceleris/celeris/middleware/ratelimit"
 	"github.com/goceleris/docs/examples/harness"
 )
 
@@ -35,24 +36,6 @@ func TestKeptParamWithoutCopyChanges(t *testing.T) {
 		<-done
 		if kept[0] != "mally" {
 			t.Errorf("the value kept from the first request reads %q", kept[0])
-		}
-	})
-}
-
-// PauseAccept is not available on every engine.
-func TestPauseAccept(t *testing.T) {
-	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		var s *celeris.Server
-		harness.Start(t, celeris.Config{Engine: e}, func(srv *celeris.Server) { s = srv })
-		err := s.PauseAccept()
-		unsupported := e == celeris.Std || e == celeris.Adaptive
-		if errors.Is(err, celeris.ErrAcceptControlNotSupported) != unsupported {
-			t.Errorf("PauseAccept on %v: %v", e, err)
-		}
-		if err == nil {
-			if err := s.ResumeAccept(); err != nil {
-				t.Error(err)
-			}
 		}
 	})
 }
@@ -87,5 +70,23 @@ func TestJWTThenKeyAuthNeedsBoth(t *testing.T) {
 		if got := harness.Do(t, addr, "GET", "/api/x", tc.header...); got.Status != tc.status {
 			t.Errorf("%s: %s, want %d", name, strconv.Itoa(got.Status), tc.status)
 		}
+	}
+}
+
+// Without trusted proxies configured, the default rate limiter does not take the
+// client's address from X-Forwarded-For. The audit found that it did.
+func TestRateLimitIgnoresForwardedFor(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		s.Use(ratelimit.New(ratelimit.Config{RPS: 0.001, Burst: 1}))
+		s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
+	})
+	accepted := 0
+	for i := range 20 {
+		if harness.Do(t, addr, "GET", "/", fmt.Sprintf("X-Forwarded-For: 203.0.113.%d", i)).Status == 204 {
+			accepted++
+		}
+	}
+	if accepted != 1 {
+		t.Errorf("burst-1 limiter accepted %d of 20 requests with forged addresses", accepted)
 	}
 }

@@ -1,6 +1,7 @@
 package behaviour_test
 
 import (
+	"errors"
 	"fmt"
 	"runtime"
 	"testing"
@@ -8,7 +9,6 @@ import (
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/middleware/healthcheck"
-	"github.com/goceleris/celeris/middleware/ratelimit"
 	"github.com/goceleris/docs/examples/harness"
 )
 
@@ -33,24 +33,6 @@ func TestPendingHealthcheckLiteralDropsPaths(t *testing.T) {
 	}
 }
 
-// The default rate limiter keys on ClientIP, which takes X-Forwarded-For from
-// any client. The client-address default is being fixed.
-func TestPendingRateLimitTrustsForwardedFor(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		s.Use(ratelimit.New(ratelimit.Config{RPS: 0.001, Burst: 1}))
-		s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
-	})
-	accepted := 0
-	for i := range 20 {
-		if harness.Do(t, addr, "GET", "/", fmt.Sprintf("X-Forwarded-For: 203.0.113.%d", i)).Status == 204 {
-			accepted++
-		}
-	}
-	if accepted != 20 {
-		t.Errorf("burst-1 limiter accepted %d of 20 forged addresses, was 20 at the pinned commit", accepted)
-	}
-}
-
 // Config.MaxConns is not enforced. Open.
 func TestPendingMaxConnsNotEnforced(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
@@ -59,6 +41,24 @@ func TestPendingMaxConnsNotEnforced(t *testing.T) {
 		})
 		if served := harness.HeldOpen(t, addr, "/", 20); served != 20 {
 			t.Errorf("MaxConns=1: %d of 20 connections served, was 20 at the pinned commit", served)
+		}
+	})
+}
+
+// PauseAccept is not available on every engine. A change for Adaptive is open.
+func TestPendingPauseAccept(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		var s *celeris.Server
+		harness.Start(t, celeris.Config{Engine: e}, func(srv *celeris.Server) { s = srv })
+		err := s.PauseAccept()
+		unsupported := e == celeris.Std || e == celeris.Adaptive
+		if errors.Is(err, celeris.ErrAcceptControlNotSupported) != unsupported {
+			t.Errorf("PauseAccept on %v: %v", e, err)
+		}
+		if err == nil {
+			if err := s.ResumeAccept(); err != nil {
+				t.Error(err)
+			}
 		}
 	})
 }
