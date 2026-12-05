@@ -37,6 +37,9 @@ import (
 
 type spec struct {
 	ID string `json:"id"`
+	// Package is the directory of the type inside the module, such as
+	// "middleware/healthcheck". Empty for the root package.
+	Package string `json:"package,omitempty"`
 	// Methods selects exported methods of a type; Struct selects its fields.
 	Methods string `json:"methods,omitempty"`
 	Struct  string `json:"struct,omitempty"`
@@ -92,10 +95,8 @@ func run(pages, tables string, check bool) error {
 	if err != nil {
 		return fmt.Errorf("go list: %w", err)
 	}
-	src, err := load(strings.TrimSpace(string(out)))
-	if err != nil {
-		return err
-	}
+	root := strings.TrimSpace(string(out))
+	packages := map[string]*source{}
 	files, err := filepath.Glob(filepath.Join(tables, "*.json"))
 	if err != nil || len(files) == 0 {
 		return fmt.Errorf("no table specs in %s", tables)
@@ -123,7 +124,14 @@ func run(pages, tables string, check bool) error {
 		for _, s := range specs {
 			ids[s.ID] = true
 			count++
-			table, err := render(src, s)
+			if packages[s.Package] == nil {
+				src, err := load(root, s.Package)
+				if err != nil {
+					return err
+				}
+				packages[s.Package] = src
+			}
+			table, err := render(packages[s.Package], s)
 			if err != nil {
 				failures = append(failures, fmt.Errorf("%s, table %q: %w", page, s.ID, err))
 				continue
@@ -176,9 +184,10 @@ func diff(have, want string) string {
 	return b.String()
 }
 
-func load(dir string) (*source, error) {
-	src := &source{dir: dir, fset: token.NewFileSet(), methods: map[string]map[string]member{}, fields: map[string]map[string]member{}}
-	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+// load parses one package of the module at root. Pins stay relative to root.
+func load(root, pkg string) (*source, error) {
+	src := &source{dir: root, fset: token.NewFileSet(), methods: map[string]map[string]member{}, fields: map[string]map[string]member{}}
+	files, err := filepath.Glob(filepath.Join(root, pkg, "*.go"))
 	if err != nil {
 		return nil, err
 	}
