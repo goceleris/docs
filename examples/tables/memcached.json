@@ -34,11 +34,11 @@
       },
       {
         "name": "CAS",
-        "text": "Returns `true` when it stored. Returns `ErrCASConflict` if the value changed, `ErrCacheMiss` if it is gone."
+        "text": "Returns `true` when it stored. Otherwise `false`, with `ErrCASConflict` if the value changed or `ErrCacheMiss` if it is gone."
       },
       {
         "name": "GetBytes",
-        "text": "The same calls with values as `[]byte`.",
+        "text": "The same calls, taking and returning `[]byte`.",
         "same": [
           "GetMultiBytes",
           "SetBytes",
@@ -56,7 +56,7 @@
       },
       {
         "name": "Incr",
-        "text": "Change a decimal number on the server and return the result. `Decr` stops at zero.",
+        "text": "Add to or subtract from an unsigned counter on the server and return it. `Decr` stops at zero.",
         "same": [
           "Decr"
         ]
@@ -117,7 +117,7 @@
       {
         "name": "WithMaxOpen",
         "text": "Caps the connections to the server.",
-        "default": "4 per CPU",
+        "default": "4 \u00d7 `GOMAXPROCS`",
         "pin": {
           "file": "driver/memcached/pool.go",
           "line": "maxOpen = nw * 4"
@@ -125,8 +125,8 @@
       },
       {
         "name": "WithMaxIdlePerWorker",
-        "text": "Caps the idle connections kept ready for each CPU.",
-        "default": "a share of the cap",
+        "text": "Caps the idle connections kept ready per `GOMAXPROCS`.",
+        "default": "the cap \u00f7 `GOMAXPROCS`",
         "pin": {
           "file": "driver/memcached/pool.go",
           "line": "idle = (maxOpen + nw - 1) / nw"
@@ -223,7 +223,7 @@
       {
         "name": "MaxOpen",
         "text": "The connection cap for each server.",
-        "default": "4 per CPU",
+        "default": "4 \u00d7 `GOMAXPROCS`",
         "pin": {
           "file": "driver/memcached/cluster.go",
           "line": "// [Config.MaxOpen]; zero means NumWorkers * 4 per node."
@@ -271,7 +271,7 @@
       },
       {
         "name": "MaxFailoverHops",
-        "text": "How many other servers are tried for a key.",
+        "text": "How many servers are tried for a key.",
         "default": "len(Addrs)"
       }
     ]

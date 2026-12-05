@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -27,11 +26,15 @@ func users(t *testing.T) (*postgres.Pool, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = pool.Close() })
-	for _, q := range []string{
-		"DROP TABLE IF EXISTS users",
-		"CREATE TABLE users (id int PRIMARY KEY, name text NOT NULL)",
-		"INSERT INTO users VALUES (1, 'ada'), (2, 'grace'), (3, 'edsger')",
-	} {
+	schema, err := os.ReadFile("schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	statements := append([]string{"DROP TABLE IF EXISTS users"}, strings.Split(string(schema), ";\n")...)
+	for _, q := range statements {
+		if strings.TrimSpace(q) == "" {
+			continue
+		}
 		if _, err := pool.ExecContext(ctx, q); err != nil {
 			t.Fatal(err)
 		}
@@ -98,6 +101,16 @@ func TestPreferConnects(t *testing.T) {
 	}
 }
 
+func TestDuplicate(t *testing.T) {
+	pool, _ := users(t)
+	if taken, err := ex.AddUser(ctx, pool, 1, "again"); !taken || err != nil {
+		t.Errorf("%t %v", taken, err)
+	}
+	if taken, err := ex.AddUser(ctx, pool, 50, "new"); taken || err != nil {
+		t.Errorf("%t %v", taken, err)
+	}
+}
+
 // "application_name" is what WithApplication sets, and a query over the result
 // limit fails with ErrResultTooBig.
 func TestOptions(t *testing.T) {
@@ -158,15 +171,12 @@ func TestCopy(t *testing.T) {
 
 // The first program, run against the server, prints what the page shows.
 func TestFirstProgram(t *testing.T) {
-	out, err := exec.Command("go", "run", "./first", "-dsn", harness.Service(t, "DOCS_POSTGRES")).CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v\n%s", err, out)
-	}
+	out := harness.RunAt(t, "first", "postgres://postgres:docs@localhost:5432/postgres", harness.Service(t, "DOCS_POSTGRES"))
 	want, err := os.ReadFile("first/output.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := "$ go run .\n" + string(out); got != string(want) {
+	if got := "$ go run .\n" + out; got != string(want) {
 		t.Errorf("got %q, the page shows %q", got, want)
 	}
 }

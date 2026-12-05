@@ -4,7 +4,8 @@ package mcexamples
 import (
 	"context"
 	"errors"
-	"strconv"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/goceleris/celeris"
@@ -28,20 +29,22 @@ func claim(
 
 // docs:start cas
 
-// increment adds one to a number, however many clients do it at once.
-func increment(
-	ctx context.Context, client *memcached.Client, key string,
+// addTag adds a tag to a comma-separated list, once, however many clients
+// add tags at the same time.
+func addTag(
+	ctx context.Context, client *memcached.Client, key, tag string,
 ) error {
 	for {
 		item, err := client.Gets(ctx, key) // the value and its CAS token
 		if err != nil {
 			return err
 		}
-		n, err := strconv.Atoi(string(item.Value))
-		if err != nil {
-			return err
+		tags := strings.Split(string(item.Value), ",")
+		if slices.Contains(tags, tag) {
+			return nil // nothing to change
 		}
-		_, err = client.CAS(ctx, key, n+1, item.CAS, time.Minute)
+		list := strings.Join(append(tags, tag), ",")
+		_, err = client.CAS(ctx, key, list, item.CAS, time.Hour)
 		if errors.Is(err, memcached.ErrCASConflict) {
 			continue // another client wrote first: read again
 		}
@@ -51,10 +54,10 @@ func increment(
 
 // docs:end cas
 
-// Claim and Increment are the functions above, for the tests.
+// Claim and AddTag are the functions above, for the tests.
 var (
-	Claim     = claim
-	Increment = increment
+	Claim  = claim
+	AddTag = addTag
 )
 
 // docs:start cluster

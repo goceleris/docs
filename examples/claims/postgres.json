@@ -78,7 +78,7 @@
   ]
  },
  {
-  "text": "A `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`.",
+  "text": "A `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`, because the next statement could run on another connection.",
   "tests": [
    "postgres.TestTxLeftOpen"
   ]
@@ -109,17 +109,37 @@
   ]
  },
  {
-  "text": "A query waits for the network, so its route is marked `UsesDriver`.",
+  "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
   "tests": [
    "postgres.TestFromAHandler"
   ],
   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
  },
  {
-  "text": "Open the pool after you register the routes, because it checks them when it opens:",
+  "text": "Open it after you register the routes: it reads their settings once, as it opens.",
   "pin": {
    "file": "config.go",
    "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
+  }
+ },
+ {
+  "text": "`connect_timeout` in the address bounds a connect, 10 seconds unless set.",
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "const defaultConnectTimeout = 10 * time.Second"
+  }
+ },
+ {
+  "text": "A server error carries its code, such as the one for a duplicate key:",
+  "tests": [
+   "postgres.TestDuplicate"
+  ]
+ },
+ {
+  "text": "The options further down belong to `postgres.Open`.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "func Open(dsnStr string, opts ...Option) (*Pool, error) {"
   }
  }
 ]

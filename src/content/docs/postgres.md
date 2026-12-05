@@ -5,7 +5,7 @@ group: Data & Integration
 order: 3
 ---
 
-`driver/postgres` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.
+This is Celeris's PostgreSQL driver. `driver/postgres` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.
 
 ## A first program
 
@@ -15,12 +15,20 @@ Start a server on your machine:
 docker run --rm -p 5432:5432 -e POSTGRES_PASSWORD=docs postgres:17
 ```
 
-Add Celeris to your module with `go get github.com/goceleris/celeris@latest`. This program opens a pool and asks the server to add two numbers:
+Create a module and add Celeris to it:
+
+```sh
+mkdir hello && cd hello
+go mod init hello
+go get github.com/goceleris/celeris@latest
+```
+
+Save this as `main.go`. It opens a pool and asks the server to add two numbers:
 
 ```go file=postgres/first/main.go region=program
 ```
 
-Running it prints the sum:
+`go run .` prints the sum:
 
 ```text file=postgres/first/output.txt
 ```
@@ -29,7 +37,7 @@ The address is a `postgres://` URL or a `key=value` string, as for `libpq`.
 
 ## Encryption and authentication
 
-> There is no TLS. Queries and results cross the network in the clear, and so does the password under cleartext `password` authentication. Use a private network or a local proxy.
+> There is no TLS. Queries and results cross the network in the clear, and so does the password under cleartext `password` authentication. Use a private network, or a proxy beside your program that adds TLS.
 
 `sslmode` is `disable` unless you set it. `require` and the stricter modes are refused. `prefer` and `allow` connect without TLS.
 
@@ -37,10 +45,12 @@ Authentication methods are trust, cleartext password, MD5 and SCRAM-SHA-256 with
 
 ## Pool or database/sql
 
-`postgres.Open` returns the driver's own pool, which has COPY and savepoints. Use `database/sql` when a library asks for a `*sql.DB`:
+`postgres.Open` returns the driver's own pool, which has COPY. Use `database/sql` when a library asks for a `*sql.DB`:
 
 ```go file=postgres/postgres.go region=sql
 ```
+
+The options further down belong to `postgres.Open`. With `sql.Open`, settings go in the address.
 
 ## Pool methods
 
@@ -51,7 +61,7 @@ These are the methods of `postgres.Pool`. Their signatures are in the [API refer
 | Method | What it does |
 |---|---|
 | `QueryContext` | Runs a statement and returns its rows, which you must close. |
-| `QueryRow` | Runs a statement that yields at most one row. Its error comes from `Scan`. |
+| `QueryRow` | Runs a statement that yields at most one row. It takes a context, and its error comes from `Scan`. |
 | `ExecContext` | Runs a statement that returns no rows. `RowsAffected` counts what changed. |
 | `BeginTx` | Starts a transaction on one connection. |
 | `CopyFrom` | Loads rows into a table with COPY. |
@@ -59,11 +69,16 @@ These are the methods of `postgres.Pool`. Their signatures are in the [API refer
 | `Ping` | A round trip to the server, for health checks. |
 <!-- end table -->
 
-A context deadline ends a statement that runs too long. A server error is a `*postgres.PGError`, and its `Code` is the SQLSTATE. There is no `LISTEN`, `NOTIFY` or pipeline mode.
+A context deadline ends a statement that runs too long. A server error is a `*postgres.PGError`, and its `Code` is the SQLSTATE. `connect_timeout` in the address bounds a connect, 10 seconds unless set. There is no `LISTEN`, `NOTIFY` or pipeline mode.
 
 ## Reading rows
 
-`QueryContext` returns rows to loop over:
+The examples from here use this table:
+
+```sql file=postgres/schema.sql
+```
+
+`QueryContext` returns `*postgres.Rows`, which you loop over as `*sql.Rows`:
 
 ```go file=postgres/postgres.go region=query
 ```
@@ -73,7 +88,10 @@ A context deadline ends a statement that runs too long. A server error is a `*po
 ```go file=postgres/postgres.go region=row
 ```
 
-[PostgreSQL types](/docs/postgres-types) says how each column type scans.
+A server error carries its code, such as the one for a duplicate key:
+
+```go file=postgres/postgres.go region=unique
+```
 
 ## Transactions
 
@@ -82,7 +100,7 @@ A context deadline ends a statement that runs too long. A server error is a `*po
 ```go file=postgres/postgres.go region=tx
 ```
 
-`Commit` and `Rollback` end the transaction whatever they return, and a later call returns `postgres.ErrTxDone`. A `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`.
+`Commit` and `Rollback` end the transaction whatever they return, and a later call returns `postgres.ErrTxDone`. A `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`, because the next statement could run on another connection.
 
 A write or a `Commit` that returns a connection error may have been applied. Before you repeat a statement that must run once, look for what it would have written.
 
@@ -101,8 +119,8 @@ A write or a `Commit` that returns a connection error may have been applied. Bef
 
 | Option | Default | What it does |
 |---|---|---|
-| `WithMaxOpen` | 4 per CPU | Caps the connections to the server. |
-| `WithMaxIdlePerWorker` | a share of the cap | Caps the idle connections kept ready for each CPU. |
+| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server. |
+| `WithMaxIdlePerWorker` | the cap ÷ `GOMAXPROCS` | Caps the idle connections kept ready per `GOMAXPROCS`. |
 | `WithMaxLifetime` | `30m` | Retires a connection that has reached this age. |
 | `WithMaxIdleTime` | `5m` | Closes a connection unused for this long. |
 | `WithHealthCheck` | `30s` | How often idle connections are checked in the background. |
@@ -114,7 +132,9 @@ A write or a `Commit` that returns a connection error may have been applied. Bef
 
 ## From a handler
 
-A query waits for the network, so its route is marked `UsesDriver`. `WithEngine` ties the pool to the server. Open the pool after you register the routes, because it checks them when it opens:
+A query waits for the network. `UsesDriver` marks the route so that its handler runs off the [event loop](/docs/routing#dispatch-mode-async-sync-usesdriver), where it may wait. `WithEngine` ties the pool to the server's loops. Open it after you register the routes: it reads their settings once, as it opens.
 
 ```go file=postgres/postgres.go region=server
 ```
+
+`GET /users/2` answers `{"name":"grace"}`. [PostgreSQL types](/docs/postgres-types) says how each column type scans.

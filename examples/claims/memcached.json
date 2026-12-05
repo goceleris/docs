@@ -13,7 +13,7 @@
   ]
  },
  {
-  "text": "There is no TLS or SASL authentication",
+  "text": "There is no TLS and no SASL authentication.",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// TLS, SASL authentication, and server-side compression are not supported;"
@@ -63,7 +63,7 @@
   ]
  },
  {
-  "text": "A value may be a string, a byte slice, a number or a boolean.",
+  "text": "`Set` accepts a string, a byte slice, a number or a boolean, and `Get` returns it as text",
   "tests": [
    "memcached.TestValuesAndIncr"
   ]
@@ -115,24 +115,30 @@
   }
  },
  {
-  "text": "The list of servers is fixed.",
+  "text": "To add or remove a server, make a new client.",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// [ClusterClient] topology is static"
   }
  },
  {
-  "text": "A call waits for the network, so its route is marked `UsesDriver`.",
+  "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
   "tests": [
    "memcached.TestFromAHandler"
   ],
   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
  },
  {
-  "text": "Open the client after you register the routes, because it checks them when it opens:",
+  "text": "Open it after you register the routes: it reads their settings once, as it opens.",
   "pin": {
    "file": "config.go",
    "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
   }
+ },
+ {
+  "text": "It has every method in the table above.",
+  "tests": [
+   "memcached.TestCluster"
+  ]
  }
 ]

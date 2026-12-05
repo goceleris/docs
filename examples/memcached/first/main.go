@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"log"
 	"time"
@@ -12,10 +11,7 @@ import (
 )
 
 func main() {
-	addr := flag.String("addr", "localhost:11211", "memcached address")
-	flag.Parse()
-
-	client, err := memcached.NewClient(*addr)
+	client, err := memcached.NewClient("localhost:11211")
 	if err != nil {
 		log.Fatal(err)
 	}

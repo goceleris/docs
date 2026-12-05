@@ -14,7 +14,7 @@
       },
       {
         "name": "QueryRow",
-        "text": "Runs a statement that yields at most one row. Its error comes from `Scan`."
+        "text": "Runs a statement that yields at most one row. It takes a context, and its error comes from `Scan`."
       },
       {
         "name": "ExecContext",
@@ -56,7 +56,7 @@
       {
         "name": "WithMaxOpen",
         "text": "Caps the connections to the server.",
-        "default": "4 per CPU",
+        "default": "4 \u00d7 `GOMAXPROCS`",
         "pin": {
           "file": "driver/postgres/pool.go",
           "line": "o.cfg.MaxOpen = nw * 4"
@@ -64,8 +64,8 @@
       },
       {
         "name": "WithMaxIdlePerWorker",
-        "text": "Caps the idle connections kept ready for each CPU.",
-        "default": "a share of the cap",
+        "text": "Caps the idle connections kept ready per `GOMAXPROCS`.",
+        "default": "the cap \u00f7 `GOMAXPROCS`",
         "pin": {
           "file": "driver/postgres/pool.go",
           "line": "// WithMaxIdlePerWorker."

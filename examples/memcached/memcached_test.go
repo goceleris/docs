@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -30,15 +30,12 @@ func client(t *testing.T, name string, opts ...memcached.Option) *memcached.Clie
 
 // The first program, run against the server, prints what the page shows.
 func TestFirstProgram(t *testing.T) {
-	out, err := exec.Command("go", "run", "./first", "-addr", harness.Service(t, "DOCS_MEMCACHED")).CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v\n%s", err, out)
-	}
+	out := harness.RunAt(t, "first", "localhost:11211", harness.Service(t, "DOCS_MEMCACHED"))
 	want, err := os.ReadFile("first/output.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := "$ go run .\n" + string(out); got != string(want) {
+	if got := "$ go run .\n" + out; got != string(want) {
 		t.Errorf("got %q, the page shows %q", got, want)
 	}
 }
@@ -76,25 +73,43 @@ func TestAdd(t *testing.T) {
 	}
 }
 
-// Twenty clients increment at once and none is lost.
+// Twenty clients add a tag at once and none is lost.
 func TestCAS(t *testing.T) {
 	c := client(t, "DOCS_MEMCACHED")
-	if err := c.Set(ctx, "n", "0", time.Minute); err != nil {
+	if err := c.Set(ctx, "tags", "new", time.Minute); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup
-	for range 20 {
+	for i := range 20 {
 		wg.Go(func() {
-			if err := ex.Increment(ctx, c, "n"); err != nil {
+			if err := ex.AddTag(ctx, c, "tags", fmt.Sprint("t", i)); err != nil {
 				t.Error(err)
 			}
 		})
 	}
 	wg.Wait()
-	if got, _ := c.Get(ctx, "n"); got != "20" {
-		t.Errorf("%q", got)
+	got, _ := c.Get(ctx, "tags")
+	if n := len(strings.Split(got, ",")); n != 21 {
+		t.Errorf("%d tags: %q", n, got)
 	}
 }
+
+// "A cluster client has every method of the table."
+var _ interface {
+	Get(context.Context, string) (string, error)
+	GetMulti(context.Context, ...string) (map[string]string, error)
+	Gets(context.Context, string) (memcached.CASItem, error)
+	Set(context.Context, string, any, time.Duration) error
+	Add(context.Context, string, any, time.Duration) error
+	Replace(context.Context, string, any, time.Duration) error
+	CAS(context.Context, string, any, uint64, time.Duration) (bool, error)
+	Append(context.Context, string, string) error
+	Incr(context.Context, string, uint64) (uint64, error)
+	Delete(context.Context, string) error
+	Touch(context.Context, string, time.Duration) error
+	Flush(context.Context) error
+	Ping(context.Context) error
+} = (*memcached.ClusterClient)(nil)
 
 func TestFromAHandler(t *testing.T) {
 	addr := harness.Service(t, "DOCS_MEMCACHED")
@@ -132,6 +147,15 @@ func TestValuesAndIncr(t *testing.T) {
 		if err := c.Set(ctx, "typed", value, time.Minute); err != nil {
 			t.Errorf("%T: %v", value, err)
 		}
+	}
+	if err := c.Set(ctx, "typed", 42, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := c.Get(ctx, "typed"); got != "42" {
+		t.Errorf("a number comes back as %q", got)
+	}
+	if err := c.Set(ctx, "typed", true, time.Minute); err != nil {
+		t.Fatal(err)
 	}
 	if got, _ := c.Get(ctx, "typed"); got != "1" {
 		t.Errorf("a bool is stored as %q", got)

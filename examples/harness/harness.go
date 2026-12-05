@@ -14,9 +14,13 @@ import (
 	"time"
 
 	"crypto/tls"
+	"encoding/json"
+	"errors"
 	"github.com/goceleris/celeris"
 	"golang.org/x/net/http2"
 	"os"
+	"os/exec"
+	"path/filepath"
 )
 
 // Engines lists every engine that can run on this platform. A test that makes
@@ -233,6 +237,42 @@ func H2C() *http.Client {
 			return d.DialContext(ctx, network, addr)
 		},
 	}}
+}
+
+// RunAt runs the program in dir with the text old in its main.go replaced by
+// new, through a build overlay, and returns what it prints. A page's program
+// names localhost, and the test's server is elsewhere.
+func RunAt(t testing.TB, dir, old, new string) string {
+	t.Helper()
+	source, err := filepath.Abs(filepath.Join(dir, "main.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(code), old) {
+		t.Fatalf("%s does not contain %q", source, old)
+	}
+	tmp := t.TempDir()
+	replaced := filepath.Join(tmp, "main.go")
+	overlay := filepath.Join(tmp, "overlay.json")
+	entry, err := json.Marshal(map[string]map[string]string{"Replace": {source: replaced}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(
+		os.WriteFile(replaced, []byte(strings.ReplaceAll(string(code), old, new)), 0o600),
+		os.WriteFile(overlay, entry, 0o600),
+	); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("go", "run", "-overlay", overlay, "./"+dir).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	return string(out)
 }
 
 // Service returns the address of a server the check command starts, from its

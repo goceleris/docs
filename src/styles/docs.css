@@ -354,6 +354,10 @@
   .prose td code {
     white-space: normal;
   }
+  /* Room for the copy button above the first line of code. */
+  .prose pre {
+    padding-top: 2.5rem;
+  }
   .prose td[data-label]::before {
     content: attr(data-label) ": ";
     color: var(--text-muted);

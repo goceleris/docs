@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"log"
 
@@ -11,11 +10,8 @@ import (
 )
 
 func main() {
-	const local = "postgres://postgres:docs@localhost:5432/postgres"
-	dsn := flag.String("dsn", local, "database to connect to")
-	flag.Parse()
-
-	pool, err := postgres.Open(*dsn)
+	pool, err := postgres.Open(
+		"postgres://postgres:docs@localhost:5432/postgres")
 	if err != nil {
 		log.Fatal(err)
 	}

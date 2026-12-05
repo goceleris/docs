@@ -52,13 +52,30 @@ func nameOf(ctx context.Context, pool *postgres.Pool, id int) (string, error) {
 
 // docs:end row
 
+// docs:start unique
+
+// addUser reports whether the id was already taken.
+func addUser(
+	ctx context.Context, pool *postgres.Pool, id int, name string,
+) (bool, error) {
+	const insert = "INSERT INTO users VALUES ($1, $2)"
+	_, err := pool.ExecContext(ctx, insert, id, name)
+	var pgErr *postgres.PGError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation
+		return true, nil
+	}
+	return false, err
+}
+
+// docs:end unique
+
 // docs:start tx
 
 // rename gives two users a new name, or neither of them.
 func rename(
 	ctx context.Context, pool *postgres.Pool, a, b int, name string,
 ) error {
-	tx, err := pool.BeginTx(ctx, nil)
+	tx, err := pool.BeginTx(ctx, nil) // nil: the default isolation level
 	if err != nil {
 		return err
 	}
@@ -118,6 +135,7 @@ var (
 	NamesAbove = namesAbove
 	NameOf     = nameOf
 	Rename     = rename
+	AddUser    = addUser
 	OpenDB     = openDB
 	Load       = load
 )
