@@ -31,13 +31,14 @@ interface Raw {
   framework?: string;
   saturation_mode_rps?: Record<string, number>;
   rated_mode_p99_at_target_rps?: Record<string, number>;
+  latency_at_slo?: Record<string, Record<string, number>>;
 }
 
 /** workload -> servers, and workload -> configurations, that have a figure in any run. */
 function rawFigures(arch: string) {
   const servers = new Map<string, Set<string>>();
   const configs = new Map<string, Set<string>>();
-  /** workload -> servers with a rated figure. */
+  /** workload -> configurations with a published rated figure. */
   const rated = new Map<string, Set<string>>();
   for (const date of dates) {
     let text: string;
@@ -56,7 +57,12 @@ function rawFigures(arch: string) {
         if (broken && (/-h2$/.test(workload) || workload.startsWith("churn-"))) continue;
         (servers.get(workload) ?? servers.set(workload, new Set()).get(workload)!).add(server);
         (configs.get(workload) ?? configs.set(workload, new Set()).get(workload)!).add(b.name);
-        if ((b.rated_mode_p99_at_target_rps?.[workload] ?? 0) > 0) (rated.get(workload) ?? rated.set(workload, new Set()).get(workload)!).add(server);
+        // Published only while the old load generator paced at or under 80k/s, the next rate up included.
+        const under = (v: number) => !broken || v <= 80_000;
+        const next = (v: number) => [0.25, 0.5, 0.75, 0.9].map((x) => x * rps).find((t) => t > v * 1.001) ?? 0;
+        const top = (b.rated_mode_p99_at_target_rps?.[workload] ?? 0) > 0 && under(0.9 * rps);
+        const ladder = Object.values(b.latency_at_slo?.[workload] ?? {}).some((v) => under(Math.max(v, next(v))));
+        if (top || ladder) (rated.get(workload) ?? rated.set(workload, new Set()).get(workload)!).add(b.name);
       }
     }
   }
@@ -148,17 +154,14 @@ describe("every server with a figure is shown", () => {
       });
     }
 
-    test(`${arch}: every server with a rated figure has it in the latency view`, () => {
-      expect(raw.rated.size).toBeGreaterThan(20);
+    test(`${arch}: every configuration with a published rated figure has it in the latency view`, () => {
+      expect(raw.rated.size).toBeGreaterThan(10);
       const missing: string[] = [];
-      for (const [workload, servers] of raw.rated) {
-        const out = renderView(data, state({ view: "latency", w: workload, scope: "all", cat: "all" }), 99);
+      for (const [workload, ids] of raw.rated) {
+        // A server's own row is its fastest configuration; the rest are listed one by one.
+        const out = renderView(data, state({ view: "latency", w: workload, scope: "all", cat: "all", configs: true }), 99);
         const figured = new Set([...out.matchAll(/<tr[^>]*data-server="([^"]+)"[^>]*>[\s\S]*?<\/tr>/g)].filter((m) => /class="lat|class="held/.test(m[0])).map((m) => unescape(m[1]!)));
-        // A server's row is its fastest configuration, which may be one without a rated pass.
-        const picked = data.servers.filter((r) => r.cells[workload]?.u).map((r) => r.id);
-        for (const s of servers) if (picked.includes(s) && !figured.has(s)) missing.push(`${workload}: ${s}`);
-        const without = [...servers].filter((s) => !picked.includes(s));
-        for (const s of without) missing.push(`${workload}: ${s} has rated figures only on another configuration`);
+        for (const id of ids) if (!figured.has(id)) missing.push(`${workload}: ${id}`);
       }
       expect(missing).toEqual([]);
     });

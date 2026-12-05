@@ -533,8 +533,12 @@ function matrix(a: XArch, s: State, columns: number): string {
 
 export function rankWorkload(a: XArch, s: State): XWorkload {
   const pool = workloadsIn(a, category(a, s));
+  // The latency view opens where there is something to read: Celeris and the
+  // framework rival both with a published rated figure.
+  const rated = (w: XWorkload) => !!celerisOf(a).cells[w.id]?.u && !!rivalOn(a, s.scope, w.id)?.cells[w.id]?.u;
+  const first = s.view === "latency" ? [...RANK_DEFAULT.map((id) => pool.find((w) => w.id === id)), ...pool].find((w) => w && rated(w)) : undefined;
   return (
-    pool.find((w) => w.id === s.w) ??
+    pool.find((w) => w.id === s.w) ?? first ??
     RANK_DEFAULT.map((id) => pool.find((w) => w.id === id)).find(Boolean) ??
     pool[0]
   );
@@ -663,7 +667,7 @@ function latency(a: XArch, s: State, columns: number): string {
   const cellOf = (r: XRow) => r.cells[w.id];
   const rated = rows.filter((r) => cellOf(r)?.u);
   const head = `${workloadChooser(a, s, w, "w")}<div class="rankhead"><div><h2>${esc(w.name)}</h2><p class="hint">${esc(w.what)}</p></div></div>`;
-  if (!rated.length) return `${head}<div class="b-empty"><p>No rated passes on this workload.</p></div>`;
+  if (!rated.length) return `${head}<div class="b-empty"><p>No rated figures are published for this workload.</p></div>`;
 
   const loads = [...new Set(rated.flatMap((r) => (cellOf(r)!.l ?? []).map((p) => p[0])))].sort((x, y) => x - y);
   const perLoad = loads.length > 0;
@@ -675,25 +679,24 @@ function latency(a: XArch, s: State, columns: number): string {
   const shown = parts[Math.min(s.part, parts.length - 1)];
   // The bars of the ladder share one scale: the highest rate anyone held.
   const scale = Math.max(1, ...rated.flatMap((r) => cellOf(r)!.u!.map((x) => x ?? 0)));
-  const msText = (v: number | null | undefined) => (v == null ? dash("not recorded") : msShort(v));
 
   const value = (r: XRow, c: XCell, col: Col, who: string): string => {
     const at = (lines: string[]) => `data-stop data-cell="${col.id}"${tip(`${who} · ${w.name}`, lines)}`;
     const mine = r.server === "celeris" ? " me" : isLibrary(r) ? " lib" : "";
     if (perLoad) {
       const p = c.l?.find((x) => String(x[0]) === col.id);
-      if (!p) return `<td ${at(["No rated pass at this load"])} class="x">${dash("no rated pass")}</td>`;
+      if (!p) return `<td ${at(["No figure published at this load"])} class="x">${dash("no figure published")}</td>`;
       const lines = [`p99 ${f.ms(p[2])}`, ...(p[3] == null ? [] : [`p50 ${f.ms(p[3])}`]), ...(p[4] == null ? [] : [`p99.9 ${f.ms(p[4])}`]), `Offered ${f.exact(p[1])} requests per second`];
       return `<td ${at(lines)} class="lat${mine}"><span class="v">${msShort(p[2])}</span><small>${f.rps(p[1])}/s</small></td>`;
     }
     if (col.id === "top") {
-      if (c.t == null) return `<td ${at(["Not recorded"])} class="x">${dash("not recorded")}</td>`;
+      if (c.t == null) return `<td ${at(["No figure published"])} class="x">${dash("no figure published")}</td>`;
       return `<td ${at([`p99 ${f.ms(c.t)} at the top rated load`])} class="lat${mine}"><span class="v">${msShort(c.t)}</span></td>`;
     }
     const i = Number(col.id.slice(1));
     const rate = c.u![i];
     const words = `p99 under ${boundName(a.bounds[i]!)}`;
-    if (rate == null) return `<td ${at([`No rated load kept ${words}`])} class="x">${dash(`no rated load kept ${words}`)}</td>`;
+    if (rate == null) return `<td ${at([`No figure published for ${words}`])} class="x">${dash(`no figure published for ${words}`)}</td>`;
     return `<td ${at([`${f.exact(rate)} requests per second`, `The highest rated load with ${words}`])} class="held${mine}"><span class="hv"><span class="bar" aria-hidden="true"><i style="--v:${(rate / scale).toFixed(4)}"></i></span><span class="v">${f.rps(rate)}</span></span></td>`;
   };
 
@@ -709,7 +712,7 @@ function latency(a: XArch, s: State, columns: number): string {
       const sub = def ? "default configuration" : me ? "" : s.configs ? r.cfg : r.lang;
       const c = cellOf(r)!;
       const cells = shown
-        .map((col) => (c.u ? value(r, c, col, title) : `<td data-stop data-cell="${col.id}" class="x">${dash("no rated pass")}</td>`))
+        .map((col) => (c.u ? value(r, c, col, title) : `<td data-stop data-cell="${col.id}" class="x">${dash("no figure published")}</td>`))
         .join("");
       const cls = def ? "me def" : me ? "me" : isRival ? "rival" : isLibrary(r) ? "lib" : "";
       return `<tr${cls ? ` class="${cls}"` : ""} data-row data-server="${esc(r.id)}"><th scope="row" data-stop>${who}${isRival ? `<em class="libtag rivaltag">framework rival</em>` : me ? "" : libTag(r.kind)}${sub ? `<small>${esc(sub)}</small>` : ""}</th>${cells}</tr>`;

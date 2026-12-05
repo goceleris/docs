@@ -228,8 +228,12 @@ function aggregateScenario(scenario: string, entries: RawServerResult[], loadgen
   for (const sr of admitted) {
     const slo = sr.latency_at_slo?.[scenario];
     if (!slo) continue;
+    const saturation = sr.saturation_mode_rps?.[scenario] ?? 0;
     for (const [k, v] of Object.entries(slo)) {
-      if (finite(v) && ratedPublished(v, loadgen(sr))) (sloAcc[k] ||= []).push(v);
+      if (!finite(v)) continue;
+      // "The highest rate that stayed under the bound" also rests on the next rate up, the one that did not.
+      const next = RATED_FRACTIONS.map((x) => x * saturation).find((target) => target > v * 1.001) ?? 0;
+      if (ratedPublished(Math.max(v, next), loadgen(sr))) (sloAcc[k] ||= []).push(v);
     }
   }
   const latency_at_slo: Record<string, { mean: number; n: number }> = {};

@@ -458,11 +458,33 @@ describe("rated passes", () => {
     expect(load!.fraction).toBe(0.75);
   });
 
-  test("the switch for the load generator's pacing defect is off, and would act on version and rate alone", () => {
-    expect(DROP_AFFECTED_RATED).toBe(false);
-    expect(ratedPublished(500_000, "v1.4.13")).toBe(true);
-    expect(ratedPublished(500_000, "v1.4.13", true)).toBe(false);
+  test("figures above the pacing ceiling from an old load generator are not published", () => {
+    expect(DROP_AFFECTED_RATED).toBe(true);
+    expect(ratedPublished(500_000, "v1.4.13")).toBe(false);
+    expect(ratedPublished(500_000, "v1.4.13", false)).toBe(true);
     expect(ratedPublished(80_000, "v1.4.13", true)).toBe(true);
     expect(ratedPublished(500_000, "v1.4.15", true)).toBe(true);
+  });
+});
+
+describe("the published summary under the pacing rule", () => {
+  const run = (loadgen_version: string, saturation: number, slo: Record<string, number>) => {
+    const c = cell([srv("celeris-iouring-h1-async", { "get-json": saturation }, { latency_at_slo: { "get-json": slo }, rated_mode_p99_at_target_rps: { "get-json": 5e6 } })]);
+    c.summary.benchmark_config = { duration: 120e9, warmup: 30e9, loadgen_version };
+    return aggregateVersionArch("v1.0.0", "x86_64", [c], 0).servers["celeris-iouring-h1-async"]!.scenarios["get-json"]!;
+  };
+
+  test("a rate above the ceiling goes, and so does one whose failed next rate is above it", () => {
+    // saturation 100k: the rates are 25k, 50k, 75k and 90k.
+    const m = run("v1.4.13", 100_000, { "10": 50_000, "100": 75_000, "1000": 90_000 });
+    expect(Object.fromEntries(Object.entries(m.latency_at_slo!).map(([k, v]) => [k, v.mean]))).toEqual({ "10": 50_000 });
+    expect(m.rated_p99_ns).toBeUndefined();
+  });
+
+  test("a sweep wholly under the ceiling, or from the fixed load generator, is untouched", () => {
+    expect(Object.keys(run("v1.4.13", 80_000, { "10": 60_000, "1000": 72_000 }).latency_at_slo!)).toEqual(["10", "1000"]);
+    const fixed = run("v1.4.15", 1_000_000, { "10": 500_000, "1000": 900_000 });
+    expect(Object.keys(fixed.latency_at_slo!)).toEqual(["10", "1000"]);
+    expect(fixed.rated_p99_ns!.mean).toBe(5e6);
   });
 });

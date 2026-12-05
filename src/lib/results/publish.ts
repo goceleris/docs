@@ -42,11 +42,11 @@ export const passKept = (status: string | undefined) => !status || status === "o
 /**
  * loadgen's paced (rated) mode drove every rate from one scheduler goroutine
  * until PACING_FIX, and its release note calls results above PACING_CEILING_RPS
- * from older versions not comparable. The result files mark nothing, so they are
- * published as they stand. Setting DROP_AFFECTED_RATED to true leaves out every
- * rated figure from an old loadgen at a rate above the ceiling.
+ * from older versions not comparable. The result files mark nothing; with
+ * DROP_AFFECTED_RATED those figures are not published, decided from the loadgen
+ * version each run records, as the HTTP/2 and churn cells are.
  */
-export const DROP_AFFECTED_RATED: boolean = false;
+export const DROP_AFFECTED_RATED: boolean = true;
 export const PACING_FIX = "v1.4.15";
 export const PACING_CEILING_RPS = 80_000;
 
