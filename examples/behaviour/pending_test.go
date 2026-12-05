@@ -8,6 +8,8 @@ import (
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/docs/examples/harness"
+	"io"
+	"net/http"
 )
 
 // ---- Waiting for library changes ----
@@ -168,6 +170,61 @@ func TestDefectSetHeaderKeepsLaterValues(t *testing.T) {
 		})
 		if got := harness.Do(t, addr, "GET", "/").Header.Values("x-a"); strings.Join(got, ",") != "3,2" {
 			t.Errorf("x-a = %v, was [3 2] at the pinned commit", got)
+		}
+	})
+}
+
+// ---- Looks like a defect: binding ----
+
+// BindAll says a later source overwrites an earlier one. A default does too:
+// the query has no id, and its default replaces the id the path supplied.
+func TestDefectBindDefaultOverwrites(t *testing.T) {
+	type request struct {
+		ID int `param:"id" query:"id" default:"7"`
+	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/u/:id", func(c *celeris.Context) error {
+				var r request
+				if err := c.BindAll(&r); err != nil {
+					return err
+				}
+				return c.String(200, "%d", r.ID)
+			})
+		})
+		if got := harness.Do(t, addr, "GET", "/u/42"); got.Body != "7" {
+			t.Errorf("id = %q, was 7 at the pinned commit", got.Body)
+		}
+	})
+}
+
+// BindForm ignores a form body that does not parse: no error, and the fields
+// keep their defaults.
+func TestDefectBindFormIgnoresBadBody(t *testing.T) {
+	type request struct {
+		Name string `form:"name" default:"anon"`
+	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.POST("/", func(c *celeris.Context) error {
+				var r request
+				err := c.BindForm(&r)
+				return c.String(200, "%s %v", r.Name, err)
+			})
+		})
+		for contentType, body := range map[string]string{
+			"application/x-www-form-urlencoded": "name=%zz",
+			"multipart/form-data; boundary=b":   "garbage",
+		} {
+			res, err := http.Post("http://"+addr+"/", contentType, strings.NewReader(body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, _ := io.ReadAll(res.Body)
+			_ = res.Body.Close()
+			if string(got) != "anon <nil>" {
+				t.Errorf("%s: %q, was \"anon <nil>\" at the pinned commit", contentType, got)
+			}
 		}
 	})
 }
