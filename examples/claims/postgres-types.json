@@ -177,9 +177,12 @@
   ]
  },
  {
-  "text": "Scanned into `any`, each column type gives one Go type, through `Pool` or `database/sql`.",
+  "text": "A column reads into `any` as the same Go type through `Pool` and through `database/sql`.",
   "tests": [
-   "drivermatrix.TestMatrix"
+   "drivermatrix.TestMatrix",
+   "postgrestypes.TestArrayByQuery",
+   "postgrestypes.TestJSONB",
+   "postgrestypes.TestTimesAreUTC"
   ]
  },
  {

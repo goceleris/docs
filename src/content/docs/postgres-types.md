@@ -5,7 +5,7 @@ group: Data & Integration
 order: 6
 ---
 
-Scanned into `any`, each column type gives one Go type, through `Pool` or `database/sql`. The package is [`github.com/goceleris/celeris/driver/postgres`](https://pkg.go.dev/github.com/goceleris/celeris/driver/postgres), and [PostgreSQL](/docs/postgres) shows how to connect.
+A column reads into `any` as the same Go type through `Pool` and through `database/sql`. The package is [`github.com/goceleris/celeris/driver/postgres`](https://pkg.go.dev/github.com/goceleris/celeris/driver/postgres), and [PostgreSQL](/docs/postgres) shows how to connect.
 
 ## Reading columns
 
