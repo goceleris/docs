@@ -10,8 +10,8 @@ import (
 )
 
 // Clock sends the time every interval until the client leaves.
+// docs:start basic
 func Clock(s *celeris.Server, interval time.Duration) {
-	// docs:start basic
 	s.GET("/events", sse.New(sse.Config{
 		Handler: func(client *sse.Client) {
 			tick := time.NewTicker(interval)
@@ -32,12 +32,13 @@ func Clock(s *celeris.Server, interval time.Duration) {
 			}
 		},
 	})).Async()
-	// docs:end basic
 }
 
+// docs:end basic
+
 // Guarded rejects a client before the stream starts.
+// docs:start connect
 func Guarded(s *celeris.Server) {
-	// docs:start connect
 	s.GET("/private", sse.New(sse.Config{
 		OnConnect: func(c *celeris.Context, client *sse.Client) error {
 			if c.Query("token") != "secret" {
@@ -49,12 +50,13 @@ func Guarded(s *celeris.Server) {
 			_ = client.SendData("welcome")
 		},
 	})).Async()
-	// docs:end connect
 }
 
+// docs:end connect
+
 // News fans one event out to every subscriber.
+// docs:start broker
 func News(s *celeris.Server) (publish func(string), broker *sse.Broker) {
-	// docs:start broker
 	news := sse.NewBroker(sse.BrokerConfig{})
 	s.GET("/news", sse.New(sse.Config{
 		Handler: func(client *sse.Client) {
@@ -68,13 +70,14 @@ func News(s *celeris.Server) (publish func(string), broker *sse.Broker) {
 	publish = func(headline string) {
 		news.Publish(sse.Event{Data: headline}) // to every client
 	}
-	// docs:end broker
 	return publish, news
 }
 
+// docs:end broker
+
 // Resume replays what a returning client missed.
+// docs:start replay
 func Resume(s *celeris.Server, updates func(context.Context) <-chan string) {
-	// docs:start replay
 	history := sse.NewRingBuffer(1000) // the last 1000 events
 	s.GET("/feed", sse.New(sse.Config{
 		ReplayStore: history,
@@ -86,5 +89,6 @@ func Resume(s *celeris.Server, updates func(context.Context) <-chan string) {
 			}
 		},
 	})).Async()
-	// docs:end replay
 }
+
+// docs:end replay

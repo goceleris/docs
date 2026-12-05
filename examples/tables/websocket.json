@@ -10,11 +10,11 @@
     "rows": [
       {
         "name": "ReadMessage",
-        "text": "Returns the next message, in a copy you may keep."
+        "text": "Returns a copy of the next message, yours to keep."
       },
       {
         "name": "ReadMessageReuse",
-        "text": "Returns the next message in a buffer the next read reuses."
+        "text": "Avoids the copy: the buffer is overwritten by the next read."
       },
       {
         "name": "ReadJSON",
@@ -22,133 +22,106 @@
       },
       {
         "name": "NextReader",
-        "text": "Returns a reader over the next message."
+        "text": "An `io.Reader` over the next message."
       },
       {
         "name": "WriteMessage",
-        "text": "Sends a message."
+        "text": "Sends one message of the type you give."
       },
       {
         "name": "WriteText",
-        "text": "Sends a text message."
-      },
-      {
-        "name": "WriteBinary",
-        "text": "Sends a binary message."
+        "text": "The two common types.",
+        "same": [
+          "WriteBinary"
+        ]
       },
       {
         "name": "WriteJSON",
-        "text": "Encodes a value and sends it."
+        "text": "Encodes a value as a text message."
       },
       {
         "name": "NextWriter",
-        "text": "Returns a writer for one message. Close it to send."
+        "text": "Writes one message in pieces. Nothing is complete until `Close`."
       },
       {
         "name": "WritePreparedMessage",
-        "text": "Sends a message encoded once for many connections."
+        "text": "A message encoded once, for sending to many connections."
       },
       {
         "name": "WritePing",
-        "text": "Sends a ping."
+        "text": "Sends a ping. Pings from the client are answered for you."
       },
       {
         "name": "WriteControl",
-        "text": "Sends a control frame by a deadline."
+        "text": "A ping, pong or close frame with a write deadline."
       },
       {
         "name": "GracefulClose",
-        "text": "Sends a close frame and waits for the answer."
+        "text": "Sends a close frame with a code and waits for the client's."
       },
       {
         "name": "Close",
-        "text": "Closes the connection."
+        "text": "Drops the connection without the close handshake."
       },
       {
         "name": "Context",
-        "text": "Returns a context that is cancelled when the connection ends."
+        "text": "Cancelled when the connection ends."
       },
       {
         "name": "Param",
-        "text": "Returns a route parameter of the upgrade request."
-      },
-      {
-        "name": "Query",
-        "text": "Returns a query value of the upgrade request."
-      },
-      {
-        "name": "Header",
-        "text": "Returns a header of the upgrade request."
+        "text": "What the upgrade request carried, readable for the whole connection.",
+        "same": [
+          "Query",
+          "Header"
+        ]
       },
       {
         "name": "Locals",
-        "text": "Returns a value stored on the connection."
-      },
-      {
-        "name": "SetLocals",
-        "text": "Stores a value on the connection."
+        "text": "Values you keep on the connection.",
+        "same": [
+          "SetLocals"
+        ]
       },
       {
         "name": "Subprotocol",
-        "text": "Returns the negotiated subprotocol."
+        "text": "The one agreed in the handshake."
       },
       {
         "name": "IP",
-        "text": "Returns the peer address without the port."
-      },
-      {
-        "name": "RemoteAddr",
-        "text": "Returns the peer address."
-      },
-      {
-        "name": "LocalAddr",
-        "text": "Returns the local address."
+        "text": "The peer address, without and with its port.",
+        "same": [
+          "RemoteAddr"
+        ]
       },
       {
         "name": "SetReadLimit",
-        "text": "Changes the largest message for this connection."
-      },
-      {
-        "name": "SetReadDeadline",
-        "text": "Sets a read deadline on `Std`."
-      },
-      {
-        "name": "SetWriteDeadline",
-        "text": "Sets a write deadline."
+        "text": "Replaces `ReadLimit` for this connection."
       },
       {
         "name": "SetPingHandler",
-        "text": "Replaces the answer to a ping."
-      },
-      {
-        "name": "SetPongHandler",
-        "text": "Is called for each pong."
-      },
-      {
-        "name": "SetCloseHandler",
-        "text": "Is called for a close frame."
+        "text": "Replace the default handling of control frames.",
+        "same": [
+          "SetPongHandler",
+          "SetCloseHandler"
+        ]
       },
       {
         "name": "EnableWriteCompression",
-        "text": "Turns compression of later writes on or off."
-      },
-      {
-        "name": "SetCompressionLevel",
-        "text": "Sets the compression level."
-      },
-      {
-        "name": "BackpressureDropped",
-        "text": "Returns the number of inbound chunks dropped."
-      },
-      {
-        "name": "NetConn",
-        "text": "Returns the `net.Conn`, which is `nil` on the Linux engines."
+        "text": "Compression of later writes, when it was negotiated.",
+        "same": [
+          "SetCompressionLevel"
+        ]
       }
     ],
     "omit": {
-      "PingHandler": "getter of SetPingHandler",
-      "PongHandler": "getter of SetPongHandler",
-      "CloseHandler": "getter of SetCloseHandler"
+      "LocalAddr": "API reference",
+      "BackpressureDropped": "API reference",
+      "NetConn": "nil on the Linux engines",
+      "SetReadDeadline": "described in the warning",
+      "SetWriteDeadline": "API reference",
+      "PingHandler": "getter",
+      "PongHandler": "getter",
+      "CloseHandler": "getter"
     }
   },
   {
@@ -259,27 +232,27 @@
     "rows": [
       {
         "name": "Register",
-        "text": "Adds a connection. Defer the function it returns."
+        "text": "Adds a connection and returns the function that removes it: defer it."
       },
       {
         "name": "Broadcast",
-        "text": "Sends a message to every connection."
+        "text": "Encodes once and sends to all. A failed write goes to `OnSlowConn`."
       },
       {
         "name": "BroadcastPrepared",
-        "text": "Sends a message you encoded before."
+        "text": "For a message you send again and again."
       },
       {
         "name": "BroadcastFilter",
-        "text": "Sends to the connections your function selects."
+        "text": "Sends where your function returns `true`, as for a room."
       },
       {
         "name": "Len",
-        "text": "Returns the number of connections."
+        "text": "The number registered now."
       },
       {
         "name": "Close",
-        "text": "Closes every connection in the hub."
+        "text": "Closes every registered connection, and the hub takes no more."
       }
     ]
   },

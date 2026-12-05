@@ -6,7 +6,7 @@
     "headers": [
       "`Config` field",
       "Default",
-      "What it limits"
+      "What it cuts off"
     ],
     "rows": [
       {
@@ -16,7 +16,7 @@
           "file": "internal/resource/config.go",
           "line": "c.ReadHeaderTimeout = resolveTimeout(c.ReadHeaderTimeout, 10*time.Second, c.defaulted)"
         },
-        "text": "The time to read the request line and headers."
+        "text": "A client that is slow to send its headers."
       },
       {
         "name": "ReadTimeout",
@@ -25,7 +25,7 @@
           "file": "internal/resource/config.go",
           "line": "c.ReadTimeout = resolveTimeout(c.ReadTimeout, 60*time.Second, c.defaulted)"
         },
-        "text": "The time to read the whole request."
+        "text": "A request that takes this long to arrive."
       },
       {
         "name": "WriteTimeout",
@@ -34,7 +34,7 @@
           "file": "internal/resource/config.go",
           "line": "c.WriteTimeout = resolveTimeout(c.WriteTimeout, 60*time.Second, c.defaulted)"
         },
-        "text": "The time to write the response."
+        "text": "A response the client takes this long to accept."
       },
       {
         "name": "IdleTimeout",
@@ -43,7 +43,7 @@
           "file": "internal/resource/config.go",
           "line": "c.IdleTimeout = resolveTimeout(c.IdleTimeout, 600*time.Second, c.defaulted)"
         },
-        "text": "The time a keep-alive connection may sit idle."
+        "text": "A keep-alive connection with no requests."
       },
       {
         "name": "MaxRequestBodySize",
@@ -52,7 +52,7 @@
           "file": "internal/resource/config.go",
           "line": "const DefaultMaxRequestBodySize int64 = 4 << 20"
         },
-        "text": "The size of a request body."
+        "text": "Larger bodies are refused."
       },
       {
         "name": "ShutdownTimeout",
@@ -61,7 +61,7 @@
           "file": "server.go",
           "line": "shutdownTimeout = 30 * time.Second"
         },
-        "text": "The time to finish requests on shutdown."
+        "text": "How long shutdown waits for requests in flight."
       }
     ]
   }

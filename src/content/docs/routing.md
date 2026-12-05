@@ -9,7 +9,7 @@ A route is a method, a path pattern and one or more handlers.
 
 ## Register routes
 
-Each of these methods of the server registers one route:
+Each of these methods of the server registers one route. `listUsers`, `showUser` and the other names are handlers of yours:
 
 ```go file=routing/routing.go region=register
 ```
@@ -18,12 +18,12 @@ The last handler answers the request. The ones before it are [middleware](/docs/
 
 <!-- table: register -->
 
-| Method of `Server` | What it does |
+| Method of `Server` | What it registers |
 |---|---|
-| `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS` | Registers one method. `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` have the same signature. |
-| `Any` | Registers `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` at once. |
-| `Handle` | Registers any method string, such as `PROPFIND`. |
-| `Static` | Registers `GET` for the files under `root`. See [Static files](/docs/static-files). |
+| `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS` | One route for the method of the same name. |
+| `Any` | One call, seven routes: all the methods above. |
+| `Handle` | Takes the method as a string, such as `PROPFIND`. |
+| `Static` | A `GET` route for the files under a directory. See [Static files](/docs/static-files). |
 <!-- end table -->
 
 `Use` on the returned route adds more middleware, which runs immediately before the handler. Registering the same method and pattern again replaces the handler and logs a warning.
@@ -73,13 +73,12 @@ Read a parameter by the name it has in the pattern:
 
 <!-- table: params -->
 
-| Method of `Context` | What it does |
+| Method of `Context` | Gives |
 |---|---|
-| `Param` | Returns the value, or `""` if the route has no such parameter. |
-| `ParamDefault` | Returns the value, or `defaultValue` if it is absent or empty. |
-| `ParamInt` | Returns the value as an `int`, or an error. |
-| `ParamInt64` | Returns the value as an `int64`, or an error. |
-| `FullPath` | Returns the pattern that matched, such as `/users/:id`. |
+| `Param` | The value as a string, `""` when the pattern has no such name. |
+| `ParamDefault` | Falls back to your value when the parameter is absent or empty. |
+| `ParamInt`, `ParamInt64` | Parses an `int`, with an error you can answer with 400. |
+| `FullPath` | The pattern that matched, such as `/users/:id`, for logs and metrics. |
 <!-- end table -->
 
 > A parameter value is valid only until the handler returns. On the Linux engines it points into the connection's read buffer, which the next request overwrites.
@@ -140,8 +139,8 @@ Values are inserted as they are. Pass user input through `url.PathEscape` first.
 
 | Method of `Route` | What it does |
 |---|---|
-| `Name` | Names the route. Panics if the name is taken. |
-| `TryName` | Names the route. Returns `ErrDuplicateRouteName` if the name is taken. |
+| `Name` | Panics when another route already has the name. |
+| `TryName` | Returns `ErrDuplicateRouteName` in that case. |
 <!-- end table -->
 
 ## Dispatch mode: Async, Sync, UsesDriver
@@ -157,9 +156,9 @@ On a group, `Async` and `Sync` apply to the routes registered after them. A rout
 
 | Method of `Route` | What it does |
 |---|---|
-| `Async` | Runs the handlers off the event loop. |
-| `Sync` | Runs the handlers on the event loop. |
-| `UsesDriver` | Does what `Async` does. The name records that the handler calls a data store. |
+| `Async` | The handlers run on a goroutine of their own, where they may block. |
+| `Sync` | The handlers run on the event loop, whatever the group or server default says. |
+| `UsesDriver` | The same as `Async`. The name records that the handler calls a data store. |
 <!-- end table -->
 
 ## List the routes
@@ -173,7 +172,7 @@ On a group, `Async` and `Sync` apply to the routes registered after them. A rout
 
 | `RouteInfo` field | Type | Description |
 |---|---|---|
-| `Method` | `string` | The route's HTTP method. |
-| `Path` | `string` | The route's pattern. |
-| `HandlerCount` | `int` | The number of handlers, middleware included. |
+| `Method` | `string` | `GET`, `POST` and so on. |
+| `Path` | `string` | The pattern as registered. |
+| `HandlerCount` | `int` | Middleware and handler together. |
 <!-- end table -->

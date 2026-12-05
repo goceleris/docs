@@ -19,6 +19,7 @@ func main() {
 	})
 
 	// docs:start route
+	// In main, before the server starts:
 	s.GET("/users/:id", func(c *celeris.Context) error {
 		id, err := c.ParamInt("id")
 		if err != nil {

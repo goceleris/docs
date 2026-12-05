@@ -64,8 +64,8 @@
       },
       {
         "name": "WithMaxIdlePerWorker",
-        "text": "Caps the idle connections kept ready per `GOMAXPROCS`.",
-        "default": "the cap \u00f7 `GOMAXPROCS`",
+        "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`.",
+        "default": "the cap \u00f7 workers",
         "pin": {
           "file": "driver/postgres/pool.go",
           "line": "// WithMaxIdlePerWorker."

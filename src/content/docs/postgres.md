@@ -78,7 +78,7 @@ The examples from here use this table:
 ```sql file=postgres/schema.sql
 ```
 
-`QueryContext` returns `*postgres.Rows`, which you loop over as `*sql.Rows`:
+`QueryContext` returns `*postgres.Rows`, which you loop over like a `*sql.Rows`:
 
 ```go file=postgres/postgres.go region=query
 ```
@@ -120,7 +120,7 @@ A write or a `Commit` that returns a connection error may have been applied. Bef
 | Option | Default | What it does |
 |---|---|---|
 | `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server. |
-| `WithMaxIdlePerWorker` | the cap ÷ `GOMAXPROCS` | Caps the idle connections kept ready per `GOMAXPROCS`. |
+| `WithMaxIdlePerWorker` | the cap ÷ workers | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. |
 | `WithMaxLifetime` | `30m` | Retires a connection that has reached this age. |
 | `WithMaxIdleTime` | `5m` | Closes a connection unused for this long. |
 | `WithHealthCheck` | `30s` | How often idle connections are checked in the background. |

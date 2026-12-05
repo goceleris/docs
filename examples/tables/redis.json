@@ -10,68 +10,62 @@
     "rows": [
       {
         "name": "WithPassword",
-        "text": "Sets the password."
+        "text": "Authenticates with `AUTH`."
       },
       {
         "name": "WithUsername",
-        "text": "Sets the user name of a Redis ACL."
+        "text": "The ACL user for `AUTH`, on Redis 6 and later."
       },
       {
         "name": "WithDB",
-        "text": "Selects the database."
+        "text": "The database number `SELECT` would pick."
       },
       {
         "name": "WithPoolSize",
-        "text": "Limits the number of connections."
+        "text": "Caps the command connections."
       },
       {
         "name": "WithMaxIdlePerWorker",
-        "text": "Limits the idle connections each worker keeps."
+        "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`."
       },
       {
         "name": "WithMaxLifetime",
-        "text": "Replaces a connection after this long."
+        "text": "Retires a connection that has reached this age."
       },
       {
         "name": "WithMaxIdleTime",
-        "text": "Closes a connection idle for this long."
+        "text": "Closes a connection unused for this long."
       },
       {
         "name": "WithHealthCheckInterval",
-        "text": "Sets how often idle connections are checked. 30s unless set, and 0 turns it off."
+        "text": "How often idle connections are checked. 30s unless set, and 0 turns it off."
       },
       {
         "name": "WithDialTimeout",
-        "text": "Limits the connect and the handshake."
-      },
-      {
-        "name": "WithReadTimeout",
-        "text": "Advisory read timeout."
-      },
-      {
-        "name": "WithWriteTimeout",
-        "text": "Advisory write timeout."
-      },
-      {
-        "name": "WithEngine",
-        "text": "Shares the event loops of a Celeris server."
-      },
-      {
-        "name": "WithSocketBusyPoll",
-        "text": "Sets `SO_BUSY_POLL` on the connections, on Linux."
+        "text": "Bounds the connect and the handshake, each."
       },
       {
         "name": "WithForceRESP2",
-        "text": "Uses the RESP2 protocol."
+        "text": "Skips `HELLO` and speaks RESP2."
       },
       {
         "name": "WithProto",
-        "text": "Sets the preferred protocol, 2 or 3."
+        "text": "Asks for RESP2 or RESP3. RESP3 with fallback unless set."
       },
       {
         "name": "WithOnPush",
-        "text": "Receives the messages the server pushes."
+        "text": "Receives RESP3 push frames, such as client-side caching invalidations."
+      },
+      {
+        "name": "WithEngine",
+        "text": "Runs the client on a Celeris server's event loops."
       }
-    ]
+    ],
+    "omit": {
+      "WithReadTimeout": "advisory: the driver does not enforce it",
+      "WithWriteTimeout": "advisory: the driver does not enforce it",
+      "WithSocketBusyPoll": "Linux tuning, API reference",
+      "WithWorker": "returns a context"
+    }
   }
 ]

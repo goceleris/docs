@@ -9,6 +9,8 @@ order: 2
 
 ## A stream
 
+This route sends the time until the client leaves:
+
 ```go file=sse/events.go region=basic
 ```
 
@@ -16,18 +18,19 @@ Import `github.com/goceleris/celeris/middleware/sse`. The context is cancelled w
 
 Mark the route `Async`. Without it the stream holds an [event loop](/docs/engines) over HTTP/2, so the Linux engines refuse it there with a 500.
 
+Signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/middleware/sse).
+
 <!-- table: client -->
 
 | Method of `sse.Client` | What it does |
 |---|---|
-| `Send` | Sends an event. It returns an error once the stream has ended. Several goroutines may call it. |
-| `SendData` | Sends an event that has only data. |
-| `SendComment` | Sends a comment line, which browsers ignore. |
-| `Context` | Returns a context that is cancelled when the stream ends. |
-| `LastEventID` | Returns the `Last-Event-ID` header the client sent. |
-| `Close` | Ends the stream. Later sends return an error. |
-| `QueueDepth` | Returns the number of events waiting to be written. |
-| `DroppedEvents` | Returns the number of events dropped for a slow client. |
+| `Send` | Writes an event. It returns an error once the stream has ended, and several goroutines may call it. |
+| `SendData` | An event with data only. |
+| `SendComment` | A line browsers ignore, useful as a keep-alive of your own. |
+| `Context` | Cancelled when the stream ends. |
+| `LastEventID` | What a reconnecting browser sent, empty on a first connect. |
+| `Close` | Ends the stream: later sends fail. |
+| `QueueDepth`, `DroppedEvents` | With `MaxQueueDepth`, what waits and what was thrown away. |
 <!-- end table -->
 
 An `Event` has these fields:

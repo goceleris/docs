@@ -12,19 +12,19 @@
   ]
  },
  {
-  "text": "| `Any(path string, handlers ...HandlerFunc) []*Route` |",
+  "text": "| `Any` |",
   "tests": [
    "routing.TestAnyAndHandle"
   ]
  },
  {
-  "text": "| `Handle(method, path string, handlers ...HandlerFunc) *Route` |",
+  "text": "| `Handle` |",
   "tests": [
    "routing.TestAnyAndHandle"
   ]
  },
  {
-  "text": "| `Static(prefix, root string) *Route` |",
+  "text": "| `Static` |",
   "tests": [
    "routing.TestStatic"
   ]
@@ -62,7 +62,7 @@
   ]
  },
  {
-  "text": "| `ParamDefault(key, defaultValue string) string` |",
+  "text": "| `ParamDefault` |",
   "tests": [
    "routing.TestFullPathAndParams"
   ]
@@ -166,19 +166,19 @@
   ]
  },
  {
-  "text": "| `Name(name string) *Route` |",
+  "text": "| `Name` |",
   "tests": [
    "routing.TestNames"
   ]
  },
  {
-  "text": "| `TryName(name string) error` |",
+  "text": "| `TryName` |",
   "tests": [
    "routing.TestNames"
   ]
  },
  {
-  "text": "| `UsesDriver() *Route` |",
+  "text": "| `UsesDriver` |",
   "tests": [
    "routing.TestDispatch"
   ]
@@ -203,13 +203,13 @@
   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
  },
  {
-  "text": "| `Sync() *Route` |",
+  "text": "| `Sync` |",
   "tests": [
    "routing.TestDispatch"
   ]
  },
  {
-  "text": "| `Async() *Route` |",
+  "text": "| `Async` |",
   "tests": [
    "routing.TestDispatch"
   ],

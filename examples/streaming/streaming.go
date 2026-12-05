@@ -10,8 +10,8 @@ import (
 )
 
 // Count streams one line per tick.
+// docs:start stream
 func Count(s *celeris.Server) {
-	// docs:start stream
 	s.GET("/count", func(c *celeris.Context) error {
 		sw := c.StreamWriter()
 		if sw == nil { // a middleware is buffering the response
@@ -43,29 +43,33 @@ func Count(s *celeris.Server) {
 		}
 		return nil
 	}).Async()
-	// docs:end stream
 }
 
+// docs:end stream
+
 // Export sends a reader's content in one response.
+// docs:start reader
 func Export(s *celeris.Server, open func() io.Reader) {
-	// docs:start reader
 	s.GET("/export", func(c *celeris.Context) error {
 		return c.StreamReader(200, "text/csv", open())
 	})
-	// docs:end reader
 }
 
+// docs:end reader
+
 // Raw takes over the connection.
+// docs:start hijack
 func Raw(s *celeris.Server) {
-	// docs:start hijack
 	s.GET("/raw", func(c *celeris.Context) error {
 		conn, err := c.Hijack()
 		if err != nil {
 			return err
 		}
 		defer conn.Close()
-		_, err = io.WriteString(conn, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nraw\n")
+		const reply = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nraw\n"
+		_, err = io.WriteString(conn, reply)
 		return err
 	})
-	// docs:end hijack
 }
+
+// docs:end hijack

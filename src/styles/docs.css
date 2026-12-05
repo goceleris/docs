@@ -354,6 +354,12 @@
   .prose td code {
     white-space: normal;
   }
+  /* A long import path in a sentence wraps rather than widening the page. */
+  .prose p code,
+  .prose li code,
+  .prose blockquote code {
+    overflow-wrap: anywhere;
+  }
   /* Room for the copy button above the first line of code. */
   .prose pre {
     padding-top: 2.5rem;

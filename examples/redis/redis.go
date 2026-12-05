@@ -6,42 +6,42 @@ import (
 	"errors"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/driver/redis"
 )
 
 // Connect opens a client and reads a key.
+// docs:start connect
 func Connect(ctx context.Context, addr string) (string, error) {
-	// docs:start connect
 	client, err := redis.NewClient(addr, redis.WithPoolSize(16))
 	if err != nil {
 		return "", err
 	}
 	defer client.Close()
 
-	if err := client.Set(ctx, "greeting", "hello", time.Minute); err != nil {
-		return "", err
-	}
 	value, err := client.Get(ctx, "greeting")
 	if errors.Is(err, redis.ErrNil) {
 		return "", nil // no such key
 	}
 	return value, err
-	// docs:end connect
 }
+
+// docs:end connect
 
 // Any runs a command that has no typed method.
+// docs:start do
 func Any(ctx context.Context, client *redis.Client) (string, error) {
-	// docs:start do
 	return client.DoString(ctx, "ECHO", "any command")
-	// docs:end do
 }
 
+// docs:end do
+
 // Pipeline sends several commands at once.
-func Pipeline(ctx context.Context, client *redis.Client) (int64, string, error) {
-	// docs:start pipeline
+// docs:start pipeline
+func Pipeline(
+	ctx context.Context, client *redis.Client,
+) (int64, string, error) {
 	p := client.Pipeline()
 	defer p.Release()
 
@@ -59,12 +59,15 @@ func Pipeline(ctx context.Context, client *redis.Client) (int64, string, error) 
 		return n, "", nil
 	}
 	return n, strings.Clone(text), err
-	// docs:end pipeline
 }
 
+// docs:end pipeline
+
 // Transfer moves a balance unless another client changes it first.
-func Transfer(ctx context.Context, client *redis.Client, amount int, between func()) error {
-	// docs:start watch
+// docs:start watch
+func Transfer(
+	ctx context.Context, client *redis.Client, amount int, between func(),
+) error {
 	return client.Watch(ctx, func(tx *redis.Tx) error {
 		balance, err := client.Get(ctx, "balance")
 		if err != nil {
@@ -78,12 +81,15 @@ func Transfer(ctx context.Context, client *redis.Client, amount int, between fun
 		tx.Set("balance", n-amount, 0)
 		return tx.Exec(ctx) // ErrTxAborted if balance changed
 	}, "balance")
-	// docs:end watch
 }
 
+// docs:end watch
+
 // Listen receives published messages.
-func Listen(ctx context.Context, client *redis.Client, handle func(string)) (func() error, error) {
-	// docs:start subscribe
+// docs:start subscribe
+func Listen(
+	ctx context.Context, client *redis.Client, handle func(string),
+) (func() error, error) {
 	sub, err := client.Subscribe(ctx, "news")
 	if err != nil {
 		return nil, err
@@ -93,28 +99,31 @@ func Listen(ctx context.Context, client *redis.Client, handle func(string)) (fun
 			handle(msg.Payload)
 		}
 	}()
-	// docs:end subscribe
 	return sub.Close, nil
 }
 
+// docs:end subscribe
+
 // Cluster connects to a Redis Cluster.
+// docs:start cluster
 func Cluster(addrs []string) (*redis.ClusterClient, error) {
-	// docs:start cluster
 	return redis.NewClusterClient(redis.ClusterConfig{
 		Addrs: addrs, // a few nodes: the rest are discovered
 	})
-	// docs:end cluster
 }
 
+// docs:end cluster
+
 // Sentinel connects to the primary the sentinels name.
+// docs:start sentinel
 func Sentinel(addrs []string) (*redis.SentinelClient, error) {
-	// docs:start sentinel
 	return redis.NewSentinelClient(redis.SentinelConfig{
 		MasterName:    "primary",
 		SentinelAddrs: addrs,
 	})
-	// docs:end sentinel
 }
+
+// docs:end sentinel
 
 // Server uses a client from a handler.
 func Server(s *celeris.Server, addr string) (func() error, error) {

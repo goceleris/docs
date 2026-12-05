@@ -3,6 +3,7 @@ package redisexamples_test
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,22 @@ func client(t *testing.T, opts ...redis.Option) *redis.Client {
 	return c
 }
 
+// The first program, run against the server, prints what the page shows.
+func TestFirstProgram(t *testing.T) {
+	out := harness.RunAt(t, "first", "localhost:6379", harness.Service(t, "DOCS_REDIS"))
+	want, err := os.ReadFile("first/output.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := "$ go run .\n" + out; got != string(want) {
+		t.Errorf("got %q, the page shows %q", got, want)
+	}
+}
+
 func TestConnect(t *testing.T) {
+	if err := client(t).Set(ctx, "greeting", "hello", time.Minute); err != nil {
+		t.Fatal(err)
+	}
 	got, err := ex.Connect(ctx, harness.Service(t, "DOCS_REDIS"))
 	if got != "hello" || err != nil {
 		t.Fatal(got, err)

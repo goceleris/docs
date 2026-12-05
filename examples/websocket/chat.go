@@ -11,8 +11,8 @@ import (
 )
 
 // Echo answers every message with itself.
+// docs:start echo
 func Echo(s *celeris.Server) {
-	// docs:start echo
 	s.GET("/ws", websocket.New(websocket.Config{
 		Handler: func(c *websocket.Conn) {
 			for {
@@ -27,12 +27,13 @@ func Echo(s *celeris.Server) {
 		},
 		IdleTimeout: time.Minute,
 	}))
-	// docs:end echo
 }
 
+// docs:end echo
+
 // Origins accepts browsers from one other site.
+// docs:start origin
 func Origins(s *celeris.Server) {
-	// docs:start origin
 	s.GET("/feed", websocket.New(websocket.Config{
 		CheckOrigin: func(c *celeris.Context) bool {
 			origin, err := url.Parse(c.Header("origin"))
@@ -42,12 +43,13 @@ func Origins(s *celeris.Server) {
 			_ = c.WriteText([]byte("hello"))
 		},
 	}))
-	// docs:end origin
 }
 
+// docs:end origin
+
 // Room sends what one client says to all of them.
+// docs:start hub
 func Room(s *celeris.Server) *websocket.Hub {
-	// docs:start hub
 	room := websocket.NewHub(websocket.HubConfig{})
 	s.GET("/room", websocket.New(websocket.Config{
 		Handler: func(c *websocket.Conn) {
@@ -63,17 +65,19 @@ func Room(s *celeris.Server) *websocket.Hub {
 		},
 	}))
 	s.OnShutdown(func(context.Context) { room.Close() })
-	// docs:end hub
 	return room
 }
 
+// docs:end hub
+
 // Tune raises the garbage collector's target for large messages.
+// docs:start gc
 func Tune() celeris.Config {
-	// docs:start gc
 	cfg := celeris.Config{
 		Addr:      ":8080",
 		GCPercent: 400, // 0, the default, leaves the runtime alone
 	}
-	// docs:end gc
 	return cfg
 }
+
+// docs:end gc

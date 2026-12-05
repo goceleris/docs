@@ -1,25 +1,25 @@
 [
  {
-  "text": "It is in beta: its API is stable, and fixes to how it behaves may arrive in minor releases.",
+  "text": "`driver/redis` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
   "pin": {
    "file": "driver/redis/doc.go",
    "line": "// Status: beta. The exported API of the driver packages stays under the\n// compatibility check, but behaviour fixes"
   }
  },
  {
-  "text": "A missing key is the error `redis.ErrNil`.",
+  "text": "A missing key is the error `redis.ErrNil`:",
   "tests": [
    "redis.TestConnect"
   ]
  },
  {
-  "text": "A context deadline ends a command that waits for the server.",
+  "text": "A context deadline ends a command that waits for the server",
   "tests": [
    "redis.TestDeadline"
   ]
  },
  {
-  "text": "TLS is not supported: a `rediss://` address is refused.",
+  "text": "There is no TLS: a `rediss://` address is refused.",
   "tests": [
    "redis.TestNoTLS"
   ]
@@ -31,7 +31,7 @@
   ]
  },
  {
-  "text": "An error from a write does not prove that the write was not applied.",
+  "text": "A write that returns a connection error may have been applied.",
   "pin": {
    "file": "driver/redis/doc.go",
    "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
@@ -81,10 +81,16 @@
   ]
  },
  {
-  "text": "A command waits for the network, so mark its route `UsesDriver`.",
+  "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
   "tests": [
    "redis.TestFromAHandler"
   ],
   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "`go run .` prints the value, then the error for a missing key:",
+  "tests": [
+   "redis.TestFirstProgram"
+  ]
  }
 ]

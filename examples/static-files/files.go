@@ -11,15 +11,16 @@ import (
 )
 
 // Directory serves a directory under a prefix.
+// docs:start directory
 func Directory(s *celeris.Server, dir string) {
-	// docs:start directory
 	s.Static("/assets", dir) // GET /assets/css/site.css
-	// docs:end directory
 }
 
+// docs:end directory
+
 // App serves a single-page application beside an API.
+// docs:start middleware
 func App(s *celeris.Server, dir string) {
-	// docs:start middleware
 	s.Use(static.New(static.Config{
 		Root:     dir,
 		Prefix:   "/app",    // GET /app/...
@@ -27,8 +28,9 @@ func App(s *celeris.Server, dir string) {
 		MaxAge:   time.Hour, // Cache-Control: max-age=3600
 		Compress: true,      // use app.js.br or app.js.gz when present
 	}))
-	// docs:end middleware
 }
+
+// docs:end middleware
 
 // docs:start embed
 
@@ -50,8 +52,8 @@ func serveEmbedded(s *celeris.Server) error {
 func Embedded(s *celeris.Server) error { return serveEmbedded(s) }
 
 // One sends single files from handlers.
+// docs:start one
 func One(s *celeris.Server, reports string) {
-	// docs:start one
 	s.GET("/report", func(c *celeris.Context) error {
 		return c.File(reports + "/latest.pdf") // a path your code chose
 	})
@@ -62,5 +64,6 @@ func One(s *celeris.Server, reports string) {
 	s.GET("/theme.css", func(c *celeris.Context) error {
 		return c.FileFromFS("public/css/site.css", files)
 	})
-	// docs:end one
 }
+
+// docs:end one

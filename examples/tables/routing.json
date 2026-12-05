@@ -5,11 +5,12 @@
     "returns": "Route",
     "headers": [
       "Method of `Server`",
-      "What it does"
+      "What it registers"
     ],
     "rows": [
       {
         "name": "GET",
+        "text": "One route for the method of the same name.",
         "same": [
           "POST",
           "PUT",
@@ -17,20 +18,19 @@
           "PATCH",
           "HEAD",
           "OPTIONS"
-        ],
-        "text": "Registers one method. `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` have the same signature."
+        ]
       },
       {
         "name": "Any",
-        "text": "Registers `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` at once."
+        "text": "One call, seven routes: all the methods above."
       },
       {
         "name": "Handle",
-        "text": "Registers any method string, such as `PROPFIND`."
+        "text": "Takes the method as a string, such as `PROPFIND`."
       },
       {
         "name": "Static",
-        "text": "Registers `GET` for the files under `root`. See [Static files](/docs/static-files)."
+        "text": "A `GET` route for the files under a directory. See [Static files](/docs/static-files)."
       }
     ]
   },
@@ -62,28 +62,27 @@
     "match": "^(Param|FullPath)",
     "headers": [
       "Method of `Context`",
-      "What it does"
+      "Gives"
     ],
     "rows": [
       {
         "name": "Param",
-        "text": "Returns the value, or `\"\"` if the route has no such parameter."
+        "text": "The value as a string, `\"\"` when the pattern has no such name."
       },
       {
         "name": "ParamDefault",
-        "text": "Returns the value, or `defaultValue` if it is absent or empty."
+        "text": "Falls back to your value when the parameter is absent or empty."
       },
       {
         "name": "ParamInt",
-        "text": "Returns the value as an `int`, or an error."
-      },
-      {
-        "name": "ParamInt64",
-        "text": "Returns the value as an `int64`, or an error."
+        "text": "Parses an `int`, with an error you can answer with 400.",
+        "same": [
+          "ParamInt64"
+        ]
       },
       {
         "name": "FullPath",
-        "text": "Returns the pattern that matched, such as `/users/:id`."
+        "text": "The pattern that matched, such as `/users/:id`, for logs and metrics."
       }
     ]
   },
@@ -97,11 +96,11 @@
     "rows": [
       {
         "name": "Name",
-        "text": "Names the route. Panics if the name is taken."
+        "text": "Panics when another route already has the name."
       },
       {
         "name": "TryName",
-        "text": "Names the route. Returns `ErrDuplicateRouteName` if the name is taken."
+        "text": "Returns `ErrDuplicateRouteName` in that case."
       }
     ],
     "omit": {
@@ -121,15 +120,15 @@
     "rows": [
       {
         "name": "Async",
-        "text": "Runs the handlers off the event loop."
+        "text": "The handlers run on a goroutine of their own, where they may block."
       },
       {
         "name": "Sync",
-        "text": "Runs the handlers on the event loop."
+        "text": "The handlers run on the event loop, whatever the group or server default says."
       },
       {
         "name": "UsesDriver",
-        "text": "Does what `Async` does. The name records that the handler calls a data store."
+        "text": "The same as `Async`. The name records that the handler calls a data store."
       }
     ],
     "omit": {
@@ -149,15 +148,15 @@
     "rows": [
       {
         "name": "Method",
-        "text": "The route's HTTP method."
+        "text": "`GET`, `POST` and so on."
       },
       {
         "name": "Path",
-        "text": "The route's pattern."
+        "text": "The pattern as registered."
       },
       {
         "name": "HandlerCount",
-        "text": "The number of handlers, middleware included."
+        "text": "Middleware and handler together."
       }
     ]
   }

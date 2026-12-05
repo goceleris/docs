@@ -5,40 +5,67 @@ group: Data & Integration
 order: 2
 ---
 
-`driver/redis` is Celeris's Redis client. It is in beta: its API is stable, and fixes to how it behaves may arrive in minor releases.
+This is Celeris's Redis client. `driver/redis` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.
+
+## A first program
+
+Start a server on your machine:
+
+```sh
+docker run --rm -p 6379:6379 redis:7
+```
+
+Create a module and add Celeris to it:
+
+```sh
+mkdir hello && cd hello
+go mod init hello
+go get github.com/goceleris/celeris@latest
+```
+
+Save this as `main.go`. It stores a value, reads it back and reads a key that is not there:
+
+```go file=redis/first/main.go region=program
+```
+
+`go run .` prints the value, then the error for a missing key:
+
+```text file=redis/first/output.txt
+```
+
+## Encryption
+
+> There is no TLS: a `rediss://` address is refused. Commands, values and the password cross the network in the clear, so use a private network or a proxy that adds TLS.
 
 ## Connecting
+
+A missing key is the error `redis.ErrNil`:
 
 ```go file=redis/redis.go region=connect
 ```
 
-Import `github.com/goceleris/celeris/driver/redis`. A missing key is the error `redis.ErrNil`. A context deadline ends a command that waits for the server. Share one client between goroutines.
+A context deadline ends a command that waits for the server, and one client serves any number of goroutines. Its signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/driver/redis).
 
-The options of `NewClient`:
+`NewClient` takes these options:
 
 <!-- table: options -->
 
 | Function | What it does |
 |---|---|
-| `WithPassword` | Sets the password. |
-| `WithUsername` | Sets the user name of a Redis ACL. |
-| `WithDB` | Selects the database. |
-| `WithPoolSize` | Limits the number of connections. |
-| `WithMaxIdlePerWorker` | Limits the idle connections each worker keeps. |
-| `WithMaxLifetime` | Replaces a connection after this long. |
-| `WithMaxIdleTime` | Closes a connection idle for this long. |
-| `WithHealthCheckInterval` | Sets how often idle connections are checked. 30s unless set, and 0 turns it off. |
-| `WithDialTimeout` | Limits the connect and the handshake. |
-| `WithReadTimeout` | Advisory read timeout. |
-| `WithWriteTimeout` | Advisory write timeout. |
-| `WithEngine` | Shares the event loops of a Celeris server. |
-| `WithSocketBusyPoll` | Sets `SO_BUSY_POLL` on the connections, on Linux. |
-| `WithForceRESP2` | Uses the RESP2 protocol. |
-| `WithProto` | Sets the preferred protocol, 2 or 3. |
-| `WithOnPush` | Receives the messages the server pushes. |
+| `WithPassword` | Authenticates with `AUTH`. |
+| `WithUsername` | The ACL user for `AUTH`, on Redis 6 and later. |
+| `WithDB` | The database number `SELECT` would pick. |
+| `WithPoolSize` | Caps the command connections. |
+| `WithMaxIdlePerWorker` | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. |
+| `WithMaxLifetime` | Retires a connection that has reached this age. |
+| `WithMaxIdleTime` | Closes a connection unused for this long. |
+| `WithHealthCheckInterval` | How often idle connections are checked. 30s unless set, and 0 turns it off. |
+| `WithDialTimeout` | Bounds the connect and the handshake, each. |
+| `WithForceRESP2` | Skips `HELLO` and speaks RESP2. |
+| `WithProto` | Asks for RESP2 or RESP3. RESP3 with fallback unless set. |
+| `WithOnPush` | Receives RESP3 push frames, such as client-side caching invalidations. |
+| `WithEngine` | Runs the client on a Celeris server's event loops. |
 <!-- end table -->
-
-TLS is not supported: a `rediss://` address is refused.
 
 ## Commands
 
@@ -47,7 +74,7 @@ There are typed methods for strings, hashes, lists, sets, sorted sets, keys and 
 ```go file=redis/redis.go region=do
 ```
 
-> An error from a write does not prove that the write was not applied. Do not retry `Incr` or another command that must run once because its connection failed.
+A write that returns a connection error may have been applied. Before you repeat `Incr` or another command that must run once, read the value to see whether it changed.
 
 ## Pipelines
 
@@ -67,12 +94,16 @@ A pipeline sends its commands in one round trip:
 
 ## Publish and subscribe
 
+`Subscribe` returns a channel of the messages published to the names you give:
+
 ```go file=redis/redis.go region=subscribe
 ```
 
 `Publish` sends a message to a channel. `PSubscribe` takes patterns.
 
 ## Cluster
+
+Give a cluster client a few of the nodes, and it finds the rest:
 
 ```go file=redis/redis.go region=cluster
 ```
@@ -88,7 +119,7 @@ The client asks the sentinels which node is the primary and connects to it:
 
 ## From a handler
 
-A command waits for the network, so mark its route `UsesDriver`. `WithEngine` lets the client share the server's event loops. Open such a client after you register the routes:
+A command waits for the network. `UsesDriver` marks the route so that its handler runs off the [event loop](/docs/routing#dispatch-mode-async-sync-usesdriver), where it may wait. `WithEngine` lets the client share those loops. Open it after you register the routes: it reads their settings once, as it opens.
 
 ```go file=redis/redis.go region=server
 ```

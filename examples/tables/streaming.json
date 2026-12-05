@@ -9,23 +9,23 @@
     "rows": [
       {
         "name": "WriteHeader",
-        "text": "Sends the status and headers. Call it once, before the first `Write`."
+        "text": "Sends the status and headers, once, before the body."
       },
       {
         "name": "Write",
-        "text": "Sends a piece of the body. It returns an error once the client has gone."
+        "text": "Appends to the body. It fails once the client has gone."
       },
       {
         "name": "Flush",
-        "text": "Pushes written bytes towards the client."
+        "text": "Pushes what you wrote towards the client."
       },
       {
         "name": "Close",
-        "text": "Ends the body. Without it the body ends when the handler returns."
+        "text": "Marks the body complete. A return from the handler does it too."
       },
       {
         "name": "BytesWritten",
-        "text": "Returns the number of body bytes written."
+        "text": "Body bytes so far."
       }
     ]
   }

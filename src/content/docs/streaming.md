@@ -27,11 +27,11 @@ Mark the route `Async`. Over HTTP/2 on the Linux engines the handler runs for as
 
 | Method of `StreamWriter` | What it does |
 |---|---|
-| `WriteHeader` | Sends the status and headers. Call it once, before the first `Write`. |
-| `Write` | Sends a piece of the body. It returns an error once the client has gone. |
-| `Flush` | Pushes written bytes towards the client. |
-| `Close` | Ends the body. Without it the body ends when the handler returns. |
-| `BytesWritten` | Returns the number of body bytes written. |
+| `WriteHeader` | Sends the status and headers, once, before the body. |
+| `Write` | Appends to the body. It fails once the client has gone. |
+| `Flush` | Pushes what you wrote towards the client. |
+| `Close` | Marks the body complete. A return from the handler does it too. |
+| `BytesWritten` | Body bytes so far. |
 <!-- end table -->
 
 On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing. Elsewhere `Flush` pushes what you wrote to the client. > The writer does not wait for the client. On the Linux engines a response with more than 64 MiB unsent is cut: the write returns `celeris.ErrStreamRefused`. For a large response, write no faster than the client reads.

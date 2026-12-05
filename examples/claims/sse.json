@@ -82,7 +82,7 @@
   ]
  },
  {
-  "text": "| `Send(e Event) error` |",
+  "text": "| `Send` |",
   "tests": [
    "sse.TestSend"
   ]

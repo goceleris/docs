@@ -10,35 +10,34 @@
     "rows": [
       {
         "name": "Send",
-        "text": "Sends an event. It returns an error once the stream has ended. Several goroutines may call it."
+        "text": "Writes an event. It returns an error once the stream has ended, and several goroutines may call it."
       },
       {
         "name": "SendData",
-        "text": "Sends an event that has only data."
+        "text": "An event with data only."
       },
       {
         "name": "SendComment",
-        "text": "Sends a comment line, which browsers ignore."
+        "text": "A line browsers ignore, useful as a keep-alive of your own."
       },
       {
         "name": "Context",
-        "text": "Returns a context that is cancelled when the stream ends."
+        "text": "Cancelled when the stream ends."
       },
       {
         "name": "LastEventID",
-        "text": "Returns the `Last-Event-ID` header the client sent."
+        "text": "What a reconnecting browser sent, empty on a first connect."
       },
       {
         "name": "Close",
-        "text": "Ends the stream. Later sends return an error."
+        "text": "Ends the stream: later sends fail."
       },
       {
         "name": "QueueDepth",
-        "text": "Returns the number of events waiting to be written."
-      },
-      {
-        "name": "DroppedEvents",
-        "text": "Returns the number of events dropped for a slow client."
+        "text": "With `MaxQueueDepth`, what waits and what was thrown away.",
+        "same": [
+          "DroppedEvents"
+        ]
       }
     ],
     "omit": {

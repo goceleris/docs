@@ -9,6 +9,8 @@ Use `Static` for a directory, the static middleware for a single-page app, cachi
 
 ## A directory
 
+`Static` takes a URL prefix and a directory:
+
 ```go file=static-files/files.go region=directory
 ```
 
@@ -16,10 +18,14 @@ A missing file is a 404. A path that leads out of the directory, through `..` or
 
 ## The static middleware
 
+Import `github.com/goceleris/celeris/middleware/static` and add it with `Use`:
+
 ```go file=static-files/files.go region=middleware
 ```
 
 It answers `GET` and `HEAD`, sets `ETag` and `Last-Modified`, and answers 304 to a client that already has the file. A path with no file goes on to your routes. With `SPA` on it gets `index.html` instead, even where a route matches. So give the application a `Prefix` of its own.
+
+The [API reference](https://pkg.go.dev/github.com/goceleris/celeris/middleware/static) has the types.
 
 <!-- table: static -->
 
@@ -51,6 +57,8 @@ The middleware serves any `fs.FS`, such as files built into the binary:
 `fs.Sub` drops the `public` directory from the names, so `/static/css/site.css` serves `public/css/site.css`.
 
 ## One file from a handler
+
+Three methods of `Context` send a file:
 
 ```go file=static-files/files.go region=one
 ```

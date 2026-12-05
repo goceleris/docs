@@ -9,6 +9,8 @@ order: 3
 
 ## A server
 
+This route answers every message with itself:
+
 ```go file=websocket/chat.go region=echo
 ```
 
@@ -18,44 +20,33 @@ Import `github.com/goceleris/celeris/middleware/websocket`. A request that is no
 
 One goroutine may read while another writes.
 
+Signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/middleware/websocket).
+
 <!-- table: conn -->
 
 | Method of `websocket.Conn` | What it does |
 |---|---|
-| `ReadMessage` | Returns the next message, in a copy you may keep. |
-| `ReadMessageReuse` | Returns the next message in a buffer the next read reuses. |
+| `ReadMessage` | Returns a copy of the next message, yours to keep. |
+| `ReadMessageReuse` | Avoids the copy: the buffer is overwritten by the next read. |
 | `ReadJSON` | Reads a message and decodes it. |
-| `NextReader` | Returns a reader over the next message. |
-| `WriteMessage` | Sends a message. |
-| `WriteText` | Sends a text message. |
-| `WriteBinary` | Sends a binary message. |
-| `WriteJSON` | Encodes a value and sends it. |
-| `NextWriter` | Returns a writer for one message. Close it to send. |
-| `WritePreparedMessage` | Sends a message encoded once for many connections. |
-| `WritePing` | Sends a ping. |
-| `WriteControl` | Sends a control frame by a deadline. |
-| `GracefulClose` | Sends a close frame and waits for the answer. |
-| `Close` | Closes the connection. |
-| `Context` | Returns a context that is cancelled when the connection ends. |
-| `Param` | Returns a route parameter of the upgrade request. |
-| `Query` | Returns a query value of the upgrade request. |
-| `Header` | Returns a header of the upgrade request. |
-| `Locals` | Returns a value stored on the connection. |
-| `SetLocals` | Stores a value on the connection. |
-| `Subprotocol` | Returns the negotiated subprotocol. |
-| `IP` | Returns the peer address without the port. |
-| `RemoteAddr` | Returns the peer address. |
-| `LocalAddr` | Returns the local address. |
-| `SetReadLimit` | Changes the largest message for this connection. |
-| `SetReadDeadline` | Sets a read deadline on `Std`. |
-| `SetWriteDeadline` | Sets a write deadline. |
-| `SetPingHandler` | Replaces the answer to a ping. |
-| `SetPongHandler` | Is called for each pong. |
-| `SetCloseHandler` | Is called for a close frame. |
-| `EnableWriteCompression` | Turns compression of later writes on or off. |
-| `SetCompressionLevel` | Sets the compression level. |
-| `BackpressureDropped` | Returns the number of inbound chunks dropped. |
-| `NetConn` | Returns the `net.Conn`, which is `nil` on the Linux engines. |
+| `NextReader` | An `io.Reader` over the next message. |
+| `WriteMessage` | Sends one message of the type you give. |
+| `WriteText`, `WriteBinary` | The two common types. |
+| `WriteJSON` | Encodes a value as a text message. |
+| `NextWriter` | Writes one message in pieces. Nothing is complete until `Close`. |
+| `WritePreparedMessage` | A message encoded once, for sending to many connections. |
+| `WritePing` | Sends a ping. Pings from the client are answered for you. |
+| `WriteControl` | A ping, pong or close frame with a write deadline. |
+| `GracefulClose` | Sends a close frame with a code and waits for the client's. |
+| `Close` | Drops the connection without the close handshake. |
+| `Context` | Cancelled when the connection ends. |
+| `Param`, `Query`, `Header` | What the upgrade request carried, readable for the whole connection. |
+| `Locals`, `SetLocals` | Values you keep on the connection. |
+| `Subprotocol` | The one agreed in the handshake. |
+| `IP`, `RemoteAddr` | The peer address, without and with its port. |
+| `SetReadLimit` | Replaces `ReadLimit` for this connection. |
+| `SetPingHandler`, `SetPongHandler`, `SetCloseHandler` | Replace the default handling of control frames. |
+| `EnableWriteCompression`, `SetCompressionLevel` | Compression of later writes, when it was negotiated. |
 <!-- end table -->
 
 > A connection is never closed for being idle unless you set `IdleTimeout`. On the Linux engines `SetReadDeadline` returns `nil` and does nothing.
@@ -105,12 +96,12 @@ A `Hub` holds connections and sends one message to all of them:
 
 | Method of `websocket.Hub` | What it does |
 |---|---|
-| `Register` | Adds a connection. Defer the function it returns. |
-| `Broadcast` | Sends a message to every connection. |
-| `BroadcastPrepared` | Sends a message you encoded before. |
-| `BroadcastFilter` | Sends to the connections your function selects. |
-| `Len` | Returns the number of connections. |
-| `Close` | Closes every connection in the hub. |
+| `Register` | Adds a connection and returns the function that removes it: defer it. |
+| `Broadcast` | Encodes once and sends to all. A failed write goes to `OnSlowConn`. |
+| `BroadcastPrepared` | For a message you send again and again. |
+| `BroadcastFilter` | Sends where your function returns `true`, as for a room. |
+| `Len` | The number registered now. |
+| `Close` | Closes every registered connection, and the hub takes no more. |
 <!-- end table -->
 
 <!-- table: hub-config -->

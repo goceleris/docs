@@ -9,6 +9,8 @@ A handler returns an `error`. The server turns an error that no middleware handl
 
 ## Returning errors
 
+Return an `HTTPError` for what the client should see, and any other error for what it should not:
+
 ```go file=error-handling/errors.go region=return
 ```
 
@@ -26,9 +28,9 @@ An error returned after the response is written is not sent, and the response st
 
 | `HTTPError` field | Type | What it holds |
 |---|---|---|
-| `Code` | `int` | The status code of the response. |
-| `Message` | `string` | The body of the response. |
-| `Err` | `error` | The cause, which is not sent. |
+| `Code` | `int` | Becomes the response status. |
+| `Message` | `string` | Becomes the response body, as plain text. |
+| `Err` | `error` | Kept for `errors.Is` and logs. It is not sent. |
 <!-- end table -->
 
 `WithError` records the cause, so `errors.Is` and `errors.As` find it:
@@ -51,7 +53,7 @@ It receives the errors that reach the end of the chain. A middleware can handle 
 
 ## Panics
 
-A panic in a handler is answered with a 500, and the server keeps serving. To choose the response and the log, install the recovery middleware first:
+A panic in a handler is answered with a 500, and the server keeps serving. To choose the response and the log, install the [recovery middleware](https://pkg.go.dev/github.com/goceleris/celeris/middleware/recovery) first:
 
 ```go file=error-handling/errors.go region=recover
 ```

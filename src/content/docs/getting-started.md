@@ -9,6 +9,8 @@ You need Go 1.27.4 or newer. The same code runs on Celeris's io_uring and epoll 
 
 ## Install
 
+Create a module and add Celeris to it:
+
 ```sh file=getting-started/install.sh
 ```
 
@@ -68,14 +70,14 @@ The server also applies these limits:
 
 <!-- table: limits -->
 
-| `Config` field | Default | What it limits |
+| `Config` field | Default | What it cuts off |
 |---|---|---|
-| `ReadHeaderTimeout` | `10s` | The time to read the request line and headers. |
-| `ReadTimeout` | `60s` | The time to read the whole request. |
-| `WriteTimeout` | `60s` | The time to write the response. |
-| `IdleTimeout` | `600s` | The time a keep-alive connection may sit idle. |
-| `MaxRequestBodySize` | `4 MiB` | The size of a request body. |
-| `ShutdownTimeout` | `30s` | The time to finish requests on shutdown. |
+| `ReadHeaderTimeout` | `10s` | A client that is slow to send its headers. |
+| `ReadTimeout` | `60s` | A request that takes this long to arrive. |
+| `WriteTimeout` | `60s` | A response the client takes this long to accept. |
+| `IdleTimeout` | `600s` | A keep-alive connection with no requests. |
+| `MaxRequestBodySize` | `4 MiB` | Larger bodies are refused. |
+| `ShutdownTimeout` | `30s` | How long shutdown waits for requests in flight. |
 <!-- end table -->
 
 [Configuration](/docs/configuration) covers every field of `Config`.

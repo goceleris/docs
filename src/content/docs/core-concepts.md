@@ -9,6 +9,8 @@ A Celeris program registers middleware and routes on a server and starts it. Eac
 
 ## The server
 
+Build the server, register on it, then start it:
+
 ```go file=core-concepts/concepts.go region=lifecycle
 ```
 
@@ -29,6 +31,8 @@ They run in the order you add them:
 
 ```go file=core-concepts/concepts.go region=chain
 ```
+
+With the token, the route answers:
 
 ```text file=core-concepts/curl.txt
 ```

@@ -10,15 +10,15 @@
     "rows": [
       {
         "name": "Code",
-        "text": "The status code of the response."
+        "text": "Becomes the response status."
       },
       {
         "name": "Message",
-        "text": "The body of the response."
+        "text": "Becomes the response body, as plain text."
       },
       {
         "name": "Err",
-        "text": "The cause, which is not sent."
+        "text": "Kept for `errors.Is` and logs. It is not sent."
       }
     ]
   },
