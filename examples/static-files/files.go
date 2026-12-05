@@ -22,6 +22,7 @@ func App(s *celeris.Server, dir string) {
 	// docs:start middleware
 	s.Use(static.New(static.Config{
 		Root:     dir,
+		Prefix:   "/app",    // GET /app/...
 		SPA:      true,      // unknown paths get index.html
 		MaxAge:   time.Hour, // Cache-Control: max-age=3600
 		Compress: true,      // use app.js.br or app.js.gz when present
@@ -58,7 +59,7 @@ func One(s *celeris.Server, reports string) {
 		c.Attachment("report.pdf")                     // download, not display
 		return c.FileFromDir(reports, c.Param("name")) // a path from the client
 	})
-	s.GET("/logo", func(c *celeris.Context) error {
+	s.GET("/theme.css", func(c *celeris.Context) error {
 		return c.FileFromFS("public/css/site.css", files)
 	})
 	// docs:end one

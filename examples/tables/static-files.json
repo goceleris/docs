@@ -3,20 +3,70 @@
     "id": "static",
     "package": "middleware/static",
     "struct": "Config",
-    "headers": ["`static.Config` field", "Default", "What it does"],
+    "headers": [
+      "`static.Config` field",
+      "Default",
+      "What it does"
+    ],
     "rows": [
-      { "name": "Root", "text": "Serves the files below this directory." },
-      { "name": "FS", "text": "Serves the files of an `fs.FS`. It wins over `Root`." },
-      { "name": "Prefix", "default": "\"/\"", "text": "Serves under this URL path and strips it." },
-      { "name": "Index", "default": "\"index.html\"", "text": "Names the file served for a directory." },
-      { "name": "Browse", "default": "false", "text": "Lists a directory that has no index file." },
-      { "name": "SPA", "default": "false", "text": "Serves the index file for a path with no file." },
-      { "name": "MaxAge", "text": "Sends `Cache-Control` with this `max-age`." },
-      { "name": "Compress", "text": "Serves the `.br` or `.gz` file beside the one asked for." },
-      { "name": "Dotfiles", "default": "DotfilesIgnore", "pin": { "file": "middleware/static/config.go", "line": "// DotfilesIgnore (the default) answers such a request as if the file did" }, "text": "Hides, serves or refuses names that start with a dot." },
-      { "name": "AllowFilesystemRoot", "default": "false", "text": "Accepts a `Root` that is the whole filesystem." },
-      { "name": "Skip", "text": "Skips the middleware for the requests it returns `true` for." },
-      { "name": "SkipPaths", "text": "Skips the middleware for these exact paths." }
+      {
+        "name": "Root",
+        "text": "Serves the files below this directory."
+      },
+      {
+        "name": "FS",
+        "text": "Serves the files of an `fs.FS`. It wins over `Root`."
+      },
+      {
+        "name": "Prefix",
+        "default": "\"/\"",
+        "text": "Serves under this URL path and strips it."
+      },
+      {
+        "name": "Index",
+        "default": "\"index.html\"",
+        "text": "Names the file served for a directory."
+      },
+      {
+        "name": "Browse",
+        "default": "false",
+        "text": "Lists a directory that has no index file."
+      },
+      {
+        "name": "SPA",
+        "default": "false",
+        "text": "Serves the index file for a path with no file."
+      },
+      {
+        "name": "MaxAge",
+        "text": "Sends `Cache-Control` with this `max-age`."
+      },
+      {
+        "name": "Compress",
+        "text": "Serves the `.br` or `.gz` file beside the one asked for."
+      },
+      {
+        "name": "Dotfiles",
+        "default": "DotfilesIgnore",
+        "pin": {
+          "file": "middleware/static/config.go",
+          "line": "// DotfilesIgnore (the default) answers such a request as if the file did"
+        },
+        "text": "`DotfilesIgnore` answers 404 for a hidden name, `DotfilesDeny` 403, `DotfilesAllow` serves it."
+      },
+      {
+        "name": "AllowFilesystemRoot",
+        "default": "false",
+        "text": "Accepts a `Root` that is the whole filesystem."
+      },
+      {
+        "name": "Skip",
+        "text": "Skips the middleware for the requests it returns `true` for."
+      },
+      {
+        "name": "SkipPaths",
+        "text": "Skips the middleware for these exact paths."
+      }
     ]
   }
 ]

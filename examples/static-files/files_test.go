@@ -65,15 +65,15 @@ func TestMiddleware(t *testing.T) {
 			s.GET("/api/ping", func(c *celeris.Context) error { return c.String(200, "pong") })
 		})
 		// A path with a file is answered by the middleware, SPA or not.
-		r := status(t, addr, "/app.js", 200)
+		r := status(t, addr, "/app/app.js", 200)
 		if r.Body != "plain" || r.Header.Get("cache-control") != "public, max-age=3600" && !strings.Contains(r.Header.Get("cache-control"), "max-age=3600") {
 			t.Errorf("%q %v", r.Body, r.Header)
 		}
-		if got := status(t, addr, "/some/client/route", 200); got.Body != "home" {
+		if got := status(t, addr, "/app/some/client/route", 200); got.Body != "home" {
 			t.Errorf("SPA: %q", got.Body)
 		}
 		for encoding, body := range map[string]string{"gzip": "gzipped", "br": "brotli", "gzip, br": "brotli"} {
-			got := harness.Do(t, addr, "GET", "/app.js", "Accept-Encoding: "+encoding)
+			got := harness.Do(t, addr, "GET", "/app/app.js", "Accept-Encoding: "+encoding)
 			if got.Body != body {
 				t.Errorf("%s: %q", encoding, got.Body)
 			}
@@ -82,26 +82,30 @@ func TestMiddleware(t *testing.T) {
 		if etag == "" {
 			t.Fatal("no ETag")
 		}
-		if got := harness.Do(t, addr, "GET", "/app.js", "If-None-Match: "+etag); got.Status != 304 {
+		if got := harness.Do(t, addr, "GET", "/app/app.js", "If-None-Match: "+etag); got.Status != 304 {
 			t.Errorf("If-None-Match: %d", got.Status)
 		}
-		if got := harness.Do(t, addr, "GET", "/app.js", "If-Modified-Since: "+r.Header.Get("last-modified")); got.Status != 304 {
+		if got := harness.Do(t, addr, "GET", "/app/app.js", "If-Modified-Since: "+r.Header.Get("last-modified")); got.Status != 304 {
 			t.Errorf("If-Modified-Since: %d", got.Status)
 		}
 	})
 }
 
-// With SPA, a route for a path that is not a file is not reached: the
-// middleware answers it with the index file.
+// With SPA, every path under Prefix that is not a file gets the index file,
+// a route's path included. Routes outside the prefix are reached.
 func TestSPAAndRoutes(t *testing.T) {
 	dir := tree(t, map[string]string{"index.html": "home"})
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		pong := func(c *celeris.Context) error { return c.String(200, "pong") }
 		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
 			staticfiles.App(s, dir)
-			s.GET("/api/ping", func(c *celeris.Context) error { return c.String(200, "pong") })
+			s.GET("/api/ping", pong)
+			s.GET("/app/ping", pong)
 		})
-		if got := harness.Do(t, addr, "GET", "/api/ping"); got.Body != "home" {
-			t.Errorf("%q: the route answered", got.Body)
+		for path, body := range map[string]string{"/api/ping": "pong", "/app/ping": "home"} {
+			if got := harness.Do(t, addr, "GET", path); got.Body != body {
+				t.Errorf("%s = %q, want %q", path, got.Body, body)
+			}
 		}
 	})
 }
@@ -193,7 +197,7 @@ func TestSingleFiles(t *testing.T) {
 			t.Errorf("%q %v", got.Body, got.Header)
 		}
 		status(t, addr, "/reports/../files.go", 400)
-		status(t, addr, "/logo", 200)
+		status(t, addr, "/theme.css", 200)
 
 		part := harness.Do(t, addr, "GET", "/report", "Range: bytes=2-4")
 		if part.Status != 206 || part.Body != "234" || part.Header.Get("content-range") != "bytes 2-4/10" {
@@ -252,12 +256,16 @@ func TestSizeCap(t *testing.T) {
 	_ = f.Close()
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
 		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.Use(static.New(static.Config{Root: filepath.Dir(big), Prefix: "/mounted"}))
+			s.Static("/static", filepath.Dir(big))
 			s.GET("/big", func(c *celeris.Context) error { return c.File(big) })
 			s.GET("/fs", func(c *celeris.Context) error {
 				return c.FileFromFS("m", fstest.MapFS{"m": {Data: []byte("mapped")}})
 			})
 		})
 		status(t, addr, "/big", 413)
+		status(t, addr, "/static/big", 413)
+		status(t, addr, "/mounted/big", 413)
 		status(t, addr, "/fs", 200)
 	})
 }

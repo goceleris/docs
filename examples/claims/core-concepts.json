@@ -1,32 +1,14 @@
 [
  {
-  "text": "Each `Start` method blocks until the server stops:",
-  "tests": [
-   "core-concepts.TestLifecycle"
-  ]
- },
- {
   "text": "A second start on the same server returns `ErrAlreadyStarted`. `OnShutdown` hooks run before the `Start` call returns.",
   "tests": [
    "core-concepts.TestLifecycle"
   ]
  },
  {
-  "text": "A middleware calls `c.Next()` to run the rest of the chain:",
-  "tests": [
-   "core-concepts.TestChain"
-  ]
- },
- {
   "text": "`Next` returns the first error from further down the chain, so a middleware can handle it or pass it on.",
   "tests": [
    "core-concepts.TestNextReturnsError"
-  ]
- },
- {
-  "text": "A handler that returns without writing a response and without calling `Next` lets the chain go on.",
-  "tests": [
-   "core-concepts.TestChain"
   ]
  },
  {
@@ -85,9 +67,47 @@
   ]
  },
  {
-  "text": "On the Linux engines a handler runs on an event loop that also serves other connections.",
+  "text": "Call `Use` before the first route, and register everything before you start.",
+  "tests": [
+   "routing.TestServerUseAfterRoute"
+  ]
+ },
+ {
+  "text": "`Start`, `StartWithContext` and the two listener forms block until the server stops.",
+  "tests": [
+   "core-concepts.TestLifecycle"
+  ]
+ },
+ {
+  "text": "A middleware calls `c.Next()` when it wants to act after the rest of the chain, as `logSlow` does. One that only checks something can return `nil`: the chain goes on by itself.",
+  "tests": [
+   "core-concepts.TestChain"
+  ]
+ },
+ {
+  "text": "Linux has its own engines, `IOUring`, `Epoll` and `Adaptive`, which is the default there. Other systems run `Std`",
+  "tests": [
+   "getting-started.TestDefaultEngine"
+  ]
+ },
+ {
+  "text": "`Std`, built on `net/http`, which also serves HTTP/1.1 under `H2C`.",
+  "tests": [
+   "core-concepts.TestPageProtocolTable"
+  ]
+ },
+ {
+  "text": "While it waits for a database or another service, other connections on that loop wait too.",
   "tests": [
    "routing.TestDispatch"
   ]
+ },
+ {
+  "text": "Mark such a route `Async`:",
+  "tests": [
+   "routing.TestDispatch",
+   "core-concepts.TestBlocking"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
  }
 ]

@@ -5,7 +5,7 @@ group: Routing & Handlers
 order: 6
 ---
 
-`Static` serves a directory. The static middleware does the same with options, and `Context` has methods that send one file.
+Use `Static` for a directory, the static middleware for a single-page app, caching or embedded files, and a `Context` method for one file.
 
 ## A directory
 
@@ -19,9 +19,7 @@ A missing file is a 404. A path that leads out of the directory, through `..` or
 ```go file=static-files/files.go region=middleware
 ```
 
-It answers `GET` and `HEAD`, sets `ETag` and `Last-Modified`, and answers 304 to a client that already has the file. A path with no file goes on to your routes.
-
-> With `SPA` on, every `GET` that matches no file gets `index.html`, your `GET` routes included. Mount the application under a `Prefix` if it shares paths with an API.
+It answers `GET` and `HEAD`, sets `ETag` and `Last-Modified`, and answers 304 to a client that already has the file. A path with no file goes on to your routes. With `SPA` on it gets `index.html` instead, even where a route matches. So give the application a `Prefix` of its own.
 
 <!-- table: static -->
 
@@ -33,9 +31,9 @@ It answers `GET` and `HEAD`, sets `ETag` and `Last-Modified`, and answers 304 to
 | `Index` | `"index.html"` | Names the file served for a directory. |
 | `Browse` | `false` | Lists a directory that has no index file. |
 | `SPA` | `false` | Serves the index file for a path with no file. |
-| `MaxAge` | none | Sends `Cache-Control` with this `max-age`. |
-| `Compress` | none | Serves the `.br` or `.gz` file beside the one asked for. |
-| `Dotfiles` | `DotfilesIgnore` | Hides, serves or refuses names that start with a dot. |
+| `MaxAge` | `0` | Sends `Cache-Control` with this `max-age`. |
+| `Compress` | `false` | Serves the `.br` or `.gz` file beside the one asked for. |
+| `Dotfiles` | `DotfilesIgnore` | `DotfilesIgnore` answers 404 for a hidden name, `DotfilesDeny` 403, `DotfilesAllow` serves it. |
 | `AllowFilesystemRoot` | `false` | Accepts a `Root` that is the whole filesystem. |
 | `Skip` | none | Skips the middleware for the requests it returns `true` for. |
 | `SkipPaths` | none | Skips the middleware for these exact paths. |
@@ -45,26 +43,30 @@ It answers `GET` and `HEAD`, sets `ETag` and `Last-Modified`, and answers 304 to
 
 ## Embedded files
 
+The middleware serves any `fs.FS`, such as files built into the binary:
+
 ```go file=static-files/files.go region=embed
 ```
+
+`fs.Sub` drops the `public` directory from the names, so `/static/css/site.css` serves `public/css/site.css`.
 
 ## One file from a handler
 
 ```go file=static-files/files.go region=one
 ```
 
-| Method | The path | Outside the directory |
+| Method | What it does with the path | A path that leads elsewhere |
 |---|---|---|
-| `File` | Opened as given. | Not checked. |
-| `FileFromDir` | Joined to a directory. | A 400. |
-| `FileFromFS` | Opened in an `fs.FS`. | Up to the `fs.FS`. |
+| `File` | Opens it as given. | Is not checked. |
+| `FileFromDir` | Joins it to your directory. | Is refused with 400. |
+| `FileFromFS` | Opens it in an `fs.FS`. | Is up to the `fs.FS`. |
 
-Pass a path from a client only to `FileFromDir`. `File` and `FileFromDir` also serve hidden files.
+> Pass a path from a client only to `FileFromDir`. It serves hidden files too, so keep none in that directory.
 
 `Attachment` asks the browser to download the response, and `Inline` to display it.
 
 ## Large files and ranges
 
-`File`, `FileFromDir` and `FileFromFS` send files up to 100 MiB. A larger file is a 413, so send it with a [stream](/docs/streaming).
+These methods, `Static` and the middleware send files up to 100 MiB. A larger file is refused with 413. Send it with a [stream](/docs/streaming).
 
 A request for one byte range gets 206 and that part. A range outside the file gets 416. A request for several ranges gets the whole file.

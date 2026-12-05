@@ -3,7 +3,6 @@ package concepts
 
 import (
 	"context"
-	"errors"
 	"log"
 	"strings"
 	"time"
@@ -16,7 +15,7 @@ func Lifecycle(ctx context.Context, cleanup func()) error {
 	// docs:start lifecycle
 	s := celeris.New(celeris.Config{Addr: ":8080"})
 
-	s.Use(timing)                 // middleware first
+	s.Use(logSlow)                // middleware first
 	s.GET("/users/:id", showUser) // then routes
 	s.OnShutdown(func(context.Context) {
 		cleanup() // close what the handlers use
@@ -27,7 +26,6 @@ func Lifecycle(ctx context.Context, cleanup func()) error {
 	return err
 }
 
-func timing(c *celeris.Context) error   { return c.Next() }
 func showUser(c *celeris.Context) error { return c.String(200, "%s", c.Param("id")) }
 
 // docs:start middleware
@@ -51,11 +49,13 @@ func requireToken(c *celeris.Context) error {
 
 // Chain registers a route behind the two middlewares.
 func Chain(s *celeris.Server) {
-	s.Use(logSlow, requireToken)
-	s.GET("/", func(c *celeris.Context) error { return c.String(200, "ok") })
+	// docs:start chain
+	s.Use(logSlow, requireToken) // in this order
+	s.GET("/", func(c *celeris.Context) error {
+		return c.String(200, "ok")
+	})
+	// docs:end chain
 }
-
-var errNoUser = errors.New("no such user")
 
 // Values passes a value from middleware to a handler.
 func Values(s *celeris.Server) {
@@ -67,7 +67,7 @@ func Values(s *celeris.Server) {
 	s.GET("/tenant", func(c *celeris.Context) error {
 		tenant, ok := c.Get("tenant")
 		if !ok {
-			return errNoUser
+			return celeris.NewHTTPError(500, "no tenant")
 		}
 		return c.String(200, "%v", tenant)
 	})
@@ -84,4 +84,17 @@ func Background(s *celeris.Server, audit func(name string, body []byte)) {
 		return c.NoContent(202)
 	})
 	// docs:end background
+}
+
+// Blocking marks a route that waits.
+func Blocking(s *celeris.Server, query func() (string, error)) {
+	// docs:start blocking
+	s.GET("/report", func(c *celeris.Context) error {
+		report, err := query() // a database call: it waits
+		if err != nil {
+			return err
+		}
+		return c.String(200, "%s", report)
+	}).Async()
+	// docs:end blocking
 }

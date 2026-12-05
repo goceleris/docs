@@ -324,6 +324,9 @@ func render(src *source, s spec) (string, error) {
 			}
 			// A no-break space keeps "4 MiB" on one line.
 			value := "none"
+			if zero := zeroValue[first.signature]; zero != "" && r.Default == "" && !src.assigns(s.Package, r.Name) {
+				value = "`" + zero + "`"
+			}
 			switch {
 			case strings.HasPrefix(r.Default, "a "), strings.HasPrefix(r.Default, "an "), strings.HasPrefix(r.Default, "the "):
 				value = r.Default // a description, not a Go value
@@ -346,6 +349,23 @@ func render(src *source, s spec) (string, error) {
 		return "", fmt.Errorf("no row for %s (add one, or omit it with a reason)", strings.Join(missing, ", "))
 	}
 	return b.String(), nil
+}
+
+// The zero value shown for a field of these types that no code of its package
+// gives another value.
+var zeroValue = map[string]string{"bool": "false", "time.Duration": "0"}
+
+// assigns reports whether the package sets a field of that name on a value.
+func (s *source) assigns(pkg, field string) bool {
+	files, _ := filepath.Glob(filepath.Join(s.dir, pkg, "*.go"))
+	set := regexp.MustCompile(`\b(cfg|c|config)\.` + field + `\s*=[^=]`)
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err == nil && !strings.HasSuffix(file, "_test.go") && set.Match(data) {
+			return true
+		}
+	}
+	return false
 }
 
 // How a default written for a reader appears in Go.

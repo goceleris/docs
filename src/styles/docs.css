@@ -310,6 +310,14 @@
   /* Code reads as typed: no "!=" drawn as one sign, no fused "//". */
   font-variant-ligatures: none;
 }
+/* A page has at most one blockquote, and it is a warning. */
+.prose blockquote::before {
+  content: "Note";
+  display: block;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
 .docs-nav .dir,
 .docs-nav .t {
   display: block;

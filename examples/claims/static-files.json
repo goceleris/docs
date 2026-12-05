@@ -26,7 +26,7 @@
   ]
  },
  {
-  "text": "With `SPA` on, every `GET` that matches no file gets `index.html`, your `GET` routes included.",
+  "text": "With `SPA` on it gets `index.html` instead, even where a route matches.",
   "tests": [
    "static-files.TestSPAAndRoutes"
   ]
@@ -74,13 +74,13 @@
   ]
  },
  {
-  "text": "| `FileFromDir` | Joined to a directory. | A 400. |",
+  "text": "| `FileFromDir` | Joins it to your directory. | Is refused with 400. |",
   "tests": [
    "static-files.TestSingleFiles"
   ]
  },
  {
-  "text": "`File` and `FileFromDir` also serve hidden files.",
+  "text": "It serves hidden files too",
   "tests": [
    "static-files.TestHandlerServesHidden"
   ]
@@ -92,7 +92,7 @@
   ]
  },
  {
-  "text": "`File`, `FileFromDir` and `FileFromFS` send files up to 100 MiB. A larger file is a 413",
+  "text": "These methods, `Static` and the middleware send files up to 100 MiB. A larger file is refused with 413.",
   "tests": [
    "static-files.TestSizeCap"
   ]

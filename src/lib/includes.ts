@@ -47,6 +47,9 @@ export function readInclude(file: string, region?: string): string {
 	if (region && (!found || open || out.length === 0)) {
 		throw new Error(`docs include: no region "${region}" in examples/${file}`);
 	}
+	// A blank line before a closing marker is not part of the snippet.
+	while (out.length && !out[0].trim()) out.shift();
+	while (out.length && !out[out.length - 1].trim()) out.pop();
 	return dedent(out).join("\n");
 }
 

@@ -112,6 +112,17 @@ func TestBackgroundCopies(t *testing.T) {
 	})
 }
 
+func TestBlocking(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			concepts.Blocking(s, func() (string, error) { return "report", nil })
+		})
+		if got := harness.Do(t, addr, "GET", "/report"); got.Body != "report" {
+			t.Errorf("%d %q", got.Status, got.Body)
+		}
+	})
+}
+
 // "Start returns ErrAlreadyStarted on a server that has been started."
 // "OnShutdown hooks run before the Start call returns."
 func TestLifecycle(t *testing.T) {
