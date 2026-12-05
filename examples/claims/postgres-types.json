@@ -12,14 +12,6 @@
   ]
  },
  {
-  "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them.",
-  "tests": [
-   "postgrestypes.TestPoolBytesAreTheWireBytes",
-   "postgrestypes.TestJSONB",
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
   "text": "The driver decodes these arrays:",
   "tests": [
    "drivermatrix.TestMatrix"
@@ -29,13 +21,6 @@
   "text": "The driver has no decoder for",
   "tests": [
    "drivermatrix.TestMatrix"
-  ]
- },
- {
-  "text": "Cast such a column to text in the query, and it reads into a `string`:",
-  "tests": [
-   "postgrestypes.TestExamples",
-   "postgrestypes.TestNoDecoder"
   ]
  },
  {
@@ -110,12 +95,6 @@
   ]
  },
  {
-  "text": "what follows holds for `Pool` and `database/sql` unless it says otherwise.",
-  "tests": [
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
   "text": "A query with arguments, or a prepared statement, gets its results in PostgreSQL's binary form, and a query without them gets text.",
   "tests": [
    "drivermatrix.TestMatrix",
@@ -135,13 +114,6 @@
   ]
  },
  {
-  "text": "Dates and timestamps come back in UTC, and BC dates and years past 2292 read correctly.",
-  "tests": [
-   "postgrestypes.TestTimesAreUTC",
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
   "text": "For a column that can be NULL, scan into the matching `sql.Null*` type",
   "tests": [
    "drivermatrix.TestMatrix"
@@ -151,12 +123,6 @@
   "text": "A NULL `bytea` leaves a `[]byte` nil.",
   "tests": [
    "postgrestypes.TestNullBytes"
-  ]
- },
- {
-  "text": "On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error, where `database/sql` returns an error.",
-  "tests": [
-   "postgrestypes.TestNullIntoPlainDestination"
   ]
  },
  {
@@ -205,25 +171,65 @@
   ]
  },
  {
-  "text": "These Go values work for these column types:",
-  "tests": [
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
   "text": "An `int` also works for `int8`, and a `string` for `varchar` and `jsonb`.",
   "tests": [
    "postgrestypes.TestMoreArguments"
   ]
  },
  {
-  "text": "On `Pool`, some arguments that `database/sql` converts are errors.",
+  "text": "Scanned into `any`, each column type gives one Go type, through `Pool` or `database/sql`.",
   "tests": [
    "drivermatrix.TestMatrix"
   ]
  },
  {
-  "text": "`Pool` rejects these:",
+  "text": "Dates and timestamps come back in UTC.",
+  "tests": [
+   "postgrestypes.TestTimesAreUTC"
+  ]
+ },
+ {
+  "text": "On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error. `database/sql` returns an error.",
+  "tests": [
+   "postgrestypes.TestNullIntoPlainDestination"
+  ]
+ },
+ {
+  "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data.",
+  "tests": [
+   "postgrestypes.TestPoolBytesAreTheWireBytes",
+   "postgrestypes.TestJSONB",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "Others, such as `money`, `point` and the range types, have no decoder either.",
+  "pin": {
+   "file": "driver/postgres/uncoded.go",
+   "line": "600: \"point\""
+  }
+ },
+ {
+  "text": "Cast such a column to text in the query, and it reads into a `string`:",
+  "tests": [
+   "postgrestypes.TestExamples",
+   "postgrestypes.TestNoDecoder"
+  ]
+ },
+ {
+  "text": "These pairs work, and the last column says through which API:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A `[]byte` for a `uuid` column holds its 16 bytes.",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "On `Pool`, the arguments marked `database/sql` above are errors.",
   "tests": [
    "drivermatrix.TestMatrix"
   ]

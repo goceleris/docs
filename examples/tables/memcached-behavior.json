@@ -16,7 +16,7 @@
    },
    {
     "id": "missing-key",
-    "name": "`Append`, `Prepend`",
+    "name": "`Replace`, `Append`, `Prepend`",
     "text": "`ErrNotStored`"
    },
    {
@@ -54,7 +54,7 @@
    {
     "id": "too-large",
     "name": "A value over the item limit, 1 MiB by default",
-    "text": "a `*MemcachedError`"
+    "text": "a `*memcached.MemcachedError`"
    }
   ]
  },
@@ -108,7 +108,7 @@
    {
     "id": "counters",
     "name": "`Incr` on a value that is not a number",
-    "text": "a `*MemcachedError`"
+    "text": "a `*memcached.MemcachedError`"
    }
   ]
  },
@@ -146,11 +146,6 @@
     "id": "flags-cas",
     "name": "`Flags` of an item another client stored",
     "text": "the number that client set"
-   },
-   {
-    "id": "multi-get",
-    "name": "`GetMulti` with a key listed twice",
-    "text": "one entry"
    }
   ]
  }

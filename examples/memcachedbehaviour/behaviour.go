@@ -9,6 +9,21 @@ import (
 	"github.com/goceleris/celeris/driver/memcached"
 )
 
+// docs:start get
+
+// lookup tells a miss apart from a failure.
+func lookup(
+	ctx context.Context, client *memcached.Client, key string,
+) (value string, found bool, err error) {
+	value, err = client.Get(ctx, key)
+	if errors.Is(err, memcached.ErrCacheMiss) {
+		return "", false, nil
+	}
+	return value, err == nil, err
+}
+
+// docs:end get
+
 // docs:start count
 
 // count adds one to a counter, creating it if it is not there.
@@ -28,5 +43,8 @@ func count(
 
 // docs:end count
 
-// Count is count, for the tests.
-var Count = count
+// The functions above, for the tests.
+var (
+	Lookup = lookup
+	Count  = count
+)

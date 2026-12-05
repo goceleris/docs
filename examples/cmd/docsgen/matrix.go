@@ -19,7 +19,16 @@ type matrixRow struct {
 	Returns string
 	Works   []string
 	Null    []string
-	Fails   []struct{ Dest, Gap string }
+	Fails   []matrixFailure
+}
+
+type matrixFailure struct {
+	Dest, Gap string
+	Scope     []string // api/protocol, such as "pool/ext"
+}
+
+func onlyPool(scopes []string) bool {
+	return !slices.ContainsFunc(scopes, func(s string) bool { return !strings.HasPrefix(s, "pool/") })
 }
 
 type matrixRecord struct {
@@ -142,11 +151,24 @@ func (m *matrixSet) render(s spec, covered coverage) (string, error) {
 		})
 	case "arguments": // which column types a Go value can be written to
 		return groupedTable(s, rows, shown, name, func(r matrixRow) ([]string, error) {
-			if len(r.Works) == 0 {
+			columns, api := r.Works, "both"
+			var sqlOnly []string // passes through database/sql, fails on Pool
+			for _, f := range r.Fails {
+				if onlyPool(f.Scope) {
+					sqlOnly = append(sqlOnly, f.Dest)
+				}
+			}
+			if len(sqlOnly) > 0 {
+				if len(columns) > 0 {
+					return nil, fmt.Errorf("row %s works on both for some columns and on database/sql only for others: the table cannot say that", r.ID)
+				}
+				columns, api = sqlOnly, "`database/sql`"
+			}
+			if len(columns) == 0 {
 				return nil, nil
 			}
 			// The matrix tests char(4). The page speaks of char(n).
-			return []string{strings.ReplaceAll(code(r.Works), "char(4)", "char(n)")}, nil
+			return []string{strings.ReplaceAll(code(columns), "char(4)", "char(n)"), api}, nil
 		})
 	case "helpers":
 		return groupedTable(s, rows, shown, name, func(r matrixRow) ([]string, error) {
@@ -178,7 +200,7 @@ func (m *matrixSet) render(s spec, covered coverage) (string, error) {
 	case "list": // the rows that fail for one gap, named in a sentence
 		var names []string
 		for _, r := range rows {
-			if s.Omit[r.ID] == "" && slices.ContainsFunc(r.Fails, func(f struct{ Dest, Gap string }) bool { return f.Gap == s.Gap }) {
+			if s.Omit[r.ID] == "" && slices.ContainsFunc(r.Fails, func(f matrixFailure) bool { return f.Gap == s.Gap }) {
 				names = append(names, name(r))
 				shown(r)
 			}

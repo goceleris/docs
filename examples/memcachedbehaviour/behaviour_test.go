@@ -31,6 +31,24 @@ func protocols() map[string][]memcached.Option {
 	}
 }
 
+func TestLookup(t *testing.T) {
+	c := client(t)
+	_ = c.Delete(ctx, "docs:lookup")
+	if v, found, err := ex.Lookup(ctx, c, "docs:lookup"); v != "" || found || err != nil {
+		t.Error(v, found, err)
+	}
+	if err := c.Set(ctx, "docs:lookup", true, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	// "Get returns a string and GetBytes a []byte, so true reads back as "1"."
+	if v, found, err := ex.Lookup(ctx, c, "docs:lookup"); v != "1" || !found || err != nil {
+		t.Error(v, found, err)
+	}
+	if v, err := c.GetBytes(ctx, "docs:lookup"); string(v) != "1" || err != nil {
+		t.Error(v, err)
+	}
+}
+
 func TestCount(t *testing.T) {
 	c := client(t)
 	_ = c.Delete(ctx, "docs:count")
@@ -75,6 +93,8 @@ func TestServerErrors(t *testing.T) {
 		err := c.Set(ctx, "docs:big", strings.Repeat("x", 2<<20), time.Minute)
 		if !errors.As(err, &refused) {
 			t.Errorf("%s, 2 MiB: %v", name, err)
+		} else if refused.Msg == "" || name == "text" && refused.Kind == "" || name == "binary" && refused.Status == 0 {
+			t.Errorf("%s: %+v", name, *refused)
 		}
 		if err := c.Set(ctx, "docs:word", "word", time.Minute); err != nil {
 			t.Fatal(name, "the call after a refusal:", err)

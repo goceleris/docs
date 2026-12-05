@@ -6,55 +6,9 @@
   ]
  },
  {
-  "text": "A counter has to exist before `Incr` can add to it, so handle `ErrCacheMiss`:",
-  "tests": [
-   "memcachedbehaviour.TestCount",
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
-  "text": "These are the results for a key that is not there:",
-  "tests": [
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
-  "text": "`Add` of a key that exists returns `ErrNotStored`, and so does `Replace` of a missing key.",
-  "tests": [
-   "memcachedbehaviour.TestBinaryStoreErrors"
-  ],
-  "contradicted_by": "memcachedbehaviour.TestBinaryStoreErrors"
- },
- {
-  "text": "When the server refuses a command, such as `Set` of a value over its item limit, the error is a `*memcached.MemcachedError`. The client stays usable.",
-  "tests": [
-   "memcachedbehaviour.TestServerErrors"
-  ]
- },
- {
-  "text": "`Set` takes strings, byte slices, numbers and booleans, and the server stores them as bytes:",
-  "tests": [
-   "memcachedbehaviour.TestStoredForms",
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
   "text": "The client checks a key before it sends anything:",
   "tests": [
    "drivermatrix.TestMatrix"
-  ]
- },
- {
-  "text": "| `Incr` on a value that is not a number | a `*MemcachedError` |",
-  "tests": [
-   "memcachedbehaviour.TestServerErrors",
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
-  "text": "A value of 0 or less means no expiry, a fraction of a second counts as one second, and more than 30 days works as written.",
-  "tests": [
-   "memcachedbehaviour.TestExpiry"
   ]
  },
  {
@@ -80,6 +34,74 @@
   "text": "`Replace` of a missing key returns `ErrCacheMiss` instead of `ErrNotStored`",
   "tests": [
    "memcachedbehaviour.TestBinaryStoreErrors"
+  ]
+ },
+ {
+  "text": "`Get` returns `ErrCacheMiss` for a key that is not there",
+  "tests": [
+   "memcachedbehaviour.TestLookup",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "Each call reports a missing key this way:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "| `Replace`, `Append`, `Prepend` | `ErrNotStored` |",
+  "tests": [
+   "memcachedbehaviour.TestBinaryStoreErrors",
+   "drivermatrix.TestMatrix"
+  ],
+  "contradicted_by": "memcachedbehaviour.TestBinaryStoreErrors"
+ },
+ {
+  "text": "`Add` of a key that exists returns `ErrNotStored`.",
+  "tests": [
+   "memcachedbehaviour.TestBinaryStoreErrors"
+  ],
+  "contradicted_by": "memcachedbehaviour.TestBinaryStoreErrors"
+ },
+ {
+  "text": "When the server refuses a command, the error is a `*memcached.MemcachedError`, and the client stays usable. `Msg` holds the server's text. The text protocol also sets `Kind`, and the binary protocol `Status`.",
+  "tests": [
+   "memcachedbehaviour.TestServerErrors"
+  ]
+ },
+ {
+  "text": "`Set` takes strings, byte slices, numbers and booleans, and returns an error for a type it cannot store, such as a struct.",
+  "tests": [
+   "memcachedbehaviour.TestStoredForms",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "`Get` returns a `string` and `GetBytes` a `[]byte`:",
+  "tests": [
+   "memcachedbehaviour.TestLookup"
+  ]
+ },
+ {
+  "text": "The counter has to exist first, so create it on a miss:",
+  "tests": [
+   "memcachedbehaviour.TestCount",
+   "drivermatrix.TestMatrix"
+  ],
+  "contradicted_by": "memcachedbehaviour.TestBinaryStoreErrors"
+ },
+ {
+  "text": "| `Incr` on a value that is not a number | a `*memcached.MemcachedError` |",
+  "tests": [
+   "memcachedbehaviour.TestServerErrors",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A value of 0 or less means no expiry, and a fraction of a second counts as one second. A value over 30 days works too",
+  "tests": [
+   "memcachedbehaviour.TestExpiry"
   ]
  }
 ]

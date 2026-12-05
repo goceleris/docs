@@ -51,28 +51,12 @@
   "kind": "arguments",
   "headers": [
    "Go value",
-   "Column types"
+   "Column types",
+   "Accepted by"
   ],
   "names": {
    "array-byte": "`[]byte`",
-   "time-time": "`time.Time`"
-  },
-  "omit": {
-   "16-byte": "known limits",
-   "array-string": "known limits",
-   "array-int64": "known limits",
-   "nil-sql-null": "the sentence above the table"
-  },
-  "rows": null
- },
- {
-  "id": "sql-only",
-  "matrix": "postgres",
-  "section": "argument-kinds",
-  "kind": "list",
-  "gap": "B6P",
-  "lead": "`Pool` rejects these:",
-  "names": {
+   "time-time": "`time.Time`",
    "byte": "`uint8`",
    "your-own-defined-string-type": "your own string types",
    "your-own-defined-integer-type": "your own integer types",
@@ -81,11 +65,14 @@
    "pointer-string": "pointers such as `*string`"
   },
   "omit": {
+   "16-byte": "known limits",
+   "array-string": "known limits",
+   "array-int64": "known limits",
    "sql-nullstring-holding-null": "the same type as sql.NullString",
    "sql-nullint64-holding-null": "the same type as sql.NullInt64",
-   "pointer-string-holding-null": "the same type as *string"
+   "pointer-string-holding-null": "the same type as *string",
+   "nil-sql-null": "the sentence above the table"
   },
-  "headers": null,
   "rows": null
  }
 ]

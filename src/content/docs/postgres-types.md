@@ -5,7 +5,7 @@ group: Data & Integration
 order: 6
 ---
 
-Import `github.com/goceleris/celeris/driver/postgres`, whose [API reference](https://pkg.go.dev/github.com/goceleris/celeris/driver/postgres) lists every method. [PostgreSQL](/docs/postgres) shows how to connect, and what follows holds for `Pool` and `database/sql` unless it says otherwise.
+Scanned into `any`, each column type gives one Go type, through `Pool` or `database/sql`. The package is [`github.com/goceleris/celeris/driver/postgres`](https://pkg.go.dev/github.com/goceleris/celeris/driver/postgres), and [PostgreSQL](/docs/postgres) shows how to connect.
 
 ## Reading columns
 
@@ -16,7 +16,7 @@ This function reads a `numeric` as its decimal text, a `timestamptz` as a `time.
 
 A query with arguments, or a prepared statement, gets its results in PostgreSQL's binary form, and a query without them gets text. The two read the same except where noted.
 
-Scanning into `any` gives one Go type per column type. The other destinations in the table work too:
+The table gives the type in `any` and the other destinations that work:
 
 <!-- table: columns -->
 
@@ -35,11 +35,15 @@ Scanning into `any` gives one Go type per column type. The other destinations in
 | `date`, `timestamp`, `timestamptz` | `time.Time` | `*time.Time` |
 <!-- end table -->
 
-A `jsonb` column reads into a `string` as JSON text, and into `any` as the same text in a `[]byte`. A `char(n)` value keeps its padding spaces. Dates and timestamps come back in UTC, and BC dates and years past 2292 read correctly.
+A `jsonb` column reads into a `string` as JSON text, and into `any` as the same text in a `[]byte`. A `char(n)` value keeps its padding spaces. Dates and timestamps come back in UTC.
 
-For a column that can be NULL, scan into the matching `sql.Null*` type, such as `sql.NullInt64` or `sql.NullString`. A NULL `bytea` leaves a `[]byte` nil. On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error, where `database/sql` returns an error.
+For a column that can be NULL, scan into the matching `sql.Null*` type, such as `sql.NullInt64` or `sql.NullString`. A NULL `bytea` leaves a `[]byte` nil.
 
-A `numeric` scans into `*float64` through `database/sql` and is an error on `Pool`. On `Pool`, a `*[]byte` gets the bytes as the server sent them. For `int2`, `int4`, `int8`, `numeric`, `uuid`, `jsonb` and arrays on a query with arguments those are not text. Scan into a typed destination or a `string`, as `readOrder` does for `Total`.
+> On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error. `database/sql` returns an error. Scan a column that can be NULL into a `sql.Null*` type.
+
+A `numeric` scans into `*float64` through `database/sql` and is an error on `Pool`.
+
+On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data. Read the value through a typed destination or a `string`, and an array through `any`.
 
 ## Arrays
 
@@ -64,7 +68,7 @@ The driver has no decoder for `time`, `timetz`, `interval`, `numeric[]`, `date[]
 
 <!-- end table -->
 
-Cast such a column to text in the query, and it reads into a `string`:
+Others, such as `money`, `point` and the range types, have no decoder either. Cast such a column to text in the query, and it reads into a `string`:
 
 ```go file=postgrestypes/types.go region=cast
 ```
@@ -78,24 +82,32 @@ Pass a type that has no Go value, such as an array or an `inet`, as its PostgreS
 ```go file=postgrestypes/types.go region=args
 ```
 
-`nil` writes NULL to a column of any type, so pass `nil` or the value itself for a column that can be NULL. These Go values work for these column types:
+`nil` writes NULL to a column of any type, so pass `nil` or the value itself for a column that can be NULL. These pairs work, and the last column says through which API:
 
 <!-- table: arguments -->
 
-| Go value | Column types |
-|---|---|
-| `bool` | `bool` |
-| `int` | `int2`, `int4` |
-| `int32` | `int4` |
-| `int64` | `int8`, `numeric` |
-| `float64` | `numeric`, `float8` |
-| `string` | `numeric`, `text`, `char(n)`, `json`, `uuid`, `time`, `interval`, `int4[]`, `text[]`, `inet`, `cidr` |
-| `float32` | `float4` |
-| `[]byte` | `text`, `bytea`, `json`, `uuid` |
-| `time.Time` | `date`, `timestamp`, `timestamptz` |
+| Go value | Column types | Accepted by |
+|---|---|---|
+| `bool` | `bool` | both |
+| `int` | `int2`, `int4` | both |
+| `int32` | `int4` | both |
+| `int64` | `int8`, `numeric` | both |
+| `float64` | `numeric`, `float8` | both |
+| `string` | `numeric`, `text`, `char(n)`, `json`, `uuid`, `time`, `interval`, `int4[]`, `text[]`, `inet`, `cidr` | both |
+| `float32` | `float4` | both |
+| `[]byte` | `text`, `bytea`, `json`, `uuid` | both |
+| `time.Time` | `date`, `timestamp`, `timestamptz` | both |
+| `int16` | `int2` | `database/sql` |
+| `uint8`, your own integer types, `sql.Null[T]` | `int4` | `database/sql` |
+| `uint32`, `uint64`, `sql.NullInt64` | `int8` | `database/sql` |
+| your own string types, any `driver.Valuer`, `sql.NullString`, pointers such as `*string` | `text` | `database/sql` |
+| `sql.NullBool` | `bool` | `database/sql` |
+| `sql.NullFloat64` | `float8` | `database/sql` |
+| `sql.NullTime` | `timestamptz` | `database/sql` |
+| `json.RawMessage` | `json` | `database/sql` |
 <!-- end table -->
 
-An `int` also works for `int8`, and a `string` for `varchar` and `jsonb`.
+An `int` also works for `int8`, and a `string` for `varchar` and `jsonb`. A `[]byte` for a `uuid` column holds its 16 bytes.
 
 ## Known limits
 
@@ -108,13 +120,7 @@ Without a cast, a column without a decoder gives this on a query with arguments.
 
 An array of an `enum` gives the raw binary bytes in a `*string` on both, with no error. A query without arguments returns text for all of these.
 
-On `Pool`, some arguments that `database/sql` converts are errors. Tracked in [celeris#1359](https://github.com/goceleris/celeris/issues/1359).
-
-<!-- table: sql-only -->
-
-`Pool` rejects these: `int16`, `uint8`, `uint32`, `uint64`, your own string types, your own integer types, any `driver.Valuer`, `sql.NullString`, `sql.NullInt64`, `sql.NullBool`, `sql.NullFloat64`, `sql.NullTime`, `sql.Null[T]`, pointers such as `*string` and `json.RawMessage`.
-
-<!-- end table -->
+On `Pool`, the arguments marked `database/sql` above are errors. Tracked in [celeris#1359](https://github.com/goceleris/celeris/issues/1359).
 
 - An array does not scan into a `string` on a query with arguments, nor into a `[]byte` through `database/sql`. Its type in `any` depends on the query. Tracked in [celeris#1351](https://github.com/goceleris/celeris/issues/1351).
 - A two-dimensional array is an error on a query with arguments. Cast it to text. Tracked in [celeris#1350](https://github.com/goceleris/celeris/issues/1350).
