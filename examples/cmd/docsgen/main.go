@@ -40,7 +40,9 @@ type spec struct {
 	// Package is the directory of the type inside the module, such as
 	// "middleware/healthcheck". Empty for the root package.
 	Package string `json:"package,omitempty"`
-	// Methods selects exported methods of a type; Struct selects its fields.
+	// Methods selects exported methods of a type; Struct selects its fields;
+	// Funcs selects the package functions that return this type.
+	Funcs   string `json:"funcs,omitempty"`
 	Methods string `json:"methods,omitempty"`
 	Struct  string `json:"struct,omitempty"`
 	// Match and Returns narrow the selection.
@@ -208,10 +210,13 @@ func load(root, pkg string) (*source, error) {
 		for _, decl := range f.Decls {
 			switch d := decl.(type) {
 			case *ast.FuncDecl:
-				if d.Recv == nil || !d.Name.IsExported() {
+				if !d.Name.IsExported() {
 					continue
 				}
-				owner := strings.TrimPrefix(src.print(d.Recv.List[0].Type), "*")
+				owner := "" // a package function
+				if d.Recv != nil {
+					owner = strings.TrimPrefix(src.print(d.Recv.List[0].Type), "*")
+				}
 				sig := strings.TrimPrefix(src.print(&ast.FuncType{Params: d.Type.Params, Results: d.Type.Results}), "func")
 				returns := ""
 				if d.Type.Results != nil {
@@ -253,12 +258,19 @@ func (s *source) print(node ast.Node) string {
 func render(src *source, s spec) (string, error) {
 	var members map[string]member
 	switch {
-	case s.Methods != "" && s.Struct == "":
+	case s.Methods != "" && s.Struct == "" && s.Funcs == "":
 		members = src.methods[s.Methods]
-	case s.Struct != "" && s.Methods == "":
+	case s.Struct != "" && s.Methods == "" && s.Funcs == "":
 		members = src.fields[s.Struct]
+	case s.Funcs != "" && s.Methods == "" && s.Struct == "":
+		members = map[string]member{}
+		for name, m := range src.methods[""] {
+			if m.returns == s.Funcs {
+				members[name] = m
+			}
+		}
 	default:
-		return "", errors.New(`set exactly one of "methods" and "struct"`)
+		return "", errors.New(`set exactly one of "funcs", "methods" and "struct"`)
 	}
 	match, err := regexp.Compile(s.Match)
 	if err != nil {
@@ -283,6 +295,9 @@ func render(src *source, s spec) (string, error) {
 	columns := 2
 	if s.Struct != "" || defaults {
 		columns = 3
+	}
+	if s.Funcs != "" {
+		columns = 2
 	}
 	if len(s.Headers) != columns {
 		return "", fmt.Errorf("want %d headers, have %d", columns, len(s.Headers))
@@ -316,7 +331,7 @@ func render(src *source, s spec) (string, error) {
 			covered[name] = true
 		}
 		switch {
-		case s.Methods != "":
+		case s.Methods != "" || s.Funcs != "":
 			line("`"+r.Name+first.signature+"`", r.Text)
 		case defaults:
 			if err := checkDefault(src.dir, r, first.doc); err != nil {

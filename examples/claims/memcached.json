@@ -1,0 +1,60 @@
+[
+ {
+  "text": "It is in beta: its API is stable, and fixes to how it behaves may arrive in minor releases.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// Status: beta."
+  }
+ },
+ {
+  "text": "A missing key is the error `memcached.ErrCacheMiss`.",
+  "tests": [
+   "memcached.TestConnect"
+  ]
+ },
+ {
+  "text": "There is no TLS and no authentication",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// TLS, SASL authentication, and server-side compression are not supported;"
+  }
+ },
+ {
+  "text": "`Add` stores a value only if the key is free:",
+  "tests": [
+   "memcached.TestAdd"
+  ]
+ },
+ {
+  "text": "With `ProtocolBinary`, `Add` on a key that exists returns `memcached.ErrCASConflict` instead of `ErrNotStored`.",
+  "tests": [
+   "memcached.TestBinaryAdd"
+  ]
+ },
+ {
+  "text": "`Gets` returns a value with its version, and `CAS` stores only if the version still matches:",
+  "tests": [
+   "memcached.TestCAS"
+  ]
+ },
+ {
+  "text": "An error from a write does not prove that the write was not applied.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
+  }
+ },
+ {
+  "text": "The client places each key on one of the servers.",
+  "tests": [
+   "memcached.TestCluster"
+  ]
+ },
+ {
+  "text": "The list is fixed: to change it, make a new client.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// [ClusterClient] topology is static"
+  }
+ }
+]

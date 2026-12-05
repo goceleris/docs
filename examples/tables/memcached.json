@@ -1,0 +1,49 @@
+[
+  {
+    "id": "options",
+    "package": "driver/memcached",
+    "funcs": "Option",
+    "headers": [
+      "Function",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "WithProtocol",
+        "text": "Chooses the text protocol, the default, or the binary one."
+      },
+      {
+        "name": "WithMaxOpen",
+        "text": "Limits the open connections."
+      },
+      {
+        "name": "WithMaxIdlePerWorker",
+        "text": "Limits the idle connections each worker keeps."
+      },
+      {
+        "name": "WithTimeout",
+        "text": "Limits each operation."
+      },
+      {
+        "name": "WithDialTimeout",
+        "text": "Limits the connect."
+      },
+      {
+        "name": "WithMaxLifetime",
+        "text": "Replaces a connection after this long."
+      },
+      {
+        "name": "WithMaxIdleTime",
+        "text": "Closes a connection idle for this long."
+      },
+      {
+        "name": "WithHealthCheckInterval",
+        "text": "Sets how often idle connections are checked."
+      },
+      {
+        "name": "WithEngine",
+        "text": "Shares the event loops of a Celeris server."
+      }
+    ]
+  }
+]

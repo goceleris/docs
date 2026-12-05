@@ -11,12 +11,14 @@
 //   test     the example and behaviour tests, on Linux (Docker elsewhere)
 //   claims   every registered sentence is on its page and its test passed
 //
-// Needs Go, and on macOS or Windows also Docker for the Linux engines.
+// Needs Go and Docker: for the servers the data pages are tested against, and
+// on macOS or Windows for the Linux engines.
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseMeta, readInclude } from "../src/lib/includes";
 import { handWrittenOptionTables, lintPage } from "./docs-style";
+import { startServices } from "./docs-services";
 
 const ROOT = resolve(import.meta.dir, "..");
 const EXAMPLES = join(ROOT, "examples");
@@ -139,17 +141,27 @@ function test(label: string, cmd: string, args: string[], record: boolean) {
 }
 
 const goTest = ["test", "-count=1", "-p=1", "-json", "./..."];
-if (process.platform === "linux") {
-	test("test", "go", goTest, true);
-} else {
-	test("test host", "go", goTest, false);
-	const modcache = run("go", ["env", "GOMODCACHE"]).out.trim();
-	test(
-		"test linux",
-		"docker",
-		["run", "--rm", "--security-opt", "seccomp=unconfined", "-v", `${ROOT}:/repo:ro`, "-v", `${modcache}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", ...goTest],
-		true,
-	);
+const services = startServices();
+try {
+	Object.assign(env, services.host);
+	if (process.platform === "linux") {
+		test("test", "go", goTest, true);
+	} else {
+		test("test host", "go", goTest, false);
+		const modcache = run("go", ["env", "GOMODCACHE"]).out.trim();
+		test(
+			"test linux",
+			"docker",
+			[
+				"run", "--rm", "--security-opt", "seccomp=unconfined", "--network", services.network,
+				...Object.entries(services.container).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
+				"-v", `${ROOT}:/repo:ro`, "-v", `${modcache}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", ...goTest,
+			],
+			true,
+		);
+	}
+} finally {
+	services.stop();
 }
 
 const squeeze = (s: string) => s.replace(/\s+/g, " ");

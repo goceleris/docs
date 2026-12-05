@@ -1,0 +1,78 @@
+[
+ {
+  "text": "It is in beta: its API is stable, and fixes to how it behaves may arrive in minor releases.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// Status: beta."
+  }
+ },
+ {
+  "text": "A server error is a `*postgres.PGError`, whose `Code` is the SQLSTATE.",
+  "tests": [
+   "postgres.TestQuery"
+  ]
+ },
+ {
+  "text": "A context deadline ends a statement that runs too long.",
+  "tests": [
+   "postgres.TestDeadline"
+  ]
+ },
+ {
+  "text": "`QueryRow` reads one row, and `Scan` returns `sql.ErrNoRows` when there is none:",
+  "tests": [
+   "postgres.TestQuery"
+  ]
+ },
+ {
+  "text": "There is no TLS: `sslmode=require` is refused.",
+  "tests": [
+   "postgres.TestTLSRefused"
+  ]
+ },
+ {
+  "text": "There is no `LISTEN`, `NOTIFY` or pipeline mode.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "there is no LISTEN/NOTIFY"
+  }
+ },
+ {
+  "text": "`Commit` and `Rollback` end the transaction whatever they return. A later call on it returns `postgres.ErrTxDone`.",
+  "tests": [
+   "postgres.TestTx"
+  ]
+ },
+ {
+  "text": "sent with `ExecContext`, it returns `postgres.ErrTxLeftOpen`.",
+  "tests": [
+   "postgres.TestTxLeftOpen"
+  ]
+ },
+ {
+  "text": "An error from a write does not prove that the write was not applied, `Commit` included.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied. This\n// holds for [Pool.ExecContext] and [Tx.ExecContext]"
+  }
+ },
+ {
+  "text": "Libraries that take a `*sql.DB` work with it.",
+  "tests": [
+   "postgres.TestDatabaseSQL"
+  ]
+ },
+ {
+  "text": "`CopyFrom` loads many rows at once, and `CopyTo` streams them out:",
+  "tests": [
+   "postgres.TestCopy"
+  ]
+ },
+ {
+  "text": "A query waits for the network, so mark its route `UsesDriver`.",
+  "tests": [
+   "postgres.TestFromAHandler"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ }
+]

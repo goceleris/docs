@@ -1,0 +1,163 @@
+package pgexamples_test
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/driver/postgres"
+	"github.com/goceleris/docs/examples/harness"
+	ex "github.com/goceleris/docs/examples/postgres"
+)
+
+var ctx = context.Background()
+
+// users resets the table the examples read.
+func users(t *testing.T) (*postgres.Pool, string) {
+	t.Helper()
+	dsn := harness.Service(t, "DOCS_POSTGRES")
+	pool, err := postgres.Open(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = pool.Close() })
+	for _, q := range []string{
+		"DROP TABLE IF EXISTS users",
+		"CREATE TABLE users (id int PRIMARY KEY, name text NOT NULL)",
+		"INSERT INTO users VALUES (1, 'ada'), (2, 'grace'), (3, 'edsger')",
+	} {
+		if _, err := pool.ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return pool, dsn
+}
+
+func TestQuery(t *testing.T) {
+	pool, dsn := users(t)
+	names, err := ex.Query(ctx, dsn, 1)
+	if err != nil || !slices.Equal(names, []string{"grace", "edsger"}) {
+		t.Fatal(names, err)
+	}
+	if got, err := ex.One(ctx, pool, 1); got != "ada" || err != nil {
+		t.Error(got, err)
+	}
+	if got, err := ex.One(ctx, pool, 99); got != "" || err != nil {
+		t.Error(got, err)
+	}
+	var pgErr *postgres.PGError
+	_, err = pool.ExecContext(ctx, "INSERT INTO users VALUES (1, 'again')")
+	if !errors.As(err, &pgErr) || pgErr.Code != "23505" {
+		t.Errorf("a duplicate key: %v", err)
+	}
+}
+
+func TestTx(t *testing.T) {
+	pool, _ := users(t)
+	if err := ex.Rename(ctx, pool, 1, 99, "x"); err == nil {
+		t.Fatal("no error for a missing user")
+	}
+	if got, _ := ex.One(ctx, pool, 1); got != "ada" {
+		t.Errorf("the first update was kept: %q", got)
+	}
+	if err := ex.Rename(ctx, pool, 1, 2, "x"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := ex.One(ctx, pool, 2); got != "x" {
+		t.Errorf("%q", got)
+	}
+	tx, err := pool.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); !errors.Is(err, postgres.ErrTxDone) {
+		t.Errorf("a second Commit: %v", err)
+	}
+}
+
+// "Exec of BEGIN on the pool is refused."
+func TestTxLeftOpen(t *testing.T) {
+	pool, _ := users(t)
+	if _, err := pool.ExecContext(ctx, "BEGIN"); !errors.Is(err, postgres.ErrTxLeftOpen) {
+		t.Errorf("BEGIN on the pool: %v", err)
+	}
+}
+
+func TestDatabaseSQL(t *testing.T) {
+	_, dsn := users(t)
+	db, err := ex.Standard(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	var n int
+	if err := db.QueryRow("SELECT count(*) FROM users").Scan(&n); err != nil || n != 3 {
+		t.Fatal(n, err)
+	}
+}
+
+func TestCopy(t *testing.T) {
+	pool, _ := users(t)
+	n, err := ex.Load(ctx, pool, []string{"barbara", "ken"})
+	if n != 2 || err != nil {
+		t.Fatal(n, err)
+	}
+	var out []string
+	err = pool.CopyTo(ctx, "COPY (SELECT name FROM users WHERE id >= 100 ORDER BY id) TO STDOUT", func(row []byte) error {
+		out = append(out, string(row))
+		return nil
+	})
+	if err != nil || len(out) != 2 {
+		t.Fatalf("%q %v", out, err)
+	}
+}
+
+func TestDeadline(t *testing.T) {
+	pool, _ := users(t)
+	short, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	_, err := pool.ExecContext(short, "SELECT pg_sleep(5)")
+	if !errors.Is(err, context.DeadlineExceeded) || time.Since(start) > 3*time.Second {
+		t.Errorf("%v after %v", err, time.Since(start))
+	}
+	if _, err := pool.ExecContext(ctx, "SELECT 1"); err != nil {
+		t.Errorf("the pool after a timed out query: %v", err)
+	}
+}
+
+func TestTLSRefused(t *testing.T) {
+	dsn := harness.Service(t, "DOCS_POSTGRES")
+	pool, err := postgres.Open(dsn[:len(dsn)-len("disable")] + "require")
+	if err == nil {
+		err = pool.Ping(ctx)
+		_ = pool.Close()
+	}
+	if !errors.Is(err, postgres.ErrSSLNotSupported) {
+		t.Errorf("sslmode=require: %v", err)
+	}
+}
+
+func TestFromAHandler(t *testing.T) {
+	_, dsn := users(t)
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			stop, err := ex.Server(s, dsn)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = stop() })
+		})
+		for path, want := range map[string]string{"/users/2": `{"name":"grace"}`, "/users/9": "no such user"} {
+			if got := harness.Do(t, addr, "GET", path); got.Body != want {
+				t.Errorf("%s: %d %q", path, got.Status, got.Body)
+			}
+		}
+	})
+}

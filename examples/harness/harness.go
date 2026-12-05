@@ -16,6 +16,7 @@ import (
 	"crypto/tls"
 	"github.com/goceleris/celeris"
 	"golang.org/x/net/http2"
+	"os"
 )
 
 // Engines lists every engine that can run on this platform. A test that makes
@@ -232,4 +233,19 @@ func H2C() *http.Client {
 			return d.DialContext(ctx, network, addr)
 		},
 	}}
+}
+
+// Service returns the address of a server the check command starts, from its
+// environment variable. Without it the test fails on Linux, where the cluster
+// and the sentinel are reachable, and is skipped elsewhere.
+func Service(t testing.TB, name string) string {
+	t.Helper()
+	if v := os.Getenv(name); v != "" {
+		return v
+	}
+	if runtime.GOOS == "linux" {
+		t.Fatalf("%s is not set: run bun run check:docs, or bun scripts/docs-services.ts", name)
+	}
+	t.Skipf("%s is not set", name)
+	return ""
 }

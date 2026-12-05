@@ -1,0 +1,49 @@
+[
+  {
+    "id": "options",
+    "package": "driver/postgres",
+    "funcs": "Option",
+    "headers": [
+      "Function",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "WithMaxOpen",
+        "text": "Limits the open connections."
+      },
+      {
+        "name": "WithMaxIdlePerWorker",
+        "text": "Limits the idle connections each worker keeps."
+      },
+      {
+        "name": "WithMaxLifetime",
+        "text": "Replaces a connection after this long."
+      },
+      {
+        "name": "WithMaxIdleTime",
+        "text": "Closes a connection idle for this long."
+      },
+      {
+        "name": "WithHealthCheck",
+        "text": "Sets how often idle connections are checked."
+      },
+      {
+        "name": "WithStatementCacheSize",
+        "text": "Sets how many prepared statements a connection keeps."
+      },
+      {
+        "name": "WithMaxResultBytes",
+        "text": "Limits the size of one result."
+      },
+      {
+        "name": "WithApplication",
+        "text": "Sets the `application_name` the server sees."
+      },
+      {
+        "name": "WithEngine",
+        "text": "Ties the pool to a Celeris server."
+      }
+    ]
+  }
+]

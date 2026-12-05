@@ -1,0 +1,90 @@
+[
+ {
+  "text": "It is in beta: its API is stable, and fixes to how it behaves may arrive in minor releases.",
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// Status: beta. The exported API of the driver packages stays under the\n// compatibility check, but behaviour fixes"
+  }
+ },
+ {
+  "text": "A missing key is the error `redis.ErrNil`.",
+  "tests": [
+   "redis.TestConnect"
+  ]
+ },
+ {
+  "text": "A context deadline ends a command that waits for the server.",
+  "tests": [
+   "redis.TestDeadline"
+  ]
+ },
+ {
+  "text": "TLS is not supported: a `rediss://` address is refused.",
+  "tests": [
+   "redis.TestNoTLS"
+  ]
+ },
+ {
+  "text": "`Do` and its typed forms run any other command:",
+  "tests": [
+   "redis.TestConnect"
+  ]
+ },
+ {
+  "text": "An error from a write does not prove that the write was not applied.",
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
+  }
+ },
+ {
+  "text": "`Exec` returns an error if a command failed, so check the one you care about.",
+  "tests": [
+   "redis.TestPipeline"
+  ]
+ },
+ {
+  "text": "Values read from a pipeline are valid until `Release`.",
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// are copies, safe to retain. Values read from a [Pipeline] (its typed Cmds)\n// are valid until [Pipeline.Release] or [Pipeline.Discard]"
+  }
+ },
+ {
+  "text": "`TxPipeline` queues commands that Redis applies together at `Exec`.",
+  "tests": [
+   "redis.TestTxPipeline"
+  ]
+ },
+ {
+  "text": "`Exec` fails with `redis.ErrTxAborted` if a watched key changed.",
+  "tests": [
+   "redis.TestWatch"
+  ]
+ },
+ {
+  "text": "`Publish` sends a message to a channel.",
+  "tests": [
+   "redis.TestSubscribe"
+  ]
+ },
+ {
+  "text": "The client sends each command to the node that holds its key.",
+  "tests": [
+   "redis.TestCluster"
+  ]
+ },
+ {
+  "text": "The client asks the sentinels which node is the primary and connects to it:",
+  "tests": [
+   "redis.TestSentinel"
+  ]
+ },
+ {
+  "text": "A command waits for the network, so mark its route `UsesDriver`.",
+  "tests": [
+   "redis.TestFromAHandler"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ }
+]

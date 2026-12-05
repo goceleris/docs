@@ -1,0 +1,77 @@
+[
+  {
+    "id": "options",
+    "package": "driver/redis",
+    "funcs": "Option",
+    "headers": [
+      "Function",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "WithPassword",
+        "text": "Sets the password."
+      },
+      {
+        "name": "WithUsername",
+        "text": "Sets the user name of a Redis ACL."
+      },
+      {
+        "name": "WithDB",
+        "text": "Selects the database."
+      },
+      {
+        "name": "WithPoolSize",
+        "text": "Limits the number of connections."
+      },
+      {
+        "name": "WithMaxIdlePerWorker",
+        "text": "Limits the idle connections each worker keeps."
+      },
+      {
+        "name": "WithMaxLifetime",
+        "text": "Replaces a connection after this long."
+      },
+      {
+        "name": "WithMaxIdleTime",
+        "text": "Closes a connection idle for this long."
+      },
+      {
+        "name": "WithHealthCheckInterval",
+        "text": "Sets how often idle connections are checked. 30s unless set, and 0 turns it off."
+      },
+      {
+        "name": "WithDialTimeout",
+        "text": "Limits the connect and the handshake."
+      },
+      {
+        "name": "WithReadTimeout",
+        "text": "Advisory read timeout."
+      },
+      {
+        "name": "WithWriteTimeout",
+        "text": "Advisory write timeout."
+      },
+      {
+        "name": "WithEngine",
+        "text": "Shares the event loops of a Celeris server."
+      },
+      {
+        "name": "WithSocketBusyPoll",
+        "text": "Sets `SO_BUSY_POLL` on the connections, on Linux."
+      },
+      {
+        "name": "WithForceRESP2",
+        "text": "Uses the RESP2 protocol."
+      },
+      {
+        "name": "WithProto",
+        "text": "Sets the preferred protocol, 2 or 3."
+      },
+      {
+        "name": "WithOnPush",
+        "text": "Receives the messages the server pushes."
+      }
+    ]
+  }
+]
