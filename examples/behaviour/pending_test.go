@@ -2,7 +2,6 @@ package behaviour_test
 
 import (
 	"errors"
-	"fmt"
 	"runtime"
 	"testing"
 	"time"
@@ -92,19 +91,29 @@ func TestDefectSiblingDropsAsync(t *testing.T) {
 	}
 	block := func(c *celeris.Context) error { time.Sleep(400 * time.Millisecond); return c.NoContent(204) }
 	quick := func(c *celeris.Context) error { return c.NoContent(204) }
-	for _, sibling := range []bool{false, true} {
-		t.Run(fmt.Sprintf("sibling=%t", sibling), func(t *testing.T) {
+	// "late" calls Async on the first route after its sibling exists.
+	for _, c := range []struct {
+		name    string
+		blocked bool
+	}{{"alone", false}, {"sibling after Async", true}, {"Async after sibling", true}} {
+		t.Run(c.name, func(t *testing.T) {
 			addr := harness.Start(t, celeris.Config{Engine: celeris.Epoll, Workers: 2}, func(s *celeris.Server) {
-				s.GET("/u/:id/profile", block).Async()
-				if sibling {
+				route := s.GET("/u/:id/profile", block)
+				if c.name != "Async after sibling" {
+					route.Async()
+				}
+				if c.name != "alone" {
 					s.GET("/u/:id/projects", quick)
+				}
+				if c.name == "Async after sibling" {
+					route.Async()
 				}
 				s.GET("/quick", quick)
 			})
 			worst := harness.Stalled(t, addr, "/u/1/profile", "/quick")
 			t.Logf("slowest other request %v", worst.Round(time.Millisecond))
-			if blocked := worst > 200*time.Millisecond; blocked != sibling {
-				t.Errorf("event loop blocked = %t, was %t at the pinned commit", blocked, sibling)
+			if blocked := worst > 200*time.Millisecond; blocked != c.blocked {
+				t.Errorf("event loop blocked = %t, was %t at the pinned commit", blocked, c.blocked)
 			}
 			time.Sleep(4 * time.Second)
 		})
@@ -149,6 +158,18 @@ func TestDefectGroupPrefixTrailingSlash(t *testing.T) {
 		t.Errorf("registered %q", routes[0].Path)
 	}
 	for p, status := range map[string]int{"/h/x": 404, "/h//x": 200} {
+		if got := harness.Do(t, addr, "GET", p); got.Status != status {
+			t.Errorf("%s = %d, was %d at the pinned commit", p, got.Status, status)
+		}
+	}
+}
+
+// A trailing slash is refused, unless the path also has a repeated slash.
+func TestPendingTrailingSlash(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		s.GET("/users/:id", ok("user"))
+	})
+	for p, status := range map[string]int{"/users/42/": 404, "/users/42//": 200} {
 		if got := harness.Do(t, addr, "GET", p); got.Status != status {
 			t.Errorf("%s = %d, was %d at the pinned commit", p, got.Status, status)
 		}
