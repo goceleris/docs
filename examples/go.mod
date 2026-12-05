@@ -8,7 +8,7 @@ module github.com/goceleris/docs/examples
 go 1.27.4
 
 require (
-	github.com/goceleris/celeris v1.5.12-0.20261205132555-11563e46aacb
+	github.com/goceleris/celeris v1.5.12-0.20261205150523-ffc45ad1d9b1
 	golang.org/x/net v0.62.0
 )
 
