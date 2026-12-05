@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"context"
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/middleware/session"
+	"github.com/goceleris/celeris/middleware/store"
 	"github.com/goceleris/docs/examples/harness"
 	"io"
 	"net/http"
@@ -251,6 +253,41 @@ func TestDefectSessionGetIntAfterStore(t *testing.T) {
 		second := harness.Do(t, addr, "GET", "/", "Cookie: "+cookie)
 		if first.Body != "1" || second.Body != "1" {
 			t.Errorf("visits %q then %q, was 1 then 1 at the pinned commit", first.Body, second.Body)
+		}
+	})
+}
+
+// slowStore delays Set, as a store across a network does.
+type slowStore struct{ store.KV }
+
+func (s slowStore) Set(ctx context.Context, key string, value []byte, ttl time.Duration) error {
+	time.Sleep(400 * time.Millisecond)
+	return s.KV.Set(ctx, key, value, ttl)
+}
+
+// The session is saved after the handler returns. On Std the response has gone
+// to the client by then, so its next request can miss the session. Config's
+// WriteBehind comment says the write completes before the response is sent.
+func TestDefectSessionSavedAfterResponse(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		mw := session.New(session.Config{Store: slowStore{session.NewMemoryStore()}})
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.Use(mw)
+			s.GET("/", func(c *celeris.Context) error {
+				se := session.FromContext(c)
+				seen := se.GetString("seen") + "."
+				se.Set("seen", seen)
+				return c.String(200, "%s", seen)
+			})
+		})
+		first := harness.Do(t, addr, "GET", "/")
+		cookie, _, _ := strings.Cut(first.Header.Get("set-cookie"), ";")
+		want := ".."
+		if e == celeris.Std {
+			want = "."
+		}
+		if got := harness.Do(t, addr, "GET", "/", "Cookie: "+cookie); got.Body != want {
+			t.Errorf("the next request sees %q, saw %q at the pinned commit", got.Body, want)
 		}
 	})
 }
