@@ -8,6 +8,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CountCard from "../../components/bench/CountCard.astro";
 import RatedPiece from "../../components/bench/RatedPiece.astro";
+import PageSwitch from "../../components/bench/PageSwitch.astro";
 import Switch from "../../components/bench/Switch.astro";
 import "../../styles/bench.css";
 import "../../styles/bench-skin.css";
@@ -179,8 +180,9 @@ const jsonLd = {
       <>
         <section class="b-hero">
           <div class="container">
-            <p class="eyebrow">Benchmarks · Celeris {bench.version}</p>
+            <PageSwitch current="summary" />
             <h1>How Celeris compares</h1>
+            <p class="b-sub">Celeris {bench.version}</p>
             {SCOPES.map((k) => (
               <p class="lede" data-s={k}>
                 Requests per second on dedicated hardware. Celeris at its fastest setting against {lede(bench.arches[0], k)}.
@@ -190,10 +192,6 @@ const jsonLd = {
               <Switch name="scope" legend="Compare with" caption options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k] }))} />
               <Switch name="arch" legend="Server" caption options={bench.arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
             </div>
-            <div class="actions">
-              <a class="b-btn" href="/benchmarks/all/" data-carry>Every number <span aria-hidden="true">→</span></a>
-            </div>
-
             {bench.arches.map((a, i) =>
               SCOPES.map((k) => {
                 const card = cardFor(a, "core", k);
@@ -251,7 +249,7 @@ const jsonLd = {
                   <p class="sr-only">{lead.name} on {f.archName(a.arch)}: requests per second and p99 latency per server.</p>
                   <Fragment set:html={leadChart(lead, rows)} />
                 </figure>
-                <p class="more-link" data-s="all"><a href={numbers(a, "all", lead.id)}>All {lead.entries.length} servers <span aria-hidden="true">→</span></a></p>
+                <p class="more-link" data-s="all"><a href={numbers(a, "all", lead.id)}>All {lead.entries.length} servers</a></p>
               </section>
 
               {rated.length > 0 && (
@@ -348,7 +346,7 @@ const jsonLd = {
         })}
 
         <nav class="container next" aria-label="Verify">
-          <a class="b-btn" href="/benchmarks/all/" data-carry>Every number <span aria-hidden="true">→</span></a>
+          <a href="/benchmarks/all/" data-carry>Every number</a>
           <a href="/methodology">How these numbers are made</a>
           <a href={dataUrl} rel="noopener">Raw results for {bench.version}</a>
           <a href="https://github.com/goceleris/probatorium" rel="noopener">Benchmark harness</a>

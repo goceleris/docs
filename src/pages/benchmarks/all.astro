@@ -6,6 +6,7 @@
  */
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Switch from "../../components/bench/Switch.astro";
+import PageSwitch from "../../components/bench/PageSwitch.astro";
 import { SCOPES, SCOPE_NAMES } from "../../lib/bench/rules";
 import { BETA, GROUPS, GROUP_TITLES } from "../../lib/bench/labels";
 import "../../styles/bench.css";
@@ -54,7 +55,7 @@ const jsonLd = {
       <div class="container">
         <header class="b-head">
           <div class="b-title">
-            <p class="eyebrow"><a href="/benchmarks/" data-carry><span aria-hidden="true">←</span> Benchmarks summary</a></p>
+            <PageSwitch current="all" />
             <h1>Every number</h1>
             {arches.map((a, i) => (
               <p class="b-sub" data-arch-idx={i}>Celeris {a.version} · {a.when}</p>
@@ -143,7 +144,7 @@ const jsonLd = {
 
         {arches.map((a, i) => (
           <p class="links" data-arch-idx={i}>
-            <a href="/benchmarks/" data-carry><span aria-hidden="true">←</span> Benchmarks summary</a>
+            <a href="/benchmarks/" data-carry>Summary</a>
             <a href="/methodology">How these numbers are made</a>
             <a href={`/data/v/${a.version}/${a.arch}.json`}>Aggregated data (JSON)</a>
             <a href={dataUrl} rel="noopener">Raw results</a>

@@ -23,7 +23,8 @@
   content: ""; position: absolute; inset: 0 0 auto 0; height: 40rem; z-index: -1; pointer-events: none;
   background: radial-gradient(48% 52% at 76% -6%, var(--accent-glow) 0%, transparent 68%);
 }
-.bench.story .b-hero { border-bottom: 1px solid var(--border); padding-block: clamp(2.5rem, 6vw, 5rem) var(--sp-8); }
+/* the page switch sits on the same line on both benchmark pages */
+.bench.story .b-hero { border-bottom: 1px solid var(--border); padding-block: var(--sp-5) var(--sp-8); }
 .bench.explorer::before, .bench.explorer::after { height: 28rem; }
 
 /* ---------- cards with depth ---------- */
@@ -37,18 +38,13 @@
 /* ---------- selection ---------- */
 .bench .seg button[aria-pressed="true"],
 .bench .chips button[aria-pressed="true"],
-.bench .switch input:checked + span {
+.bench .switch input:checked + span,
+.bench nav.pages a[aria-current="page"] {
   background: linear-gradient(180deg, var(--accent-bright), var(--accent));
   border-color: transparent;
   color: var(--text-on-accent);
   box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.45);
 }
-.bench .b-hero .b-btn, .bench .next .b-btn {
-  border: 0; color: var(--text-on-accent);
-  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.45), 0 4px 16px var(--accent-glow);
-}
-.bench .b-hero .b-btn:hover, .bench .next .b-btn:hover { filter: brightness(1.06); color: var(--text-on-accent); }
 
 /* ---------- story hero: copy beside the count ---------- */
 .bench.story h1 { font-size: var(--fs-hero); line-height: var(--lh-display); }
@@ -123,6 +119,7 @@
 /* ---------- light: depth from tint and shadow ---------- */
 /* selected is filled, in a tint dark text reads on; the button keeps the landing's own recipe */
 [data-theme="light"] .bench .switch input:checked + span,
+[data-theme="light"] .bench nav.pages a[aria-current="page"],
 [data-theme="light"] .bench .seg.parts button[aria-pressed="true"],
 [data-theme="light"] .bench .seg.wl button[aria-pressed="true"],
 [data-theme="light"] .bench .chips button[aria-pressed="true"] {
@@ -131,7 +128,7 @@
   border-color: oklch(0.55 0.16 145);
   box-shadow: inset 0 0 0 1px oklch(0.55 0.16 145);
 }
-[data-theme="light"] .bench .switch-row, [data-theme="light"] .bench .seg.parts { background: color-mix(in oklab, var(--accent) 7%, #eef1f4); border-color: transparent; }
+[data-theme="light"] .bench .switch-row, [data-theme="light"] .bench nav.pages, [data-theme="light"] .bench .seg.parts { background: color-mix(in oklab, var(--accent) 7%, #eef1f4); border-color: transparent; }
 [data-theme="light"] .bench.story .b-hero { background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 9%, var(--canvas)), var(--canvas) 85%); }
 [data-theme="light"] .bench.story .b-hero::after, [data-theme="light"] .bench.explorer::after { background: radial-gradient(48% 52% at 76% -6%, oklch(0.75 0.17 142 / 0.24) 0%, transparent 68%); }
 [data-theme="light"] .bench.story .b-hero::before, [data-theme="light"] .bench.explorer::before { background-image: linear-gradient(oklch(0.4 0.05 150 / 0.07) 1px, transparent 1px), linear-gradient(90deg, oklch(0.4 0.05 150 / 0.07) 1px, transparent 1px); }
@@ -144,12 +141,10 @@
   .bench.story .b-hero .selectors { order: 1; margin-top: var(--sp-4); }
   .bench.story .b-hero .score { order: 2; margin-top: var(--sp-4); }
   .bench.story .b-hero .lede { order: 3; font-size: var(--t-body); }
-  .bench.story .b-hero .actions { order: 4; }
-  .bench.story .b-hero .selectors + .actions { margin-top: var(--sp-4); }
 }
 @media (max-width: 760px) {
   .bench .score figcaption { font-size: var(--t-note); }
-  .bench.story .b-hero { padding-top: var(--sp-5); }
+  .bench.story .b-hero { padding-top: var(--sp-3); }
 }
 
 /* ---------- the count card: title, count, one tile per workload ---------- */
