@@ -1,0 +1,125 @@
+[
+ {
+  "text": "A handler returns an `error`. The server turns an error that no middleware handled into a response.",
+  "tests": [
+   "error-handling.TestReturnExample",
+   "error-handling.TestReturnedErrors"
+  ]
+ },
+ {
+  "text": "An `*HTTPError` is sent with its status, and its message is the body, as plain text. Wrapping it with `fmt.Errorf` and `%w` keeps that. Any other error becomes a 500 with the body `Internal Server Error`, so its text stays on the server.",
+  "tests": [
+   "error-handling.TestReturnedErrors",
+   "error-handling.TestReturnExample"
+  ]
+ },
+ {
+  "text": "Headers set before the error are sent too, with `Cache-Control: no-store`.",
+  "tests": [
+   "error-handling.TestReturnedErrors"
+  ]
+ },
+ {
+  "text": "An error returned after the response is written is not sent, and the response stays as it was.",
+  "tests": [
+   "error-handling.TestErrorAfterWrite"
+  ]
+ },
+ {
+  "text": "`WithError` records the cause, so `errors.Is` and `errors.As` find it:",
+  "tests": [
+   "error-handling.TestWithError"
+  ]
+ },
+ {
+  "text": "`WithError` changes the value you call it on and returns it.",
+  "tests": [
+   "error-handling.TestWithError"
+  ]
+ },
+ {
+  "text": "The package has two errors ready: `ErrUnauthorized` with 401 and `ErrServiceUnavailable` with 503.",
+  "tests": [
+   "error-handling.TestSentinels"
+  ]
+ },
+ {
+  "text": "`OnError` replaces the default answer:",
+  "tests": [
+   "error-handling.TestCentral"
+  ]
+ },
+ {
+  "text": "A middleware can handle one earlier, from the value `c.Next()` returns.",
+  "tests": [
+   "core-concepts.TestNextReturnsError"
+  ]
+ },
+ {
+  "text": "If `OnError` writes nothing, the default answer is sent.",
+  "tests": [
+   "error-handling.TestCentralFallsBack"
+  ]
+ },
+ {
+  "text": "The server's own 404 and 405 do not reach it",
+  "tests": [
+   "error-handling.TestUnmatchedSkipsOnError"
+  ]
+ },
+ {
+  "text": "A panic in a handler is answered with a 500, and the server keeps serving.",
+  "tests": [
+   "getting-started.TestPanicAnswers500"
+  ]
+ },
+ {
+  "text": "It answers with a JSON 500.",
+  "tests": [
+   "error-handling.TestRecovery"
+  ]
+ },
+ {
+  "text": "A panic value that is an error arrives as it is. Any other value arrives wrapped in `recovery.ErrPanic`.",
+  "tests": [
+   "error-handling.TestRecoveryHandler"
+  ]
+ },
+ {
+  "text": "A handler that runs on an event loop must not call it, directly or through `t.FailNow`.",
+  "pin": {
+   "file": "doc.go",
+   "line": "An inline handler must not call\n// [runtime.Goexit] (t.FailNow, t.Fatal and t.SkipNow in a test's handler do):"
+  }
+ },
+ {
+  "text": "| `Skip` |",
+  "tests": [
+   "error-handling.TestRecoveryOptions"
+  ]
+ },
+ {
+  "text": "| `SkipPaths` |",
+  "tests": [
+   "error-handling.TestRecoveryOptions"
+  ]
+ },
+ {
+  "text": "| `Logger` |",
+  "tests": [
+   "error-handling.TestRecoveryOptions"
+  ]
+ },
+ {
+  "text": "| `LogLevel` |",
+  "tests": [
+   "error-handling.TestRecoveryOptions"
+  ]
+ },
+ {
+  "text": "| `DisableLogStack` |",
+  "tests": [
+   "error-handling.TestRecoveryOptions"
+  ]
+ }
+]

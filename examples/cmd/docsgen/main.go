@@ -323,7 +323,14 @@ func render(src *source, s spec) (string, error) {
 				return "", fmt.Errorf("row %s: %w", r.Name, err)
 			}
 			// A no-break space keeps "4 MiB" on one line.
-			line("`"+r.Name+"`", "`"+strings.ReplaceAll(r.Default, " ", "\u00a0")+"`", r.Text)
+			value := "none"
+			switch {
+			case strings.HasPrefix(r.Default, "a "), strings.HasPrefix(r.Default, "an "), strings.HasPrefix(r.Default, "the "):
+				value = r.Default // a description, not a Go value
+			case r.Default != "":
+				value = "`" + strings.ReplaceAll(r.Default, " ", "\u00a0") + "`"
+			}
+			line("`"+r.Name+"`", value, r.Text)
 		default:
 			line("`"+r.Name+"`", "`"+first.signature+"`", r.Text)
 		}
@@ -351,9 +358,16 @@ var spellings = []struct {
 }
 
 func checkDefault(dir string, r row, doc string) error {
+	doc = strings.Join(strings.Fields(doc), " ")
+	if r.Default == "" {
+		if strings.Contains(doc, "Default:") {
+			return errors.New("the doc comment states a default and the row has none")
+		}
+		return nil
+	}
 	if r.Pin == nil {
-		stated := regexp.MustCompile(`[Dd]efault:?\s+` + regexp.QuoteMeta(r.Default) + `\b`)
-		if !stated.MatchString(strings.Join(strings.Fields(doc), " ")) {
+		stated := regexp.MustCompile(`[Dd]efault:?\s+` + regexp.QuoteMeta(r.Default) + `(\W|$)`)
+		if !stated.MatchString(doc) {
 			return fmt.Errorf("the doc comment does not state the default %q, and the row pins no source line", r.Default)
 		}
 		return nil

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "start",
+    "methods": "Server",
+    "match": "^Start",
+    "headers": ["Method of `Server`", "What it does"],
+    "rows": [
+      { "name": "Start", "text": "Listens on `Config.Addr`." },
+      { "name": "StartWithContext", "text": "Listens on `Config.Addr` and shuts down when the context is cancelled." },
+      { "name": "StartWithListener", "text": "Serves on a listener you opened." },
+      { "name": "StartWithListenerAndContext", "text": "Serves on your listener and shuts down when the context is cancelled." }
+    ]
+  }
+]

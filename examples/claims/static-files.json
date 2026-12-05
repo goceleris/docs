@@ -1,0 +1,106 @@
+[
+ {
+  "text": "A missing file is a 404. A path that leads out of the directory, through `..` or a symlink, is not served.",
+  "tests": [
+   "static-files.TestStaticRoute",
+   "static-files.TestSymlinkOut"
+  ]
+ },
+ {
+  "text": "Files and directories whose names start with a dot, such as `.env` and `.git`, are a 404. `.well-known` is the exception.",
+  "tests": [
+   "static-files.TestStaticRoute"
+  ]
+ },
+ {
+  "text": "It answers `GET` and `HEAD`, sets `ETag` and `Last-Modified`, and answers 304 to a client that already has the file.",
+  "tests": [
+   "static-files.TestMiddleware",
+   "static-files.TestOtherMethodsPass"
+  ]
+ },
+ {
+  "text": "A path with no file goes on to your routes.",
+  "tests": [
+   "static-files.TestFallThroughAndOptions"
+  ]
+ },
+ {
+  "text": "With `SPA` on, every `GET` that matches no file gets `index.html`, your `GET` routes included.",
+  "tests": [
+   "static-files.TestSPAAndRoutes"
+  ]
+ },
+ {
+  "text": "| `Compress` |",
+  "tests": [
+   "static-files.TestMiddleware"
+  ]
+ },
+ {
+  "text": "| `MaxAge` |",
+  "tests": [
+   "static-files.TestMiddleware"
+  ]
+ },
+ {
+  "text": "| `Browse` |",
+  "tests": [
+   "static-files.TestFallThroughAndOptions"
+  ]
+ },
+ {
+  "text": "| `Dotfiles` |",
+  "tests": [
+   "static-files.TestFallThroughAndOptions"
+  ]
+ },
+ {
+  "text": "| `Prefix` |",
+  "tests": [
+   "static-files.TestFallThroughAndOptions"
+  ]
+ },
+ {
+  "text": "| `SkipPaths` |",
+  "tests": [
+   "static-files.TestFallThroughAndOptions"
+  ]
+ },
+ {
+  "text": "`New` panics without `Root` or `FS`, and on a `Root` that is the whole filesystem unless `AllowFilesystemRoot` is set.",
+  "tests": [
+   "static-files.TestMiddlewarePanics"
+  ]
+ },
+ {
+  "text": "| `FileFromDir` | Joined to a directory. | A 400. |",
+  "tests": [
+   "static-files.TestSingleFiles"
+  ]
+ },
+ {
+  "text": "`File` and `FileFromDir` also serve hidden files.",
+  "tests": [
+   "static-files.TestHandlerServesHidden"
+  ]
+ },
+ {
+  "text": "`Attachment` asks the browser to download the response",
+  "tests": [
+   "static-files.TestSingleFiles"
+  ]
+ },
+ {
+  "text": "`File`, `FileFromDir` and `FileFromFS` send files up to 100 MiB. A larger file is a 413",
+  "tests": [
+   "static-files.TestSizeCap"
+  ]
+ },
+ {
+  "text": "A request for one byte range gets 206 and that part. A range outside the file gets 416. A request for several ranges gets the whole file.",
+  "tests": [
+   "static-files.TestSingleFiles"
+  ]
+ }
+]

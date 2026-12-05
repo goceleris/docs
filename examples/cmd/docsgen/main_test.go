@@ -42,6 +42,7 @@ func TestRender(t *testing.T) {
 		error string
 	}{
 		"a field without a row":          {table(size), "no row for Wait"},
+		"no default where one is stated": {table(row{Name: "Size", Text: "s"}, wait), "states a default"},
 		"a row without a field":          {table(size, wait, row{Name: "Gone", Default: "1"}), "no such member"},
 		"a default the doc does not say": {table(row{Name: "Size", Default: "8"}, wait), "does not state the default"},
 		"a pinned line that is gone":     {table(size, row{Name: "Wait", Default: "9s", Pin: &pin{File: "lib.go", Line: "9 * time.Second"}}), "no longer has the line"},

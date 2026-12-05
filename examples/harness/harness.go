@@ -13,7 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"crypto/tls"
 	"github.com/goceleris/celeris"
+	"golang.org/x/net/http2"
 )
 
 // Engines lists every engine that can run on this platform. A test that makes
@@ -219,4 +221,15 @@ func Upload(t testing.TB, addr string, size int) int {
 	_ = conn.Close()
 	<-sent
 	return res.StatusCode
+}
+
+// H2C returns a client that speaks HTTP/2 without TLS by prior knowledge.
+func H2C() *http.Client {
+	return &http.Client{Timeout: 5 * time.Second, Transport: &http2.Transport{
+		AllowHTTP: true,
+		DialTLSContext: func(ctx context.Context, network, addr string, _ *tls.Config) (net.Conn, error) {
+			var d net.Dialer
+			return d.DialContext(ctx, network, addr)
+		},
+	}}
 }

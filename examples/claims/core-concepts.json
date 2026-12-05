@@ -1,0 +1,93 @@
+[
+ {
+  "text": "Each `Start` method blocks until the server stops:",
+  "tests": [
+   "core-concepts.TestLifecycle"
+  ]
+ },
+ {
+  "text": "A second start on the same server returns `ErrAlreadyStarted`. `OnShutdown` hooks run before the `Start` call returns.",
+  "tests": [
+   "core-concepts.TestLifecycle"
+  ]
+ },
+ {
+  "text": "A middleware calls `c.Next()` to run the rest of the chain:",
+  "tests": [
+   "core-concepts.TestChain"
+  ]
+ },
+ {
+  "text": "`Next` returns the first error from further down the chain, so a middleware can handle it or pass it on.",
+  "tests": [
+   "core-concepts.TestNextReturnsError"
+  ]
+ },
+ {
+  "text": "A handler that returns without writing a response and without calling `Next` lets the chain go on.",
+  "tests": [
+   "core-concepts.TestChain"
+  ]
+ },
+ {
+  "text": "A handler writes a response. The handlers after it do not run.",
+  "tests": [
+   "core-concepts.TestWhatEndsTheChain"
+  ]
+ },
+ {
+  "text": "A handler calls `c.Abort()` or `c.AbortWithStatus(code)`.",
+  "tests": [
+   "core-concepts.TestWhatEndsTheChain",
+   "core-concepts.TestChain"
+  ]
+ },
+ {
+  "text": "A handler returns an error.",
+  "tests": [
+   "core-concepts.TestNextReturnsError"
+  ]
+ },
+ {
+  "text": "`c.Set` stores a value for the rest of the request, and `c.Get` reads it:",
+  "tests": [
+   "core-concepts.TestValues"
+  ]
+ },
+ {
+  "text": "The strings a context returns, such as parameters, headers and the path, are valid only until the handler returns. On the Linux engines they point into the connection's read buffer.",
+  "tests": [
+   "behaviour.TestKeptParamWithoutCopyChanges"
+  ]
+ },
+ {
+  "text": "Copy what you keep with `strings.Clone`, and take the body with `BodyCopy`:",
+  "tests": [
+   "core-concepts.TestBackgroundCopies"
+  ]
+ },
+ {
+  "text": "On HTTP/2 it is cancelled when the client resets the stream or goes away.",
+  "tests": [
+   "core-concepts.TestContextHTTP2"
+  ]
+ },
+ {
+  "text": "On HTTP/1.1 it is not cancelled when the client goes away.",
+  "tests": [
+   "core-concepts.TestContextHTTP1"
+  ]
+ },
+ {
+  "text": "| `Config.Protocol` | HTTP/1.1 | HTTP/2 without TLS |",
+  "tests": [
+   "core-concepts.TestPageProtocolTable"
+  ]
+ },
+ {
+  "text": "On the Linux engines a handler runs on an event loop that also serves other connections.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ }
+]

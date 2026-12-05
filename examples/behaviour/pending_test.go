@@ -2,6 +2,7 @@ package behaviour_test
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -149,4 +150,24 @@ func TestDefectNegativeTimeoutAccepted(t *testing.T) {
 		WriteTimeout: -5 * time.Second,
 		IdleTimeout:  -5 * time.Second,
 	}, func(*celeris.Server) {})
+}
+
+// ---- Looks like a defect: response headers ----
+
+// SetHeader is documented to replace any existing value. After AddHeader has
+// given a name two values, it replaces the first and leaves the second.
+func TestDefectSetHeaderKeepsLaterValues(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error {
+				c.AddHeader("x-a", "1")
+				c.AddHeader("x-a", "2")
+				c.SetHeader("x-a", "3")
+				return c.NoContent(204)
+			})
+		})
+		if got := harness.Do(t, addr, "GET", "/").Header.Values("x-a"); strings.Join(got, ",") != "3,2" {
+			t.Errorf("x-a = %v, was [3 2] at the pinned commit", got)
+		}
+	})
 }
