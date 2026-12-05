@@ -41,7 +41,7 @@ After a clean saturation pass the runner drives one paced pass per load, at 25,
 50, 75 and 90% of that run's saturation rate, each after its own warm-up.
 Response time is measured from when each request was due (coordinated omission
 corrected). Only runs started with rated mode have them: in v1.5.8, two of the
-five x86-64 runs and the one ARM64 run.
+five x86-64 runs and the one ARM64 run, of which one x86-64 run is published.
 
 Two shapes of data exist, and the explorer draws whichever the set has:
 
@@ -61,21 +61,29 @@ A server's rated figures come from the same configuration as its saturation
 figure. Latency is never counted: removing every rated field leaves each count
 unchanged (a test holds this).
 
-**Not published: figures above the old pacing ceiling.** loadgen before v1.4.15
-paced each rated pass from a single goroutine, which could fall behind its
-schedule; the p99 then measures the generator's backlog, not the server. Its
-release note calls rated results above 80,000 requests per second from older
-versions not comparable. The result files do not mark them, so, as for the
-HTTP/2 and churn cells, the rule is applied run by run from the recorded loadgen
-version (`src/lib/results/publish.ts`):
+**Two things a result set does not publish.** The files mark neither, so each is
+decided from what a run records about itself (`src/lib/results/publish.ts`). Both
+apply to rated figures only; throughput and the counts are untouched, and the raw
+files keep everything.
 
-- a recorded pass, or a rate in the ladder, above 80,000 requests per second;
-- a ladder rate whose next rate up (the one that missed the bound) is above it;
-- the top-load p99 where 90% of saturation is above it.
+1. **Generator version, above 80,000 requests per second.** loadgen before v1.4.15
+   paced each rated pass from a single goroutine, which could fall behind its
+   schedule; the p99 then measures the generator's backlog, not the server. Its
+   release note calls rated results above 80,000 requests per second from older
+   versions not comparable. Dropped run by run: a recorded pass or a ladder rate
+   above that; a ladder rate whose next rate up (the one that missed the bound)
+   is above it; the top-load p99 where 90% of saturation is above it.
+2. **A run that shared the load generator.** When both architectures drive from
+   the one load generator at the same time, its clocks read backlog that is not
+   the server's (probatorium#442). Every rated figure of such a run is dropped,
+   the whole run and never single cells. A run is shared when it overlaps in time
+   a run of the other architecture on the same load generator and does not record
+   that they took turns (`arch_exclusion` with policy `all` and no violation).
 
-The v1.5.8 sets used v1.4.13. Most of their rated figures fall under this rule:
-the explorer's latency view is largely empty for them and the story page's
-latency piece does not appear. The raw files keep everything.
+In v1.5.8 the 29 August runs (both architectures) are shared, and loadgen was
+v1.4.13 throughout. What remains is the part of the 16 July x86-64 run at or under
+80,000 requests per second. ARM64 has no published rated figure, and the story
+page's latency piece does not appear.
 
 ## Runs and averaging
 

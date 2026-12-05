@@ -27,6 +27,31 @@ export function measurable(scenario: string, protocol: string, loadgenVersion: s
   return protocol !== "h2c" && !scenario.startsWith("churn-");
 }
 
+/** What a run says about its use of the load generator. */
+export interface ClientUse {
+  loadgenHost: string;
+  started: string;
+  finished: string;
+  exclusion?: { policy?: string; violations?: number; missing_timestamps?: number };
+}
+
+/**
+ * True when both architectures drove from the one load generator at the same
+ * time: the run overlaps one of the other architecture's on the same host and
+ * does not record that the two took turns (policy `all`, nothing violated,
+ * nothing unverifiable). A run with a verdict that is not clean counts as
+ * shared whether or not its peer is published. Rated figures from such a run are
+ * not published; the whole run, never single cells.
+ */
+export function sharedClient(run: ClientUse, peers: ClientUse[]): boolean {
+  const x = run.exclusion;
+  if (x) return !(x.policy === "all" && !x.violations && !x.missing_timestamps);
+  const [from, to] = [Date.parse(run.started), Date.parse(run.finished)];
+  return peers.some(
+    (p) => p.loadgenHost === run.loadgenHost && from < Date.parse(p.finished) && Date.parse(p.started) < to,
+  );
+}
+
 /** The latency bounds of a result file's `latency_at_slo`, in milliseconds. */
 export const SLO_MS = [10, 50, 100, 500, 1000] as const;
 

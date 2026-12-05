@@ -51,10 +51,10 @@ const withRated = arches.filter((a) => a.ratedRuns > 0);
 const steps = [
   { k: "Warm up", v: seconds(all((a) => a.warmups)), d: "Load runs, nothing is recorded. Every pass has its own." },
   { k: "Saturate", v: seconds(all((a) => a.durations)), d: "Pushed as hard as the load generator can. Throughput comes from this pass." },
-  ...(withRated.length
+  ...(arches.length
     ? [{ k: "Rated passes", v: `${andList(loads)}%`, d: "Of that top rate, each held at a fixed pace. Response time is counted from when each request was due." }]
     : []),
-  { k: "Repeat", v: andList(runs), d: `The figure shown is the mean of the runs.${withRated.length ? ` Rated passes: ${andList(withRated.map((a) => `${a.ratedRuns} on ${archName(a.arch)}`))}.` : ""}` },
+  { k: "Repeat", v: andList(runs), d: `The figure shown is the mean of the runs.${withRated.length ? ` Latency at rated load: from ${andList(withRated.map((a) => `${a.ratedRuns} on ${archName(a.arch)}`))}.` : ""}` },
 ];
 
 const rules = [

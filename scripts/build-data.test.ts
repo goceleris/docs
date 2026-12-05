@@ -488,3 +488,38 @@ describe("the published summary under the pacing rule", () => {
     expect(fixed.rated_p99_ns!.mean).toBe(5e6);
   });
 });
+
+describe("a run that shared the load generator", () => {
+  const runAt = (from: string, to: string, exclusion?: Record<string, unknown>) => {
+    const c = cell([srv("celeris-iouring-h1-async", { "get-json": 1000 }, { latency_at_slo: { "get-json": { "10": 500 } }, rated_mode_p99_at_target_rps: { "get-json": 5e6 }, rated_passes: { "get-json": [{ fraction: 0.5, target_rps: 500, p99: 1e6 }] } } as never)]);
+    c.summary.benchmark_config = { duration: 120e9, warmup: 30e9, loadgen_version: "v1.4.15", started_at: from, finished_at: to };
+    c.env = { schema_version: "env/1", environment: { loadgen_host: "client", ...(exclusion ? { arch_exclusion: exclusion } : {}) } };
+    return c;
+  };
+  const metricsOf = (cells: LoadedCell[], peers: LoadedCell[]) =>
+    aggregateVersionArch("v1.0.0", "x86_64", cells, 0, undefined, peers).servers["celeris-iouring-h1-async"]!.scenarios["get-json"]!;
+  const july = ["2026-07-16T00:00:00Z", "2026-07-17T00:00:00Z"] as const;
+  const august = ["2026-08-29T14:00:00Z", "2026-09-01T11:00:00Z"] as const;
+
+  test("loses every rated figure and keeps its throughput", () => {
+    const m = metricsOf([runAt(...august)], [runAt(...august)]);
+    expect([m.latency_at_slo, m.rated_p99_ns, m.rated_loads]).toEqual([undefined, undefined, undefined]);
+    expect(m.saturation_rps!.mean).toBe(1000);
+  });
+
+  test("is dropped whole: the other run's figures stand alone", () => {
+    const alone = runAt(...july);
+    const m = metricsOf([alone, runAt(...august)], [runAt(...august)]);
+    expect(m.rated_loads!.map((l) => l.n)).toEqual([1]);
+    expect(m.saturation_rps!.n).toBe(2);
+  });
+
+  test("keeps them alone, or when the two architectures record that they took turns", () => {
+    expect(metricsOf([runAt(...july)], [runAt(...august)]).rated_loads).toBeDefined();
+    const turns = { policy: "all", violations: 0, missing_timestamps: 0 };
+    expect(metricsOf([runAt(...august, turns)], [runAt(...august, turns)]).rated_loads).toBeDefined();
+    for (const bad of [{ policy: "off" }, { policy: "heavy" }, { policy: "all", violations: 2 }]) {
+      expect(metricsOf([runAt(...august, bad)], []).rated_loads).toBeUndefined();
+    }
+  });
+});

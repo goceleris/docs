@@ -14,6 +14,8 @@
 export type CellStatus = "ok" | "not_applicable" | "dnf" | "suspect";
 
 export interface RawEnvironment {
+  /** Schema 5.22+: how a run of both architectures kept them off each other on the load generator. */
+  arch_exclusion?: { policy?: string; violations?: number; missing_timestamps?: number };
   kernel_sysctls_applied?: string[];
   loadgen_host?: string;
   fabric?: string;

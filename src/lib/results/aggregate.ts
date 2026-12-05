@@ -25,7 +25,7 @@ import type {
 } from "./types";
 import { CELERIS_CATEGORY } from "./walk";
 import { serverName, scenarioCmp, scenarioProtocol } from "./taxonomy";
-import { DUPLICATE_OF, RATED_FRACTIONS, measurable, passKept, ratedPublished } from "./publish";
+import { DUPLICATE_OF, RATED_FRACTIONS, measurable, passKept, ratedPublished, sharedClient, type ClientUse } from "./publish";
 
 export interface AggregateOpts {
   /** Bin combined time-series to at most this many points. */
@@ -362,14 +362,33 @@ function aggregateOneTimeseries(series: RunSamples[], opts: AggregateOpts): Time
 
 // ---- orchestration ----
 
-/** Aggregate all runs of a (version, arch). `cells` should be newest-date-first. */
+const clientUse = (c: LoadedCell): ClientUse => {
+  const cfg = c.summary.benchmark_config || c.env.benchmark_config || {};
+  const env = { ...c.summary.environment, ...c.env.environment };
+  return { loadgenHost: env.loadgen_host ?? "", started: cfg.started_at ?? "", finished: cfg.finished_at ?? "", exclusion: env.arch_exclusion };
+};
+
+/** The run without its rated figures, when it shared the load generator with the other architecture. */
+function publishedRated(c: LoadedCell, peers: ClientUse[]): LoadedCell {
+  if (!sharedClient(clientUse(c), peers)) return c;
+  const benchmarks = c.summary.benchmarks.map(({ rated_passes, latency_at_slo, rated_mode_p99_at_target_rps, ...rest }) => rest);
+  return { ...c, summary: { ...c.summary, benchmarks } };
+}
+
+/**
+ * Aggregate all runs of a (version, arch). `cells` should be newest-date-first;
+ * `peers` are the other architecture's runs of the version.
+ */
 export function aggregateVersionArch(
   version: string,
   arch: string,
-  cells: LoadedCell[],
+  given: LoadedCell[],
   runsExcluded: number,
   opts: AggregateOpts = DEFAULT_AGG_OPTS,
+  peers: LoadedCell[] = [],
 ): VersionPayload {
+  const peerUse = peers.map(clientUse);
+  const cells = given.map((c) => publishedRated(c, peerUse));
   // What this set publishes (publish.ts): cells of a broken load-generator client
   // are dropped run by run, a repeated row once for the whole set.
   const loadgenOf = (c: LoadedCell) => c.summary.benchmark_config?.loadgen_version || c.env.loadgen_version || "";

@@ -161,7 +161,8 @@ function build() {
     for (const arch of ARCHES) {
       const cells = perArch[arch];
       if (!cells || !cells.length) continue;
-      const payload = aggregateVersionArch(version, arch, cells, excludedPerArch[arch] || 0, CONFIG);
+      const peers = ARCHES.filter((a) => a !== arch).flatMap((a) => perArch[a] ?? []);
+      const payload = aggregateVersionArch(version, arch, cells, excludedPerArch[arch] || 0, CONFIG, peers);
       const rel = `/data/v/${version}/${arch}.json`;
       const abs = join(PUB_DATA, "v", version, `${arch}.json`);
       let bytes = 0;

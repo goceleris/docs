@@ -35,6 +35,24 @@ interface Raw {
 }
 
 /** workload -> servers, and workload -> configurations, that have a figure in any run. */
+/** Both architectures drove from the one load generator at the same time (no run here records taking turns). */
+function sharedRun(date: string, arch: string): boolean {
+  const config = (d: string, a: string) => {
+    try {
+      return (JSON.parse(readFileSync(join(root, VERSION, d, a, "summary.json"), "utf8")) as { benchmark_config: { started_at: string; finished_at: string } }).benchmark_config;
+    } catch {
+      return null;
+    }
+  };
+  const own = config(date, arch)!;
+  return ARCHES.filter((a) => a !== arch).some((other) =>
+    dates.some((d) => {
+      const peer = config(d, other);
+      return !!peer && own.started_at < peer.finished_at && peer.started_at < own.finished_at;
+    }),
+  );
+}
+
 function rawFigures(arch: string) {
   const servers = new Map<string, Set<string>>();
   const configs = new Map<string, Set<string>>();
@@ -50,6 +68,7 @@ function rawFigures(arch: string) {
     const summary = JSON.parse(text) as { benchmarks: Raw[]; benchmark_config: { loadgen_version: string } };
     // loadgen before v1.4.14: its HTTP/2 and reconnecting clients were broken.
     const broken = /^v1\.4\.(\d|1[0-3])$/.test(summary.benchmark_config.loadgen_version);
+    const shared = sharedRun(date, arch);
     for (const b of summary.benchmarks) {
       const server = b.name.startsWith("celeris") ? "celeris" : b.framework || b.name;
       for (const [workload, rps] of Object.entries(b.saturation_mode_rps ?? {})) {
@@ -62,7 +81,7 @@ function rawFigures(arch: string) {
         const next = (v: number) => [0.25, 0.5, 0.75, 0.9].map((x) => x * rps).find((t) => t > v * 1.001) ?? 0;
         const top = (b.rated_mode_p99_at_target_rps?.[workload] ?? 0) > 0 && under(0.9 * rps);
         const ladder = Object.values(b.latency_at_slo?.[workload] ?? {}).some((v) => under(Math.max(v, next(v))));
-        if (top || ladder) (rated.get(workload) ?? rated.set(workload, new Set()).get(workload)!).add(b.name);
+        if (!shared && (top || ladder)) (rated.get(workload) ?? rated.set(workload, new Set()).get(workload)!).add(b.name);
       }
     }
   }
@@ -75,10 +94,8 @@ function rawFigures(arch: string) {
   return { servers, configs, rated };
 }
 
-function explorer(arch: string) {
-  const adapters: Record<string, ReturnType<typeof buildAdapterMeta>> = {};
-  const scenarios: Record<string, ReturnType<typeof buildScenarioMeta>> = {};
-  const cells = dates.flatMap((date) => {
+function cellsOf(arch: string, adapters: Record<string, ReturnType<typeof buildAdapterMeta>>, scenarios: Record<string, ReturnType<typeof buildScenarioMeta>>) {
+  return dates.flatMap((date) => {
     let cell;
     try {
       cell = loadCell(root, { version: VERSION, date, arch, runId: "run-1" }, { minDurationNs: 0 }).cell;
@@ -92,7 +109,14 @@ function explorer(arch: string) {
     }
     return [cell];
   });
-  const payload = aggregateVersionArch(VERSION, arch, cells, 0);
+}
+
+function explorer(arch: string) {
+  const adapters: Record<string, ReturnType<typeof buildAdapterMeta>> = {};
+  const scenarios: Record<string, ReturnType<typeof buildScenarioMeta>> = {};
+  const cells = cellsOf(arch, adapters, scenarios);
+  const peers = ARCHES.filter((a) => a !== arch).flatMap((a) => cellsOf(a, {}, {}));
+  const payload = aggregateVersionArch(VERSION, arch, cells, 0, undefined, peers);
   const reg = { schema_version: "competitors/1" as const, adapters, languages: LANGUAGES };
   const model = buildArchModel(payload, reg, { schema_version: "scenarios/1", scenarios, categories: CATEGORY_META });
   return buildExplorerArch(model, payload, reg);
@@ -155,7 +179,9 @@ describe("every server with a figure is shown", () => {
     }
 
     test(`${arch}: every configuration with a published rated figure has it in the latency view`, () => {
-      expect(raw.rated.size).toBeGreaterThan(10);
+      // In v1.5.8 ARM64's only run shared the load generator: nothing rated is published for it.
+      if (arch === "arm64") expect([raw.rated.size, data.configs.filter((c) => Object.values(c.cells).some((x) => x.u)).length]).toEqual([0, 0]);
+      else expect(raw.rated.size).toBeGreaterThan(10);
       const missing: string[] = [];
       for (const [workload, ids] of raw.rated) {
         // A server's own row is its fastest configuration; the rest are listed one by one.
