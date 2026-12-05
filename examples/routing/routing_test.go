@@ -369,12 +369,20 @@ func TestDispatch(t *testing.T) {
 				if e == celeris.Std {
 					loopBlocked = false // no event loop: neither mark changes anything
 				}
-				worst := harness.Stalled(t, addr, path, "/quick")
-				t.Logf("%s: slowest other request %v", path, worst.Round(time.Millisecond))
-				if loopBlocked != (worst > 200*time.Millisecond) {
-					t.Errorf("%s: slowest other request %v, expected loop blocked = %t", path, worst, loopBlocked)
+				// A busy machine can delay a request on a free loop, so that
+				// answer is measured again. A blocked loop stays blocked.
+				for attempt := 1; ; attempt++ {
+					worst := harness.Stalled(t, addr, path, "/quick")
+					t.Logf("%s: slowest other request %v", path, worst.Round(time.Millisecond))
+					time.Sleep(4 * time.Second) // let the sleeping handlers drain
+					if loopBlocked == (worst > 200*time.Millisecond) {
+						break
+					}
+					if loopBlocked || attempt == 3 {
+						t.Errorf("%s: slowest other request %v, expected loop blocked = %t", path, worst, loopBlocked)
+						break
+					}
 				}
-				time.Sleep(4 * time.Second) // let the sleeping handlers drain
 			}
 		})
 	}

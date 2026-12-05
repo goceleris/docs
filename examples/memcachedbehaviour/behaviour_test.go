@@ -3,6 +3,7 @@ package mcbehaviour_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,6 +22,13 @@ func client(t *testing.T, opts ...memcached.Option) *memcached.Client {
 	}
 	t.Cleanup(func() { _ = c.Close() })
 	return c
+}
+
+func protocols() map[string][]memcached.Option {
+	return map[string][]memcached.Option{
+		"text":   nil,
+		"binary": {memcached.WithProtocol(memcached.ProtocolBinary)},
+	}
 }
 
 func TestCount(t *testing.T) {
@@ -55,5 +63,62 @@ func TestBinaryStoreErrors(t *testing.T) {
 		if err := c.Add(ctx, key, "v", time.Minute); !errors.Is(err, tc.add) {
 			t.Errorf("%s Add of an existing key: %v", name, err)
 		}
+	}
+}
+
+// "The server's refusals are a *MemcachedError: a value over the item limit,
+// and Incr on a value that is not a number."
+func TestServerErrors(t *testing.T) {
+	for name, opts := range protocols() {
+		c := client(t, opts...)
+		var refused *memcached.MemcachedError
+		err := c.Set(ctx, "docs:big", strings.Repeat("x", 2<<20), time.Minute)
+		if !errors.As(err, &refused) {
+			t.Errorf("%s, 2 MiB: %v", name, err)
+		}
+		if err := c.Set(ctx, "docs:word", "word", time.Minute); err != nil {
+			t.Fatal(name, "the call after a refusal:", err)
+		}
+		if _, err := c.Incr(ctx, "docs:word", 1); !errors.As(err, &refused) {
+			t.Errorf("%s, Incr on a word: %v", name, err)
+		}
+	}
+}
+
+// "Set takes strings, byte slices, numbers and booleans", "false as 0",
+// "an item this client stores has Flags 0".
+func TestStoredForms(t *testing.T) {
+	for name, opts := range protocols() {
+		c := client(t, opts...)
+		for want, v := range map[string]any{"s": "s", "b": []byte("b"), "7": 7, "8": uint64(8), "1.5": 1.5, "1": true, "0": false} {
+			if err := c.Set(ctx, "docs:form", v, time.Minute); err != nil {
+				t.Fatal(name, v, err)
+			}
+			item, err := c.Gets(ctx, "docs:form")
+			if err != nil || string(item.Value) != want || item.Flags != 0 {
+				t.Errorf("%s %v: %q flags %d, %v", name, v, item.Value, item.Flags, err)
+			}
+		}
+		if err := c.Set(ctx, "docs:form", struct{}{}, time.Minute); err == nil {
+			t.Error(name, "a struct was accepted")
+		}
+	}
+}
+
+// "A time to live of 0 or less means no expiry, a fraction of a second counts as
+// one second, and more than 30 days works as written."
+func TestExpiry(t *testing.T) {
+	c := client(t)
+	for key, ttl := range map[string]time.Duration{
+		"docs:never": 0, "docs:negative": -time.Second, "docs:brief": time.Millisecond, "docs:long": 60 * 24 * time.Hour,
+	} {
+		if err := c.Set(ctx, key, "v", ttl); err != nil {
+			t.Fatal(key, err)
+		}
+	}
+	time.Sleep(2100 * time.Millisecond)
+	got, err := c.GetMulti(ctx, "docs:never", "docs:negative", "docs:brief", "docs:long")
+	if err != nil || len(got) != 3 || got["docs:brief"] != "" {
+		t.Errorf("%v, %v", got, err)
 	}
 }

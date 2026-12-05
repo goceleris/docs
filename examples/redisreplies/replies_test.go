@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/driver/redis"
 	"github.com/goceleris/docs/examples/harness"
 	ex "github.com/goceleris/docs/examples/redisreplies"
@@ -130,4 +131,23 @@ func TestVerbatim(t *testing.T) {
 	if s, err := c.DoString(ctx, "EVAL", script, 0); s != "hello" || err != nil {
 		t.Error(s, err)
 	}
+}
+
+// "A client opened with WithEngine, after a route is marked UsesDriver, has no
+// such limit."
+func TestLargeWriteWithEngine(t *testing.T) {
+	addr := harness.Service(t, "DOCS_REDIS")
+	harness.EachEngine(t, func(t *testing.T, engine celeris.EngineType) {
+		s := celeris.New(celeris.Config{Engine: engine})
+		s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) }).UsesDriver()
+		c, err := redis.NewClient(addr, redis.WithEngine(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = c.Close() }()
+		if err := c.Set(ctx, "docs:big", strings.Repeat("x", 5<<20), 0); err != nil {
+			t.Error("5 MiB:", err)
+		}
+		do(t, c, "DEL", "docs:big")
+	})
 }

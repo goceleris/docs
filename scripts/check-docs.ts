@@ -141,7 +141,13 @@ function test(label: string, cmd: string, args: string[], record: boolean) {
 	for (const line of r.out.split("\n")) {
 		if (!line.startsWith("{")) continue;
 		const event = JSON.parse(line) as { Action: string; Package?: string; Test?: string; Output?: string };
-		if (!event.Test) continue;
+		if (!event.Test) {
+			// A package that dies (out of memory, a timeout) fails with no test event.
+			const pkg = event.Package?.replace(MODULE, "") ?? "";
+			if (event.Output) output.set(pkg, ((output.get(pkg) ?? "") + event.Output).slice(-1500));
+			if (event.Action === "fail" && !problems.some((p) => p.startsWith(`${pkg}.`))) problems.push(`${pkg} (the package)\n${output.get(pkg) ?? ""}`.trim());
+			continue;
+		}
 		const id = `${event.Package?.replace(MODULE, "")}.${event.Test}`;
 		if (event.Output && /_test\.go:\d+/.test(event.Output)) output.set(id, (output.get(id) ?? "") + event.Output.trim() + "\n");
 		if (event.Action === "fail") problems.push(`${id}\n${output.get(id) ?? ""}`.trim());

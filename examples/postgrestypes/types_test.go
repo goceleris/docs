@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/goceleris/celeris/driver/postgres"
 	"github.com/goceleris/docs/examples/harness"
@@ -218,6 +219,74 @@ func TestTwoDimensions(t *testing.T) {
 	for api, r := range scan(t, "ARRAY[[1,2],[3,4]]::int4[]", true, anyv) {
 		if r.err == nil {
 			t.Errorf("%s: %s", api, r.text())
+		}
+	}
+}
+
+// "date, timestamp and timestamptz values come back in UTC."
+func TestTimesAreUTC(t *testing.T) {
+	for _, expression := range []string{"'2025-01-02'::date", "'2025-01-02 03:04'::timestamp", "'2025-01-02 03:04+02'::timestamptz"} {
+		for _, withArgument := range []bool{false, true} {
+			for api, r := range scan(t, expression, withArgument, anyv) {
+				v, ok := (*r.dest.(*any)).(time.Time)
+				if r.err != nil || !ok || v.Location() != time.UTC {
+					t.Errorf("%s %s: %s, %v", api, expression, r.text(), r.err)
+				}
+			}
+		}
+	}
+}
+
+// "numeric scans into *float64 through database/sql and is an error on Pool."
+func TestNumericIntoFloat(t *testing.T) {
+	float := func() any { return new(float64) }
+	for _, withArgument := range []bool{false, true} {
+		got := scan(t, "12.5::numeric", withArgument, float)
+		if got["pool"].err == nil {
+			t.Error("pool read a numeric into a float64")
+		}
+		if r := got["sql"]; r.err != nil || *r.dest.(*float64) != 12.5 {
+			t.Error("database/sql:", r.err)
+		}
+	}
+}
+
+// "An array does not scan into a Go slice such as *[]string."
+func TestArrayIntoSlice(t *testing.T) {
+	slice := func() any { return new([]string) }
+	for _, withArgument := range []bool{false, true} {
+		for api, r := range scan(t, "ARRAY['a']::text[]", withArgument, slice) {
+			if r.err == nil {
+				t.Errorf("%s: %v", api, r.dest)
+			}
+		}
+	}
+}
+
+// "A NULL bytea leaves a []byte nil."
+func TestNullBytes(t *testing.T) {
+	for _, withArgument := range []bool{false, true} {
+		for api, r := range scan(t, "NULL::bytea", withArgument, func() any { b := []byte("x"); return &b }) {
+			if r.err != nil || *r.dest.(*[]byte) != nil {
+				t.Errorf("%s: %q, %v", api, r.text(), r.err)
+			}
+		}
+	}
+}
+
+// "An int also works for int8, and a string for varchar and jsonb. Pass NULL
+// as nil."
+func TestMoreArguments(t *testing.T) {
+	pool, db := open(t)
+	for query, arg := range map[string]any{
+		"SELECT ($1::int8)::text": 5, "SELECT ($1::varchar)::text": "5",
+		"SELECT ($1::jsonb)::text": "5", "SELECT coalesce($1::int8, 5)::text": nil,
+	} {
+		var a, b string
+		errPool := pool.QueryRow(ctx, query, arg).Scan(&a)
+		errSQL := db.QueryRowContext(ctx, query, arg).Scan(&b)
+		if errPool != nil || errSQL != nil || a != "5" || b != "5" {
+			t.Errorf("%s: %q %v, %q %v", query, a, errPool, b, errSQL)
 		}
 	}
 }

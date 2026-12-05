@@ -135,6 +135,9 @@ func (m *matrixSet) render(s spec, covered coverage) (string, error) {
 				return nil, nil
 			}
 			typed := slices.DeleteFunc(slices.Clone(r.Works), func(d string) bool { return d == "any" })
+			if len(s.Headers) == 3 {
+				return []string{r.Returns, code(typed)}, nil
+			}
 			return []string{r.Returns, code(typed), code(r.Null)}, nil
 		})
 	case "arguments": // which column types a Go value can be written to
@@ -142,7 +145,8 @@ func (m *matrixSet) render(s spec, covered coverage) (string, error) {
 			if len(r.Works) == 0 {
 				return nil, nil
 			}
-			return []string{code(r.Works)}, nil
+			// The matrix tests char(4). The page speaks of char(n).
+			return []string{strings.ReplaceAll(code(r.Works), "char(4)", "char(n)")}, nil
 		})
 	case "helpers":
 		return groupedTable(s, rows, shown, name, func(r matrixRow) ([]string, error) {

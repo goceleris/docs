@@ -7,8 +7,7 @@
   "headers": [
    "Column type",
    "`any` holds",
-   "Also scans into",
-   "NULL into"
+   "Also scans into"
   ],
   "names": {
    "enum-a-type-you-create": "an `enum`"
@@ -72,7 +71,7 @@
   "section": "argument-kinds",
   "kind": "list",
   "gap": "B6P",
-  "lead": "`database/sql` also converts these, and the native `Pool` rejects them:",
+  "lead": "`Pool` rejects these:",
   "names": {
    "byte": "`uint8`",
    "your-own-defined-string-type": "your own string types",

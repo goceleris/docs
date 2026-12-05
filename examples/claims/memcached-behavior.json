@@ -1,6 +1,6 @@
 [
  {
-  "text": "The client speaks the text protocol unless you choose the binary one.",
+  "text": "The client speaks the text protocol unless you pass `memcached.WithProtocol(memcached.ProtocolBinary)`, and both behave as below",
   "tests": [
    "drivermatrix.TestMatrix"
   ]
@@ -13,20 +13,60 @@
   ]
  },
  {
-  "text": "These are the results for a key that is not there, and for counters:",
+  "text": "These are the results for a key that is not there:",
   "tests": [
    "drivermatrix.TestMatrix"
   ]
  },
  {
-  "text": "The client checks keys before it sends them, and the server limits the size of a value:",
+  "text": "`Add` of a key that exists returns `ErrNotStored`, and so does `Replace` of a missing key.",
+  "tests": [
+   "memcachedbehaviour.TestBinaryStoreErrors"
+  ],
+  "contradicted_by": "memcachedbehaviour.TestBinaryStoreErrors"
+ },
+ {
+  "text": "When the server refuses a command, such as `Set` of a value over its item limit, the error is a `*memcached.MemcachedError`. The client stays usable.",
+  "tests": [
+   "memcachedbehaviour.TestServerErrors"
+  ]
+ },
+ {
+  "text": "`Set` takes strings, byte slices, numbers and booleans, and the server stores them as bytes:",
+  "tests": [
+   "memcachedbehaviour.TestStoredForms",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "The client checks a key before it sends anything:",
   "tests": [
    "drivermatrix.TestMatrix"
   ]
  },
  {
-  "text": "`Gets` returns an `Item` with the value, its flags and its CAS token:",
+  "text": "| `Incr` on a value that is not a number | a `*MemcachedError` |",
   "tests": [
+   "memcachedbehaviour.TestServerErrors",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A value of 0 or less means no expiry, a fraction of a second counts as one second, and more than 30 days works as written.",
+  "tests": [
+   "memcachedbehaviour.TestExpiry"
+  ]
+ },
+ {
+  "text": "`Gets` returns an `Item` with the value, its `Flags` and its `CAS` token:",
+  "tests": [
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "| `Flags` of an item this client stored | 0, since the client cannot set flags |",
+  "tests": [
+   "memcachedbehaviour.TestStoredForms",
    "drivermatrix.TestMatrix"
   ]
  },

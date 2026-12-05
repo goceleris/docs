@@ -4,25 +4,26 @@
   "matrix": "memcached",
   "section": "behaviour",
   "kind": "cases",
-  "headers": ["Call", "Result"],
-  "omit": {
-   "values": "the values table",
-   "gets": "the items table",
-   "gets-empty": "the items table",
-   "too-large": "the values table",
-   "keys": "the values table",
-   "flags-cas": "the items table",
-   "set-kinds": "the values table",
-   "multi-get": "the items table"
-  },
+  "headers": [
+   "Call",
+   "On a missing key"
+  ],
   "rows": [
-   {"id": "missing-key", "name": "`Get`, `GetBytes`, `Gets`, `Touch`, `Delete`, `CAS` on a missing key", "text": "`ErrCacheMiss`"},
-   {"id": "missing-key", "name": "`Append`, `Prepend` on a missing key", "text": "`ErrNotStored`"},
-   {"id": "missing-key", "name": "`GetMulti` of missing keys", "text": "an empty map and no error"},
-   {"id": "counters", "name": "`Incr`, `Decr` on a missing key", "text": "`ErrCacheMiss`"},
-   {"id": "counters", "name": "`Incr` past the largest `uint64`", "text": "wraps to 0"},
-   {"id": "counters", "name": "`Decr` below zero", "text": "stops at 0"},
-   {"id": "counters", "name": "`Incr` on a value that is not a number", "text": "the server's error"}
+   {
+    "id": "missing-key",
+    "name": "`Get`, `GetBytes`, `Gets`, `Touch`, `Delete`, `CAS`, `Incr`, `Decr`",
+    "text": "`ErrCacheMiss`"
+   },
+   {
+    "id": "missing-key",
+    "name": "`Append`, `Prepend`",
+    "text": "`ErrNotStored`"
+   },
+   {
+    "id": "multi-get",
+    "name": "`GetMulti`",
+    "text": "leaves the key out of the map, with no error"
+   }
   ]
  },
  {
@@ -30,13 +31,85 @@
   "matrix": "memcached",
   "section": "behaviour",
   "kind": "cases",
-  "headers": ["Case", "Result"],
+  "headers": [
+   "Value",
+   "Result"
+  ],
   "rows": [
-   {"id": "values", "name": "Any bytes, from empty up to the server's item limit", "text": "read back unchanged, protocol text such as `END` included"},
-   {"id": "too-large", "name": "A value over the item limit, 1 MiB by default", "text": "the server's error, and the next call works"},
-   {"id": "set-kinds", "name": "A number or a boolean given to `Set`", "text": "stored as text, `true` as `1`"},
-   {"id": "keys", "name": "A key of up to 250 bytes, UTF-8 included", "text": "accepted"},
-   {"id": "keys", "name": "A key that is empty, longer, or has spaces, line breaks or control characters", "text": "`ErrMalformedKey`, before anything is sent"}
+   {
+    "id": "values",
+    "name": "Any bytes up to the item limit, empty included",
+    "text": "read back unchanged, protocol text such as `END` included"
+   },
+   {
+    "id": "set-kinds",
+    "name": "A number",
+    "text": "stored as its decimal text"
+   },
+   {
+    "id": "set-kinds",
+    "name": "`true` and `false`",
+    "text": "stored as `1` and `0`"
+   },
+   {
+    "id": "too-large",
+    "name": "A value over the item limit, 1 MiB by default",
+    "text": "a `*MemcachedError`"
+   }
+  ]
+ },
+ {
+  "id": "keys",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": [
+   "Key",
+   "Result"
+  ],
+  "rows": [
+   {
+    "id": "keys",
+    "name": "1 to 250 bytes, UTF-8 included",
+    "text": "accepted"
+   },
+   {
+    "id": "keys",
+    "name": "Empty, or over 250 bytes",
+    "text": "`ErrMalformedKey`"
+   },
+   {
+    "id": "keys",
+    "name": "With a space, a line break or a control character",
+    "text": "`ErrMalformedKey`"
+   }
+  ]
+ },
+ {
+  "id": "counters",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": [
+   "Case",
+   "Result"
+  ],
+  "rows": [
+   {
+    "id": "counters",
+    "name": "`Incr` past the largest `uint64`",
+    "text": "wraps to 0"
+   },
+   {
+    "id": "counters",
+    "name": "`Decr` below zero",
+    "text": "stops at 0"
+   },
+   {
+    "id": "counters",
+    "name": "`Incr` on a value that is not a number",
+    "text": "a `*MemcachedError`"
+   }
   ]
  },
  {
@@ -44,14 +117,41 @@
   "matrix": "memcached",
   "section": "behaviour",
   "kind": "cases",
-  "headers": ["Case", "Result"],
+  "headers": [
+   "Case",
+   "Result"
+  ],
   "rows": [
-   {"id": "gets", "name": "`Gets`", "text": "the value, `Flags` and `CAS`"},
-   {"id": "gets-empty", "name": "`Gets` of an empty value", "text": "an item, not a miss"},
-   {"id": "flags-cas", "name": "Every store", "text": "gives the item a new CAS token"},
-   {"id": "flags-cas", "name": "`CAS` with an old token", "text": "`ErrCASConflict`"},
-   {"id": "flags-cas", "name": "`Flags`", "text": "what another client stored, since this one cannot set them"},
-   {"id": "multi-get", "name": "`GetMulti` with a key listed twice", "text": "one entry for it"}
+   {
+    "id": "gets-empty",
+    "name": "`Gets` of an empty value",
+    "text": "an item, not a miss"
+   },
+   {
+    "id": "flags-cas",
+    "name": "Every store",
+    "text": "gives the item a new CAS token"
+   },
+   {
+    "id": "flags-cas",
+    "name": "`CAS` with an old token",
+    "text": "`ErrCASConflict`"
+   },
+   {
+    "id": "gets",
+    "name": "`Flags` of an item this client stored",
+    "text": "0, since the client cannot set flags"
+   },
+   {
+    "id": "flags-cas",
+    "name": "`Flags` of an item another client stored",
+    "text": "the number that client set"
+   },
+   {
+    "id": "multi-get",
+    "name": "`GetMulti` with a key listed twice",
+    "text": "one entry"
+   }
   ]
  }
 ]

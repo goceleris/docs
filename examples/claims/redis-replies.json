@@ -72,5 +72,11 @@
   "tests": [
    "redisreplies.TestLargeWriteFails"
   ]
+ },
+ {
+  "text": "A client opened with `WithEngine`, after a route is marked",
+  "tests": [
+   "redisreplies.TestLargeWriteWithEngine"
+  ]
  }
 ]
