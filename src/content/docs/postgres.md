@@ -29,7 +29,8 @@ The address is a `postgres://` URL or a `key=value` string, as for `libpq`.
 
 ## Limits
 
-- There is no TLS, and `sslmode=require` is refused. Connect over a private network or through a local proxy.
+- There is no TLS. Data and passwords cross the network unprotected, so connect over a private network or through a local proxy.
+- `sslmode` is `disable` unless you set it. `require` is refused, and `prefer` connects without TLS.
 - Sign-in is by trust, password, MD5 or SCRAM-SHA-256.
 - There is no `LISTEN`, `NOTIFY` or pipeline mode.
 
@@ -77,7 +78,7 @@ A context deadline ends a statement that runs too long. A server error is a `*po
 ```go file=postgres/postgres.go region=tx
 ```
 
-`Commit` and `Rollback` end the transaction whatever they return, and a later call returns `postgres.ErrTxDone`. Start one with `BeginTx`: a `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`.
+`Commit` and `Rollback` end the transaction whatever they return. A later call changes nothing and returns `postgres.ErrTxDone`. Start one with `BeginTx`: a `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`.
 
 > An error from a write or a `Commit` does not prove that nothing was applied. Before you repeat a statement that must run once, look for what it would have written.
 

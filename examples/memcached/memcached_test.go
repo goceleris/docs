@@ -99,9 +99,8 @@ func TestCAS(t *testing.T) {
 func TestFromAHandler(t *testing.T) {
 	addr := harness.Service(t, "DOCS_MEMCACHED")
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		if err := client(t, "DOCS_MEMCACHED").Set(ctx, "hits", "0", time.Minute); err != nil {
-			t.Fatal(err)
-		}
+		c := client(t, "DOCS_MEMCACHED")
+		_ = c.Delete(ctx, "greeting")
 		a := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
 			stop, err := ex.Server(s, addr)
 			if err != nil {
@@ -109,12 +108,34 @@ func TestFromAHandler(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = stop() })
 		})
-		for _, want := range []string{"1", "2"} {
-			if got := harness.Do(t, a, "GET", "/hits"); got.Body != want {
-				t.Errorf("%d %q", got.Status, got.Body)
-			}
+		if got := harness.Do(t, a, "GET", "/greeting"); got.Status != 404 {
+			t.Errorf("before it is cached: %d %q", got.Status, got.Body)
+		}
+		if err := c.Set(ctx, "greeting", "hi", time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		if got := harness.Do(t, a, "GET", "/greeting"); got.Body != "hi" {
+			t.Errorf("%d %q", got.Status, got.Body)
 		}
 	})
+}
+
+// "Incr on a key that does not exist is a miss", and values of several types
+// are stored as text.
+func TestValuesAndIncr(t *testing.T) {
+	c := client(t, "DOCS_MEMCACHED")
+	_ = c.Delete(ctx, "absent")
+	if _, err := c.Incr(ctx, "absent", 1); !errors.Is(err, memcached.ErrCacheMiss) {
+		t.Errorf("Incr on a missing key: %v", err)
+	}
+	for _, value := range []any{"text", []byte("bytes"), 42, 1.5, true} {
+		if err := c.Set(ctx, "typed", value, time.Minute); err != nil {
+			t.Errorf("%T: %v", value, err)
+		}
+	}
+	if got, _ := c.Get(ctx, "typed"); got != "1" {
+		t.Errorf("a bool is stored as %q", got)
+	}
 }
 
 // "A time to live of 0 means the value does not expire."

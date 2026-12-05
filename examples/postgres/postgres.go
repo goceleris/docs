@@ -52,7 +52,7 @@ func Rename(ctx context.Context, pool *postgres.Pool, a, b int, name string) err
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback() // does nothing after a Commit
+	defer tx.Rollback() // harmless after a Commit
 
 	for _, id := range []int{a, b} {
 		res, err := tx.ExecContext(ctx, "UPDATE users SET name = $1 WHERE id = $2", name, id)

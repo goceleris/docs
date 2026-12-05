@@ -2,7 +2,7 @@
 title: Using net/http handlers and middleware
 description: Adapt existing net/http handlers and middleware, and mount Celeris under the standard library.
 group: Data & Integration
-order: 2
+order: 9
 ---
 
 Celeris handlers have the signature `func(c *celeris.Context) error`, not the

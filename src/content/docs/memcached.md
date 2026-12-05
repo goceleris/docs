@@ -25,7 +25,12 @@ Run it:
 ```text file=memcached/first/output.txt
 ```
 
-The address is `host:port`. A missing key is the error `memcached.ErrCacheMiss`. There is no TLS and no authentication, so use memcached on a network you trust.
+The address is `host:port`. A missing key is the error `memcached.ErrCacheMiss`.
+
+## Limits
+
+- There is no TLS and no authentication. Use memcached only on a network you trust.
+- A value is stored as bytes. Strings, byte slices, numbers and booleans are accepted.
 
 ## Methods
 
@@ -63,7 +68,7 @@ The address is `host:port`. A missing key is the error `memcached.ErrCacheMiss`.
 | `Close() error` | Closes the client. |
 <!-- end table -->
 
-A time to live of `0` means the value does not expire.
+A time to live of `0` means the value does not expire. `Incr` and `Decr` need a key that exists, and report `ErrCacheMiss` otherwise.
 
 > An error from a write does not prove that the write was not applied. If `Incr`, `Decr` or `Append` returns a connection error, do not repeat it blindly.
 
@@ -97,12 +102,14 @@ With `ProtocolBinary`, `Add` on a key that exists returns `memcached.ErrCASConfl
 
 ## Updating safely
 
-Two clients that read a number, add one and write it back can lose an update. `Gets` returns the value with its version, and `CAS` stores only while that version is current:
+Two clients that read a number, add one and write it back can lose an update. `Gets` returns the value with its version. `CAS` stores only while that version is current, and returns `true` when it stored:
 
 ```go file=memcached/memcached.go region=cas
 ```
 
 ## Several servers
+
+A cluster client takes the addresses of the servers:
 
 ```go file=memcached/memcached.go region=cluster
 ```

@@ -13,7 +13,7 @@
   ]
  },
  {
-  "text": "There is no TLS and no authentication",
+  "text": "There is no TLS and no authentication.",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// TLS, SASL authentication, and server-side compression are not supported;"
@@ -45,7 +45,7 @@
   ]
  },
  {
-  "text": "`Gets` returns the value with its version, and `CAS` stores only while that version is current:",
+  "text": "`CAS` stores only while that version is current, and returns `true` when it stored:",
   "tests": [
    "memcached.TestCAS"
   ]
@@ -73,5 +73,17 @@
    "file": "config.go",
    "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
   }
+ },
+ {
+  "text": "A value is stored as bytes. Strings, byte slices, numbers and booleans are accepted.",
+  "tests": [
+   "memcached.TestValuesAndIncr"
+  ]
+ },
+ {
+  "text": "`Incr` and `Decr` need a key that exists, and report `ErrCacheMiss` otherwise.",
+  "tests": [
+   "memcached.TestValuesAndIncr"
+  ]
  }
 ]

@@ -84,6 +84,20 @@ func TestTx(t *testing.T) {
 	}
 }
 
+// "prefer connects without TLS": the server here has none, and the connect
+// succeeds.
+func TestPreferConnects(t *testing.T) {
+	dsn := harness.Service(t, "DOCS_POSTGRES")
+	pool, err := postgres.Open(strings.Replace(dsn, "sslmode=disable", "sslmode=prefer", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = pool.Close() }()
+	if err := pool.Ping(ctx); err != nil {
+		t.Error(err)
+	}
+}
+
 // "Exec of BEGIN on the pool is refused."
 func TestTxLeftOpen(t *testing.T) {
 	pool, _ := users(t)

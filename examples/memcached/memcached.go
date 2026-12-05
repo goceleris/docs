@@ -63,12 +63,15 @@ func Server(s *celeris.Server, addr string) (func() error, error) {
 	// docs:start server
 	var client *memcached.Client
 	var err error
-	s.GET("/hits", func(c *celeris.Context) error {
-		n, err := client.Incr(c.Context(), "hits", 1)
+	s.GET("/greeting", func(c *celeris.Context) error {
+		value, err := client.Get(c.Context(), "greeting")
+		if errors.Is(err, memcached.ErrCacheMiss) {
+			return celeris.NewHTTPError(404, "not cached")
+		}
 		if err != nil {
 			return err
 		}
-		return c.String(200, "%d", n)
+		return c.String(200, "%s", value)
 	}).UsesDriver() // waits for memcached: keep it off the event loop
 
 	// Open after the routes are registered.

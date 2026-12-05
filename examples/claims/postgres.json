@@ -7,10 +7,11 @@
   }
  },
  {
-  "text": "There is no TLS, and `sslmode=require` is refused.",
-  "tests": [
-   "postgres.TestTLSRefused"
-  ]
+  "text": "Data and passwords cross the network unprotected",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// Current limitations: TLS is not yet supported"
+  }
  },
  {
   "text": "Sign-in is by trust, password, MD5 or SCRAM-SHA-256.",
@@ -51,7 +52,7 @@
   ]
  },
  {
-  "text": "`Commit` and `Rollback` end the transaction whatever they return, and a later call returns `postgres.ErrTxDone`.",
+  "text": "`Commit` and `Rollback` end the transaction whatever they return. A later call changes nothing and returns `postgres.ErrTxDone`.",
   "tests": [
    "postgres.TestTx"
   ]
@@ -87,6 +88,20 @@
   "pin": {
    "file": "config.go",
    "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
+  }
+ },
+ {
+  "text": "`require` is refused, and `prefer` connects without TLS.",
+  "tests": [
+   "postgres.TestTLSRefused",
+   "postgres.TestPreferConnects"
+  ]
+ },
+ {
+  "text": "`sslmode` is `disable` unless you set it.",
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "if d.Options.SSLMode == \"\" {\n\t\td.Options.SSLMode = \"disable\""
   }
  }
 ]
