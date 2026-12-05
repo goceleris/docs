@@ -296,7 +296,7 @@ func render(src *source, s spec) (string, error) {
 	if s.Struct != "" || defaults {
 		columns = 3
 	}
-	if s.Funcs != "" {
+	if s.Funcs != "" && !defaults {
 		columns = 2
 	}
 	if len(s.Headers) != columns {
@@ -331,6 +331,18 @@ func render(src *source, s spec) (string, error) {
 			covered[name] = true
 		}
 		switch {
+		case s.Funcs != "" && defaults:
+			if err := checkDefault(src.dir, r, first.doc); err != nil {
+				return "", fmt.Errorf("row %s: %w", r.Name, err)
+			}
+			value := "none"
+			switch {
+			case r.Default == "required", strings.Contains(r.Default, " "):
+				value = r.Default
+			case r.Default != "":
+				value = "`" + r.Default + "`"
+			}
+			line("`"+r.Name+first.signature+"`", value, r.Text)
 		case s.Methods != "" || s.Funcs != "":
 			line("`"+r.Name+first.signature+"`", r.Text)
 		case defaults:
@@ -389,6 +401,7 @@ var spellings = []struct {
 	source string
 }{
 	{regexp.MustCompile(`^(\d+)s$`), "$1 *time.Second"},
+	{regexp.MustCompile(`^(\d+)m$`), "$1 *time.Minute"},
 	{regexp.MustCompile(`^(\d+) MiB$`), "$1 << 20"},
 }
 

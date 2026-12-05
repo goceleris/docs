@@ -5,20 +5,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io"
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/driver/postgres"
 )
 
-// Query opens a pool and reads rows.
-func Query(ctx context.Context, dsn string, above int) ([]string, error) {
+// Query reads rows.
+func Query(ctx context.Context, pool *postgres.Pool, above int) ([]string, error) {
 	// docs:start query
-	pool, err := postgres.Open(dsn, postgres.WithMaxOpen(10))
-	if err != nil {
-		return nil, err
-	}
-	defer pool.Close()
-
 	rows, err := pool.QueryContext(ctx,
 		"SELECT name FROM users WHERE id > $1 ORDER BY id", above)
 	if err != nil {
@@ -64,8 +59,12 @@ func Rename(ctx context.Context, pool *postgres.Pool, a, b int, name string) err
 		if err != nil {
 			return err
 		}
-		if n, _ := res.RowsAffected(); n != 1 {
-			return errors.New("no such user")
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return errors.New("no such user") // the Rollback undoes the first
 		}
 	}
 	return tx.Commit()
@@ -80,15 +79,20 @@ func Standard(dsn string) (*sql.DB, error) {
 	// docs:end sql
 }
 
-// Load inserts many rows with COPY.
-func Load(ctx context.Context, pool *postgres.Pool, names []string) (int64, error) {
+// Load inserts many rows with COPY, then streams them back.
+func Load(ctx context.Context, pool *postgres.Pool, w io.Writer) (int64, error) {
 	// docs:start copy
-	rows := make([][]any, len(names))
-	for i, name := range names {
-		rows[i] = []any{i + 100, name}
+	n, err := pool.CopyFrom(ctx, "users", []string{"id", "name"},
+		postgres.CopyFromSlice([][]any{{100, "barbara"}, {101, "ken"}}))
+	if err != nil {
+		return 0, err
 	}
-	return pool.CopyFrom(ctx, "users", []string{"id", "name"}, postgres.CopyFromSlice(rows))
+	err = pool.CopyTo(ctx, "COPY users TO STDOUT", func(row []byte) error {
+		_, err := w.Write(row) // one line of text per row
+		return err
+	})
 	// docs:end copy
+	return n, err
 }
 
 // Server uses a pool from a handler.
@@ -97,12 +101,12 @@ func Server(s *celeris.Server, dsn string) (func() error, error) {
 	var pool *postgres.Pool
 	var err error
 	s.GET("/users/:id", func(c *celeris.Context) error {
-		id, err := c.ParamInt("id")
-		if err != nil {
+		id, badID := c.ParamInt("id")
+		if badID != nil {
 			return celeris.NewHTTPError(400, "id must be a number")
 		}
 		var name string
-		err = pool.QueryRow(c.Context(), "SELECT name FROM users WHERE id = $1", id).Scan(&name)
+		err := pool.QueryRow(c.Context(), "SELECT name FROM users WHERE id = $1", id).Scan(&name)
 		if errors.Is(err, sql.ErrNoRows) {
 			return celeris.NewHTTPError(404, "no such user")
 		}

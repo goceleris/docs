@@ -1,40 +1,127 @@
 [
   {
+    "id": "pool",
+    "package": "driver/postgres",
+    "methods": "Pool",
+    "headers": [
+      "Method of `postgres.Pool`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "QueryContext",
+        "text": "Runs a statement and returns its rows."
+      },
+      {
+        "name": "QueryRow",
+        "text": "Runs a statement that returns one row."
+      },
+      {
+        "name": "ExecContext",
+        "text": "Runs a statement and returns what it changed."
+      },
+      {
+        "name": "BeginTx",
+        "text": "Starts a transaction."
+      },
+      {
+        "name": "CopyFrom",
+        "text": "Loads rows with COPY."
+      },
+      {
+        "name": "CopyTo",
+        "text": "Streams the output of a COPY statement."
+      },
+      {
+        "name": "Ping",
+        "text": "Checks that the server answers."
+      },
+      {
+        "name": "Stats",
+        "text": "Returns the state of the pool."
+      },
+      {
+        "name": "IdleConnWorkers",
+        "text": "Returns the worker of each idle connection."
+      },
+      {
+        "name": "Close",
+        "text": "Closes the pool."
+      }
+    ]
+  },
+  {
     "id": "options",
     "package": "driver/postgres",
     "funcs": "Option",
     "headers": [
-      "Function",
+      "Option",
+      "Default",
       "What it does"
     ],
     "rows": [
       {
         "name": "WithMaxOpen",
-        "text": "Limits the open connections."
+        "text": "Limits the open connections.",
+        "default": "4 per CPU",
+        "pin": {
+          "file": "driver/postgres/pool.go",
+          "line": "o.cfg.MaxOpen = nw * 4"
+        }
       },
       {
         "name": "WithMaxIdlePerWorker",
-        "text": "Limits the idle connections each worker keeps."
+        "text": "Limits the idle connections kept for each CPU.",
+        "default": "a share of the open limit",
+        "pin": {
+          "file": "driver/postgres/pool.go",
+          "line": "// WithMaxIdlePerWorker."
+        }
       },
       {
         "name": "WithMaxLifetime",
-        "text": "Replaces a connection after this long."
+        "text": "Replaces a connection after this long.",
+        "default": "30m",
+        "pin": {
+          "file": "driver/postgres/pool.go",
+          "line": "defaultMaxLifetime       = 30 * time.Minute"
+        }
       },
       {
         "name": "WithMaxIdleTime",
-        "text": "Closes a connection idle for this long."
+        "text": "Closes a connection idle for this long.",
+        "default": "5m",
+        "pin": {
+          "file": "driver/postgres/pool.go",
+          "line": "defaultMaxIdleTime       = 5 * time.Minute"
+        }
       },
       {
         "name": "WithHealthCheck",
-        "text": "Sets how often idle connections are checked."
+        "text": "Sets how often idle connections are checked.",
+        "default": "30s",
+        "pin": {
+          "file": "driver/postgres/pool.go",
+          "line": "defaultHealthCheckPeriod = 30 * time.Second"
+        }
       },
       {
         "name": "WithStatementCacheSize",
-        "text": "Sets how many prepared statements a connection keeps."
+        "text": "Sets how many prepared statements a connection keeps.",
+        "default": "256",
+        "pin": {
+          "file": "driver/postgres/dsn.go",
+          "line": "defaultCacheSz = 256"
+        }
       },
       {
         "name": "WithMaxResultBytes",
-        "text": "Limits the size of one result."
+        "text": "Limits the size of one result.",
+        "default": "64 MiB",
+        "pin": {
+          "file": "driver/postgres/conn.go",
+          "line": "const maxDirectResultBytes = 64 << 20"
+        }
       },
       {
         "name": "WithApplication",

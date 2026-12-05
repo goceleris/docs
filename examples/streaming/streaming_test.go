@@ -272,6 +272,7 @@ func TestFastProducerIsCut(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer func() { _ = res.Body.Close() }()
+		time.Sleep(2 * time.Second) // a client that reads nothing for a while
 		buf := make([]byte, 1<<20)
 		got := 0
 		for {
@@ -280,7 +281,6 @@ func TestFastProducerIsCut(t *testing.T) {
 			if err != nil {
 				break
 			}
-			time.Sleep(5 * time.Millisecond) // a client slower than the producer
 		}
 		sent := <-result
 		if cut := errors.Is(sent, celeris.ErrStreamRefused); cut != (e != celeris.Std) || (got == total) == cut {

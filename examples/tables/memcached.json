@@ -1,48 +1,264 @@
 [
   {
+    "id": "client",
+    "package": "driver/memcached",
+    "methods": "Client",
+    "headers": [
+      "Method of `memcached.Client`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Get",
+        "text": "Returns a value as a string."
+      },
+      {
+        "name": "GetBytes",
+        "text": "Returns a value as bytes."
+      },
+      {
+        "name": "GetMulti",
+        "text": "Returns the values of several keys that exist."
+      },
+      {
+        "name": "GetMultiBytes",
+        "text": "The same, as bytes."
+      },
+      {
+        "name": "Gets",
+        "text": "Returns a value with its version, for `CAS`."
+      },
+      {
+        "name": "Set",
+        "text": "Stores a value."
+      },
+      {
+        "name": "SetBytes",
+        "text": "Stores bytes."
+      },
+      {
+        "name": "Add",
+        "text": "Stores a value if the key is free."
+      },
+      {
+        "name": "AddBytes",
+        "text": "The same, for bytes."
+      },
+      {
+        "name": "Replace",
+        "text": "Stores a value if the key exists."
+      },
+      {
+        "name": "ReplaceBytes",
+        "text": "The same, for bytes."
+      },
+      {
+        "name": "CAS",
+        "text": "Stores a value if its version is unchanged."
+      },
+      {
+        "name": "CASBytes",
+        "text": "The same, for bytes."
+      },
+      {
+        "name": "Append",
+        "text": "Adds text after a value."
+      },
+      {
+        "name": "Prepend",
+        "text": "Adds text before a value."
+      },
+      {
+        "name": "Incr",
+        "text": "Adds to a number and returns the result."
+      },
+      {
+        "name": "Decr",
+        "text": "Subtracts from a number and returns the result."
+      },
+      {
+        "name": "Delete",
+        "text": "Removes a key."
+      },
+      {
+        "name": "Touch",
+        "text": "Sets a new time to live."
+      },
+      {
+        "name": "Flush",
+        "text": "Removes every key on the server."
+      },
+      {
+        "name": "FlushAfter",
+        "text": "Removes every key after a delay."
+      },
+      {
+        "name": "Ping",
+        "text": "Checks that the server answers."
+      },
+      {
+        "name": "Version",
+        "text": "Returns the server version."
+      },
+      {
+        "name": "Stats",
+        "text": "Returns the server statistics."
+      },
+      {
+        "name": "PoolStats",
+        "text": "Returns the state of the connection pool."
+      },
+      {
+        "name": "Protocol",
+        "text": "Returns the protocol in use."
+      },
+      {
+        "name": "IdleConnWorkers",
+        "text": "Returns the worker of each idle connection."
+      },
+      {
+        "name": "Close",
+        "text": "Closes the client."
+      }
+    ]
+  },
+  {
     "id": "options",
     "package": "driver/memcached",
     "funcs": "Option",
     "headers": [
-      "Function",
+      "Option",
+      "Default",
       "What it does"
     ],
     "rows": [
       {
         "name": "WithProtocol",
-        "text": "Chooses the text protocol, the default, or the binary one."
+        "text": "Chooses the text or the binary protocol.",
+        "default": "the text protocol",
+        "pin": {
+          "file": "driver/memcached/options.go",
+          "line": "func WithProtocol(p Protocol) Option"
+        }
       },
       {
         "name": "WithMaxOpen",
-        "text": "Limits the open connections."
+        "text": "Limits the open connections.",
+        "default": "4 per CPU",
+        "pin": {
+          "file": "driver/memcached/pool.go",
+          "line": "maxOpen = nw * 4"
+        }
       },
       {
         "name": "WithMaxIdlePerWorker",
-        "text": "Limits the idle connections each worker keeps."
+        "text": "Limits the idle connections kept for each CPU.",
+        "default": "a share of the open limit",
+        "pin": {
+          "file": "driver/memcached/pool.go",
+          "line": "idle = (maxOpen + nw - 1) / nw"
+        }
       },
       {
         "name": "WithTimeout",
-        "text": "Limits each operation."
+        "text": "Limits each operation.",
+        "default": "3s",
+        "pin": {
+          "file": "driver/memcached/options.go",
+          "line": "defaultTimeout          = 3 * time.Second"
+        }
       },
       {
         "name": "WithDialTimeout",
-        "text": "Limits the connect."
+        "text": "Limits the time to connect.",
+        "default": "5s",
+        "pin": {
+          "file": "driver/memcached/options.go",
+          "line": "defaultDialTimeout      = 5 * time.Second"
+        }
       },
       {
         "name": "WithMaxLifetime",
-        "text": "Replaces a connection after this long."
+        "text": "Replaces a connection after this long.",
+        "default": "30m",
+        "pin": {
+          "file": "driver/memcached/options.go",
+          "line": "defaultMaxLifetime      = 30 * time.Minute"
+        }
       },
       {
         "name": "WithMaxIdleTime",
-        "text": "Closes a connection idle for this long."
+        "text": "Closes a connection idle for this long.",
+        "default": "5m",
+        "pin": {
+          "file": "driver/memcached/options.go",
+          "line": "defaultMaxIdleTime      = 5 * time.Minute"
+        }
       },
       {
         "name": "WithHealthCheckInterval",
-        "text": "Sets how often idle connections are checked."
+        "text": "Sets how often idle connections are checked.",
+        "default": "30s",
+        "pin": {
+          "file": "driver/memcached/options.go",
+          "line": "defaultHealthCheck      = 30 * time.Second"
+        }
       },
       {
         "name": "WithEngine",
         "text": "Shares the event loops of a Celeris server."
+      }
+    ]
+  },
+  {
+    "id": "cluster",
+    "package": "driver/memcached",
+    "struct": "ClusterConfig",
+    "headers": [
+      "`memcached.ClusterConfig` field",
+      "Type",
+      "What it sets"
+    ],
+    "rows": [
+      {
+        "name": "Addrs",
+        "text": "The servers."
+      },
+      {
+        "name": "Weights",
+        "text": "The share of keys for each server."
+      },
+      {
+        "name": "Protocol",
+        "text": "The text or the binary protocol."
+      },
+      {
+        "name": "MaxOpen",
+        "text": "The connection limit for each server."
+      },
+      {
+        "name": "Timeout",
+        "text": "The limit of each operation."
+      },
+      {
+        "name": "DialTimeout",
+        "text": "The time to connect."
+      },
+      {
+        "name": "Engine",
+        "text": "The Celeris server whose event loops to share."
+      },
+      {
+        "name": "FailureThreshold",
+        "text": "The failures after which a server is left out."
+      },
+      {
+        "name": "HealthProbeInterval",
+        "text": "How often a left-out server is tried again."
+      },
+      {
+        "name": "MaxFailoverHops",
+        "text": "How many other servers are tried for a key."
       }
     ]
   }

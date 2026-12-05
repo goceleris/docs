@@ -3,7 +3,10 @@ package pgexamples_test
 import (
 	"context"
 	"errors"
+	"os"
+	"os/exec"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,8 +40,8 @@ func users(t *testing.T) (*postgres.Pool, string) {
 }
 
 func TestQuery(t *testing.T) {
-	pool, dsn := users(t)
-	names, err := ex.Query(ctx, dsn, 1)
+	pool, _ := users(t)
+	names, err := ex.Query(ctx, pool, 1)
 	if err != nil || !slices.Equal(names, []string{"grace", "edsger"}) {
 		t.Fatal(names, err)
 	}
@@ -104,17 +107,28 @@ func TestDatabaseSQL(t *testing.T) {
 
 func TestCopy(t *testing.T) {
 	pool, _ := users(t)
-	n, err := ex.Load(ctx, pool, []string{"barbara", "ken"})
+	var out strings.Builder
+	n, err := ex.Load(ctx, pool, &out)
 	if n != 2 || err != nil {
 		t.Fatal(n, err)
 	}
-	var out []string
-	err = pool.CopyTo(ctx, "COPY (SELECT name FROM users WHERE id >= 100 ORDER BY id) TO STDOUT", func(row []byte) error {
-		out = append(out, string(row))
-		return nil
-	})
-	if err != nil || len(out) != 2 {
-		t.Fatalf("%q %v", out, err)
+	if got := out.String(); !strings.Contains(got, "100\tbarbara\n") || strings.Count(got, "\n") != 5 {
+		t.Errorf("%q", got)
+	}
+}
+
+// The first program, run against the server, prints what the page shows.
+func TestFirstProgram(t *testing.T) {
+	out, err := exec.Command("go", "run", "./first", "-dsn", harness.Service(t, "DOCS_POSTGRES")).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	want, err := os.ReadFile("first/output.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := "$ go run .\n" + string(out); got != string(want) {
+		t.Errorf("got %q, the page shows %q", got, want)
 	}
 }
 

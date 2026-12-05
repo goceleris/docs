@@ -1,6 +1,6 @@
 [
  {
-  "text": "It is in beta: its API is stable, and fixes to how it behaves may arrive in minor releases.",
+  "text": "Its API is stable, and a minor release may fix how a call behaves.",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// Status: beta."
@@ -9,7 +9,7 @@
  {
   "text": "A missing key is the error `memcached.ErrCacheMiss`.",
   "tests": [
-   "memcached.TestConnect"
+   "memcached.TestFirstProgram"
   ]
  },
  {
@@ -17,6 +17,19 @@
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// TLS, SASL authentication, and server-side compression are not supported;"
+  }
+ },
+ {
+  "text": "A time to live of `0` means the value does not expire.",
+  "tests": [
+   "memcached.TestZeroTTL"
+  ]
+ },
+ {
+  "text": "If `Incr`, `Decr` or `Append` returns a connection error, do not repeat it blindly.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
   }
  },
  {
@@ -32,29 +45,33 @@
   ]
  },
  {
-  "text": "`Gets` returns a value with its version, and `CAS` stores only if the version still matches:",
+  "text": "`Gets` returns the value with its version, and `CAS` stores only while that version is current:",
   "tests": [
    "memcached.TestCAS"
   ]
  },
  {
-  "text": "An error from a write does not prove that the write was not applied.",
-  "pin": {
-   "file": "driver/memcached/doc.go",
-   "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
-  }
- },
- {
-  "text": "The client places each key on one of the servers.",
+  "text": "It places each key on one server, and the list of servers is fixed.",
   "tests": [
    "memcached.TestCluster"
-  ]
- },
- {
-  "text": "The list is fixed: to change it, make a new client.",
+  ],
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// [ClusterClient] topology is static"
+  }
+ },
+ {
+  "text": "A call waits for the network, so mark its route `UsesDriver`.",
+  "tests": [
+   "memcached.TestFromAHandler"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "Open it after you register the routes, because the client looks at them when it opens:",
+  "pin": {
+   "file": "config.go",
+   "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
   }
  }
 ]

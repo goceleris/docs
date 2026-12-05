@@ -4,9 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/driver/memcached"
 	"github.com/goceleris/docs/examples/harness"
 	ex "github.com/goceleris/docs/examples/memcached"
@@ -24,14 +28,18 @@ func client(t *testing.T, name string, opts ...memcached.Option) *memcached.Clie
 	return c
 }
 
-func TestConnect(t *testing.T) {
-	got, err := ex.Connect(ctx, harness.Service(t, "DOCS_MEMCACHED"))
-	if got != "hello" || err != nil {
-		t.Fatal(got, err)
+// The first program, run against the server, prints what the page shows.
+func TestFirstProgram(t *testing.T) {
+	out, err := exec.Command("go", "run", "./first", "-addr", harness.Service(t, "DOCS_MEMCACHED")).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
 	}
-	c := client(t, "DOCS_MEMCACHED")
-	if _, err := c.Get(ctx, "missing-key"); !errors.Is(err, memcached.ErrCacheMiss) {
-		t.Errorf("%v", err)
+	want, err := os.ReadFile("first/output.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := "$ go run .\n" + string(out); got != string(want) {
+		t.Errorf("got %q, the page shows %q", got, want)
 	}
 }
 
@@ -68,21 +76,62 @@ func TestAdd(t *testing.T) {
 	}
 }
 
+// Twenty clients increment at once and none is lost.
 func TestCAS(t *testing.T) {
 	c := client(t, "DOCS_MEMCACHED")
-	if err := c.Set(ctx, "n", "1", time.Minute); err != nil {
+	if err := c.Set(ctx, "n", "0", time.Minute); err != nil {
 		t.Fatal(err)
 	}
-	ok, err := ex.Bump(ctx, c, "n", func() {})
-	if !ok || err != nil {
-		t.Fatal(ok, err)
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			if err := ex.Increment(ctx, c, "n"); err != nil {
+				t.Error(err)
+			}
+		})
 	}
-	ok, err = ex.Bump(ctx, c, "n", func() { _ = c.Set(ctx, "n", "50", time.Minute) })
-	if ok || err != nil {
-		t.Errorf("after a change by another client: %t %v", ok, err)
-	}
-	if got, _ := c.Get(ctx, "n"); got != "50" {
+	wg.Wait()
+	if got, _ := c.Get(ctx, "n"); got != "20" {
 		t.Errorf("%q", got)
+	}
+}
+
+func TestFromAHandler(t *testing.T) {
+	addr := harness.Service(t, "DOCS_MEMCACHED")
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		if err := client(t, "DOCS_MEMCACHED").Set(ctx, "hits", "0", time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		a := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			stop, err := ex.Server(s, addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = stop() })
+		})
+		for _, want := range []string{"1", "2"} {
+			if got := harness.Do(t, a, "GET", "/hits"); got.Body != want {
+				t.Errorf("%d %q", got.Status, got.Body)
+			}
+		}
+	})
+}
+
+// "A time to live of 0 means the value does not expire."
+func TestZeroTTL(t *testing.T) {
+	c := client(t, "DOCS_MEMCACHED")
+	if err := c.Set(ctx, "forever", "v", 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Set(ctx, "brief", "v", time.Second); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(2100 * time.Millisecond)
+	if got, err := c.Get(ctx, "forever"); got != "v" || err != nil {
+		t.Errorf("%q %v", got, err)
+	}
+	if _, err := c.Get(ctx, "brief"); !errors.Is(err, memcached.ErrCacheMiss) {
+		t.Errorf("after its time to live: %v", err)
 	}
 }
 
