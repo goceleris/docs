@@ -1,36 +1,15 @@
 package behaviour_test
 
 import (
-	"errors"
 	"runtime"
 	"testing"
 	"time"
 
 	"github.com/goceleris/celeris"
-	"github.com/goceleris/celeris/middleware/healthcheck"
 	"github.com/goceleris/docs/examples/harness"
 )
 
 // ---- Waiting for library changes ----
-
-// A Config literal that sets one field of healthcheck turns the probe paths
-// off. The owner has decided that empty fields keep their defaults.
-func TestPendingHealthcheckLiteralDropsPaths(t *testing.T) {
-	for name, tc := range map[string]struct {
-		mw     celeris.HandlerFunc
-		status int
-	}{
-		"New()":                     {healthcheck.New(), 200},
-		"New(Config{ReadyChecker})": {healthcheck.New(healthcheck.Config{ReadyChecker: func(*celeris.Context) bool { return true }}), 404},
-	} {
-		addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { s.Use(tc.mw) })
-		for _, p := range []string{"/livez", "/readyz", "/startupz"} {
-			if got := harness.Do(t, addr, "GET", p); got.Status != tc.status {
-				t.Errorf("%s %s = %d, was %d at the pinned commit", name, p, got.Status, tc.status)
-			}
-		}
-	}
-}
 
 // Config.MaxConns is not enforced. Open.
 func TestPendingMaxConnsNotEnforced(t *testing.T) {
@@ -40,24 +19,6 @@ func TestPendingMaxConnsNotEnforced(t *testing.T) {
 		})
 		if served := harness.HeldOpen(t, addr, "/", 20); served != 20 {
 			t.Errorf("MaxConns=1: %d of 20 connections served, was 20 at the pinned commit", served)
-		}
-	})
-}
-
-// PauseAccept is not available on every engine. A change for Adaptive is open.
-func TestPendingPauseAccept(t *testing.T) {
-	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		var s *celeris.Server
-		harness.Start(t, celeris.Config{Engine: e}, func(srv *celeris.Server) { s = srv })
-		err := s.PauseAccept()
-		unsupported := e == celeris.Std || e == celeris.Adaptive
-		if errors.Is(err, celeris.ErrAcceptControlNotSupported) != unsupported {
-			t.Errorf("PauseAccept on %v: %v", e, err)
-		}
-		if err == nil {
-			if err := s.ResumeAccept(); err != nil {
-				t.Error(err)
-			}
 		}
 	})
 }

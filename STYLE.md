@@ -28,7 +28,7 @@ The bar is the documentation of Go, Django, Stripe, Tailwind CSS, PostgreSQL and
 ## Code and claims
 
 14. Go code and program output come from files under `examples/`. [S]
-15. A sentence a reader would rely on ("X happens when Y") is listed in `examples/claims.json` with the test or source line that backs it. The script checks listed sentences. [S] The reviewer looks for unlisted ones. [R]
+15. A sentence a reader would rely on ("X happens when Y") is listed in `examples/claims/` with the test or source line that backs it. The script checks listed sentences. [S] The reviewer looks for unlisted ones. [R]
 16. Do not write around a library defect. State the intended behaviour, mark the claim `contradicted_by` with the test that shows the defect, and report it. [R]
 
 ## Notes

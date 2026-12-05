@@ -1,0 +1,238 @@
+[
+ {
+  "text": "The last handler answers the request.",
+  "tests": [
+   "routing.TestRegister"
+  ]
+ },
+ {
+  "text": "Registering the same method and pattern again replaces the handler and logs a warning.",
+  "tests": [
+   "routing.TestDuplicateRoute"
+  ]
+ },
+ {
+  "text": "| `Any(path string, handlers ...HandlerFunc) []*Route` |",
+  "tests": [
+   "routing.TestAnyAndHandle"
+  ]
+ },
+ {
+  "text": "| `Handle(method, path string, handlers ...HandlerFunc) *Route` |",
+  "tests": [
+   "routing.TestAnyAndHandle"
+  ]
+ },
+ {
+  "text": "| `Static(prefix, root string) *Route` |",
+  "tests": [
+   "routing.TestStatic"
+  ]
+ },
+ {
+  "text": "| `:id` | Any one segment that is not empty. |",
+  "tests": [
+   "routing.TestParameterAndCatchAll"
+  ]
+ },
+ {
+  "text": "The rest of the path. A pattern must end with it.",
+  "tests": [
+   "routing.TestParameterAndCatchAll",
+   "routing.TestPagePanicTable"
+  ]
+ },
+ {
+  "text": "a static segment wins over `:name`, and `:name` wins over `*name`. The order of registration does not matter.",
+  "tests": [
+   "routing.TestPrecedence"
+  ],
+  "contradicted_by": "behaviour.TestDefectStaticPrefixHidesParameter"
+ },
+ {
+  "text": "| Request path | Result |",
+  "tests": [
+   "routing.TestPageRequestPathTable"
+  ]
+ },
+ {
+  "text": "| Pattern | Panic message |",
+  "tests": [
+   "routing.TestPagePanicTable"
+  ]
+ },
+ {
+  "text": "| `ParamDefault(key, defaultValue string) string` |",
+  "tests": [
+   "routing.TestFullPathAndParams"
+  ]
+ },
+ {
+  "text": "A parameter value is valid only until the handler returns. On the Linux engines it points into the connection's read buffer, which the next request overwrites.",
+  "tests": [
+   "behaviour.TestKeptParamWithoutCopyChanges"
+  ]
+ },
+ {
+  "text": "To keep a value, copy it:",
+  "tests": [
+   "routing.TestKeptParameter"
+  ]
+ },
+ {
+  "text": "A group puts its prefix in front of every path registered on it. Middleware added with `Server.Use` runs first, then the group's, then the route's own.",
+  "tests": [
+   "routing.TestGroups",
+   "routing.TestMiddlewareOrder"
+  ]
+ },
+ {
+  "text": "A sub-group starts with its parent's prefix and middleware.",
+  "tests": [
+   "routing.TestMiddlewareOrder"
+  ]
+ },
+ {
+  "text": "A group's `Use` applies to the routes registered after it.",
+  "tests": [
+   "routing.TestMiddlewareOrder"
+  ]
+ },
+ {
+  "text": "Call `Server.Use` before you register the first route. After that it panics.",
+  "tests": [
+   "routing.TestServerUseAfterRoute"
+  ]
+ },
+ {
+  "text": "A path with no route gets 404. A path with routes, but none for the method, gets 405 and an `Allow` header.",
+  "tests": [
+   "routing.TestDefaultUnmatchedAnswers"
+  ]
+ },
+ {
+  "text": "You can replace both answers:",
+  "tests": [
+   "routing.TestUnmatched"
+  ]
+ },
+ {
+  "text": "Middleware added with `Server.Use` runs for unmatched requests. Group and route middleware do not.",
+  "tests": [
+   "routing.TestUnmatched"
+  ]
+ },
+ {
+  "text": "`c.FullPath()` returns `<unmatched>` for a 404 and `<method-not-allowed>` for a 405.",
+  "tests": [
+   "routing.TestFullPathOfUnmatched"
+  ]
+ },
+ {
+  "text": "A `HEAD` request runs the `GET` route and gets the headers without the body. An `OPTIONS` request gets 200 and an `Allow` header that lists the path's methods. A route you register for either method is used instead.",
+  "tests": [
+   "routing.TestHEADAndOPTIONS"
+  ]
+ },
+ {
+  "text": "Two fields turn the automatic answers off, and the request then gets 405:",
+  "tests": [
+   "routing.TestDisableAutoHEADAndOPTIONS"
+  ]
+ },
+ {
+  "text": "`URL` takes the values in pattern order, and `URLMap` takes them by name. Both return `ErrRouteNotFound` for an unknown name, and an error for a missing value.",
+  "tests": [
+   "routing.TestNames"
+  ]
+ },
+ {
+  "text": "On the Linux engines a handler runs on the event loop that read the request. While it blocks, the other connections on that loop wait.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "On a group, `Async` and `Sync` apply to the routes registered after them. A route's own setting wins over its group's.",
+  "tests": [
+   "routing.TestDispatch"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "The `Std` engine gives every request its own goroutine, so neither changes anything there.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "| `Name(name string) *Route` |",
+  "tests": [
+   "routing.TestNames"
+  ]
+ },
+ {
+  "text": "| `TryName(name string) error` |",
+  "tests": [
+   "routing.TestNames"
+  ]
+ },
+ {
+  "text": "| `UsesDriver() *Route` |",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "`Routes` returns one `RouteInfo` for each route",
+  "tests": [
+   "routing.TestRoutes"
+  ]
+ },
+ {
+  "text": "| `HandlerCount` |",
+  "tests": [
+   "routing.TestRoutes"
+  ]
+ },
+ {
+  "text": "Mark a route that waits on a disk, a network or a lock as `Async`:",
+  "tests": [
+   "routing.TestDispatch"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "| `Sync() *Route` |",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "| `Async() *Route` |",
+  "tests": [
+   "routing.TestDispatch"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+ },
+ {
+  "text": "[`Config.AsyncHandlers`](/docs/configuration), `false` by default, changes the default for the whole server.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// Default: false.\n\tAsyncHandlers bool"
+  }
+ },
+ {
+  "text": "`Use` on the returned route adds more middleware, which runs immediately before the handler.",
+  "tests": [
+   "routing.TestMiddlewareOrder"
+  ],
+  "contradicted_by": "behaviour.TestDefectSiblingStalesRouteHandle"
+ },
+ {
+  "text": "Values are inserted as they are.",
+  "tests": [
+   "routing.TestNames"
+  ]
+ }
+]

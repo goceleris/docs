@@ -1,6 +1,6 @@
 // bun run check:docs
 //
-// Checks the pages listed in examples/claims.json against the celeris commit
+// Checks the pages that have a file in examples/claims/ against the celeris commit
 // that examples/go.mod pins:
 //
 //   style    the rules of the style guide that a script can test
@@ -13,7 +13,7 @@
 //
 // Needs Go, and on macOS or Windows also Docker for the Linux engines.
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseMeta, readInclude } from "../src/lib/includes";
 import { handWrittenOptionTables, lintPage } from "./docs-style";
@@ -34,12 +34,19 @@ interface Claim {
 	// It must pass, so that fixing the defect forces the mark to be removed.
 	contradicted_by?: string;
 }
-const claims: Record<string, Claim[]> = JSON.parse(readFileSync(join(EXAMPLES, "claims.json"), "utf8"));
-const pages = Object.entries(claims).map(([name, list]) => ({
-	name,
-	list,
-	markdown: readFileSync(join(ROOT, "src/content/docs", `${name}.md`), "utf8"),
-}));
+// examples/claims/<page>.json lists the behaviour statements of one page.
+// "bun run check:docs routing sse" checks only those pages.
+const only = process.argv.slice(2);
+const pages = readdirSync(join(EXAMPLES, "claims"))
+	.filter((f) => f.endsWith(".json"))
+	.map((f) => f.replace(/\.json$/, ""))
+	.filter((name) => only.length === 0 || only.includes(name))
+	.sort()
+	.map((name) => ({
+		name,
+		list: JSON.parse(readFileSync(join(EXAMPLES, "claims", `${name}.json`), "utf8")) as Claim[],
+		markdown: readFileSync(join(ROOT, "src/content/docs", `${name}.md`), "utf8"),
+	}));
 
 let failed = 0;
 function step(name: string, problems: string[], summary: string) {
@@ -58,7 +65,7 @@ console.log(`celeris ${celeris}, go ${goVersion}, pages: ${pages.map((p) => p.na
 
 step(
 	"style",
-	pages.flatMap((p) => [...lintPage(p.markdown), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)),
+	pages.flatMap((p) => [...lintPage(p.markdown, { history: p.name === "upgrading" }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)),
 	"no findings",
 );
 

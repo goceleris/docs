@@ -1,6 +1,7 @@
 package behaviour_test
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/middleware/healthcheck"
 	"github.com/goceleris/celeris/middleware/jwt"
 	"github.com/goceleris/celeris/middleware/keyauth"
 	"github.com/goceleris/celeris/middleware/ratelimit"
@@ -89,4 +91,33 @@ func TestRateLimitIgnoresForwardedFor(t *testing.T) {
 	if accepted != 1 {
 		t.Errorf("burst-1 limiter accepted %d of 20 requests with forged addresses", accepted)
 	}
+}
+
+// A healthcheck.Config that sets one field keeps the default probe paths. The
+// audit found that it turned all three probes off.
+func TestHealthcheckKeepsDefaultPaths(t *testing.T) {
+	mw := healthcheck.New(healthcheck.Config{ReadyChecker: func(*celeris.Context) bool { return true }})
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { s.Use(mw) })
+	for _, p := range []string{"/livez", "/readyz", "/startupz"} {
+		if got := harness.Do(t, addr, "GET", p); got.Status != 200 {
+			t.Errorf("%s = %d", p, got.Status)
+		}
+	}
+}
+
+// PauseAccept works on every engine but Std.
+func TestPauseAccept(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		var s *celeris.Server
+		harness.Start(t, celeris.Config{Engine: e}, func(srv *celeris.Server) { s = srv })
+		err := s.PauseAccept()
+		if errors.Is(err, celeris.ErrAcceptControlNotSupported) != (e == celeris.Std) {
+			t.Errorf("PauseAccept on %v: %v", e, err)
+		}
+		if err == nil {
+			if err := s.ResumeAccept(); err != nil {
+				t.Error(err)
+			}
+		}
+	})
 }

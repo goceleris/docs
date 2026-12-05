@@ -16,7 +16,7 @@ It needs Go, and on macOS or Windows also Docker, because the io_uring and epoll
        ```
 
 4. For a table of options or methods, add its spec to `tables/<page>.json`, put `<!-- table: id -->` and `<!-- end table -->` in the page, and run `go run ./cmd/docsgen` here.
-5. Add the page to `claims.json`: each sentence a reader would rely on, with its tests (`package.TestName`) or the source line that sets it.
+5. Add `claims/<page>.json`: each sentence a reader would rely on, with its tests (`package.TestName`) or the source line that sets it. A page without that file is not checked.
 
 ## Moving to a newer celeris
 

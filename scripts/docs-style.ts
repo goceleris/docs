@@ -15,7 +15,7 @@ export interface Finding {
 	text: string;
 }
 
-export function lintPage(markdown: string): Finding[] {
+export function lintPage(markdown: string, allow: { history?: boolean } = {}): Finding[] {
 	const findings: Finding[] = [];
 	const add = (rule: string, line: number, text: string) => findings.push({ rule, line, text: text.slice(0, 90) });
 
@@ -59,7 +59,7 @@ export function lintPage(markdown: string): Finding[] {
 		if (/\w!(\s|$)/.test(visible)) add("punctuation: no exclamation marks", line, raw);
 		if (BANNED.test(visible)) add(`words: not "${BANNED.exec(visible)![0]}"`, line, raw);
 		if (HEDGE.test(visible)) add(`words: no hedge "${HEDGE.exec(visible)![0]}"`, line, raw);
-		if (HISTORY.test(visible)) add("history: reference text is in the present tense", line, raw);
+		if (!allow.history && HISTORY.test(visible)) add("history: reference text is in the present tense", line, raw);
 		if (IMPLEMENTATION.test(raw)) add("implementation: no source paths or issue numbers", line, raw);
 		if (raw.startsWith(">") && ++quotes > 1) add("notes: one per page at most", line, raw);
 
