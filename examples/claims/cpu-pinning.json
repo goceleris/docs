@@ -1,0 +1,62 @@
+[
+ {
+  "text": "On Linux the `IOUring`, `Epoll` and `Adaptive` engines run event loops, each on a thread pinned to one CPU.",
+  "tests": [
+   "cpu-pinning.TestLoopsPinned"
+  ]
+ },
+ {
+  "text": "By default there is one loop for each of the Go runtime's `GOMAXPROCS`. `Config.Workers` sets another number, of at least 2.",
+  "tests": [
+   "cpu-pinning.TestLoopsPinned",
+   "cpu-pinning.TestOneWorkerRefused"
+  ]
+ },
+ {
+  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer\n\t// on a big.LITTLE host (see below) and under an io_uring RLIMIT_MEMLOCK\n\t// cap. A Workers you set is honoured as asked (on a big.LITTLE host a"
+  }
+ },
+ {
+  "text": "Loops are pinned to CPUs the process may use",
+  "tests": [
+   "cpu-pinning.TestPinnedInsideAllowedSet"
+  ]
+ },
+ {
+  "text": "A handler that runs on its loop runs on that CPU, and a program it starts inherits the restriction.",
+  "tests": [
+   "cpu-pinning.TestHandlersInheritThePin"
+  ]
+ },
+ {
+  "text": "On arm64 hosts with two kinds of core, the loops stay off the little ones.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// the process is allowed to use. On a host whose allowed CPUs differ in\n\t// capacity (arm64 big.LITTLE) the default is at most one loop per CPU that\n\t// is not little, min(GOMAXPROCS, non-little CPUs): 8 loops on a 12-CPU host"
+  }
+ },
+ {
+  "text": "A `Workers` above the number of big cores puts more than one loop on some of them.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// one stalled its connections. A Workers set above the non-little CPU\n\t// count is honoured and never left unpinned: the extra loops wrap\n\t// round-robin over the non-little CPUs, each pinned, so the CPUs that get a"
+  }
+ },
+ {
+  "text": "With `Workers` unset, the engine may also leave a loop off a CPU that handles the network card's interrupts",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// a Kubernetes CPU limit, is planned as above: 7 default loops are 0, 1, 6, 7,\n\t// 8, 9 and 10, more than the 6 loops of 8), the loops also stay off the\n\t// non-little CPUs that service the busy interrupt vectors of the NIC port that\n\t// received the traffic (celeris#1036 item 1): the port that took at least 60%"
+  }
+ },
+ {
+  "text": "If an interrupt is handled on a CPU without a loop, the engine logs a warning.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// On such a host, once its loops have started, the engine also finds the CPUs\n\t// that service the interrupt vectors of the listener's NIC (the vectors that\n\t// carry traffic: at least 1000 interrupts and 5% of the NICs' since boot) and\n\t// logs one Warn when a serviced CPU of the allowed set runs no loop and is\n\t// either a little CPU or a big one while no vector found has a loop beside"
+  }
+ }
+]
