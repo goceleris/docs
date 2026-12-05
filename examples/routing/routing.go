@@ -103,11 +103,14 @@ func Names(s *celeris.Server) (string, string, error) {
 	// docs:start names
 	s.GET("/users/:id/posts/:post", showPost).Name("post")
 
-	byPosition, err := s.URL("post", "42", "7") // "/users/42/posts/7"
+	// Both return "/users/42/posts/7".
+	byPosition, err := s.URL("post", "42", "7")
 	if err != nil {
 		log.Fatal(err)
 	}
-	byName, err := s.URLMap("post", map[string]string{"id": "42", "post": "7"}) // the same
+	byName, err := s.URLMap("post", map[string]string{
+		"id": "42", "post": "7",
+	})
 	// docs:end names
 	return byPosition, byName, err
 }

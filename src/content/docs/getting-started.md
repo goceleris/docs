@@ -19,13 +19,15 @@ Save this as `main.go`:
 ```go file=getting-started/hello/main.go
 ```
 
-A handler takes a `*celeris.Context` and returns an `error`. `c.String` writes a plain-text response. `Start` serves until the server stops.
+A handler takes a `*celeris.Context` and returns an `error`. `c.String` writes a plain-text response.
 
 Run it:
 
 ```sh
 go run .
 ```
+
+The server logs the engine and the address it is listening on, then waits.
 
 Call it from another terminal:
 
@@ -34,12 +36,12 @@ Call it from another terminal:
 
 ## Read a path parameter
 
-Add a second route above `s.Start()`:
+Stop the server with Ctrl-C and add a second route above `s.Start()`:
 
 ```go file=getting-started/app/main.go region=route
 ```
 
-`:id` matches one segment of the path. An error made with `NewHTTPError` becomes the response, with that status and message. Restart the program and try both cases:
+`:id` matches one segment of the path. An error made with `NewHTTPError` becomes the response, here status 400 and the message. Run the program again and try both:
 
 ```text file=getting-started/app/curl.txt
 ```
@@ -58,29 +60,31 @@ On Ctrl-C or `SIGTERM` the server finishes the requests in flight, closes its co
 With only `Addr` set:
 
 - The port serves HTTP/1.1 and HTTP/2 without TLS (h2c).
-- The engine is `Adaptive` on Linux and `Std` elsewhere.
+- The [engine](/docs/engines) is `Adaptive` on Linux and `Std` elsewhere.
 - A panic in a handler is answered with 500, and the server keeps serving.
 - A request body over `MaxRequestBodySize` is refused before the handler runs.
 
-These limits are on:
+The server also applies these limits:
 
 <!-- table: limits -->
 
-| `Config` field | Type | Default | Bounds |
-|---|---|---|---|
-| `ReadHeaderTimeout` | `time.Duration` | `10s` | Reading the request line and headers. |
-| `ReadTimeout` | `time.Duration` | `60s` | Reading the whole request. |
-| `WriteTimeout` | `time.Duration` | `60s` | Writing the response. |
-| `IdleTimeout` | `time.Duration` | `600s` | An idle keep-alive connection. |
-| `MaxRequestBodySize` | `int64` | `4 MiB` | The request body. |
-| `ShutdownTimeout` | `time.Duration` | `30s` | Finishing the requests in flight on shutdown. |
+| `Config` field | Default | What it limits |
+|---|---|---|
+| `ReadHeaderTimeout` | `10s` | The time to read the request line and headers. |
+| `ReadTimeout` | `60s` | The time to read the whole request. |
+| `WriteTimeout` | `60s` | The time to write the response. |
+| `IdleTimeout` | `600s` | The time a keep-alive connection may sit idle. |
+| `MaxRequestBodySize` | `4 MiB` | The size of a request body. |
+| `ShutdownTimeout` | `30s` | The time to finish requests on shutdown. |
 <!-- end table -->
 
 [Configuration](/docs/configuration) covers every field of `Config`.
 
+On Linux, mark a handler that blocks as [`Async`](/docs/routing#dispatch-mode-async-sync-usesdriver).
+
 ## Next
 
 - [Routing](/docs/routing): patterns, groups and named routes.
-- [Request handling](/docs/request-handling): the query, headers and body.
+- [Handling requests](/docs/request-handling): the query, headers and body.
 - [Middleware](/docs/middleware): logging, recovery, authentication and more.
 - [Deployment](/docs/deployment): containers, Linux settings and probes.

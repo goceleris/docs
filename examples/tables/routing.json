@@ -3,58 +3,162 @@
     "id": "register",
     "methods": "Server",
     "returns": "Route",
-    "headers": ["Method of `Server`", "Registers"],
+    "headers": [
+      "Method of `Server`",
+      "What it does"
+    ],
     "rows": [
-      { "name": "GET", "same": ["POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"], "text": "One method. `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` have the same signature." },
-      { "name": "Any", "text": "Those seven methods." },
-      { "name": "Handle", "text": "Any method string, such as `PROPFIND`." },
-      { "name": "Static", "text": "`GET` for the files under `root`. See [Static files](/docs/static-files)." }
+      {
+        "name": "GET",
+        "same": [
+          "POST",
+          "PUT",
+          "DELETE",
+          "PATCH",
+          "HEAD",
+          "OPTIONS"
+        ],
+        "text": "Registers one method. `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` have the same signature."
+      },
+      {
+        "name": "Any",
+        "text": "Registers `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` at once."
+      },
+      {
+        "name": "Handle",
+        "text": "Registers any method string, such as `PROPFIND`."
+      },
+      {
+        "name": "Static",
+        "text": "Registers `GET` for the files under `root`. See [Static files](/docs/static-files)."
+      }
     ]
   },
   {
     "id": "auto-methods",
     "struct": "Config",
     "match": "^DisableAuto",
-    "headers": ["`Config` field", "Type", "Default", "When `true`"],
+    "headers": [
+      "`Config` field",
+      "Default",
+      "Description"
+    ],
     "rows": [
-      { "name": "DisableAutoHEAD", "default": "false", "text": "A `GET` route no longer answers `HEAD`." },
-      { "name": "DisableAutoOPTIONS", "default": "false", "text": "The router no longer answers `OPTIONS`." }
+      {
+        "name": "DisableAutoHEAD",
+        "default": "false",
+        "text": "Set it to `true` to stop a `GET` route answering `HEAD`."
+      },
+      {
+        "name": "DisableAutoOPTIONS",
+        "default": "false",
+        "text": "Set it to `true` to stop the router answering `OPTIONS`."
+      }
     ]
   },
   {
     "id": "params",
     "methods": "Context",
     "match": "^(Param|FullPath)",
-    "headers": ["Method of `Context`", "Returns"],
+    "headers": [
+      "Method of `Context`",
+      "What it does"
+    ],
     "rows": [
-      { "name": "Param", "text": "The value, or `\"\"` if the route has no such parameter." },
-      { "name": "ParamDefault", "text": "The value, or `defaultValue` if it is absent or empty." },
-      { "name": "ParamInt", "text": "The value parsed as an integer, or an error." },
-      { "name": "ParamInt64", "text": "The same, as an `int64`." },
-      { "name": "FullPath", "text": "The pattern that matched, such as `/users/:id`." }
+      {
+        "name": "Param",
+        "text": "Returns the value, or `\"\"` if the route has no such parameter."
+      },
+      {
+        "name": "ParamDefault",
+        "text": "Returns the value, or `defaultValue` if it is absent or empty."
+      },
+      {
+        "name": "ParamInt",
+        "text": "Returns the value as an `int`, or an error."
+      },
+      {
+        "name": "ParamInt64",
+        "text": "Returns the value as an `int64`, or an error."
+      },
+      {
+        "name": "FullPath",
+        "text": "Returns the pattern that matched, such as `/users/:id`."
+      }
     ]
   },
   {
-    "id": "route",
+    "id": "route-names",
     "methods": "Route",
-    "headers": ["Method of `Route`", "Effect"],
+    "headers": [
+      "Method of `Route`",
+      "What it does"
+    ],
     "rows": [
-      { "name": "Name", "text": "Names the route. Panics if the name is taken." },
-      { "name": "TryName", "text": "Names the route. Returns `ErrDuplicateRouteName` if the name is taken." },
-      { "name": "Use", "text": "Adds middleware to this route, after any it already has." },
-      { "name": "Async", "text": "Runs the handlers off the event loop." },
-      { "name": "Sync", "text": "Runs the handlers on the event loop." },
-      { "name": "UsesDriver", "text": "Same as `Async`, for a handler that calls a data store." }
-    ]
+      {
+        "name": "Name",
+        "text": "Names the route. Panics if the name is taken."
+      },
+      {
+        "name": "TryName",
+        "text": "Names the route. Returns `ErrDuplicateRouteName` if the name is taken."
+      }
+    ],
+    "omit": {
+      "Use": "described under Register routes",
+      "Async": "in the route-dispatch table",
+      "Sync": "in the route-dispatch table",
+      "UsesDriver": "in the route-dispatch table"
+    }
+  },
+  {
+    "id": "route-dispatch",
+    "methods": "Route",
+    "headers": [
+      "Method of `Route`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Async",
+        "text": "Runs the handlers off the event loop."
+      },
+      {
+        "name": "Sync",
+        "text": "Runs the handlers on the event loop."
+      },
+      {
+        "name": "UsesDriver",
+        "text": "Does what `Async` does. The name records that the handler calls a data store."
+      }
+    ],
+    "omit": {
+      "Use": "described under Register routes",
+      "Name": "in the route-names table",
+      "TryName": "in the route-names table"
+    }
   },
   {
     "id": "route-info",
     "struct": "RouteInfo",
-    "headers": ["`RouteInfo` field", "Type", "Holds"],
+    "headers": [
+      "`RouteInfo` field",
+      "Type",
+      "Description"
+    ],
     "rows": [
-      { "name": "Method", "text": "The HTTP method." },
-      { "name": "Path", "text": "The pattern." },
-      { "name": "HandlerCount", "text": "The number of handlers, middleware included." }
+      {
+        "name": "Method",
+        "text": "The route's HTTP method."
+      },
+      {
+        "name": "Path",
+        "text": "The route's pattern."
+      },
+      {
+        "name": "HandlerCount",
+        "text": "The number of handlers, middleware included."
+      }
     ]
   }
 ]

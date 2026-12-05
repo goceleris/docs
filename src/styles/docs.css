@@ -195,7 +195,9 @@
   border: 1px solid var(--border);
   padding: 7px 10px;
   text-align: left;
-  overflow-wrap: anywhere;
+  /* Not "anywhere": that splits identifiers mid-word to narrow a column. A
+     table that does not fit scrolls inside its box instead. */
+  overflow-wrap: break-word;
 }
 .prose th {
   background: var(--surface-2);
@@ -302,6 +304,15 @@
   .docs-nav a:hover {
     transform: none;
   }
+}
+.prose code,
+.prose pre {
+  /* Code reads as typed: no "!=" drawn as one sign, no fused "//". */
+  font-variant-ligatures: none;
+}
+.docs-nav .dir,
+.docs-nav .t {
+  display: block;
 }
 .docs-nav .dir {
   font-family: var(--font-mono);

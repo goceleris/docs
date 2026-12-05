@@ -20,7 +20,7 @@
    ]
   },
   {
-   "text": "An error made with `NewHTTPError` becomes the response, with that status and message.",
+   "text": "An error made with `NewHTTPError` becomes the response, here status 400 and the message.",
    "tests": [
     "getting-started.TestApp"
    ]
@@ -40,7 +40,7 @@
    ]
   },
   {
-   "text": "The engine is `Adaptive` on Linux and `Std` elsewhere.",
+   "text": "is `Adaptive` on Linux and `Std` elsewhere.",
    "tests": [
     "getting-started.TestDefaultEngine"
    ]
@@ -62,11 +62,38 @@
    "tests": [
     "getting-started.TestSlowHeadersAreCutOff"
    ]
+  },
+  {
+   "text": "`:id` matches one segment of the path.",
+   "tests": [
+    "routing.TestParameterAndCatchAll",
+    "getting-started.TestApp"
+   ]
+  },
+  {
+   "text": "To stop without cutting off requests, give `StartWithContext` a context that a signal cancels.",
+   "tests": [
+    "getting-started.TestAppStopsOnInterrupt",
+    "getting-started.TestShutdownWaitsForRequestsInFlight"
+   ]
+  },
+  {
+   "text": "The server logs the engine and the address it is listening on, then waits.",
+   "tests": [
+    "getting-started.TestStartIsLogged"
+   ]
+  },
+  {
+   "text": "On Linux, mark a handler that blocks as [`Async`]",
+   "tests": [
+    "routing.TestDispatch"
+   ],
+   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
   }
  ],
  "routing": [
   {
-   "text": "The last handler answers the request. The ones before it are middleware for that route.",
+   "text": "The last handler answers the request.",
    "tests": [
     "routing.TestRegister"
    ]
@@ -96,13 +123,13 @@
    ]
   },
   {
-   "text": "| `:id` | One segment that is not empty. |",
+   "text": "| `:id` | Any one segment that is not empty. |",
    "tests": [
     "routing.TestParameterAndCatchAll"
    ]
   },
   {
-   "text": "The rest of the path. It must come last.",
+   "text": "The rest of the path. A pattern must end with it.",
    "tests": [
     "routing.TestParameterAndCatchAll",
     "routing.TestPagePanicTable"
@@ -134,7 +161,7 @@
    ]
   },
   {
-   "text": "A parameter value is valid until the handler returns. On the Linux engines it points into the connection's read buffer, which the next request overwrites.",
+   "text": "A parameter value is valid only until the handler returns. On the Linux engines it points into the connection's read buffer, which the next request overwrites.",
    "tests": [
     "behaviour.TestKeptParamWithoutCopyChanges"
    ]
@@ -146,7 +173,7 @@
    ]
   },
   {
-   "text": "A group puts its prefix in front of every path registered on it. Server middleware runs first, then the group's, then the route's own.",
+   "text": "A group puts its prefix in front of every path registered on it. Middleware added with `Server.Use` runs first, then the group's, then the route's own.",
    "tests": [
     "routing.TestGroups",
     "routing.TestMiddlewareOrder"
@@ -165,7 +192,7 @@
    ]
   },
   {
-   "text": "`Server.Use` panics once a route is registered.",
+   "text": "Call `Server.Use` before you register the first route. After that it panics.",
    "tests": [
     "routing.TestServerUseAfterRoute"
    ]
@@ -183,7 +210,7 @@
    ]
   },
   {
-   "text": "Server middleware runs for unmatched requests. Group and route middleware do not.",
+   "text": "Middleware added with `Server.Use` runs for unmatched requests. Group and route middleware do not.",
    "tests": [
     "routing.TestUnmatched"
    ]
@@ -207,7 +234,7 @@
    ]
   },
   {
-   "text": "`URL` takes the values in pattern order, and `URLMap` takes them by name. Both return `ErrRouteNotFound` for an unknown name, and an error for a missing value. Values are inserted as they are",
+   "text": "`URL` takes the values in pattern order, and `URLMap` takes them by name. Both return `ErrRouteNotFound` for an unknown name, and an error for a missing value.",
    "tests": [
     "routing.TestNames"
    ]
@@ -244,13 +271,6 @@
    ]
   },
   {
-   "text": "| `Use(middleware ...HandlerFunc) *Route` |",
-   "tests": [
-    "routing.TestMiddlewareOrder"
-   ],
-   "contradicted_by": "behaviour.TestDefectSiblingStalesRouteHandle"
-  },
-  {
    "text": "| `UsesDriver() *Route` |",
    "tests": [
     "routing.TestDispatch"
@@ -274,6 +294,39 @@
     "routing.TestDispatch"
    ],
    "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+  },
+  {
+   "text": "| `Sync() *Route` |",
+   "tests": [
+    "routing.TestDispatch"
+   ]
+  },
+  {
+   "text": "| `Async() *Route` |",
+   "tests": [
+    "routing.TestDispatch"
+   ],
+   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+  },
+  {
+   "text": "[`Config.AsyncHandlers`](/docs/configuration), `false` by default, changes the default for the whole server.",
+   "pin": {
+    "file": "config.go",
+    "line": "// AsyncHandlers is the SERVER-LEVEL default."
+   }
+  },
+  {
+   "text": "`Use` on the returned route adds more middleware, which runs immediately before the handler.",
+   "tests": [
+    "routing.TestMiddlewareOrder"
+   ],
+   "contradicted_by": "behaviour.TestDefectSiblingStalesRouteHandle"
+  },
+  {
+   "text": "Values are inserted as they are.",
+   "tests": [
+    "routing.TestNames"
+   ]
   }
  ]
 }

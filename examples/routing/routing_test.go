@@ -449,10 +449,10 @@ func TestPageRequestPathTable(t *testing.T) {
 			switch result := row[1]; {
 			case result == "404":
 				status = 404
+			case result == "`showFile`, with an empty `path`":
+				body = `showFile path=""`
 			case strings.HasPrefix(result, "`show"):
 				body = strings.Split(result, "`")[1]
-			case result == "The file route, with an empty `path`":
-				body = `showFile path=""`
 			default:
 				t.Fatalf("%s: the test does not know the result %q", path, result)
 			}

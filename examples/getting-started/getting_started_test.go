@@ -255,6 +255,25 @@ func TestInstallCommands(t *testing.T) {
 	}
 }
 
+// "The server logs the engine and the address it is listening on, then waits."
+func TestStartIsLogged(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "hello")
+	if out, err := exec.Command("go", "build", "-o", bin, "./hello").CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	out, _ := exec.CommandContext(ctx, bin).CombinedOutput()
+	if ctx.Err() == nil {
+		t.Fatalf("the program did not wait:\n%s", out)
+	}
+	for _, want := range []string{"engine=", "listening", "addr="} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("no %q in the log:\n%s", want, out)
+		}
+	}
+}
+
 // "A panic in a handler becomes a 500 and the server keeps serving."
 func TestPanicAnswers500(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {

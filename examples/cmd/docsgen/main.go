@@ -269,12 +269,11 @@ func render(src *source, s spec) (string, error) {
 	for _, r := range s.Rows {
 		defaults = defaults || r.Default != ""
 	}
+	// Name and description, plus the default if the table has defaults, or the
+	// type for any other table of fields. (Both would not fit a phone.)
 	columns := 2
-	if s.Struct != "" {
+	if s.Struct != "" || defaults {
 		columns = 3
-		if defaults {
-			columns = 4
-		}
 	}
 	if len(s.Headers) != columns {
 		return "", fmt.Errorf("want %d headers, have %d", columns, len(s.Headers))
@@ -314,7 +313,8 @@ func render(src *source, s spec) (string, error) {
 			if err := checkDefault(src.dir, r, first.doc); err != nil {
 				return "", fmt.Errorf("row %s: %w", r.Name, err)
 			}
-			line("`"+r.Name+"`", "`"+first.signature+"`", "`"+r.Default+"`", r.Text)
+			// A no-break space keeps "4 MiB" on one line.
+			line("`"+r.Name+"`", "`"+strings.ReplaceAll(r.Default, " ", "\u00a0")+"`", r.Text)
 		default:
 			line("`"+r.Name+"`", "`"+first.signature+"`", r.Text)
 		}

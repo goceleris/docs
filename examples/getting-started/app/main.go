@@ -28,7 +28,8 @@ func main() {
 	})
 	// docs:end route
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(),
+		os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	if err := s.StartWithContext(ctx); err != nil {

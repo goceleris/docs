@@ -3,14 +3,66 @@
     "id": "limits",
     "struct": "Config",
     "match": "Timeout$|^MaxRequestBodySize$",
-    "headers": ["`Config` field", "Type", "Default", "Bounds"],
+    "headers": [
+      "`Config` field",
+      "Default",
+      "What it limits"
+    ],
     "rows": [
-      { "name": "ReadHeaderTimeout", "default": "10s", "pin": { "file": "internal/resource/config.go", "line": "c.ReadHeaderTimeout = resolveTimeout(c.ReadHeaderTimeout, 10*time.Second, c.defaulted)" }, "text": "Reading the request line and headers." },
-      { "name": "ReadTimeout", "default": "60s", "pin": { "file": "internal/resource/config.go", "line": "c.ReadTimeout = resolveTimeout(c.ReadTimeout, 60*time.Second, c.defaulted)" }, "text": "Reading the whole request." },
-      { "name": "WriteTimeout", "default": "60s", "pin": { "file": "internal/resource/config.go", "line": "c.WriteTimeout = resolveTimeout(c.WriteTimeout, 60*time.Second, c.defaulted)" }, "text": "Writing the response." },
-      { "name": "IdleTimeout", "default": "600s", "pin": { "file": "internal/resource/config.go", "line": "c.IdleTimeout = resolveTimeout(c.IdleTimeout, 600*time.Second, c.defaulted)" }, "text": "An idle keep-alive connection." },
-      { "name": "MaxRequestBodySize", "default": "4 MiB", "pin": { "file": "internal/resource/config.go", "line": "const DefaultMaxRequestBodySize int64 = 4 << 20" }, "text": "The request body." },
-      { "name": "ShutdownTimeout", "default": "30s", "pin": { "file": "server.go", "line": "shutdownTimeout = 30 * time.Second" }, "text": "Finishing the requests in flight on shutdown." }
+      {
+        "name": "ReadHeaderTimeout",
+        "default": "10s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.ReadHeaderTimeout = resolveTimeout(c.ReadHeaderTimeout, 10*time.Second, c.defaulted)"
+        },
+        "text": "The time to read the request line and headers."
+      },
+      {
+        "name": "ReadTimeout",
+        "default": "60s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.ReadTimeout = resolveTimeout(c.ReadTimeout, 60*time.Second, c.defaulted)"
+        },
+        "text": "The time to read the whole request."
+      },
+      {
+        "name": "WriteTimeout",
+        "default": "60s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.WriteTimeout = resolveTimeout(c.WriteTimeout, 60*time.Second, c.defaulted)"
+        },
+        "text": "The time to write the response."
+      },
+      {
+        "name": "IdleTimeout",
+        "default": "600s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.IdleTimeout = resolveTimeout(c.IdleTimeout, 600*time.Second, c.defaulted)"
+        },
+        "text": "The time a keep-alive connection may sit idle."
+      },
+      {
+        "name": "MaxRequestBodySize",
+        "default": "4 MiB",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "const DefaultMaxRequestBodySize int64 = 4 << 20"
+        },
+        "text": "The size of a request body."
+      },
+      {
+        "name": "ShutdownTimeout",
+        "default": "30s",
+        "pin": {
+          "file": "server.go",
+          "line": "shutdownTimeout = 30 * time.Second"
+        },
+        "text": "The time to finish requests on shutdown."
+      }
     ]
   }
 ]
