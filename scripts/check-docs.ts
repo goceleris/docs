@@ -228,5 +228,12 @@ for (const driver of ["postgres", "redis", "memcached"]) {
 	if (apart.length) console.log(`note  ${driver}: celeris's supported.json differs from its own matrix in ${apart.length} cells (examples/drivermatrix/${driver}.json)`);
 }
 
+// A page without a claims file is not checked at all.
+if (only.length === 0) {
+	const checked = new Set(pages.map((p) => `${p.name}.md`));
+	const unchecked = readdirSync(join(ROOT, "src/content/docs")).filter((f) => f.endsWith(".md") && !checked.has(f));
+	if (unchecked.length) console.log(`note  ${unchecked.length} pages have no claims file and are not checked: ${unchecked.map((f) => f.slice(0, -3)).sort().join(", ")}`);
+}
+
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
