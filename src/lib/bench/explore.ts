@@ -7,7 +7,7 @@
 import { barList, type Row as BarRow } from "./chart";
 import * as f from "./format";
 import { GROUP_TITLES, languageGroupName, languageGroupOrder, type Group } from "./labels";
-import { inScope, scopeFrom, type ExclusionId, type Scope, type Tally } from "./rules";
+import { inScope, inView, scopeFrom, type ExclusionId, type Scope, type Tally } from "./rules";
 
 // ---- data ----
 
@@ -24,7 +24,7 @@ export interface XCell {
   /** r / Celeris best - 1. */
   d?: number;
   /** Why there is no verdict. */
-  n?: "loadgen" | "link" | "tick" | "suspect";
+  n?: "suspect";
   q?: "suspect" | "dnf";
   /** Per-scenario peak and steady memory, when the results publish them. */
   m?: [number, number | null];
@@ -56,11 +56,8 @@ export interface XWorkload {
   /** The card it is counted on. */
   group: Group;
   what: string;
-  /** Why this workload is left out of the count, per comparison scope; "" when it counts. */
+  /** Why this workload is not counted, per comparison scope; "" when it counts. */
   why: Record<Scope, ExclusionId | "">;
-  /** It repeats another workload exactly. */
-  dup?: boolean;
-  link?: number;
 }
 
 export interface XArch {
@@ -110,7 +107,7 @@ function unpackCell(v: PackedCell): XCell | undefined {
   if (typeof r === "number") c.r = r;
   if (r != null) c.p = typeof p === "number" ? p : null;
   if (verdict === "f" || verdict === "l" || verdict === "s") c.v = verdict;
-  else if (verdict === "loadgen" || verdict === "link" || verdict === "tick" || verdict === "suspect") c.n = verdict;
+  else if (verdict === "suspect") c.n = verdict;
   if (typeof d === "number") c.d = d;
   if (q === "suspect" || q === "dnf") c.q = q;
   if (typeof peak === "number") c.m = [peak, typeof steady === "number" ? steady : null];
@@ -189,7 +186,8 @@ export interface State {
   /** Category id, "all", or "" for the view's own default. */
   cat: string;
   langs: string[];
-  kinds: string[];
+  /** Libraries and standard libraries on screen: they are never counted. */
+  libs: boolean;
   q: string;
   configs: boolean;
   w: string;
@@ -207,7 +205,7 @@ export const emptyState = (arch: string): State => ({
   scope: "go",
   cat: "",
   langs: [],
-  kinds: [],
+  libs: true,
   q: "",
   configs: false,
   w: "",
@@ -230,7 +228,7 @@ export function parseState(search: string, arches: string[]): State {
     scope: scopeFrom(p.get("scope")),
     cat: p.get("cat") ?? "",
     langs: list(p.get("lang")),
-    kinds: list(p.get("kind")),
+    libs: p.get("libs") !== "0",
     q: p.get("q") ?? "",
     configs: p.get("configs") === "1",
     w: p.get("w") ?? "",
@@ -249,7 +247,7 @@ export function toQuery(s: State, arches: string[]): string {
   if (s.view !== "matrix") p.set("view", s.view);
   if (s.cat) p.set("cat", s.cat);
   if (s.langs.length) p.set("lang", s.langs.join(","));
-  if (s.kinds.length) p.set("kind", s.kinds.join(","));
+  if (!s.libs) p.set("libs", "0");
   if (s.q) p.set("q", s.q);
   if (s.configs) p.set("configs", "1");
   if (s.w && s.view === "rank") p.set("w", s.w);
@@ -272,21 +270,23 @@ export function category(a: XArch, s: State): string {
 // ---- filtering ----
 
 const celerisOf = (a: XArch) => a.servers.find((r) => r.id === "celeris")!;
-/** Language, kind and search. */
+/** A library or a standard library: shown beside the frameworks, never counted. */
+export const isLibrary = (r: XRow) => r.kind === "lib" || r.kind === "stdlib";
+/** Libraries switch, language and search. */
 const chips = (r: XRow, s: State) =>
+  (s.libs || !isLibrary(r)) &&
   (!s.langs.length || s.langs.includes(r.group)) &&
-  (!s.kinds.length || s.kinds.includes(r.kind)) &&
   (!s.q || `${r.name} ${r.cfg} ${r.lang}`.toLowerCase().includes(s.q.trim().toLowerCase()));
 
 /**
- * The rows under the pinned Celeris row. The scope and the chips both narrow: a
+ * The rows under the pinned Celeris row. The scope, the switch and the chips all narrow: a
  * contradiction shows nothing rather than overriding either. Celeris's own
  * configurations belong to every scope.
  */
 export function visibleRows(a: XArch, s: State): XRow[] {
   const pool = s.configs ? a.configs : a.servers.filter((r) => r.id !== "celeris");
   return pool.filter(
-    (r) => (r.server === "celeris" || inScope(s.scope, { key: r.server, kind: r.kind, language: r.group })) && chips(r, s),
+    (r) => (r.server === "celeris" || inView(s.scope, { key: r.server, kind: r.kind, language: r.group })) && chips(r, s),
   );
 }
 
@@ -317,17 +317,6 @@ export const languageChoices = (a: XArch) =>
     .sort((x, y) => languageGroupOrder(x) - languageGroupOrder(y) || x.localeCompare(y))
     .map((id) => ({ id, name: languageGroupName(id) }));
 
-export const KIND_NAMES: Record<string, string> = {
-  framework: "Web framework",
-  lib: "Library",
-  stdlib: "Standard library",
-  runtime: "Runtime",
-};
-export const kindChoices = (a: XArch) =>
-  ["framework", "lib", "stdlib", "runtime"]
-    .filter((k) => a.servers.some((r) => r.kind === k))
-    .map((id) => ({ id, name: KIND_NAMES[id] }));
-
 // ---- shared pieces ----
 
 export const esc = (v: string) =>
@@ -343,13 +332,18 @@ const whyLine = (a: XArch, w: XWorkload, scope: Scope) => (w.why[scope] ? [`Not 
 /** A server's name, allowed to wrap after a slash rather than mid-word. */
 const label = (name: string) => esc(name).replace(/\//g, "/<wbr>");
 
-const tag = (r: XRow) => `${r.lang}${r.kind === "lib" ? " library" : r.kind === "stdlib" ? " standard library" : ""}`;
+/** The small tag after a library's name. */
+export const libTag = (kind: string) =>
+  kind === "lib" ? `<em class="libtag">library</em>` : kind === "stdlib" ? `<em class="libtag">standard library</em>` : "";
 const ref = (r: XRow, s: State) => (s.configs ? `c:${r.id}` : r.id);
 const ordinal = (n: number) => {
   const t = n % 100;
   const u = n % 10;
   return `${n}${t > 10 && t < 14 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`;
 };
+
+/** In a ranked list a library's name and tag stay together at every width. */
+export const named = (name: string, kind: string) => (libTag(kind) ? `<span class="id">${name}${libTag(kind)}</span>` : name);
 
 /**
  * The cue beside a server's figure speaks about Celeris, like the story page
@@ -362,9 +356,6 @@ const WORDS: Record<Verdict3, [string, "ahead" | "level" | "behind"]> = {
   s: ["Celeris ahead", "ahead"],
 };
 const WHY_NOT: Record<string, string> = {
-  loadgen: "Not compared: the load generator had a defect here",
-  link: "Not compared: the network link limits both",
-  tick: "Not compared: both reach what the server's publish tick allows",
   suspect: "Not compared: the Celeris result is flagged suspect",
 };
 
@@ -424,8 +415,8 @@ function switcher(s: State, labels: string[], key: string): string {
 }
 
 const empty = (message: string, s: State) => {
-  const wider = s.scope !== "all" ? `<button type="button" data-scope="all" data-k="widen">Compare with all</button>` : "";
-  const clear = s.langs.length || s.kinds.length || s.q ? `<button type="button" data-reset data-k="reset">Clear filters</button>` : "";
+  const wider = s.scope !== "all" ? `<button type="button" data-scope="all" data-k="widen">Compare with all frameworks</button>` : "";
+  const clear = s.langs.length || !s.libs || s.q ? `<button type="button" data-reset data-k="reset">Clear filters</button>` : "";
   return `<div class="b-empty"><p>${esc(message)}</p>${wider}${clear}</div>`;
 };
 
@@ -449,7 +440,9 @@ function matrixCell(c: XCell | undefined, s: State, w: XWorkload, who: string, m
   if (!c) return `<td ${at} class="x">${dash("not run")}</td>`;
   if (c.q === "dnf" && c.r == null) return `<td ${at} class="x">${dash("did not finish")}</td>`;
   const p99 = s.p99 ? `<small>p99 ${msShort(c.p ?? null)}</small>` : "";
-  return `<td ${at}${me ? ' class="me"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${me ? "" : cue(c)}</span>${p99}</td>`;
+  // One figure at rest; the tint (data-v) and the lead come with hover and focus.
+  const v = !me && c.v ? ` data-v="${c.v}"` : "";
+  return `<td ${at}${me ? ' class="me"' : ""}${v}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${me ? "" : cue(c)}</span>${p99}</td>`;
 }
 
 /**
@@ -477,8 +470,10 @@ function matrixTable(a: XArch, s: State, group: XWorkload[], columns: number, ro
 
   let place = "";
   if (key !== "name" && cel.cells[key]?.r != null) {
-    const above = sorted.filter((r) => r.server !== "celeris" && (r.cells[key]?.r ?? -1) > cel.cells[key].r!).length;
-    const ran = sorted.filter((r) => r.server !== "celeris" && r.cells[key]?.r != null).length + 1;
+    // Celeris's place is among the frameworks; libraries are on screen, not placed.
+    const placed = sorted.filter((r) => r.server !== "celeris" && !isLibrary(r) && r.cells[key]?.r != null);
+    const above = placed.filter((r) => r.cells[key].r! > cel.cells[key].r!).length;
+    const ran = placed.length + 1;
     place = `${ordinal(above + 1)} of ${ran}<span class="sr-only"> on ${esc(group.find((w) => w.id === key)!.short)}</span>`;
   }
   const own = (row: XRow, cls: string, who: string, sub: string) =>
@@ -490,7 +485,7 @@ function matrixTable(a: XArch, s: State, group: XWorkload[], columns: number, ro
   const body = sorted
     .map(
       (r) =>
-        `<tr data-row><th scope="row" data-stop><button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="row:${id}:${esc(r.id)}" title="Compare ${esc(r.name)} with Celeris">${label(r.name)}</button><small>${esc(s.configs ? r.cfg : tag(r))}</small></th>${cols.map((w) => matrixCell(r.cells[w.id], s, w, s.configs ? `${r.name} (${r.cfg})` : r.name, r.server === "celeris")).join("")}</tr>`,
+        `<tr${isLibrary(r) ? ' class="lib"' : ""} data-row><th scope="row" data-stop><button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="row:${id}:${esc(r.id)}" title="Compare ${esc(r.name)} with Celeris">${label(r.name)}</button>${libTag(r.kind)}<small>${esc(s.configs ? r.cfg : r.lang)}</small></th>${cols.map((w) => matrixCell(r.cells[w.id], s, w, s.configs ? `${r.name} (${r.cfg})` : r.name, r.server === "celeris")).join("")}</tr>`,
     )
     .join("");
 
@@ -511,9 +506,9 @@ function matrix(a: XArch, s: State, columns: number): string {
   const rows = visibleRows(a, s);
   const cats = cat === "all" ? a.categories.map((c) => c.id) : [cat];
   const none = !rows.some((r) => cats.some((id) => workloadsIn(a, id).some((w) => r.cells[w.id])));
-  const nothing = none ? empty(!rows.length ? "No server matches these filters." : s.scope === "go" ? "No Go framework runs these." : "No matching server runs these.", s) : "";
+  const nothing = none ? empty(!rows.length ? "No server matches these filters." : "No server in view runs these.", s) : "";
   const tables = cats.map((id) => matrixTable(a, s, workloadsIn(a, id), columns, rows, catName(a, id), id, cats.length === 1)).join("");
-  return `<div class="viewhead">${unit()}</div>${nothing}${tables}`;
+  return `<div class="viewhead"><p class="unit">Requests per second · point at or focus a figure for Celeris’s lead</p></div>${nothing}${tables}`;
 }
 
 // ---- rank one workload ----
@@ -553,11 +548,14 @@ function rank(a: XArch, s: State): string {
   const d = a.def?.cells[w.id];
   const max = Math.max(...ran.map((r) => r.cells[w.id].r!), d?.r ?? 0, 1);
   const celCell = cel.cells[w.id];
-  const celPlace = ran.indexOf(cel) + 1;
+  // Places are among the frameworks: libraries sit where their figure puts them, unnumbered.
+  const placed = ran.filter((r) => r === cel || !isLibrary(r));
+  const celPlace = placed.indexOf(cel) + 1;
   const decimals = f.msDecimals(Math.max(0, ...ran.map((r) => r.cells[w.id].p ?? 0)));
 
   const line = (r: XRow, c: XCell, n: string, me: boolean, title: string, sub: string, cls: string): BarRow => {
     const own = me || r.server === "celeris";
+    const lib = !own && isLibrary(r);
     const name = me
       ? `<span class="nm">${esc(title)}</span>`
       : `<button type="button" class="nm" title="${esc(title)}" data-compare="${esc(ref(r, s))}" data-k="rk:${esc(r.id)}">${label(title)}</button>`;
@@ -569,10 +567,10 @@ function rank(a: XArch, s: State): string {
     ];
     const verdict = !own && c.v ? WORDS[c.v][1] : "";
     return {
-      cls,
+      cls: lib ? "lib" : cls,
       rank: n,
       attrs: more.length ? tip(`${title} · ${w.name}`, more) : "",
-      who: `${name}${sub ? `<span class="meta" title="${esc(sub)}">${esc(sub)}</span>` : ""}`,
+      who: `${named(name, lib ? r.kind : "")}${sub ? `<span class="meta" title="${esc(sub)}">${esc(sub)}</span>` : ""}`,
       value: c.r!,
       shown: `${f.rps(c.r!)}${suspect(c)}`,
       // Where it cannot be compared, the reason is on hover as well as spoken.
@@ -587,7 +585,8 @@ function rank(a: XArch, s: State): string {
     const me = r === cel;
     const picked = r.pick?.[w.id];
     const cfg = picked ? a.configs.find((c) => c.id === picked)?.cfg ?? "" : r.cfg;
-    return line(r, r.cells[w.id], String(i + 1), me, r.name, me ? cfg : `${tag(r)}${cfg ? `, ${cfg}` : ""}`, me ? "me" : "");
+    const place = placed.indexOf(r);
+    return line(r, r.cells[w.id], place < 0 ? "" : String(place + 1), me, r.name, me ? cfg : `${r.lang}${cfg ? `, ${cfg}` : ""}`, me ? "me" : "");
   });
   // The default configuration sits where it falls and takes no place in the ranking.
   if (a.def && d?.r != null) {
@@ -604,12 +603,12 @@ function rank(a: XArch, s: State): string {
   );
   const stats =
     celCell?.r != null
-      ? `<div class="rankstats"><p><b>${f.rps(celCell.r)}</b><span>Celeris, requests per second</span></p><p><b>${ordinal(celPlace)}</b><span>of ${ran.length}</span></p></div>`
+      ? `<div class="rankstats"><p><b>${f.rps(celCell.r)}</b><span>Celeris, requests per second</span></p><p><b>${ordinal(celPlace)}</b><span>of ${placed.length}${placed.length < ran.length ? " · libraries not placed" : ""}</span></p></div>`
       : "";
   const why = w.why[s.scope] ? `<span class="sr-only">${esc(whyLine(a, w, s.scope)[0])}.</span>` : "";
 
   return `${chooser}<div class="rankhead"><div><h2>${esc(w.name)}</h2><p class="hint">${esc(w.what)}${why}</p></div>${stats}</div>
-${ran.length > 1 ? "" : empty(s.scope === "go" && !s.langs.length && !s.kinds.length && !s.q ? "No Go framework runs this." : "No matching server runs this.", s)}
+${ran.length > 1 ? "" : empty(s.scope === "go" && s.libs && !s.langs.length && !s.q ? "No Go server runs this." : "No server in view runs this.", s)}
 <div class="chartcard" data-grow>${list}</div>`;
 }
 
@@ -625,12 +624,12 @@ export const picks = (a: XArch, s: State): { id: string; row: XRow }[] =>
     return row ? [{ id, row }] : [];
   });
 
-/** Over one card's workloads that both ran and that can be compared, repeated rows left out. */
+/** Over one card's workloads that both ran and that can be compared. */
 export function headToHead(a: XArch, row: XRow, group: Group) {
   const t = { f: 0, l: 0, s: 0, n: 0 };
   for (const w of a.workloads.filter((x) => x.group === group)) {
     const c = row.cells[w.id];
-    if (!c?.v || w.dup) continue;
+    if (!c?.v) continue;
     t[c.v]++;
     t.n++;
   }
@@ -645,6 +644,8 @@ const suggestions = (a: XArch, scope: Scope) => {
 
 /** The head-to-head as a count, on one card of workloads. */
 function summary(a: XArch, name: string, row: XRow, group: Group): string {
+  // A library is shown beside Celeris and never counted.
+  if (isLibrary(row)) return `<li class="h2h-card lib"><h3>Celeris and ${esc(name)}${libTag(row.kind)}</h3><p>Shown side by side, not counted.</p></li>`;
   const t = headToHead(a, row, group);
   const part = (n: number, cls: string, words: string) => `<span class="${cls}${n ? "" : " zero"}"><b>${n}</b> ${words}</span>`;
   return `<li class="h2h-card"><h3>Celeris and ${esc(name)}</h3>
@@ -689,10 +690,10 @@ function compare(a: XArch, s: State, columns: number): string {
     const at = `data-stop data-cell="${w.id}"${tip(`${col.name} · ${w.name}`, tipLines(c, col.me))}`;
     if (!c) return `<td ${at} class="x">${dash("not run")}</td>`;
     if (c.q === "dnf" && c.r == null) return `<td ${at} class="x">${dash("did not finish")}</td>`;
-    return `<td ${at}${col.me ? ' class="me"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${col.me ? "" : cue(c)}</span><small>p99 ${msShort(c.p ?? null)}</small>${a.memoryScope === "workload" ? memoryLine(c) : ""}</td>`;
+    return `<td ${at}${col.me ? ' class="me"' : isLibrary(col.row) ? ' class="lib"' : ""}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${col.me ? "" : cue(c)}</span><small>p99 ${msShort(c.p ?? null)}</small>${a.memoryScope === "workload" ? memoryLine(c) : ""}</td>`;
   };
   const head = (first: string) =>
-    `<thead><tr><th scope="col">${first}</th>${cols.map((c) => `<th scope="col"${c.me ? ' class="me"' : ""}>${esc(c.name)}</th>`).join("")}</tr></thead>`;
+    `<thead><tr><th scope="col">${first}</th>${cols.map((c) => `<th scope="col"${c.me ? ' class="me"' : isLibrary(c.row) ? ' class="lib"' : ""}>${esc(c.name)}${c.me ? "" : libTag(c.row.kind)}</th>`).join("")}</tr></thead>`;
   const cat = category(a, s);
   const tables = (cat === "all" ? a.categories.map((c) => c.id) : [cat])
     .map((id) => {
@@ -738,7 +739,7 @@ function serversView(a: XArch, s: State): string {
   const workloads = (r: XRow) => Object.values(r.cells).filter((c) => c.r != null).length;
   const text = (v: string, label_: string) => (v ? `<td data-l="${label_}" class="code">${esc(recorded(v))}</td>` : `<td data-l="${label_}" class="x">${dash("not recorded")}</td>`);
   const row = (r: XRow, me: boolean, name: string, sub: string) =>
-    `<tr${me ? ' class="me"' : ""}><th scope="row">${me ? `<span class="nm">${esc(name)}</span>` : `<button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="sv:${esc(r.id)}">${label(name)}</button>`}${sub ? `<small>${esc(sub)}</small>` : ""}</th>${
+    `<tr${me ? ' class="me"' : isLibrary(r) ? ' class="lib"' : ""}><th scope="row">${me ? `<span class="nm">${esc(name)}</span>` : `<button type="button" class="nm" data-compare="${esc(ref(r, s))}" data-k="sv:${esc(r.id)}">${label(name)}</button>${libTag(r.kind)}`}${sub ? `<small>${esc(sub)}</small>` : ""}</th>${
       run
         ? r.mem
           ? `<td data-l="Peak, whole run">${f.mb(r.mem.p)}</td><td data-l="Steady">${r.mem.s != null ? f.mb(r.mem.s) : dash("not recorded")}</td>`
@@ -747,7 +748,7 @@ function serversView(a: XArch, s: State): string {
     }${text(r.version, "Version")}${text(r.runtime, "Runtime")}<td data-l="Workloads">${workloads(r)}</td></tr>`;
   const body = rows.map((r, i) => {
     const me = i === 0;
-    const cfg = me ? "" : s.configs ? `${tag(r)}, ${r.cfg}` : tag(r);
+    const cfg = me ? "" : s.configs ? `${r.lang}, ${r.cfg}` : r.lang;
     return row(r, me, r.name, cfg);
   });
   if (a.def) body.splice(1, 0, row(a.def, true, "Celeris", "default configuration"));

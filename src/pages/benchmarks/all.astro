@@ -16,21 +16,19 @@ import * as f from "../../lib/bench/format";
 import {
   VIEWS,
   emptyState,
-  kindChoices,
   languageChoices,
   pack,
   renderView,
   statusText,
 } from "../../lib/bench/explore";
 
-const AGAINST = { go: "against Go frameworks", all: "against all servers" } as const;
+const AGAINST = { go: "against Go frameworks", all: "against all frameworks" } as const;
 const explorer = loadExplorer();
 const arches = explorer?.data ?? [];
 const first = arches[0];
 const state = first ? emptyState(first.arch) : null;
 const union = <T extends { id: string; name: string }>(xs: T[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
 const languages = union(arches.flatMap(languageChoices));
-const kinds = union(arches.flatMap(kindChoices));
 const categories = union(arches.flatMap((a) => a.categories));
 const dataUrl = explorer ? `https://github.com/goceleris/docs/tree/main/results/${explorer.version}` : "";
 const jsonLd = {
@@ -45,7 +43,7 @@ const jsonLd = {
 
 <BaseLayout
   title="Every number · Celeris benchmarks"
-  description="Explore the Celeris benchmarks: filter servers by language and kind, compare them side by side and rank any workload, on x86-64 and ARM64."
+  description="Explore the Celeris benchmarks: filter servers by language, compare them side by side and rank any workload, on x86-64 and ARM64."
   image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
@@ -106,6 +104,7 @@ const jsonLd = {
             </label>
             <label class="search"><span class="sr-only">Search servers by name</span><input type="search" data-q placeholder="Search" autocomplete="off" spellcheck="false" /></label>
             <button type="button" class="morebtn" data-more aria-expanded="false" aria-controls="more-filters">Filters</button>
+            <label class="check libs"><input type="checkbox" role="switch" data-libs checked /> Libraries</label>
           </div>
           <div class="workloads" data-not="servers">
             <div class="seg cats" role="group" aria-label="Workload category">
@@ -120,12 +119,6 @@ const jsonLd = {
             <span class="lbl" id="l-lang">Language</span>
             <div class="chips" role="group" aria-labelledby="l-lang">
               {languages.map((l) => <button type="button" data-lang={l.id} aria-pressed="false">{l.name}</button>)}
-            </div>
-          </div>
-          <div class="line">
-            <span class="lbl" id="l-kind">Kind</span>
-            <div class="chips" role="group" aria-labelledby="l-kind">
-              {kinds.map((k) => <button type="button" data-kind={k.id} aria-pressed="false">{k.name}</button>)}
             </div>
           </div>
           <div class="line narrowsearch">
@@ -230,7 +223,6 @@ const jsonLd = {
       status.textContent = note || statusText(a, state);
       for (const b of all("[data-view]")) press(b, b.dataset.view === state.view);
       for (const b of all("[data-lang]")) press(b, state.langs.includes(b.dataset.lang!));
-      for (const b of all("[data-kind]")) press(b, state.kinds.includes(b.dataset.kind!));
       for (const b of all("[data-cat]")) press(b, b.dataset.cat === category(a, state));
       for (const r of all<HTMLInputElement>(".scope-switch input")) r.checked = r.value === state.scope;
       root.querySelector<HTMLSelectElement>("[data-catsel]")!.value = category(a, state);
@@ -238,13 +230,14 @@ const jsonLd = {
       // The count card follows what is on screen.
       root.dataset.group = groupShown(a, state);
       for (const q of boxes) if (q.value !== state.q) q.value = state.q;
+      root.querySelector<HTMLInputElement>("[data-libs]")!.checked = state.libs;
       root.querySelector<HTMLInputElement>("[data-configs]")!.checked = state.configs;
       root.querySelector<HTMLInputElement>("[data-p99]")!.checked = state.p99;
       for (const el of all<HTMLElement>("[data-only]")) el.hidden = el.dataset.only !== state.view;
       for (const el of all<HTMLElement>("[data-not]")) el.hidden = el.dataset.not === state.view;
-      const hiddenFilters = state.langs.length + state.kinds.length + (state.configs ? 1 : 0);
+      const hiddenFilters = state.langs.length + (state.configs ? 1 : 0);
       root.querySelector("[data-more]")!.textContent = hiddenFilters ? `Filters (${hiddenFilters} on)` : "Filters";
-      root.querySelector<HTMLElement>("[data-reset]")!.hidden = !(hiddenFilters || state.q);
+      root.querySelector<HTMLElement>("[data-reset]")!.hidden = !(hiddenFilters || state.q || !state.libs);
       for (const r of all<HTMLInputElement>(".arch-switch input")) r.checked = r.value === state.arch;
       const back = new URLSearchParams();
       if (state.arch !== arches[0]) back.set("arch", state.arch);
@@ -283,7 +276,6 @@ const jsonLd = {
       if (d.view) change({ view: d.view as View }, { push: true });
       else if (d.cat) change({ cat: d.cat, w: "", sort: "", asc: false });
       else if (d.lang) change({ langs: toggle(state.langs, d.lang) });
-      else if (d.kind) change({ kinds: toggle(state.kinds, d.kind) });
       else if (d.scope) change({ scope: d.scope as State["scope"] });
       else if ("more" in d) {
         const open = el.getAttribute("aria-expanded") !== "true";
@@ -291,7 +283,7 @@ const jsonLd = {
         panel.hidden = !open;
         stack();
       } else if (d.part !== undefined) change({ part: Number(d.part) });
-      else if ("reset" in d) change({ langs: [], kinds: [], q: "", configs: false });
+      else if ("reset" in d) change({ langs: [], libs: true, q: "", configs: false });
       else if (d.sort) change({ sort: d.sort, asc: state.sort === d.sort ? !state.asc : false });
       else if (d.rank) {
         const w = arch().workloads.find((x) => x.id === d.rank)!;
@@ -311,6 +303,7 @@ const jsonLd = {
       if (el.name === "arch") change({ arch: el.value });
       else if (el.name === "scope") change({ scope: el.value as State["scope"] });
       else if ("catsel" in el.dataset) change({ cat: el.value, w: "", sort: "", asc: false });
+      else if ("libs" in el.dataset) change({ libs: el.checked });
       else if ("configs" in el.dataset) change({ configs: el.checked });
       else if ("p99" in el.dataset) change({ p99: el.checked });
       else if ("workload" in el.dataset) {

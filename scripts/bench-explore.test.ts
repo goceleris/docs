@@ -1,6 +1,7 @@
 /** The explorer's data, state and views, against the published v1.5.8 run of 2026-08-29. */
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { loadCell } from "../src/lib/results/load";
 import { aggregateVersionArch } from "../src/lib/results/aggregate";
 import { buildAdapterMeta, buildScenarioMeta, serverName, LANGUAGES, CATEGORY_META } from "../src/lib/results/taxonomy";
@@ -53,7 +54,7 @@ describe("the ranked list", () => {
     const shares = [...out.matchAll(/--v:([0-9.]+);/g)].map((m) => Number(m[1]));
     expect(Math.max(...shares)).toBe(1);
     expect(Math.min(...shares)).toBeGreaterThan(0);
-    expect(shares.length).toBe(x86.servers.length);
+    expect(shares.length).toBe(x86.servers.filter((s) => s.cells["get-json"]).length);
   });
 
   test("Celeris's line crosses the rows only when something is above it", () => {
@@ -67,11 +68,12 @@ describe("the ranked list", () => {
 describe("the data", () => {
   test("states the real counts", () => {
     expect(x86.servers.length).toBe(31);
-    expect(x86.configCount).toBe(52);
-    expect(x86.workloads.length).toBe(29);
-    expect(x86.categories.map((c) => c.id)).toEqual(["plain", "concurrency", "h2", "postgres", "redis", "memcached", "sessions", "realtime"]);
+    // Seven configurations ran only HTTP/2 under the broken client: not published.
+    expect(x86.configCount).toBe(45);
+    expect(x86.workloads.length).toBe(25);
+    expect(x86.categories.map((c) => c.id)).toEqual(["plain", "concurrency", "postgres", "redis", "memcached", "sessions", "realtime"]);
     const per = Object.fromEntries(x86.categories.map((c) => [c.id, x86.workloads.filter((w) => w.cat === c.id).length]));
-    expect(per).toEqual({ plain: 5, concurrency: 5, h2: 2, postgres: 4, redis: 3, memcached: 3, sessions: 1, realtime: 6 });
+    expect(per).toEqual({ plain: 4, concurrency: 4, postgres: 4, redis: 3, memcached: 3, sessions: 1, realtime: 6 });
   });
 
   test("an unknown scenario lands in Other, not in a wrong category", () => {
@@ -84,11 +86,10 @@ describe("the data", () => {
   test("verdicts follow the counting rule", () => {
     const row = (id: string) => x86.servers.find((r) => r.id === id)!;
     expect(row("fiber").cells["get-json"].v).toBe("s");
-    // The link limits both on POST 4 KiB; the loadgen defect covers HTTP/2: numbers, no verdict.
-    expect(row("fiber").cells["post-4k"]).toMatchObject({ n: "link" });
-    expect(row("fiber").cells["post-4k"].v).toBeUndefined();
-    expect(row("hertz").cells["get-json-h2"].n).toBe("loadgen");
-    // A server far below the link on the same row can still be told apart.
+    // Both fill the link on POST 4 KiB: counted, and it comes out level.
+    expect(row("fiber").cells["post-4k"].v).toBe("l");
+    // Measured with a broken client: not published at all.
+    expect(row("hertz").cells["get-json-h2"]).toBeUndefined();
     expect(row("express").cells["post-4k"].v).toBe("s");
   });
 
@@ -113,7 +114,7 @@ describe("the data", () => {
 
 describe("state in the URL", () => {
   test("round-trips", () => {
-    const s = state({ arch: "arm64", scope: "all", view: "compare", cat: "redis", langs: ["go", "rust"], kinds: ["lib"], q: "a b&c", configs: true, vs: ["fiber", "c:gin-h2"], sort: "get-json", asc: true, p99: true });
+    const s = state({ arch: "arm64", scope: "all", view: "compare", cat: "redis", langs: ["go", "rust"], libs: false, q: "a b&c", configs: true, vs: ["fiber", "c:gin-h2"], sort: "get-json", asc: true, p99: true });
     expect(parseState(toQuery(s, arches), arches)).toEqual(s);
     // The middle scope of one round reads as "all", so an old link still works.
     expect(parseState("?scope=fw", arches).scope).toBe("all");
@@ -142,7 +143,8 @@ describe("state in the URL", () => {
 describe("filtering and views", () => {
   test("the scope narrows the rows, chips narrow further, and Celeris survives every filter", () => {
     const rows = (scope: State["scope"]) => visibleRows(x86, state({ scope })).map((r) => r.id).sort();
-    expect(rows("go")).toEqual(["chi", "echo", "fiber", "gin", "hertz", "iris"]);
+    expect(rows("go")).toEqual(["chi", "echo", "fasthttp", "fiber", "gin", "gnet", "gorilla", "hertz", "iris", "nbio", "stdhttp"]);
+    expect(visibleRows(x86, state({ scope: "go", libs: false })).map((r) => r.id).sort()).toEqual(["chi", "echo", "fiber", "gin", "hertz", "iris"]);
     for (const id of ["actix-web", "gnet", "lithium", "h2o", "hyper", "stdhttp"]) expect(rows("all")).toContain(id);
     expect(rows("all").length).toBe(x86.servers.length - 1);
     // A contradiction shows nothing rather than overriding either choice.
@@ -159,7 +161,7 @@ describe("filtering and views", () => {
     // Celeris's own configurations belong to every scope.
     const go = visibleRows(x86, state({ configs: true, scope: "go" }));
     expect(go.filter((r) => r.server === "celeris").length).toBeGreaterThan(5);
-    expect(go.every((r) => r.server === "celeris" || (r.group === "go" && r.kind === "framework"))).toBe(true);
+    expect(go.every((r) => r.server === "celeris" || r.group === "go")).toBe(true);
   });
 
   test("sorting is by throughput or name; a workload not run goes last either way", () => {
@@ -182,19 +184,20 @@ describe("filtering and views", () => {
     const seen = (out: string) => out.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, "").replace(/ (title|data-tip|data-tip-title|aria-label)="[^"]*"/g, "");
     for (const scope of ["go", "all"] as const) {
       for (const view of ["matrix", "rank", "compare", "servers"] as const) {
-        for (const w of view === "rank" ? ["get-json", "churn-close", "post-4k", "ws-echo"] : [""]) {
-          const out = seen(html({ scope, view, w, cat: "all", vs: ["fiber", "gin", "gnet"] }));
+        for (const w of view === "rank" ? ["get-json", "post-4k", "ws-echo"] : [""]) {
+          const out = seen(html({ scope, view, w, cat: "all", vs: ["fiber", "gin", "actix-web"] }));
           expect(out).not.toMatch(/default configuration|not run|not recorded|did not finish|not counted|high-water|best of \d|suspect|<sup|†|minimum only|Within 5%/i);
         }
       }
     }
   });
 
-  test("a figure that cannot be compared keeps the figure and shows a dash, with the reason on hover", () => {
+  test("the matrix prints one figure per cell; the tint and the lead come with hover and focus", () => {
     const out = html({ cat: "plain", q: "fiber" });
-    expect(out).toMatch(/<span class="v">[\d.]+k<\/span><span class="cue none"><span aria-hidden="true">–<\/span>/);
-    expect(out).toContain("Not compared: the network link limits both");
-    expect(out).toContain("The network link is the limit");
+    expect(out).toMatch(/<td data-stop data-cell="get-json"[^>]* data-v="s"><span class="c"><span class="v">[\d.]+[kM]</);
+    const css = readFileSync(join(process.cwd(), "src", "styles", "bench-charts.css"), "utf8");
+    expect(css).toContain(".viz .mx td .c .ld { opacity: 0; }");
+    expect(css).toMatch(/td:is\(:hover, :focus[^)]*\) \.c \.ld \{ opacity: 1; \}/);
   });
 
   test("no figure sits on a tint: level, ahead and behind are told in words, sign and weight", () => {
@@ -215,13 +218,12 @@ describe("filtering and views", () => {
     expect(lines.join(" ")).toContain("p99");
   });
 
-  test("not-counted workloads carry their reason, spoken and on hover", () => {
-    expect(html({ view: "rank", w: "churn-close" })).toContain("Not counted:");
-    // No Go framework speaks WebSocket: say so once and offer the way to the rest.
-    expect(html({ scope: "go", cat: "realtime" })).toContain("No Go framework runs these.");
-    expect(html({ scope: "go", cat: "realtime" })).toContain('data-scope="all"');
-    expect(html({ scope: "all", cat: "realtime" })).not.toContain("No Go framework");
-    expect(html({ scope: "all", cat: "realtime" })).toContain("1 ms publish tick");
+  test("a workload no framework runs says so, spoken, and libraries still show", () => {
+    const go = html({ scope: "go", cat: "realtime" });
+    expect(go).toContain("not counted: No other web framework in this comparison runs this workload");
+    expect(go).toContain('class="libtag"');
+    expect(html({ scope: "go", cat: "realtime", libs: false })).toContain("No server in view runs these.");
+    expect(html({ scope: "all", cat: "realtime" })).not.toContain("not counted:");
   });
 
   test("names are escaped", () => {
@@ -258,7 +260,7 @@ describe("narrow screens", () => {
   const columns = (t: string) => [...t.matchAll(/data-sort="([^"]+)"/g)].map((m) => m[1]!);
 
   test("one table per category, columns switched, rows never repeated and in one order", () => {
-    for (const patch of [{ cat: "realtime" }, { cat: "plain", sort: "churn-close" }]) {
+    for (const patch of [{ cat: "realtime" }, { cat: "plain", sort: "get-json" }]) {
       const [first, second] = [0, 1].map((part) => renderView(x86, state({ ...patch, part }), 3));
       expect(tables(first!).length).toBe(1);
       expect(first).toContain('data-part="1"');

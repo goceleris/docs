@@ -47,7 +47,7 @@ bun run demo    # the same, against a synthesized demo dataset for a richer prev
 
 - `/` is the landing page with the headline benchmark stats.
 - `/docs` is the documentation.
-- `/benchmarks` is the benchmarks summary and `/benchmarks/all` is the explorer of every number. Both take `?scope=all` (Go frameworks without it) and `?arch=`. The rules, the left-out workloads and the limits are on `/methodology`, not on the pages.
+- `/benchmarks` is the benchmarks summary and `/benchmarks/all` is the explorer of every number. Both take `?scope=all` (Go frameworks without it) and `?arch=`. `/methodology` states the rule in short; the full method, including what a result set does not publish and which servers count as web frameworks, is [docs/benchmark-method.md](docs/benchmark-method.md).
 - `/methodology` explains how the numbers are made.
 
 `bun run dev` builds the benchmark data from the committed `results/` tree, so it shows the published

@@ -139,6 +139,8 @@
 .bench .chips button { background: none; border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 0.2rem 0.65rem; font-size: var(--t-fine); color: var(--text-muted); }
 .bench .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); font-weight: var(--fw-semibold); }
 .bench .check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--t-fine); color: var(--text-muted); }
+.bench .check.libs { min-height: 32px; white-space: nowrap; cursor: pointer; }
+.bench .check.libs input { accent-color: var(--accent); }
 
 .bench .statusline { display: flex; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-2); font-size: var(--t-fine); color: var(--text-faint); }
 .bench .reset { background: none; border: 0; padding: 0; color: var(--accent-text); text-decoration: underline; }

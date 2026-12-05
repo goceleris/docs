@@ -235,7 +235,8 @@ describe("loader (real preserved sample)", () => {
       expect(c!.smoke).toBe(true);
       // Aggregate it anyway (include smoke) and confirm a celeris headline appears.
       const p = aggregateVersionArch("v1.4.15", "x86_64", [c!], 0);
-      expect(p.meta.adapters).toBe(31);
+      // One configuration ran only what its old load generator mismeasured.
+      expect(p.meta.adapters).toBe(30);
       expect(Object.keys(p.headline.celeris.saturation_rps).length).toBeGreaterThan(0);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
@@ -397,5 +398,43 @@ describe("publish gate (build-data --validate-only)", () => {
       rmSync(tmp, { recursive: true, force: true });
       rmSync(out, { recursive: true, force: true });
     }
+  });
+});
+
+describe("what a result set publishes", () => {
+  const rows = [srv("celeris-iouring-h1-async", { "get-json": 1, "get-json-h2": 2, "churn-close": 3, "get-simple": 4, "get-simple-128c": 5 }), srv("hyper-h2", { "get-json-h2": 6 })];
+  const config = (loadgen_version: string) => {
+    const c = cell(structuredClone(rows));
+    c.summary.benchmark_config = { duration: 120e9, warmup: 30e9, loadgen_version };
+    return c;
+  };
+  const published = (cells: LoadedCell[]) => {
+    const p = aggregateVersionArch("v1.0.0", "x86_64", cells, 0);
+    return { p, workloads: p.headline.scenarios.slice().sort(), celeris: p.servers["celeris-iouring-h1-async"].scenarios };
+  };
+
+  test("a broken client's cells and the repeated row are dropped, with a configuration that has nothing left", () => {
+    const { p, workloads } = published([config("v1.4.13")]);
+    expect(workloads).toEqual(["get-json", "get-simple"]);
+    expect(Object.keys(p.servers)).toEqual(["celeris-iouring-h1-async"]);
+    expect(p.meta.adapters).toBe(1);
+  });
+
+  test("from the loadgen fix on, HTTP/2 and churn are published", () => {
+    const { p, workloads } = published([config("v1.4.14")]);
+    expect(workloads).toEqual(["churn-close", "get-json", "get-json-h2", "get-simple"]);
+    expect(Object.keys(p.servers)).toContain("hyper-h2");
+  });
+
+  test("run by run: an old run adds nothing to a newer one's HTTP/2 mean", () => {
+    const old = config("v1.4.13");
+    old.summary.benchmarks[0]!.saturation_mode_rps!["get-json-h2"] = 1000;
+    const { celeris } = published([config("v1.4.14"), old]);
+    expect(celeris["get-json-h2"]!.saturation_rps).toMatchObject({ mean: 2, n: 1 });
+  });
+
+  test("the 128-connection row stands when it has no twin", () => {
+    const c = cell([srv("celeris-iouring-h1-async", { "get-simple-128c": 5 })]);
+    expect(aggregateVersionArch("v1.0.0", "x86_64", [c], 0).headline.scenarios).toEqual(["get-simple-128c"]);
   });
 });

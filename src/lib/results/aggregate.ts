@@ -23,7 +23,8 @@ import type {
   VersionPayload,
 } from "./types";
 import { CELERIS_CATEGORY } from "./walk";
-import { serverName, scenarioCmp } from "./taxonomy";
+import { serverName, scenarioCmp, scenarioProtocol } from "./taxonomy";
+import { DUPLICATE_OF, measurable } from "./publish";
 
 export interface AggregateOpts {
   /** Bin combined time-series to at most this many points. */
@@ -331,6 +332,15 @@ export function aggregateVersionArch(
   runsExcluded: number,
   opts: AggregateOpts = DEFAULT_AGG_OPTS,
 ): VersionPayload {
+  // What this set publishes (publish.ts): cells of a broken load-generator client
+  // are dropped run by run, a repeated row once for the whole set.
+  const loadgenOf = (c: LoadedCell) => c.summary.benchmark_config?.loadgen_version || c.env.loadgen_version || "";
+  const publishes = (c: LoadedCell, scn: string) => measurable(scn, scenarioProtocol(scn), loadgenOf(c));
+  const present = new Set(
+    cells.flatMap((c) => c.summary.benchmarks.flatMap((sr) => Object.keys(sr.saturation_mode_rps || {}).filter((scn) => publishes(c, scn)))),
+  );
+  const repeats = (scn: string) => present.has(DUPLICATE_OF[scn] ?? "");
+
   // Build per-server scan: union scenarios + per-scenario cell entries.
   const scan = new Map<string, ServerScan>();
   for (const cell of cells) {
@@ -343,6 +353,7 @@ export function aggregateVersionArch(
       }
       if (!entry.category && sr.category) entry.category = sr.category;
       for (const scn of scenarioKeys(sr)) {
+        if (!publishes(cell, scn) || repeats(scn)) continue;
         (entry.scenarios.get(scn) || entry.scenarios.set(scn, []).get(scn)!).push(sr);
       }
     }
@@ -351,6 +362,9 @@ export function aggregateVersionArch(
   const servers: Record<string, ServerPayload> = {};
   const allScenarios = new Set<string>();
   let hasResources = false;
+
+  // A configuration with nothing left to publish is not part of the set.
+  for (const [id, sc] of scan) if (!sc.scenarios.size) scan.delete(id);
 
   for (const [id, sc] of scan) {
     const scenarios: Record<string, ScenarioMetrics> = {};
@@ -369,7 +383,7 @@ export function aggregateVersionArch(
   if (anyTs) {
     for (const [id, sc] of scan) {
       for (const scn of sc.scenarios.keys()) {
-        const series = collectRunSeries(cells, scn, id);
+        const series = collectRunSeries(cells.filter((c) => publishes(c, scn)), scn, id);
         const agg = aggregateOneTimeseries(series, opts);
         if (agg) timeseries[`${scn}|${id}`] = agg;
       }

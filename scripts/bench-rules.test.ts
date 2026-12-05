@@ -1,7 +1,11 @@
 /** The counting rule of the benchmarks and landing pages. */
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { SCOPES, atCeiling, exclusionFor, inScope, standingFor, tickCeiling, tally, verdictFor } from "../src/lib/bench/rules";
+import { readFileSync } from "node:fs";
+import { SCOPES, inScope, inView, standingFor, tally, verdictFor } from "../src/lib/bench/rules";
+import { DUPLICATE_OF, measurable } from "../src/lib/results/publish";
+import { SERVER_CLASSES } from "../src/lib/results/kinds";
+import { cardFor } from "../src/lib/bench/card";
 import { BETA, GROUPS, groupOf, isDefaultConfig } from "../src/lib/bench/labels";
 import type { RawServerResult } from "../src/lib/results/types";
 import { loadCell } from "../src/lib/results/load";
@@ -10,11 +14,10 @@ import { buildAdapterMeta, buildScenarioMeta, serverName, LANGUAGES, CATEGORY_ME
 import { buildArchModel } from "../src/lib/bench/model";
 
 const r = (id: string, rps: number, suspect = false) => ({ id, rps, suspect });
-const base = { scenario: "get-json", protocol: "h1", loadgenVersions: ["v1.4.14"] };
 
 describe("standing", () => {
   test("a row with no rival is not counted (no walkovers)", () => {
-    const s = standingFor({ ...base, celeris: [r("celeris", 100)], rivals: [] });
+    const s = standingFor({ celeris: [r("celeris", 100)], rivals: [] });
     expect(s.verdict).toBeNull();
     expect(s.excluded).toBe("no-rival");
     expect(tally([s])).toEqual({ ahead: 0, level: 0, behind: 0, counted: 0, excluded: 1 });
@@ -28,46 +31,26 @@ describe("standing", () => {
   });
 
   test("a suspect Celeris result cannot claim a lead", () => {
-    const only = standingFor({ ...base, celeris: [r("c", 200, true)], rivals: [r("g", 100)] });
+    const only = standingFor({ celeris: [r("c", 200, true)], rivals: [r("g", 100)] });
     expect(only.verdict).toBeNull();
-    const mixed = standingFor({ ...base, celeris: [r("c", 200, true), r("d", 90)], rivals: [r("g", 100)] });
+    const mixed = standingFor({ celeris: [r("c", 200, true), r("d", 90)], rivals: [r("g", 100)] });
     expect(mixed.verdict).toBe("behind");
   });
 
-  test("a row both sides fill the link on is not counted; one side alone is", () => {
-    const share = (x: { rps: number }) => x.rps / 100;
-    const both = standingFor({ ...base, celeris: [r("c", 91)], rivals: [r("g", 90)], linkShare: share });
-    expect(both.excluded).toBe("link-limit");
-    const one = standingFor({ ...base, celeris: [r("c", 91)], rivals: [r("g", 45)], linkShare: share });
-    expect(one.verdict).toBe("ahead");
-  });
-
-  test("a repeated row is not counted", () => {
-    const s = standingFor({ ...base, celeris: [r("c", 200)], rivals: [r("g", 100)], duplicate: true });
-    expect(s.excluded).toBe("duplicate");
-  });
-
-  test("two scopes: Go frameworks, and all; Celeris is never its own rival", () => {
+  test("only a web framework can be the rival; libraries are on screen and never counted", () => {
     const gin = { key: "gin", kind: "framework", language: "go" };
     const axum = { key: "axum", kind: "framework", language: "rust" };
     const gnet = { key: "gnet", kind: "lib", language: "go" };
+    const std = { key: "stdhttp", kind: "stdlib", language: "go" };
+    const hyper = { key: "hyper", kind: "lib", language: "rust" };
+    const celeris = { key: "celeris", kind: "celeris", language: "go" };
     expect([...SCOPES]).toEqual(["go", "all"]);
     expect(SCOPES.map((k) => inScope(k, gin))).toEqual([true, true]);
     expect(SCOPES.map((k) => inScope(k, axum))).toEqual([false, true]);
-    expect(SCOPES.map((k) => inScope(k, gnet))).toEqual([false, true]);
-    expect(SCOPES.map((k) => inScope(k, { key: "celeris", kind: "celeris", language: "go" }))).toEqual([false, false]);
-  });
-
-  test("the publish tick: 1,000 per client per second, reached within the level band", () => {
-    expect(tickCeiling("sse-fanout-128")).toBe(128_000);
-    expect(tickCeiling("ws-hub-broadcast-1024")).toBe(1_024_000);
-    expect(tickCeiling("ws-echo")).toBeNull();
-    expect(atCeiling(122_000, 128_000)).toBe(true);
-    expect(atCeiling(121_000, 128_000)).toBe(false);
-    const s = standingFor({ ...base, scenario: "sse-fanout-128", celeris: [r("c", 126_000)], rivals: [r("g", 128_000)] });
-    expect(s.excluded).toBe("tick-limit");
-    const one = standingFor({ ...base, scenario: "sse-fanout-128", celeris: [r("c", 22_000)], rivals: [r("g", 128_000)] });
-    expect(one.verdict).toBe("behind");
+    for (const lib of [gnet, std, hyper, celeris]) expect(SCOPES.map((k) => inScope(k, lib))).toEqual([false, false]);
+    expect(SCOPES.map((k) => inView(k, gnet))).toEqual([true, true]);
+    expect(SCOPES.map((k) => inView(k, hyper))).toEqual([false, true]);
+    expect(SCOPES.map((k) => inView(k, celeris))).toEqual([false, false]);
   });
 
   test("a workload is counted on one card; sessions are a database client", () => {
@@ -86,12 +69,13 @@ describe("standing", () => {
     expect(isDefaultConfig("celeris-defaults-off")).toBe(false);
   });
 
-  test("HTTP/2 and churn rows are left out only before the loadgen fix", () => {
-    expect(exclusionFor("get-json-h2", "h2c", ["v1.4.13"])).toBe("loadgen-h2");
-    expect(exclusionFor("churn-close", "h1", ["v1.4.13"])).toBe("loadgen-churn");
-    expect(exclusionFor("get-json-h2", "h2c", ["v1.4.14"])).toBeNull();
-    expect(exclusionFor("churn-close", "h1", ["v1.5.0"])).toBeNull();
-    expect(exclusionFor("get-json", "h1", ["v1.4.13"])).toBeNull();
+  test("HTTP/2 and reconnecting-client cells are published only from the loadgen fix on", () => {
+    expect(measurable("get-json-h2", "h2c", "v1.4.13")).toBe(false);
+    expect(measurable("churn-close", "h1", "v1.4.13")).toBe(false);
+    expect(measurable("get-json-h2", "h2c", "v1.4.14")).toBe(true);
+    expect(measurable("churn-close", "h1", "v1.5.0")).toBe(true);
+    expect(measurable("get-json", "h1", "v1.4.13")).toBe(true);
+    expect(DUPLICATE_OF["get-simple-128c"]).toBe("get-simple");
   });
 });
 
@@ -116,13 +100,13 @@ function modelFor(arch: string, mutate?: (rows: RawServerResult[]) => RawServerR
 
 /**
  * The release's results page derives 11/8/1 (x86-64) and 10/6/4 (ARM64) of 20
- * from the same files, against Go frameworks. This site counts two rows fewer
- * on x86-64 (the repeated 128-connection row and the link-limited POST) and one
- * fewer on ARM64 (the repeated row), so: put those rows back and the two
- * derivations must agree.
+ * from the same files, against Go frameworks. This site publishes the repeated
+ * 128-connection row once, so it counts 19: put that row back, read from the raw
+ * file, and the two derivations must agree.
  */
 describe("published v1.5.8, run of 20260829", () => {
   const models = { x86_64: modelFor("x86_64"), arm64: modelFor("arm64") };
+  const GO = ["chi", "echo", "fiber", "gin", "hertz", "iris"];
 
   /** Every card added up, for the cross-check against the release's own page. */
   const total = (m: ReturnType<typeof modelFor>) =>
@@ -133,33 +117,29 @@ describe("published v1.5.8, run of 20260829", () => {
       },
       { ahead: 0, level: 0, behind: 0, counted: 0, excluded: 0 },
     );
-
-  const withSetAside = (m: ReturnType<typeof modelFor>) => {
-    const t = total(m);
-    for (const w of m.workloads) {
-      const st = w.scopes.go.standing;
-      if (st.excluded !== "duplicate" && st.excluded !== "link-limit") continue;
-      t[verdictFor(st.celeris!.rps, st.rival!.rps)]++;
-      t.counted++;
-    }
+  const withRepeated = (arch: "x86_64" | "arm64") => {
+    const raw = JSON.parse(readFileSync(join(process.cwd(), "results", "v1.5.8", "20260829", arch, "summary.json"), "utf8")) as {
+      benchmarks: (RawServerResult & { framework?: string })[];
+    };
+    const best = (keep: (r: RawServerResult & { framework?: string }) => boolean) =>
+      Math.max(...raw.benchmarks.filter(keep).map((r) => r.saturation_mode_rps?.["get-simple-128c"] ?? 0));
+    const t = total(models[arch]);
+    t[verdictFor(best((r) => serverName(r).startsWith("celeris") && serverName(r) !== "celeris-std-h1"), best((r) => GO.includes(r.framework ?? "")))]++;
+    t.counted++;
     return t;
   };
 
   test("against Go frameworks, x86-64", () => {
     const m = models.x86_64;
-    const of = (id: string) => m.workloads.find((w) => w.id === id)!.scopes.go.standing;
-    expect(total(m)).toMatchObject({ ahead: 10, level: 7, behind: 1, counted: 18 });
-    expect(of("post-4k").excluded).toBe("link-limit");
-    expect(of("get-simple-128c").excluded).toBe("duplicate");
-    expect(of("get-simple-1c").verdict).not.toBeNull();
-    expect(withSetAside(m)).toMatchObject({ ahead: 11, level: 8, behind: 1, counted: 20 });
+    expect(m.workloads.some((w) => w.id === "get-simple-128c")).toBe(false);
+    expect(m.workloads.some((w) => w.protocol === "h2c" || w.id.startsWith("churn-"))).toBe(false);
+    expect(total(m).counted).toBe(19);
+    expect(withRepeated("x86_64")).toMatchObject({ ahead: 11, level: 8, behind: 1, counted: 20 });
   });
 
   test("against Go frameworks, ARM64", () => {
-    const m = models.arm64;
-    expect(total(m)).toMatchObject({ ahead: 9, level: 6, behind: 4, counted: 19 });
-    expect(m.workloads.find((w) => w.id === "post-4k")!.scopes.go.standing.excluded).toBeNull();
-    expect(withSetAside(m)).toMatchObject({ ahead: 10, level: 6, behind: 4, counted: 20 });
+    expect(total(models.arm64).counted).toBe(19);
+    expect(withRepeated("arm64")).toMatchObject({ ahead: 10, level: 6, behind: 4, counted: 20 });
   });
 
   test("the wider scope never gives a better verdict on a row both count", () => {
@@ -174,35 +154,76 @@ describe("published v1.5.8, run of 20260829", () => {
     }
   });
 
+  test("a row where both sides hit the same limit is counted and comes out level", () => {
+    const at = (arch: "x86_64" | "arm64", id: string) => models[arch].workloads.find((w) => w.id === id)!.scopes.all.standing;
+    for (const [arch, id] of [["x86_64", "post-4k"], ["x86_64", "sse-fanout-1024"], ["x86_64", "ws-hub-broadcast-128"], ["arm64", "ws-hub-broadcast-128"]] as const) {
+      expect(at(arch, id)).toMatchObject({ verdict: "level", excluded: null });
+    }
+    expect(at("arm64", "sse-fanout-128").verdict).toBe("behind");
+  });
+
+  /** Named here, so the test does not ask the site who is a library. */
+  const LIBRARIES = new Set(["fasthttp", "gnet", "nbio", "gorilla", "stdhttp", "hyper", "bunraw", "netty"]);
+
+  test("no library is ever the rival, on any workload, scope or card", () => {
+    let withLibrary = 0;
+    for (const m of Object.values(models)) {
+      for (const k of SCOPES) {
+        for (const w of m.workloads) {
+          const { rivalEntry, library, standing } = w.scopes[k];
+          if (rivalEntry) expect(LIBRARIES.has(rivalEntry.key), `${w.id} ${k} ${rivalEntry.key}`).toBe(false);
+          if (standing.rival) expect(rivalEntry!.configs.map((c) => c.id)).toContain(standing.rival.id);
+          if (library) {
+            expect(LIBRARIES.has(library.key)).toBe(true);
+            withLibrary++;
+          }
+        }
+        for (const g of GROUPS) {
+          for (const row of cardFor(m, g, k).rows) expect(m.servers.find((s) => s.name === row.rivalName)!.kind).toBe("framework");
+        }
+      }
+    }
+    expect(withLibrary).toBeGreaterThan(50);
+  });
+
+  test("every compared server is classified, in its own words, in the page's table and the document", () => {
+    const doc = readFileSync(join(process.cwd(), "docs", "benchmark-method.md"), "utf8");
+    for (const m of Object.values(models)) {
+      for (const s of m.servers.filter((s) => s.key !== "celeris")) {
+        const c = SERVER_CLASSES[s.key]!;
+        expect(c, s.key).toBeDefined();
+        expect(s.kind === "framework").toBe(c.is === "framework");
+        expect(LIBRARIES.has(s.key)).toBe(c.is !== "framework");
+      }
+    }
+    for (const c of Object.values(SERVER_CLASSES)) {
+      const row = doc.split("\n").find((l) => l.startsWith(`| ${c.name} |`));
+      expect(row, c.name).toBeDefined();
+      for (const part of [c.calls, c.source, c.is, c.note ?? ""]) expect(row).toContain(part);
+    }
+  });
+
   test("each card, counted", () => {
     const show = (m: ReturnType<typeof modelFor>) =>
       (["core", "data", "realtime"] as const).flatMap((g) =>
         SCOPES.map((k) => `${g} ${k} ${m.tallies[g][k].ahead}/${m.tallies[g][k].level}/${m.tallies[g][k].behind} of ${m.tallies[g][k].counted}`),
       );
     expect(show(models.x86_64)).toEqual([
-      "core go 7/0/0 of 7",
-      "core all 3/4/0 of 7",
+      "core go 7/1/0 of 8",
+      "core all 4/4/0 of 8",
       "data go 3/7/1 of 11",
       "data all 3/7/1 of 11",
       "realtime go 0/0/0 of 0",
-      "realtime all 0/0/4 of 4",
+      "realtime all 0/2/4 of 6",
     ]);
     expect(show(models.arm64)).toEqual([
       "core go 8/0/0 of 8",
-      "core all 3/5/0 of 8",
+      "core all 5/3/0 of 8",
       "data go 1/6/4 of 11",
       "data all 1/6/4 of 11",
       "realtime go 0/0/0 of 0",
-      "realtime all 0/0/5 of 5",
+      "realtime all 0/1/5 of 6",
     ]);
-  });
-
-  test("a fan-out row is left out only when both sides reach the tick", () => {
-    const at = (arch: "x86_64" | "arm64", id: string) => models[arch].workloads.find((w) => w.id === id)!.scopes.all.standing;
-    expect(at("arm64", "ws-hub-broadcast-1024").verdict).toBe("behind");
-    expect(at("arm64", "sse-fanout-128").verdict).toBe("behind");
-    expect(at("x86_64", "sse-fanout-1024").excluded).toBe("tick-limit");
-    expect(at("x86_64", "sse-fanout-1024").celeris!.rps).toBeGreaterThan(970_000);
   });
 
   test("has no default configuration and only column-wide memory", () => {
@@ -235,9 +256,7 @@ describe("a result set with a default configuration and per-scenario memory", ()
     const m = modelFor("x86_64", withDefault);
     expect(m.tallies).toEqual(plain.tallies);
     expect(m.celerisConfigs).toBe(plain.celerisConfigs + 1);
-    // A slower default no longer fills the link on POST 4 KiB, so that row can
-    // separate it from the rival and counts for the default only.
-    expect(m.defaultTallies!.core.go.counted).toBe(m.tallies.core.go.counted + 1);
+    expect(m.defaultTallies!.core.go.counted).toBe(m.tallies.core.go.counted);
     expect(m.workloads.find((x) => x.id === "post-4k")!.scopes.go.defaultStanding!.verdict).toBe("behind");
     expect(m.defaultTallies!.core.go.behind).toBeGreaterThan(m.tallies.core.go.behind);
     const w = m.workloads.find((x) => x.id === "get-json")!;

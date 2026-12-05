@@ -1,8 +1,8 @@
 /**
  * Nobody goes missing: for every architecture, workload and scope, a server
- * with a figure in the raw result files is shown by the explorer, in the
- * ranking and in the matrix. The expected sets are read from the summary files
- * directly, not through the code under test.
+ * with a figure the set publishes is shown by the explorer, in the ranking and
+ * in the matrix, and no library is ever counted. The expected sets are read from
+ * the summary files directly, not through the code under test.
  */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -19,6 +19,9 @@ const VERSION = "v1.5.8";
 const ARCHES = ["x86_64", "arm64"];
 /** The Go web frameworks, named here so the test does not ask the site who they are. */
 const GO_FRAMEWORKS = new Set(["chi", "echo", "fiber", "gin", "hertz", "iris"]);
+/** Libraries and standard libraries, likewise. */
+const LIBRARIES = new Set(["fasthttp", "gnet", "nbio", "gorilla", "stdhttp", "hyper", "bunraw", "netty"]);
+const GO_LIBRARIES = new Set(["fasthttp", "gnet", "nbio", "gorilla", "stdhttp"]);
 
 const root = join(process.cwd(), "results");
 const dates = readdirSync(join(root, VERSION)).filter((d) => /^\d{8}$/.test(d)).sort();
@@ -40,14 +43,23 @@ function rawFigures(arch: string) {
     } catch {
       continue;
     }
-    for (const b of (JSON.parse(text) as { benchmarks: Raw[] }).benchmarks) {
+    const summary = JSON.parse(text) as { benchmarks: Raw[]; benchmark_config: { loadgen_version: string } };
+    // loadgen before v1.4.14: its HTTP/2 and reconnecting clients were broken.
+    const broken = /^v1\.4\.(\d|1[0-3])$/.test(summary.benchmark_config.loadgen_version);
+    for (const b of summary.benchmarks) {
       const server = b.name.startsWith("celeris") ? "celeris" : b.framework || b.name;
       for (const [workload, rps] of Object.entries(b.saturation_mode_rps ?? {})) {
         if (!(rps > 0)) continue;
+        if (broken && (/-h2$/.test(workload) || workload.startsWith("churn-"))) continue;
         (servers.get(workload) ?? servers.set(workload, new Set()).get(workload)!).add(server);
         (configs.get(workload) ?? configs.set(workload, new Set()).get(workload)!).add(b.name);
       }
     }
+  }
+  // The 128-connection GET repeats get-simple: published once.
+  if (servers.has("get-simple")) {
+    servers.delete("get-simple-128c");
+    configs.delete("get-simple-128c");
   }
   return { servers, configs };
 }
@@ -102,10 +114,11 @@ describe("every server with a figure is shown", () => {
     const raw = rawFigures(arch);
     const state = (patch: Partial<State>): State => ({ ...emptyState(arch), ...patch });
     const expected = (workload: string, scope: Scope) =>
-      [...raw.servers.get(workload)!].filter((s) => s === "celeris" || scope === "all" || GO_FRAMEWORKS.has(s));
+      [...raw.servers.get(workload)!].filter((s) => s === "celeris" || scope === "all" || GO_FRAMEWORKS.has(s) || GO_LIBRARIES.has(s));
 
     test(`${arch}: the raw files name every workload the explorer has`, () => {
       expect(raw.servers.size).toBeGreaterThan(20);
+      expect([...raw.servers.keys()].filter((w) => /-h2$|^churn-|-128c$/.test(w))).toEqual([]);
       expect(data.workloads.map((w) => w.id).sort()).toEqual([...raw.servers.keys()].sort());
     });
 
@@ -129,6 +142,35 @@ describe("every server with a figure is shown", () => {
         expect(missing).toEqual([]);
       });
     }
+
+    test(`${arch}: Libraries off removes every library and nothing else`, () => {
+      for (const scope of SCOPES) {
+        for (const workload of raw.servers.keys()) {
+          const shown = ranked(renderView(data, state({ view: "rank", w: workload, scope, cat: "all", libs: false })));
+          expect([...shown].sort()).toEqual(expected(workload, scope).filter((s) => !LIBRARIES.has(s)).sort());
+        }
+      }
+    });
+
+    test(`${arch}: no library is placed or counted`, () => {
+      for (const scope of SCOPES) {
+        for (const workload of raw.servers.keys()) {
+          const out = renderView(data, state({ view: "rank", w: workload, scope, cat: "all" }));
+          for (const li of out.match(/<li class="lib[\s\S]*?<\/li>/g) ?? []) expect(li).toContain('<span class="n"></span>');
+          expect((out.match(/class="libtag"/g) ?? []).length).toBe(expected(workload, scope).filter((s) => LIBRARIES.has(s)).length);
+        }
+        for (const lib of expected("get-json", scope).filter((s) => LIBRARIES.has(s))) {
+          const out = renderView(data, state({ view: "compare", vs: [lib], scope }));
+          expect(out).toContain("Shown side by side, not counted.");
+          expect(out).not.toContain("tally-small");
+        }
+        // A count can only come from frameworks: the explorer's equals the pages'.
+        for (const group of ["core", "data", "realtime"] as const) {
+          const t = data.tallies[group][scope];
+          expect(t.ahead + t.level + t.behind).toBe(t.counted);
+        }
+      }
+    });
 
     test(`${arch}, all: every configuration, listed separately`, () => {
       const missing: string[] = [];

@@ -16,7 +16,8 @@ import { barList } from "../../lib/bench/chart";
 import { BETA, DATA_BETA_LINE, GROUP_TITLES, languageName, type Group } from "../../lib/bench/labels";
 import { loadBench } from "../../lib/bench/load";
 import * as f from "../../lib/bench/format";
-import { SCOPES, SCOPE_NAMES, inScope, type Scope } from "../../lib/bench/rules";
+import { SCOPES, SCOPE_NAMES, inScope, inView, type Scope } from "../../lib/bench/rules";
+import { libTag, named } from "../../lib/bench/explore";
 import { LEAD_WORKLOADS, type ArchModel, type Entry, type Result, type Workload } from "../../lib/bench/model";
 
 const bench = loadBench();
@@ -29,12 +30,11 @@ const lede = (a: ArchModel, k: Scope) => {
   const m = members(a, k);
   return k === "go"
     ? andList(m.map((s) => s.name))
-    : `${m.length} other servers in ${new Set(m.map((s) => languageName(s.language))).size} languages`;
+    : `${m.length} other web frameworks in ${new Set(m.map((s) => languageName(s.language))).size} languages`;
 };
-const FASTEST: Record<Scope, string> = { go: "the fastest Go framework", all: "the fastest of the others" };
+const FASTEST: Record<Scope, string> = { go: "the fastest Go framework", all: "the fastest of the other frameworks" };
 
-const kindTag = (e: Entry) =>
-  e.kind === "lib" ? `${e.languageName} library` : e.kind === "stdlib" ? "Go standard library" : e.language === "go" ? "" : e.languageName;
+const languageTag = (e: Entry) => (e.language === "go" ? "" : e.languageName);
 
 // ---- the lead chart: one table, rows shown per scope ----
 type Row = {
@@ -42,6 +42,8 @@ type Row = {
   tag: string;
   r: Result;
   me: "best" | "default" | null;
+  /** "lib" or "stdlib" for a library, "" otherwise. */
+  lib: string;
   key: string;
   in: Scope[];
   /** The fastest of the comparison in these scopes. */
@@ -53,18 +55,24 @@ const chartRows = (w: Workload): Row[] => {
   for (const k of SCOPES) {
     const rivals = w.entries.filter((e) => inScope(k, e));
     // Every Go framework; the fastest eight of everything, with a link to the rest.
-    for (const e of k === "go" ? rivals : rivals.slice(0, CHART_RIVALS)) {
+    const shown = k === "go" ? rivals : rivals.slice(0, CHART_RIVALS);
+    // Libraries sit where their figure puts them: all of Go's, and in the wider
+    // scope those within the range the frameworks shown cover.
+    const floor = k === "go" ? 0 : (shown.at(-1)?.best.rps ?? 0);
+    const libraries = w.entries.filter((e) => inView(k, e) && !inScope(k, e) && e.best.rps >= floor);
+    for (const e of [...shown, ...libraries]) {
       const row =
-        rows.get(e.key) ?? rows.set(e.key, { name: e.name, tag: kindTag(e), r: e.best, me: null, key: e.key, in: [], ref: [] }).get(e.key)!;
+        rows.get(e.key) ??
+        rows.set(e.key, { name: e.name, tag: languageTag(e), r: e.best, me: null, lib: e.kind === "framework" ? "" : e.kind, key: e.key, in: [], ref: [] }).get(e.key)!;
       row.in.push(k);
       if (w.scopes[k].rivalEntry?.key === e.key) row.ref.push(k);
     }
   }
   const all = [...SCOPES];
   const list = [...rows.values()];
-  if (w.celeris) list.push({ name: "Celeris", tag: w.celeris.best.config, r: w.celeris.best, me: "best", key: "celeris", in: all, ref: [] });
+  if (w.celeris) list.push({ name: "Celeris", tag: w.celeris.best.config, r: w.celeris.best, me: "best", lib: "", key: "celeris", in: all, ref: [] });
   // The default configuration appears when a result set has a run of it.
-  if (w.defaultResult) list.push({ name: "Celeris", tag: "default configuration", r: w.defaultResult, me: "default", key: "celeris", in: all, ref: [] });
+  if (w.defaultResult) list.push({ name: "Celeris", tag: "default configuration", r: w.defaultResult, me: "default", lib: "", key: "celeris", in: all, ref: [] });
   return list.sort((x, y) => y.r.rps - x.r.rps);
 };
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -76,9 +84,9 @@ const leadChart = (w: Workload, rows: Row[]) => {
     rows.map((b) => {
       const meta = b.tag;
       return {
-        cls: b.me === "default" ? "me def" : b.me ? "me" : undefined,
+        cls: b.me === "default" ? "me def" : b.me ? "me" : b.lib ? "lib" : undefined,
         attrs: ` data-in="${b.in.join(" ")}"`,
-        who: `<span class="nm" title="${esc(b.name)}">${esc(b.name)}</span><span class="meta" title="${esc(meta)}">${esc(meta)}</span>`,
+        who: `${named(`<span class="nm" title="${esc(b.name)}">${esc(b.name)}</span>`, b.lib)}<span class="meta" title="${esc(meta)}">${esc(meta)}</span>`,
         value: b.r.rps,
         shown: f.rps(b.r.rps),
         p99: f.msAt(b.r.p99ms, decimals),
@@ -115,12 +123,12 @@ const memoryRows = (a: ArchModel, chart: Row[]) =>
       return m ? [{ ...c, peak: m.peakBytes, steady: m.steadyBytes }] : [];
     })
     .sort((x, y) => x.peak - y.peak);
-const THE_OTHERS: Record<Scope, string> = { go: "The Go frameworks", all: "The other servers here" };
+const THE_OTHERS: Record<Scope, string> = { go: "The Go frameworks", all: "The other frameworks here" };
 const mbText = (n: number) => `${Math.round(n / 1e6).toLocaleString("en-US")} MB`;
 const memorySentence = (a: ArchModel, rows: ReturnType<typeof memoryRows>, k: Scope) => {
   const shown = rows.filter((r) => r.in.includes(k));
   const cel = shown.find((r) => r.me === "best");
-  const others = shown.filter((r) => !r.me).map((r) => r.peak);
+  const others = shown.filter((r) => !r.me && !r.lib).map((r) => r.peak);
   if (!cel || !others.length) return "";
   const when = a.memoryScope === "run" ? "Over its whole run" : "During this workload";
   return `${when}, Celeris peaked at ${mbText(cel.peak)}. ${THE_OTHERS[k]} peaked at ${mbText(Math.min(...others))} to ${mbText(Math.max(...others))}.`;
@@ -151,7 +159,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Dataset",
   name: "Celeris HTTP benchmarks",
-  description: "Throughput, latency under load and memory of the Celeris Go HTTP engine beside other web frameworks and libraries.",
+  description: "Throughput, latency under load and memory of the Celeris Go HTTP engine beside other web frameworks, with libraries shown for reference.",
   creator: { "@type": "Organization", name: "Celeris", url: "https://github.com/goceleris" },
   license: "https://www.apache.org/licenses/LICENSE-2.0",
 };
@@ -159,7 +167,7 @@ const jsonLd = {
 
 <BaseLayout
   title="Benchmarks · Celeris"
-  description="How Celeris compares with other HTTP servers, measured on dedicated x86-64 and ARM64 servers."
+  description="How Celeris compares with other web frameworks, measured on dedicated x86-64 and ARM64 servers."
   image="/og/benchmarks.png"
   jsonLd={jsonLd}
 >
@@ -213,7 +221,7 @@ const jsonLd = {
               <nav class="toc" aria-label="On this page">
                 <a href={`#lead-${a.arch}`}>{lead.name}</a>
                 {apart.map(({ group }) => <a href={`#${group}-${a.arch}`}>{sectionTitle(group)}</a>)}
-                <a href={`#faster-${a.arch}`}>Where others are faster</a>
+                <a href={`#faster-${a.arch}`}>Where frameworks are faster</a>
                 <a href={`#memory-${a.arch}`}>Memory</a>
               </nav>
 
@@ -255,7 +263,7 @@ const jsonLd = {
 
               <section class="b-section" id={`faster-${a.arch}`}>
                 <header>
-                  <h2>Where others are faster</h2>
+                  <h2>Where other frameworks are faster</h2>
                 </header>
                 {SCOPES.map((k) => {
                   const list = behind(a, k);
@@ -263,7 +271,7 @@ const jsonLd = {
                     <div class="card" data-s={k} data-faster={`${a.arch},${k},${list.length}`}>
                       {list.length ? (
                         <table class="plain slow">
-                          <caption class="sr-only">Workloads where another server is faster than Celeris</caption>
+                          <caption class="sr-only">Workloads where another web framework is faster than Celeris</caption>
                           <thead><tr><th scope="col">Workload</th><th scope="col">Fastest</th><th scope="col">req/s</th><th scope="col">Celeris</th><th scope="col">Celeris lead</th></tr></thead>
                           <tbody>
                             {list.map(({ w, name, rps, lead }) => (
@@ -303,9 +311,10 @@ const jsonLd = {
                     </thead>
                     <tbody>
                       {memory.map((m) => (
-                        <tr class={m.me ? "me" : undefined} data-in={m.in.join(" ")}>
+                        <tr class={m.me ? "me" : m.lib ? "lib" : undefined} data-in={m.in.join(" ")}>
                           <th scope="row">
                             {m.name}
+                            <Fragment set:html={libTag(m.lib)} />
                             {m.me === "default" ? <span class="meta">default configuration</span> : !m.me && m.tag && <span class="meta">{m.tag}</span>}
                           </th>
                           <td set:html={f.mb(m.peak)} />

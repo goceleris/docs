@@ -4,6 +4,7 @@ import CodeWindow from "../components/CodeWindow.astro";
 import { heroStat, heroBars, fmtRpsShort, SITE_URL } from "../lib/site";
 import { archName } from "../lib/bench/format";
 import { barList } from "../lib/bench/chart";
+import { libTag } from "../lib/bench/explore";
 import * as f from "../lib/bench/format";
 import "../styles/bench-charts.css";
 
@@ -21,9 +22,9 @@ const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const chart = bench
   ? barList(
       bench.bars.map((b) => ({
-        cls: b.isDefault ? "me def" : b.isCeleris ? "me" : undefined,
+        cls: b.isDefault ? "me def" : b.isCeleris ? "me" : b.lib ? "lib" : undefined,
         attrs: ` data-p99="${maxP99 && b.p99 != null ? (b.p99 / maxP99).toFixed(4) : 0}"`,
-        who: `<span class="nm" title="${esc(b.name)}">${esc(b.name)}</span>${b.lang ? `<span class="meta">${esc(b.lang)}</span>` : ""}`,
+        who: `<span class="nm" title="${esc(b.name)}">${esc(b.name)}</span>${b.lang || b.lib ? `<span class="meta">${b.lib === "stdlib" ? "" : esc(b.lang)}${libTag(b.lib)}</span>` : ""}`,
         value: b.rps,
         shown: `<span class="m-rps">${fmtRpsShort(b.rps)}</span><span class="m-p99">${f.msAt(b.p99, p99Decimals)}</span>`,
       })),

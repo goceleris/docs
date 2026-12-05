@@ -1,6 +1,6 @@
 /**
- * Build-time: the compact data set behind the explorer. Every verdict and
- * exclusion is decided here, by the same rules as the story page; the browser
+ * Build-time: the compact data set behind the explorer. Every verdict is
+ * decided here, by the same rules as the story page; the browser
  * only filters, sorts and displays.
  */
 import type { CompetitorsRegistry, VersionPayload } from "../results/types";
@@ -16,7 +16,7 @@ import {
   CATEGORIES,
 } from "./labels";
 import type { ArchModel, Kind, Result } from "./model";
-import { DUPLICATE_OF, EXCLUSION_TEXT, LEVEL_BAND, LINK_LIMIT_SHARE, SCOPES, atCeiling, exclusionFor, tickCeiling, type ExclusionId, type Scope } from "./rules";
+import { EXCLUSION_TEXT, LEVEL_BAND, SCOPES, type ExclusionId, type Scope } from "./rules";
 import type { XArch, XCell, XRow } from "./explore";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -24,8 +24,6 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: CompetitorsRegistry): XArch {
   const isCeleris = (id: string) => reg.adapters[id]?.is_celeris ?? id.startsWith("celeris");
   const serverKey = (id: string) => (isCeleris(id) ? "celeris" : reg.adapters[id]?.framework || id);
-  const bytes = (id: string) => model.workloads.find((w) => w.id === id)?.bodyBytes ?? 0;
-  const share = (id: string, rps: number) => (model.linkBps ? (rps * bytes(id) * 8) / model.linkBps : 0);
 
   /** A measured (or failed) result, judged against Celeris's best on that workload. */
   const cell = (scenario: string, r: Result): XCell => {
@@ -36,11 +34,7 @@ export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: Comp
     const cel = w.celeris?.best;
     if (!cel) return c;
     c.d = Math.round((r.rps / cel.rps - 1) * 1000) / 1000;
-    const ceiling = tickCeiling(scenario);
-    if (exclusionFor(scenario, w.protocol, model.loadgen)) c.n = "loadgen";
-    else if (share(scenario, r.rps) >= LINK_LIMIT_SHARE && share(scenario, cel.rps) >= LINK_LIMIT_SHARE) c.n = "link";
-    else if (ceiling && atCeiling(r.rps, ceiling) && atCeiling(cel.rps, ceiling)) c.n = "tick";
-    else if (cel.suspect) c.n = "suspect";
+    if (cel.suspect) c.n = "suspect";
     else c.v = r.rps > cel.rps * (1 + LEVEL_BAND) ? "f" : cel.rps > r.rps * (1 + LEVEL_BAND) ? "s" : "l";
     return c;
   };
@@ -54,8 +48,6 @@ export function buildExplorerArch(model: ArchModel, p: VersionPayload, reg: Comp
       group: w.group,
       what: w.what,
       why: Object.fromEntries(SCOPES.map((k) => [k, w.scopes[k].standing.excluded ?? ""])) as Record<Scope, ExclusionId | "">,
-      dup: p.headline.scenarios.includes(DUPLICATE_OF[w.id] ?? "") || undefined,
-      link: w.linkShare ? Math.round(w.linkShare * 100) : undefined,
     }))
     .sort((a, b) => workloadOrder(a.id) - workloadOrder(b.id) || a.id.localeCompare(b.id));
 

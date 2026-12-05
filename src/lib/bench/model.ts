@@ -10,7 +10,7 @@ import type {
   VersionPayload,
 } from "../results/types";
 import { GROUPS, familyOf, frameworkName, groupOf, languageName, configName, isDefaultConfig, workloadLabel, type FamilyId, type Group } from "./labels";
-import { DUPLICATE_OF, LINK_LIMIT_SHARE, SCOPES, fastest, inScope, standingFor, tally, type Measured, type Scope, type Standing, type Tally } from "./rules";
+import { SCOPES, fastest, inScope, inView, standingFor, tally, type Measured, type Scope, type Standing, type Tally } from "./rules";
 
 export type Kind = "celeris" | "framework" | "stdlib" | "lib";
 
@@ -52,18 +52,16 @@ export interface Workload {
   defaultResult: Result | null;
   /** The counting rule applied once per comparison scope. */
   scopes: Record<Scope, ScopeStanding>;
-  /** Request-body bits/s as a share of the link, when that is large. */
-  linkShare: number | null;
-  /** Request body size the scenario sends, 0 when it sends none. */
-  bodyBytes: number;
 }
 
 export interface ScopeStanding {
   standing: Standing<Result>;
   /** The same rule for the default configuration alone; null without a default run. */
   defaultStanding: Standing<Result> | null;
-  /** The fastest server of the scope on this workload. */
+  /** The fastest web framework of the scope on this workload. */
   rivalEntry: Entry | null;
+  /** The fastest library or standard library on screen in the scope: shown, never counted. */
+  library: Entry | null;
 }
 
 export interface Server {
@@ -148,13 +146,6 @@ function p99AtLoad(p: VersionPayload, scenario: string, server: string): number 
   return back.length ? median(back) : null;
 }
 
-/** Request body (or message) size of a scenario, used for the network-link rule. */
-function bodyBytes(id: string): number {
-  if (id === "ws-large-echo") return 64 * 1024; // probatorium: 64 KiB messages
-  const m = /^post-(\d+)k/.exec(id);
-  return m ? Number(m[1]) * 1024 : 0;
-}
-
 const uniq = <T>(xs: T[]) => [...new Set(xs)];
 
 export function buildArchModel(
@@ -231,33 +222,24 @@ export function buildArchModel(
     entries.sort((a, b) => b.best.rps - a.best.rps);
 
     const celeris = entries.find((e) => e.key === "celeris") ?? null;
-    const bytes = bodyBytes(id);
-    const rule = {
-      scenario: id,
-      protocol,
-      loadgenVersions: loadgen,
-      linkShare: (r: Result) => (linkBps ? (r.rps * bytes * 8) / linkBps : 0),
-      duplicate: p.headline.scenarios.includes(DUPLICATE_OF[id] ?? ""),
-    };
     const defaultResult = celeris?.configs.find((c) => isDefaultConfig(c.id)) ?? null;
     const standIn = (scope: Scope): ScopeStanding => {
       const rivalEntries = entries.filter((e) => inScope(scope, e));
-      const args = { ...rule, rivals: rivalEntries.flatMap((e) => e.configs) };
+      const rivals = rivalEntries.flatMap((e) => e.configs);
       const standing = standingFor<Result>({
-        ...args,
+        rivals,
         celeris: celeris ? celeris.configs.filter((c) => !isStd(c.id)) : [],
       });
       return {
         standing,
-        defaultStanding: defaultResult ? standingFor<Result>({ ...args, celeris: [defaultResult] }) : null,
+        defaultStanding: defaultResult ? standingFor<Result>({ rivals, celeris: [defaultResult] }) : null,
         rivalEntry: standing.rival
           ? rivalEntries.find((e) => e.configs.some((c) => c.id === standing.rival!.id)) ?? null
           : null,
+        library: entries.find((e) => e.kind !== "framework" && inView(scope, e)) ?? null,
       };
     };
     const scopes = { go: standIn("go"), all: standIn("all") };
-
-    const share = entries.length ? rule.linkShare(entries[0].best) : 0;
 
     return {
       id,
@@ -270,8 +252,6 @@ export function buildArchModel(
       celeris,
       defaultResult,
       scopes,
-      linkShare: share >= LINK_LIMIT_SHARE ? share : null,
-      bodyBytes: bytes,
     };
   });
 

@@ -81,8 +81,9 @@ export interface HeroBar {
   isCeleris: boolean;
   /** Celeris in its default configuration (only when the run has it). */
   isDefault: boolean;
-  /** Language, and "library" when the server is not a web framework. */
   lang: string;
+  /** "lib" or "stdlib" when the server is not a web framework, "" otherwise. */
+  lib: string;
   /** p99 at full load (ms). Shown beside the throughput order, never ranked. */
   p99: number | null;
 }
@@ -132,7 +133,8 @@ export function heroBars(): HeroChart | null {
       .filter((e) => e.key === "celeris" || keep.has(e.key))
       .map((e) => ({
         name: e.name,
-        lang: e.kind === "lib" ? `${e.languageName} library` : e.languageName,
+        lang: e.languageName,
+        lib: e.kind === "lib" || e.kind === "stdlib" ? e.kind : "",
         rps: Math.round(e.best.rps),
         p99: e.best.p99ms,
         isCeleris: e.key === "celeris",
@@ -142,6 +144,7 @@ export function heroBars(): HeroChart | null {
       bars.push({
         name: "Celeris default",
         lang: "",
+        lib: "",
         rps: Math.round(w.defaultResult.rps),
         p99: w.defaultResult.p99ms,
         isCeleris: true,
