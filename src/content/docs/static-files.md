@@ -73,7 +73,7 @@ Three methods of `Context` send a file:
 
 `Attachment` asks the browser to download the response, and `Inline` to display it.
 
-## Large files and ranges
+## Range requests and resumable downloads
 
 These methods, `Static` and the middleware send files up to 100 MiB. A larger file is refused with 413.
 

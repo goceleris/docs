@@ -5,6 +5,7 @@ import preact from "@astrojs/preact";
 import sitemap from "@astrojs/sitemap";
 import { satteri } from "@astrojs/markdown-satteri";
 import { parseMeta, readInclude } from "./src/lib/includes.ts";
+import { labelCells } from "./src/lib/label-cells.ts";
 
 // Canonical site URL drives sitemap, canonical links and Open Graph absolute
 // URLs. Overridable via the SITE_URL env var (e.g. for preview deployments).
@@ -22,32 +23,6 @@ const includeExamples = {
     if (!include) return;
     if (node.value.trim()) throw new Error(`docs include: the fence for ${include.file} is not empty`);
     ctx.setProperty(node, "value", readInclude(include.file, include.region));
-  },
-};
-
-// Names the column of the cells a stacked table (see docs.css) would otherwise
-// leave unexplained: every cell but the first and the description.
-const labelCells = {
-  name: "label-table-cells",
-  element: {
-    filter: ["table"],
-    /**
-     * @param {any} table
-     * @param {any} ctx
-     */
-    visit(table, ctx) {
-      const elements = (node) => (node.children ?? []).filter((c) => c.type === "element");
-      const rows = elements(table).flatMap((section) => elements(section).map((row) => [section.tagName, row]));
-      const headers = rows.filter(([section]) => section === "thead").flatMap(([, row]) => elements(row).map((th) => ctx.textContent(th)));
-      for (const [section, row] of rows) {
-        if (section !== "tbody") continue;
-        elements(row).forEach((cell, i) => {
-          if (i > 0 && headers[i] && !["What it does", "Description"].includes(headers[i])) {
-            ctx.setProperty(cell, "dataLabel", headers[i]);
-          }
-        });
-      }
-    },
   },
 };
 

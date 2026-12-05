@@ -64,12 +64,6 @@
   }
  },
  {
-  "text": "The writer does not wait for the client. On the Linux engines a response with more than 64 MiB unsent is cut: the write returns `celeris.ErrStreamRefused`.",
-  "tests": [
-   "streaming.TestFastProducerIsCut"
-  ]
- },
- {
   "text": "An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is.",
   "tests": [
    "streaming.TestErrorBeforeFirstWrite"

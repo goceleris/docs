@@ -34,7 +34,7 @@ Mark the route `Async`. Over HTTP/2 on the Linux engines the handler runs for as
 | `BytesWritten` | Body bytes so far. |
 <!-- end table -->
 
-On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing. Elsewhere `Flush` pushes what you wrote to the client. > The writer does not wait for the client. On the Linux engines a response with more than 64 MiB unsent is cut: the write returns `celeris.ErrStreamRefused`. For a large response, write no faster than the client reads.
+On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing. Elsewhere `Flush` pushes what you wrote to the client.
 
 An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is. After that the response belongs to the stream.
 
