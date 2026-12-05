@@ -440,7 +440,7 @@ function matrixCell(c: XCell | undefined, s: State, w: XWorkload, who: string, m
   if (!c) return `<td ${at} class="x">${dash("not run")}</td>`;
   if (c.q === "dnf" && c.r == null) return `<td ${at} class="x">${dash("did not finish")}</td>`;
   const p99 = s.p99 ? `<small>p99 ${msShort(c.p ?? null)}</small>` : "";
-  // One figure at rest; the tint (data-v) and the lead come with hover and focus.
+  // One figure per cell, tinted by verdict (data-v); the lead comes with hover and focus.
   const v = !me && c.v ? ` data-v="${c.v}"` : "";
   return `<td ${at}${me ? ' class="me"' : ""}${v}><span class="c"><span class="v">${f.rps(c.r!)}${suspect(c)}</span>${me ? "" : cue(c)}</span>${p99}</td>`;
 }
@@ -508,7 +508,7 @@ function matrix(a: XArch, s: State, columns: number): string {
   const none = !rows.some((r) => cats.some((id) => workloadsIn(a, id).some((w) => r.cells[w.id])));
   const nothing = none ? empty(!rows.length ? "No server matches these filters." : "No server in view runs these.", s) : "";
   const tables = cats.map((id) => matrixTable(a, s, workloadsIn(a, id), columns, rows, catName(a, id), id, cats.length === 1)).join("");
-  return `<div class="viewhead"><p class="unit">Requests per second · point at or focus a figure for Celeris’s lead</p></div>${nothing}${tables}`;
+  return `<div class="viewhead"><p class="unit">Requests per second · Celeris <span class="key s">ahead</span> <span class="key l">level</span> <span class="key f">behind</span> · point at or focus a figure for the lead</p></div>${nothing}${tables}`;
 }
 
 // ---- rank one workload ----

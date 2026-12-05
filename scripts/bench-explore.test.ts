@@ -192,15 +192,18 @@ describe("filtering and views", () => {
     }
   });
 
-  test("the matrix prints one figure per cell; the tint and the lead come with hover and focus", () => {
+  test("the matrix prints one figure per cell, tinted at rest; the lead comes with hover and focus", () => {
     const out = html({ cat: "plain", q: "fiber" });
     expect(out).toMatch(/<td data-stop data-cell="get-json"[^>]* data-v="s"><span class="c"><span class="v">[\d.]+[kM]</);
     const css = readFileSync(join(process.cwd(), "src", "styles", "bench-charts.css"), "utf8");
     expect(css).toContain(".viz .mx td .c .ld { opacity: 0; }");
+    // The tint needs no pointer, skips library rows, and a key names it.
+    for (const v of ["s", "l", "f"]) expect(css).toContain(`.viz .mx tbody tr[data-row]:not(.lib) td[data-v="${v}"] {`);
+    expect(out).toContain('<span class="key s">ahead</span>');
     expect(css).toMatch(/td:is\(:hover, :focus[^)]*\) \.c \.ld \{ opacity: 1; \}/);
   });
 
-  test("no figure sits on a tint: level, ahead and behind are told in words, sign and weight", () => {
+  test("level, ahead and behind are told in words and sign too, never by tint alone", () => {
     const out = html({ cat: "all" });
     expect(out).not.toMatch(/class="t-[abl]/);
     expect(out).not.toMatch(/[▲▼]/);

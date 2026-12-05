@@ -4,7 +4,8 @@
  * One hue means Celeris; everything else it is compared with is one neutral.
  * Marks are flat, solid and start at zero. The frame (grid backdrop, glow, lit
  * cards, big numerals) carries the character; the data carries none of it.
- * Behind is said in words, sign and weight, with colour as a third channel.
+ * Behind is said in words, sign and weight, with colour as a third channel. The
+ * one tinted table is the matrix, whose key names its three tints.
  *
  * The bars are "rails": solid, in their own column, from a zero line. Chosen
  * over a second drawing (bar behind the words) on branch bench-variant/r7-drafts.
@@ -147,13 +148,7 @@
 .viz .rail .r-bar i { display: block; width: calc(var(--v) * 100%); min-width: 2px; height: 100%; border-radius: 0 2px 2px 0; background: var(--mark-other); transform-origin: left; }
 .viz .rail .r-bar.me i { background: var(--mark-celeris); }
 .viz .rail .r-val.me { grid-area: val1; } .viz .rail .r-val.other { grid-area: val2; }
-.viz .rail .r-lead { grid-area: lead; min-width: 3.25rem; grid-row: 1 / 3; }
-/* the library's line, under the pair that is counted */
-.viz .rail .r-lib { grid-row: 3; grid-column: 1; display: flex; justify-content: flex-end; align-items: center; min-width: 0; height: 18px; font-size: var(--t-fine); color: var(--text-faint); }
-.viz .rail .r-libname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viz .rail .r-bar.lib { grid-row: 3; grid-column: 2; height: 8px; background: transparent; }
-.viz .rail .r-bar.lib i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mark-other); }
-.viz .rail .r-val.lib { grid-row: 3; grid-column: 3; font-size: var(--t-fine); color: var(--text-faint); }
+.viz .rail .r-lead { grid-area: lead; min-width: 3.25rem; }
 
 /* nothing to compare with: Celeris's figures as a list, no bars */
 .viz .alone { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--sp-6); list-style: none; margin: 0; padding: 0; }
@@ -161,7 +156,6 @@
 .viz .alone a:hover { background: var(--row-hover); }
 .viz .alone span { font-size: var(--t-ui); font-weight: 500; }
 .viz .alone b { font-size: var(--t-ui); font-weight: 600; color: var(--accent-text); font-variant-numeric: tabular-nums; }
-.viz .alone .alone-lib { min-width: 0; padding-bottom: 4px; font-size: var(--t-fine); line-height: 1.5; color: var(--text-faint); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .viz .alone-say { font-size: var(--t-body); color: var(--text); margin-bottom: var(--sp-4); }
 .viz .alone-say label { margin-left: var(--sp-2); }
 .viz .alone-unit { font-size: var(--t-fine); color: var(--text-muted); margin-bottom: var(--sp-2); }
@@ -256,9 +250,18 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
 .viz .mx td[data-stop]:hover, .viz .cmp td[data-stop]:hover, .viz td.is-detailed { box-shadow: inset 0 0 0 1px var(--text-muted); }
 .viz .mx td .c .ld { opacity: 0; }
 .viz .mx td:is(:hover, :focus, :focus-visible, .is-detailed) .c .ld { opacity: 1; }
-.viz .mx tbody td[data-v="s"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--mark-celeris) 16%, var(--surface-card)); }
-.viz .mx tbody td[data-v="l"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--text) 9%, var(--surface-card)); }
-.viz .mx tbody td[data-v="f"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--behind-ink) 16%, var(--surface-card)); }
+/* The verdict as a quiet tint at rest, a little stronger under the pointer or focus.
+   Library rows carry none: they are not counted. */
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="s"] { background: color-mix(in oklab, var(--mark-celeris) 9%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="l"] { background: color-mix(in oklab, var(--text) 4%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="f"] { background: color-mix(in oklab, var(--behind-ink) 12%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="s"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--mark-celeris) 17%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="l"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--text) 10%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="f"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--behind-ink) 22%, var(--surface-card)); }
+.viz .unit .key { display: inline-block; padding: 0 6px; border-radius: 3px; color: var(--text); }
+.viz .unit .key.s { background: color-mix(in oklab, var(--mark-celeris) 17%, var(--surface-card)); }
+.viz .unit .key.l { background: color-mix(in oklab, var(--text) 8%, var(--surface-card)); }
+.viz .unit .key.f { background: color-mix(in oklab, var(--behind-ink) 22%, var(--surface-card)); }
 .viz .mx:has(td:nth-child(2):hover) thead th:nth-child(2), .viz .mx:has(td:nth-child(3):hover) thead th:nth-child(3), .viz .mx:has(td:nth-child(4):hover) thead th:nth-child(4),
 .viz .mx:has(td:nth-child(5):hover) thead th:nth-child(5), .viz .mx:has(td:nth-child(6):hover) thead th:nth-child(6), .viz .mx:has(td:nth-child(7):hover) thead th:nth-child(7) { color: var(--text); }
 .viz .mx tbody:not(.pin) :is(button, a, td, th) { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + var(--head, 3rem) + var(--first, 3rem) + 1rem); }
@@ -375,10 +378,6 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
   .viz .rail .r-lead { font-size: 0.9375rem; }
   .viz .rail .r-bar { height: 10px; border-left: 1px solid var(--border-strong); }
   .viz .rail .r-val.me { font-size: var(--t-fine); }
-  .viz .rail .r-lead { grid-row: auto; }
-  .viz .rail .r-lib { grid-row: 4; grid-column: 1 / 3; justify-content: flex-start; height: 16px; margin-top: 4px; }
-  .viz .rail .r-bar.lib { grid-row: 5; grid-column: 1 / 3; height: 6px; align-self: center; }
-  .viz .rail .r-val.lib { grid-row: 5; grid-column: 3; }
 
   .viz .alone { grid-template-columns: 1fr; }
 
@@ -426,6 +425,6 @@ figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation
   .viz tr, .viz .blist .ranks li, .viz .rows li { break-inside: avoid; }
   /* nothing can be pointed at on paper: every lead is printed */
   .viz .mx td .c .ld { opacity: 1; }
-  .viz .blist .bar i, .viz .rail .r-bar, .viz .blist .bar i, .viz .rail .r-bar, .viz .rail .r-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .viz .blist .bar i, .viz .rail .r-bar, .viz .rail .r-bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .viz .score-nums .n-a b { text-shadow: none !important; }
 }

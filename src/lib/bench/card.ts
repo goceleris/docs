@@ -17,15 +17,6 @@ export interface CardRow {
   celeris: number;
   rival: number;
   rivalName: string;
-  /** The fastest library of the scope on this workload: drawn beside, never counted. */
-  library: CardLibrary | null;
-}
-
-export interface CardLibrary {
-  name: string;
-  /** "lib" or "stdlib". */
-  kind: string;
-  rps: number;
 }
 
 export interface Card {
@@ -35,7 +26,7 @@ export interface Card {
   /** Counted workloads, ahead first, largest lead first. */
   rows: CardRow[];
   /** Celeris's figure on every workload of the group it ran, counted or not. */
-  alone: { id: string; name: string; short: string; celeris: number; library: CardLibrary | null }[];
+  alone: { id: string; name: string; short: string; celeris: number }[];
   /** True when no web framework of the scope ran any workload of the group. */
   unrivalled: boolean;
 }
@@ -60,11 +51,6 @@ export const covered = (card: Card) => {
   return andList(Object.entries(CATEGORY_WORDS).flatMap(([id, words]) => (seen.has(id) ? [words] : [])));
 };
 
-const libraryOf = (w: Workload, scope: Scope): CardLibrary | null => {
-  const e = w.scopes[scope].library;
-  return e ? { name: e.name, kind: e.kind, rps: e.best.rps } : null;
-};
-
 export function cardFor(a: ArchModel, group: Group, scope: Scope): Card {
   const workloads: Workload[] = a.workloads
     .filter((w) => w.group === group)
@@ -83,7 +69,6 @@ export function cardFor(a: ArchModel, group: Group, scope: Scope): Card {
           celeris: standing.celeris!.rps,
           rival: standing.rival!.rps,
           rivalName: rivalEntry!.name,
-          library: libraryOf(w, scope),
         },
       ];
     })
@@ -93,7 +78,7 @@ export function cardFor(a: ArchModel, group: Group, scope: Scope): Card {
     scope,
     tally: a.tallies[group][scope],
     rows,
-    alone: workloads.flatMap((w) => (w.celeris ? [{ id: w.id, name: w.name, short: fullShortName(w.id), celeris: w.celeris.best.rps, library: libraryOf(w, scope) }] : [])),
+    alone: workloads.flatMap((w) => (w.celeris ? [{ id: w.id, name: w.name, short: fullShortName(w.id), celeris: w.celeris.best.rps }] : [])),
     unrivalled: workloads.every((w) => !w.scopes[scope].standing.rival),
   };
 }

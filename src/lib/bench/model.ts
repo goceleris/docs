@@ -10,7 +10,7 @@ import type {
   VersionPayload,
 } from "../results/types";
 import { GROUPS, familyOf, frameworkName, groupOf, languageName, configName, isDefaultConfig, workloadLabel, type FamilyId, type Group } from "./labels";
-import { SCOPES, fastest, inScope, inView, standingFor, tally, type Measured, type Scope, type Standing, type Tally } from "./rules";
+import { SCOPES, fastest, inScope, standingFor, tally, type Measured, type Scope, type Standing, type Tally } from "./rules";
 
 export type Kind = "celeris" | "framework" | "stdlib" | "lib";
 
@@ -60,8 +60,6 @@ export interface ScopeStanding {
   defaultStanding: Standing<Result> | null;
   /** The fastest web framework of the scope on this workload. */
   rivalEntry: Entry | null;
-  /** The fastest library or standard library on screen in the scope: shown, never counted. */
-  library: Entry | null;
 }
 
 export interface Server {
@@ -236,7 +234,6 @@ export function buildArchModel(
         rivalEntry: standing.rival
           ? rivalEntries.find((e) => e.configs.some((c) => c.id === standing.rival!.id)) ?? null
           : null,
-        library: entries.find((e) => e.kind !== "framework" && inView(scope, e)) ?? null,
       };
     };
     const scopes = { go: standIn("go"), all: standIn("all") };

@@ -166,24 +166,21 @@ describe("published v1.5.8, run of 20260829", () => {
   const LIBRARIES = new Set(["fasthttp", "gnet", "nbio", "gorilla", "stdhttp", "hyper", "bunraw", "netty"]);
 
   test("no library is ever the rival, on any workload, scope or card", () => {
-    let withLibrary = 0;
     for (const m of Object.values(models)) {
       for (const k of SCOPES) {
         for (const w of m.workloads) {
-          const { rivalEntry, library, standing } = w.scopes[k];
+          const { rivalEntry, standing } = w.scopes[k];
           if (rivalEntry) expect(LIBRARIES.has(rivalEntry.key), `${w.id} ${k} ${rivalEntry.key}`).toBe(false);
           if (standing.rival) expect(rivalEntry!.configs.map((c) => c.id)).toContain(standing.rival.id);
-          if (library) {
-            expect(LIBRARIES.has(library.key)).toBe(true);
-            withLibrary++;
-          }
         }
         for (const g of GROUPS) {
-          for (const row of cardFor(m, g, k).rows) expect(m.servers.find((s) => s.name === row.rivalName)!.kind).toBe("framework");
+          const card = cardFor(m, g, k);
+          for (const row of card.rows) expect(m.servers.find((s) => s.name === row.rivalName)!.kind).toBe("framework");
+          // The cards hold Celeris and framework rivals only: no library is on them.
+          for (const s of m.servers.filter((s) => s.kind !== "framework" && s.key !== "celeris")) expect(JSON.stringify(card)).not.toContain(`"${s.name}"`);
         }
       }
     }
-    expect(withLibrary).toBeGreaterThan(50);
   });
 
   test("every compared server is classified, in its own words, in the page's table and the document", () => {

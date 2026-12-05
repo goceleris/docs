@@ -1,14 +1,12 @@
 ---
 /**
  * One count, and a row per counted workload: Celeris and the fastest other web
- * framework as two bars from zero, then the fastest library as a third, outlined
- * one, shown and not counted. The scale is the row's own, so the longest bar
- * fills its track. The same component is the hero and the cards for the parts
- * counted apart.
+ * framework as two bars from zero, on a scale of the row's own, so the longer one
+ * fills its track. Libraries are not on the cards. The same component is the hero
+ * and the cards for the parts counted apart.
  */
 import type { Card } from "../../lib/bench/card";
 import * as f from "../../lib/bench/format";
-import { libTag } from "../../lib/bench/explore";
 
 interface Props {
   card: Card;
@@ -40,8 +38,7 @@ const figures = [
           <div class="rails-head" aria-hidden="true"><span><i class="sq" />Celeris</span></div>
           <ul class="rows rails-rows">
             {card.rows.map((r, i) => {
-              const lib = r.library;
-              const top = Math.max(r.celeris, r.rival, lib?.rps ?? 0);
+              const top = Math.max(r.celeris, r.rival);
               return (
                 <li class={`v-${r.verdict}`} style={`--i:${i}`}>
                   <a class="rail" href={href(r.id)} title={r.name}>
@@ -52,13 +49,6 @@ const figures = [
                     <span class="r-val me"><span class="sr-only">Celeris </span>{f.rps(r.celeris)}</span>
                     <span class="r-val other"><span class="sr-only">against </span>{f.rps(r.rival)}</span>
                     <span class="r-lead ld">{f.leadText(r.lead, r.verdict)}<span class="sr-only"> {r.verdict}</span></span>
-                    {lib && (
-                      <>
-                        <span class="r-lib"><span class="sr-only">; also, not counted: </span><span class="r-libname">{lib.name}</span><Fragment set:html={libTag(lib.kind)} /></span>
-                        <span class="r-bar lib" aria-hidden="true"><i style={`--v:${(lib.rps / top).toFixed(4)}`} /></span>
-                        <span class="r-val lib">{f.rps(lib.rps)}</span>
-                      </>
-                    )}
                   </a>
                 </li>
               );
@@ -77,12 +67,7 @@ const figures = [
       <p class="alone-unit">Celeris, requests per second</p>
       <ul class="alone">
         {card.alone.map((r) => (
-          <li>
-            <a href={href(r.id)}>
-              <span>{r.short}</span><b>{f.rps(r.celeris)}</b>
-              {r.library && <small class="alone-lib">{r.library.name}<Fragment set:html={libTag(r.library.kind)} /> {f.rps(r.library.rps)}</small>}
-            </a>
-          </li>
+          <li><a href={href(r.id)}><span>{r.short}</span><b>{f.rps(r.celeris)}</b></a></li>
         ))}
       </ul>
     </>
