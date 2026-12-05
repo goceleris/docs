@@ -45,6 +45,23 @@ func EachEngine(t *testing.T, f func(t *testing.T, engine celeris.EngineType)) {
 func Start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) string {
 	t.Helper()
 	cfg.Addr = "127.0.0.1:0"
+	for attempt := 1; ; attempt++ {
+		addr, err := start(t, cfg, register)
+		if err == nil {
+			return addr
+		}
+		// An io_uring ring is memory the kernel may not have for a moment on
+		// a loaded machine. That one failure is retried; any other is not.
+		if attempt == 5 || !strings.Contains(err.Error(), "cannot allocate memory") {
+			t.Fatalf("start %s: %v", cfg.Engine, err)
+		}
+		t.Logf("start %s: out of memory, trying again", cfg.Engine)
+		time.Sleep(2 * time.Second)
+	}
+}
+
+func start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) (string, error) {
+	t.Helper()
 	s := celeris.New(cfg)
 	register(s)
 	failed := make(chan error, 1)
@@ -67,19 +84,18 @@ func Start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) str
 	for range 500 {
 		select {
 		case err := <-failed:
-			t.Fatalf("start %s: %v", cfg.Engine, err)
+			return "", err
 		default:
 		}
 		if a := s.Addr(); a != nil {
 			if c, err := net.DialTimeout("tcp", a.String(), time.Second); err == nil {
-				c.Close()
-				return a.String()
+				_ = c.Close()
+				return a.String(), nil
 			}
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("start %s: no listener after 5s", cfg.Engine)
-	return ""
+	return "", errors.New("no listener after 5s")
 }
 
 // Response is what a request got back.
