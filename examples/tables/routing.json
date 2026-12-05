@@ -1,0 +1,60 @@
+[
+  {
+    "id": "register",
+    "methods": "Server",
+    "returns": "Route",
+    "headers": ["Method of `Server`", "Registers"],
+    "rows": [
+      { "name": "GET", "same": ["POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"], "text": "One method. `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` have the same signature." },
+      { "name": "Any", "text": "Those seven methods." },
+      { "name": "Handle", "text": "Any method string, such as `PROPFIND`." },
+      { "name": "Static", "text": "`GET` for the files under `root`. See [Static files](/docs/static-files)." }
+    ]
+  },
+  {
+    "id": "auto-methods",
+    "struct": "Config",
+    "match": "^DisableAuto",
+    "headers": ["`Config` field", "Type", "Default", "When `true`"],
+    "rows": [
+      { "name": "DisableAutoHEAD", "default": "false", "text": "A `GET` route no longer answers `HEAD`." },
+      { "name": "DisableAutoOPTIONS", "default": "false", "text": "The router no longer answers `OPTIONS`." }
+    ]
+  },
+  {
+    "id": "params",
+    "methods": "Context",
+    "match": "^(Param|FullPath)",
+    "headers": ["Method of `Context`", "Returns"],
+    "rows": [
+      { "name": "Param", "text": "The value, or `\"\"` if the route has no such parameter." },
+      { "name": "ParamDefault", "text": "The value, or `defaultValue` if it is absent or empty." },
+      { "name": "ParamInt", "text": "The value parsed as an integer, or an error." },
+      { "name": "ParamInt64", "text": "The same, as an `int64`." },
+      { "name": "FullPath", "text": "The pattern that matched, such as `/users/:id`." }
+    ]
+  },
+  {
+    "id": "route",
+    "methods": "Route",
+    "headers": ["Method of `Route`", "Effect"],
+    "rows": [
+      { "name": "Name", "text": "Names the route. Panics if the name is taken." },
+      { "name": "TryName", "text": "Names the route. Returns `ErrDuplicateRouteName` if the name is taken." },
+      { "name": "Use", "text": "Adds middleware to this route, after any it already has." },
+      { "name": "Async", "text": "Runs the handlers off the event loop." },
+      { "name": "Sync", "text": "Runs the handlers on the event loop." },
+      { "name": "UsesDriver", "text": "Same as `Async`, for a handler that calls a data store." }
+    ]
+  },
+  {
+    "id": "route-info",
+    "struct": "RouteInfo",
+    "headers": ["`RouteInfo` field", "Type", "Holds"],
+    "rows": [
+      { "name": "Method", "text": "The HTTP method." },
+      { "name": "Path", "text": "The pattern." },
+      { "name": "HandlerCount", "text": "The number of handlers, middleware included." }
+    ]
+  }
+]

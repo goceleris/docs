@@ -1,0 +1,37 @@
+import { expect, test } from "bun:test";
+import { handWrittenOptionTables, lintPage } from "./docs-style";
+
+const page = (body: string) => `---\ntitle: T\ndescription: One sentence.\n---\n\nYou get a thing.\n\n\`\`\`go file=a.go\n\`\`\`\n\n${body}\n`;
+const rules = (body: string) => lintPage(page(body)).map((f) => f.rule.split(":")[0]);
+
+test("a plain page passes", () => {
+	expect(lintPage(page("A handler returns an error."))).toEqual([]);
+});
+
+// Negative controls: each rule fires.
+test.each([
+	["emphasis", "This is **important**."],
+	["emphasis", "This is *important* to know."],
+	["punctuation", "It stops — then returns."],
+	["punctuation", "It stops; then it returns."],
+	["words", "It simply returns."],
+	["words", "It typically returns."],
+	["history", "Before v1.6.0 it returned nil."],
+	["implementation", "See `celeris/server.go`."],
+	["structure", "## Common pitfalls"],
+	["code", "```go\nx := 1\n```"],
+	["length", "one two three four five six seven eight nine ten one two three four five six seven eight nine ten one two three four five six seven eight nine."],
+	["notes", "> A note.\n\ntext\n\n> Another."],
+])("flags %s: %s", (rule, body) => {
+	expect(rules(body)).toContain(rule);
+});
+
+test("a listen address and a program's own file name pass", () => {
+	expect(lintPage(page("Save `main.go` and listen on `:8080`."))).toEqual([]);
+});
+
+test("a hand-written defaults table fails, a generated one passes", () => {
+	const table = "| Field | Default |\n|---|---|\n";
+	expect(handWrittenOptionTables(table)).toHaveLength(1);
+	expect(handWrittenOptionTables(`<!-- table: x -->\n${table}<!-- end table -->`)).toEqual([]);
+});

@@ -3,10 +3,27 @@ import { defineConfig, fontProviders } from "astro/config";
 import mdx from "@astrojs/mdx";
 import preact from "@astrojs/preact";
 import sitemap from "@astrojs/sitemap";
+import { satteri } from "@astrojs/markdown-satteri";
+import { parseMeta, readInclude } from "./src/lib/includes.ts";
 
 // Canonical site URL drives sitemap, canonical links and Open Graph absolute
 // URLs. Overridable via the SITE_URL env var (e.g. for preview deployments).
 const SITE_URL = process.env.SITE_URL || "https://goceleris.dev";
+
+// Fills code fences that name a file under examples/ (see src/lib/includes.ts).
+const includeExamples = {
+  name: "include-examples",
+  /**
+   * @param {{ meta?: string | null, value: string }} node
+   * @param {{ setProperty(node: object, key: "value", value: string): void }} ctx
+   */
+  code(node, ctx) {
+    const include = parseMeta(node.meta);
+    if (!include) return;
+    if (node.value.trim()) throw new Error(`docs include: the fence for ${include.file} is not empty`);
+    ctx.setProperty(node, "value", readInclude(include.file, include.region));
+  },
+};
 
 // https://astro.build/config
 export default defineConfig({
@@ -51,6 +68,7 @@ export default defineConfig({
     },
   ],
   markdown: {
+    processor: satteri({ mdastPlugins: [includeExamples] }),
     // Dual syntax themes: github-dark by default (the dark shell), github-light
     // under [data-theme="light"]. defaultColor:"dark" makes the dark theme the
     // inline default; CSS swaps to the light vars in light mode. Shiki runs at

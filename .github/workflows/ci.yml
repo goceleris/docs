@@ -67,3 +67,14 @@ jobs:
 
       - name: Test (data layer)
         run: bun test
+
+      # The documentation's examples, option tables and behaviour statements,
+      # checked against the celeris commit examples/go.mod pins. Runs the
+      # tests on every engine, which needs a Linux kernel with io_uring.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: examples/go.mod
+          cache-dependency-path: examples/go.sum
+
+      - name: Check (documentation against celeris)
+        run: bun run check:docs

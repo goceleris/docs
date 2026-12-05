@@ -1,0 +1,279 @@
+{
+ "getting-started": [
+  {
+   "text": "You need Go 1.27.4 or newer.",
+   "pin": {
+    "file": "go.mod",
+    "line": "go 1.27.4"
+   }
+  },
+  {
+   "text": "The same code runs on Celeris's io_uring and epoll engines on Linux, and on `net/http` on macOS and Windows.",
+   "tests": [
+    "getting-started.TestDefaultEngine"
+   ]
+  },
+  {
+   "text": "`c.String` writes a plain-text response.",
+   "tests": [
+    "getting-started.TestHello"
+   ]
+  },
+  {
+   "text": "An error made with `NewHTTPError` becomes the response, with that status and message.",
+   "tests": [
+    "getting-started.TestApp"
+   ]
+  },
+  {
+   "text": "On Ctrl-C or `SIGTERM` the server finishes the requests in flight, closes its connections and returns.",
+   "tests": [
+    "getting-started.TestAppStopsOnInterrupt",
+    "getting-started.TestShutdownWaitsForRequestsInFlight"
+   ]
+  },
+  {
+   "text": "The port serves HTTP/1.1 and HTTP/2 without TLS (h2c).",
+   "tests": [
+    "getting-started.TestHello",
+    "getting-started.TestHelloSpeaksH2C"
+   ]
+  },
+  {
+   "text": "The engine is `Adaptive` on Linux and `Std` elsewhere.",
+   "tests": [
+    "getting-started.TestDefaultEngine"
+   ]
+  },
+  {
+   "text": "A panic in a handler is answered with 500, and the server keeps serving.",
+   "tests": [
+    "getting-started.TestPanicAnswers500"
+   ]
+  },
+  {
+   "text": "A request body over `MaxRequestBodySize` is refused before the handler runs.",
+   "tests": [
+    "getting-started.TestBodyLimit"
+   ]
+  },
+  {
+   "text": "| `ReadHeaderTimeout` |",
+   "tests": [
+    "getting-started.TestSlowHeadersAreCutOff"
+   ]
+  }
+ ],
+ "routing": [
+  {
+   "text": "The last handler answers the request. The ones before it are middleware for that route.",
+   "tests": [
+    "routing.TestRegister"
+   ]
+  },
+  {
+   "text": "Registering the same method and pattern again replaces the handler and logs a warning.",
+   "tests": [
+    "routing.TestDuplicateRoute"
+   ]
+  },
+  {
+   "text": "| `Any(path string, handlers ...HandlerFunc) []*Route` |",
+   "tests": [
+    "routing.TestAnyAndHandle"
+   ]
+  },
+  {
+   "text": "| `Handle(method, path string, handlers ...HandlerFunc) *Route` |",
+   "tests": [
+    "routing.TestAnyAndHandle"
+   ]
+  },
+  {
+   "text": "| `Static(prefix, root string) *Route` |",
+   "tests": [
+    "routing.TestStatic"
+   ]
+  },
+  {
+   "text": "| `:id` | One segment that is not empty. |",
+   "tests": [
+    "routing.TestParameterAndCatchAll"
+   ]
+  },
+  {
+   "text": "The rest of the path. It must come last.",
+   "tests": [
+    "routing.TestParameterAndCatchAll",
+    "routing.TestPagePanicTable"
+   ]
+  },
+  {
+   "text": "a static segment wins over `:name`, and `:name` wins over `*name`. The order of registration does not matter.",
+   "tests": [
+    "routing.TestPrecedence"
+   ],
+   "contradicted_by": "behaviour.TestDefectStaticPrefixHidesParameter"
+  },
+  {
+   "text": "| Request path | Result |",
+   "tests": [
+    "routing.TestPageRequestPathTable"
+   ]
+  },
+  {
+   "text": "| Pattern | Panic message |",
+   "tests": [
+    "routing.TestPagePanicTable"
+   ]
+  },
+  {
+   "text": "| `ParamDefault(key, defaultValue string) string` |",
+   "tests": [
+    "routing.TestFullPathAndParams"
+   ]
+  },
+  {
+   "text": "A parameter value is valid until the handler returns. On the Linux engines it points into the connection's read buffer, which the next request overwrites.",
+   "tests": [
+    "behaviour.TestKeptParamWithoutCopyChanges"
+   ]
+  },
+  {
+   "text": "To keep a value, copy it:",
+   "tests": [
+    "routing.TestKeptParameter"
+   ]
+  },
+  {
+   "text": "A group puts its prefix in front of every path registered on it. Server middleware runs first, then the group's, then the route's own.",
+   "tests": [
+    "routing.TestGroups",
+    "routing.TestMiddlewareOrder"
+   ]
+  },
+  {
+   "text": "A sub-group starts with its parent's prefix and middleware.",
+   "tests": [
+    "routing.TestMiddlewareOrder"
+   ]
+  },
+  {
+   "text": "A group's `Use` applies to the routes registered after it.",
+   "tests": [
+    "routing.TestMiddlewareOrder"
+   ]
+  },
+  {
+   "text": "`Server.Use` panics once a route is registered.",
+   "tests": [
+    "routing.TestServerUseAfterRoute"
+   ]
+  },
+  {
+   "text": "A path with no route gets 404. A path with routes, but none for the method, gets 405 and an `Allow` header.",
+   "tests": [
+    "routing.TestDefaultUnmatchedAnswers"
+   ]
+  },
+  {
+   "text": "You can replace both answers:",
+   "tests": [
+    "routing.TestUnmatched"
+   ]
+  },
+  {
+   "text": "Server middleware runs for unmatched requests. Group and route middleware do not.",
+   "tests": [
+    "routing.TestUnmatched"
+   ]
+  },
+  {
+   "text": "`c.FullPath()` returns `<unmatched>` for a 404 and `<method-not-allowed>` for a 405.",
+   "tests": [
+    "routing.TestFullPathOfUnmatched"
+   ]
+  },
+  {
+   "text": "A `HEAD` request runs the `GET` route and gets the headers without the body. An `OPTIONS` request gets 200 and an `Allow` header that lists the path's methods. A route you register for either method is used instead.",
+   "tests": [
+    "routing.TestHEADAndOPTIONS"
+   ]
+  },
+  {
+   "text": "Two fields turn the automatic answers off, and the request then gets 405:",
+   "tests": [
+    "routing.TestDisableAutoHEADAndOPTIONS"
+   ]
+  },
+  {
+   "text": "`URL` takes the values in pattern order, and `URLMap` takes them by name. Both return `ErrRouteNotFound` for an unknown name, and an error for a missing value. Values are inserted as they are",
+   "tests": [
+    "routing.TestNames"
+   ]
+  },
+  {
+   "text": "On the Linux engines a handler runs on the event loop that read the request. While it blocks, the other connections on that loop wait.",
+   "tests": [
+    "routing.TestDispatch"
+   ]
+  },
+  {
+   "text": "On a group, `Async` and `Sync` apply to the routes registered after them. A route's own setting wins over its group's.",
+   "tests": [
+    "routing.TestDispatch"
+   ],
+   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+  },
+  {
+   "text": "The `Std` engine gives every request its own goroutine, so neither changes anything there.",
+   "tests": [
+    "routing.TestDispatch"
+   ]
+  },
+  {
+   "text": "| `Name(name string) *Route` |",
+   "tests": [
+    "routing.TestNames"
+   ]
+  },
+  {
+   "text": "| `TryName(name string) error` |",
+   "tests": [
+    "routing.TestNames"
+   ]
+  },
+  {
+   "text": "| `Use(middleware ...HandlerFunc) *Route` |",
+   "tests": [
+    "routing.TestMiddlewareOrder"
+   ],
+   "contradicted_by": "behaviour.TestDefectSiblingStalesRouteHandle"
+  },
+  {
+   "text": "| `UsesDriver() *Route` |",
+   "tests": [
+    "routing.TestDispatch"
+   ]
+  },
+  {
+   "text": "`Routes` returns one `RouteInfo` for each route",
+   "tests": [
+    "routing.TestRoutes"
+   ]
+  },
+  {
+   "text": "| `HandlerCount` |",
+   "tests": [
+    "routing.TestRoutes"
+   ]
+  },
+  {
+   "text": "Mark a route that waits on a disk, a network or a lock as `Async`:",
+   "tests": [
+    "routing.TestDispatch"
+   ],
+   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+  }
+ ]
+}
