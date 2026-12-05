@@ -1,30 +1,37 @@
 [
  {
-  "text": "Its API is stable, and a minor release may fix how a call behaves.",
+  "text": "`driver/postgres` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
   "pin": {
    "file": "driver/postgres/doc.go",
    "line": "// Status: beta."
   }
  },
  {
-  "text": "Data and passwords cross the network unprotected",
+  "text": "There is no TLS. Queries and results cross the network in the clear",
   "pin": {
    "file": "driver/postgres/doc.go",
    "line": "// Current limitations: TLS is not yet supported"
   }
  },
  {
-  "text": "Sign-in is by trust, password, MD5 or SCRAM-SHA-256.",
+  "text": "`sslmode` is `disable` unless you set it.",
   "pin": {
-   "file": "driver/postgres/doc.go",
-   "line": "authentication is limited to trust, cleartext, MD5,"
+   "file": "driver/postgres/dsn.go",
+   "line": "if d.Options.SSLMode == \"\" {\n\t\td.Options.SSLMode = \"disable\""
   }
  },
  {
-  "text": "There is no `LISTEN`, `NOTIFY` or pipeline mode.",
+  "text": "`require` and the stricter modes are refused. `prefer` and `allow` connect without TLS.",
+  "tests": [
+   "postgres.TestTLSRefused",
+   "postgres.TestPreferConnects"
+  ]
+ },
+ {
+  "text": "Authentication methods are trust, cleartext password, MD5 and SCRAM-SHA-256 without channel binding.",
   "pin": {
    "file": "driver/postgres/doc.go",
-   "line": "there is no LISTEN/NOTIFY"
+   "line": "authentication is limited to trust, cleartext, MD5,"
   }
  },
  {
@@ -46,62 +53,73 @@
   ]
  },
  {
+  "text": "There is no `LISTEN`, `NOTIFY` or pipeline mode.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "there is no LISTEN/NOTIFY"
+  }
+ },
+ {
   "text": "`QueryRow` reads one row, and `Scan` returns `sql.ErrNoRows` when there is none:",
   "tests": [
    "postgres.TestQuery"
   ]
  },
  {
-  "text": "`Commit` and `Rollback` end the transaction whatever they return. A later call changes nothing and returns `postgres.ErrTxDone`.",
+  "text": "`BeginTx` gives a transaction one connection until you end it:",
   "tests": [
    "postgres.TestTx"
   ]
  },
  {
-  "text": "a `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`.",
+  "text": "`Commit` and `Rollback` end the transaction whatever they return, and a later call returns `postgres.ErrTxDone`.",
+  "tests": [
+   "postgres.TestTx"
+  ]
+ },
+ {
+  "text": "A `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`.",
   "tests": [
    "postgres.TestTxLeftOpen"
   ]
  },
  {
-  "text": "An error from a write or a `Commit` does not prove that nothing was applied.",
+  "text": "A write or a `Commit` that returns a connection error may have been applied.",
   "pin": {
    "file": "driver/postgres/doc.go",
    "line": "// An error from a write does not prove that the write was not applied. This\n// holds for [Pool.ExecContext] and [Tx.ExecContext]"
   }
  },
  {
-  "text": "COPY loads and exports many rows at once:",
+  "text": "`CopyFrom` loads rows in bulk, and `CopyTo` streams a table out:",
   "tests": [
    "postgres.TestCopy"
   ]
  },
  {
-  "text": "A query waits for the network, so mark its route `UsesDriver`.",
+  "text": "| `WithApplication` |",
+  "tests": [
+   "postgres.TestOptions"
+  ]
+ },
+ {
+  "text": "| `WithMaxResultBytes` |",
+  "tests": [
+   "postgres.TestOptions"
+  ]
+ },
+ {
+  "text": "A query waits for the network, so its route is marked `UsesDriver`.",
   "tests": [
    "postgres.TestFromAHandler"
   ],
   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
  },
  {
-  "text": "Open it after you register the routes, because the pool looks at them when it opens:",
+  "text": "Open the pool after you register the routes, because it checks them when it opens:",
   "pin": {
    "file": "config.go",
    "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
-  }
- },
- {
-  "text": "`require` is refused, and `prefer` connects without TLS.",
-  "tests": [
-   "postgres.TestTLSRefused",
-   "postgres.TestPreferConnects"
-  ]
- },
- {
-  "text": "`sslmode` is `disable` unless you set it.",
-  "pin": {
-   "file": "driver/postgres/dsn.go",
-   "line": "if d.Options.SSLMode == \"\" {\n\t\td.Options.SSLMode = \"disable\""
   }
  }
 ]

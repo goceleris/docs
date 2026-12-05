@@ -41,14 +41,14 @@ func users(t *testing.T) (*postgres.Pool, string) {
 
 func TestQuery(t *testing.T) {
 	pool, _ := users(t)
-	names, err := ex.Query(ctx, pool, 1)
+	names, err := ex.NamesAbove(ctx, pool, 1)
 	if err != nil || !slices.Equal(names, []string{"grace", "edsger"}) {
 		t.Fatal(names, err)
 	}
-	if got, err := ex.One(ctx, pool, 1); got != "ada" || err != nil {
+	if got, err := ex.NameOf(ctx, pool, 1); got != "ada" || err != nil {
 		t.Error(got, err)
 	}
-	if got, err := ex.One(ctx, pool, 99); got != "" || err != nil {
+	if got, err := ex.NameOf(ctx, pool, 99); got != "" || err != nil {
 		t.Error(got, err)
 	}
 	var pgErr *postgres.PGError
@@ -63,13 +63,13 @@ func TestTx(t *testing.T) {
 	if err := ex.Rename(ctx, pool, 1, 99, "x"); err == nil {
 		t.Fatal("no error for a missing user")
 	}
-	if got, _ := ex.One(ctx, pool, 1); got != "ada" {
+	if got, _ := ex.NameOf(ctx, pool, 1); got != "ada" {
 		t.Errorf("the first update was kept: %q", got)
 	}
 	if err := ex.Rename(ctx, pool, 1, 2, "x"); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := ex.One(ctx, pool, 2); got != "x" {
+	if got, _ := ex.NameOf(ctx, pool, 2); got != "x" {
 		t.Errorf("%q", got)
 	}
 	tx, err := pool.BeginTx(ctx, nil)
@@ -98,6 +98,31 @@ func TestPreferConnects(t *testing.T) {
 	}
 }
 
+// "application_name" is what WithApplication sets, and a query over the result
+// limit fails with ErrResultTooBig.
+func TestOptions(t *testing.T) {
+	dsn := harness.Service(t, "DOCS_POSTGRES")
+	pool, err := postgres.Open(dsn, postgres.WithApplication("docs-check"), postgres.WithMaxResultBytes(1024))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = pool.Close() }()
+	var name string
+	if err := pool.QueryRow(ctx, "SELECT current_setting('application_name')").Scan(&name); err != nil || name != "docs-check" {
+		t.Errorf("%q %v", name, err)
+	}
+	rows, err := pool.QueryContext(ctx, "SELECT repeat('x', 4096)")
+	if err == nil {
+		for rows.Next() {
+		}
+		err = rows.Err()
+		_ = rows.Close()
+	}
+	if !errors.Is(err, postgres.ErrResultTooBig) {
+		t.Errorf("a result over the limit: %v", err)
+	}
+}
+
 // "Exec of BEGIN on the pool is refused."
 func TestTxLeftOpen(t *testing.T) {
 	pool, _ := users(t)
@@ -108,7 +133,7 @@ func TestTxLeftOpen(t *testing.T) {
 
 func TestDatabaseSQL(t *testing.T) {
 	_, dsn := users(t)
-	db, err := ex.Standard(dsn)
+	db, err := ex.OpenDB(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

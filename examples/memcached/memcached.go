@@ -11,23 +11,29 @@ import (
 	"github.com/goceleris/celeris/driver/memcached"
 )
 
-// Add stores a value only if the key is free.
-func Add(ctx context.Context, client *memcached.Client, key string) (bool, error) {
-	// docs:start add
-	err := client.Add(ctx, key, "first", time.Minute)
+// docs:start add
+
+// claim reports whether this process created the key.
+func claim(
+	ctx context.Context, client *memcached.Client, key string,
+) (bool, error) {
+	err := client.Add(ctx, key, "taken", time.Minute)
 	if errors.Is(err, memcached.ErrNotStored) {
-		return false, nil // the key is taken
+		return false, nil // the key already exists
 	}
 	return err == nil, err
-	// docs:end add
 }
+
+// docs:end add
 
 // docs:start cas
 
 // increment adds one to a number, however many clients do it at once.
-func increment(ctx context.Context, client *memcached.Client, key string) error {
+func increment(
+	ctx context.Context, client *memcached.Client, key string,
+) error {
 	for {
-		item, err := client.Gets(ctx, key) // the value and its version
+		item, err := client.Gets(ctx, key) // the value and its CAS token
 		if err != nil {
 			return err
 		}
@@ -45,24 +51,36 @@ func increment(ctx context.Context, client *memcached.Client, key string) error 
 
 // docs:end cas
 
-// Increment is increment, for the tests.
-var Increment = increment
+// Claim and Increment are the functions above, for the tests.
+var (
+	Claim     = claim
+	Increment = increment
+)
 
-// Cluster spreads keys over several servers.
+// docs:start cluster
+
+func connectCluster() (*memcached.ClusterClient, error) {
+	return memcached.NewClusterClient(memcached.ClusterConfig{
+		Addrs:   []string{"cache-1:11211", "cache-2:11211"},
+		Timeout: time.Second,
+	})
+}
+
+// docs:end cluster
+
+// Cluster is connectCluster with the addresses the tests have.
 func Cluster(addrs []string) (*memcached.ClusterClient, error) {
-	// docs:start cluster
+	_ = connectCluster
 	return memcached.NewClusterClient(memcached.ClusterConfig{
 		Addrs:   addrs,
 		Timeout: time.Second,
 	})
-	// docs:end cluster
 }
 
-// Server uses a client from a handler.
-func Server(s *celeris.Server, addr string) (func() error, error) {
-	// docs:start server
+// docs:start server
+
+func register(s *celeris.Server, addr string) (*memcached.Client, error) {
 	var client *memcached.Client
-	var err error
 	s.GET("/greeting", func(c *celeris.Context) error {
 		value, err := client.Get(c.Context(), "greeting")
 		if errors.Is(err, memcached.ErrCacheMiss) {
@@ -72,11 +90,21 @@ func Server(s *celeris.Server, addr string) (func() error, error) {
 			return err
 		}
 		return c.String(200, "%s", value)
-	}).UsesDriver() // waits for memcached: keep it off the event loop
+	}).UsesDriver() // a call waits for the network: keep it off the event loop
 
-	// Open after the routes are registered.
-	client, err = memcached.NewClient(addr, memcached.WithEngine(s))
-	// docs:end server
+	// Open the client after registering the routes.
+	client, err := memcached.NewClient(addr, memcached.WithEngine(s))
+	if err != nil {
+		return nil, err
+	}
+	return client, nil
+}
+
+// docs:end server
+
+// Server is register, for the tests.
+func Server(s *celeris.Server, addr string) (func() error, error) {
+	client, err := register(s, addr)
 	if err != nil {
 		return nil, err
 	}

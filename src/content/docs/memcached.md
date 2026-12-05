@@ -5,7 +5,7 @@ group: Data & Integration
 order: 4
 ---
 
-`driver/memcached` is Celeris's memcached client, in beta. Its API is stable, and a minor release may fix how a call behaves.
+`driver/memcached` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.
 
 ## A first program
 
@@ -15,126 +15,108 @@ Start a server on your machine:
 docker run --rm -p 11211:11211 memcached:1.6
 ```
 
-Save this as `main.go` in a module that requires Celeris:
+Add Celeris to your module with `go get github.com/goceleris/celeris@latest`. This program stores a value, reads it back and reads a key that is not there:
 
 ```go file=memcached/first/main.go region=program
 ```
 
-Run it:
+Running it prints the value, then the error for a miss:
 
 ```text file=memcached/first/output.txt
 ```
 
-The address is `host:port`. A missing key is the error `memcached.ErrCacheMiss`.
-
-## Limits
-
-- There is no TLS and no authentication. Use memcached only on a network you trust.
-- A value is stored as bytes. Strings, byte slices, numbers and booleans are accepted.
+The address is `host:port`. A miss is the error `memcached.ErrCacheMiss`. There is no TLS or SASL authentication, so run memcached on a network you trust.
 
 ## Methods
 
+These are the methods of `memcached.Client`. Their signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/driver/memcached).
+
 <!-- table: client -->
 
-| Method of `memcached.Client` | What it does |
+| Method | What it does |
 |---|---|
-| `Get(ctx context.Context, key string) (string, error)` | Returns a value as a string. |
-| `GetBytes(ctx context.Context, key string) ([]byte, error)` | Returns a value as bytes. |
-| `GetMulti(ctx context.Context, keys ...string) (map[string]string, error)` | Returns the values of several keys that exist. |
-| `GetMultiBytes(ctx context.Context, keys ...string) (map[string][]byte, error)` | The same, as bytes. |
-| `Gets(ctx context.Context, key string) (CASItem, error)` | Returns a value with its version, for `CAS`. |
-| `Set(ctx context.Context, key string, value any, ttl time.Duration) error` | Stores a value. |
-| `SetBytes(ctx context.Context, key string, value []byte, ttl time.Duration) error` | Stores bytes. |
-| `Add(ctx context.Context, key string, value any, ttl time.Duration) error` | Stores a value if the key is free. |
-| `AddBytes(ctx context.Context, key string, value []byte, ttl time.Duration) error` | The same, for bytes. |
-| `Replace(ctx context.Context, key string, value any, ttl time.Duration) error` | Stores a value if the key exists. |
-| `ReplaceBytes(ctx context.Context, key string, value []byte, ttl time.Duration) error` | The same, for bytes. |
-| `CAS(ctx context.Context, key string, value any, casID uint64, ttl time.Duration) (bool, error)` | Stores a value if its version is unchanged. |
-| `CASBytes(ctx context.Context, key string, value []byte, casID uint64, ttl time.Duration) (bool, error)` | The same, for bytes. |
-| `Append(ctx context.Context, key, value string) error` | Adds text after a value. |
-| `Prepend(ctx context.Context, key, value string) error` | Adds text before a value. |
-| `Incr(ctx context.Context, key string, delta uint64) (uint64, error)` | Adds to a number and returns the result. |
-| `Decr(ctx context.Context, key string, delta uint64) (uint64, error)` | Subtracts from a number and returns the result. |
-| `Delete(ctx context.Context, key string) error` | Removes a key. |
-| `Touch(ctx context.Context, key string, ttl time.Duration) error` | Sets a new time to live. |
-| `Flush(ctx context.Context) error` | Removes every key on the server. |
-| `FlushAfter(ctx context.Context, delay time.Duration) error` | Removes every key after a delay. |
-| `Ping(ctx context.Context) error` | Checks that the server answers. |
-| `Version(ctx context.Context) (string, error)` | Returns the server version. |
-| `Stats(ctx context.Context) (map[string]string, error)` | Returns the server statistics. |
-| `PoolStats() PoolStats` | Returns the state of the connection pool. |
-| `Protocol() Protocol` | Returns the protocol in use. |
-| `IdleConnWorkers() []int` | Returns the worker of each idle connection. |
-| `Close() error` | Closes the client. |
+| `Get` | Returns a value as a string, or `ErrCacheMiss`. |
+| `GetMulti` | Fetches several keys in one round trip. A key with no value is absent from the map. |
+| `Gets` | Returns a value with its CAS token. |
+| `Set` | Stores a value whether or not the key exists. |
+| `Add` | Stores only if the key does not exist, and returns `ErrNotStored` if it does. |
+| `Replace` | Stores only if the key exists, and returns `ErrNotStored` if it does not. |
+| `CAS` | Returns `true` when it stored. Returns `ErrCASConflict` if the value changed, `ErrCacheMiss` if it is gone. |
+| `GetBytes`, `GetMultiBytes`, `SetBytes`, `AddBytes`, `ReplaceBytes`, `CASBytes` | The same calls with values as `[]byte`. |
+| `Append`, `Prepend` | Add text after or before a value that exists, without reading it. |
+| `Incr`, `Decr` | Change a decimal number on the server and return the result. `Decr` stops at zero. |
+| `Delete` | Removes a key, and returns `ErrCacheMiss` if there was none. |
+| `Touch` | Sets a new time to live without reading the value. |
+| `Flush`, `FlushAfter` | Invalidate every key on the server, now or after a delay. |
+| `Ping` | A round trip to the server, for health checks. |
+| `Version`, `Stats` | The server's version, or its `stats` counters as a map. |
 <!-- end table -->
 
-A time to live of `0` means the value does not expire. `Incr` and `Decr` need a key that exists, and report `ErrCacheMiss` otherwise.
+A value may be a string, a byte slice, a number or a boolean. A time to live of `0` means the value does not expire, although memcached may still evict it for space.
 
-> An error from a write does not prove that the write was not applied. If `Incr`, `Decr` or `Append` returns a connection error, do not repeat it blindly.
+> A write that returns a connection error may have been applied. Do not retry `Incr`, `Decr`, `Append` or `Prepend` blindly.
 
 ## Options
 
-`NewClient` takes any of these:
+`NewClient` takes these options:
 
 <!-- table: options -->
 
 | Option | Default | What it does |
 |---|---|---|
-| `WithProtocol(p Protocol) Option` | the text protocol | Chooses the text or the binary protocol. |
-| `WithMaxOpen(n int) Option` | 4 per CPU | Limits the open connections. |
-| `WithMaxIdlePerWorker(n int) Option` | a share of the open limit | Limits the idle connections kept for each CPU. |
-| `WithTimeout(d time.Duration) Option` | `3s` | Limits each operation. |
-| `WithDialTimeout(d time.Duration) Option` | `5s` | Limits the time to connect. |
-| `WithMaxLifetime(d time.Duration) Option` | `30m` | Replaces a connection after this long. |
-| `WithMaxIdleTime(d time.Duration) Option` | `5m` | Closes a connection idle for this long. |
-| `WithHealthCheckInterval(d time.Duration) Option` | `30s` | Sets how often idle connections are checked. |
-| `WithEngine(sp ServerProvider) Option` | none | Shares the event loops of a Celeris server. |
+| `WithProtocol` | the text protocol | `ProtocolBinary` switches to the binary protocol. |
+| `WithMaxOpen` | 4 per CPU | Caps the connections to the server. |
+| `WithMaxIdlePerWorker` | a share of the cap | Caps the idle connections kept ready for each CPU. |
+| `WithTimeout` | `3s` | Bounds one operation, waiting for the reply included. |
+| `WithDialTimeout` | `5s` | Bounds the TCP connect of a new connection. |
+| `WithMaxLifetime` | `30m` | Retires a connection that has reached this age. |
+| `WithMaxIdleTime` | `5m` | Closes a connection unused for this long. |
+| `WithHealthCheckInterval` | `30s` | How often idle connections are checked in the background. |
+| `WithEngine` | none | Runs the client on a Celeris server's event loops. |
 <!-- end table -->
 
-## Storing only once
+## Claiming a key
 
-`Add` stores a value only if the key is free:
+`Add` succeeds for one client only, so it can pick which one does a piece of work:
 
 ```go file=memcached/memcached.go region=add
 ```
 
-With `ProtocolBinary`, `Add` on a key that exists returns `memcached.ErrCASConflict` instead of `ErrNotStored`.
+## Compare-and-swap
 
-## Updating safely
-
-Two clients that read a number, add one and write it back can lose an update. `Gets` returns the value with its version. `CAS` stores only while that version is current, and returns `true` when it stored:
+Two clients that read a number, add one and write it back can lose an update. `Gets` returns a CAS token with the value, and `CAS` stores only while the token is current:
 
 ```go file=memcached/memcached.go region=cas
 ```
 
 ## Several servers
 
-A cluster client takes the addresses of the servers:
+A cluster client spreads keys over the servers you list:
 
 ```go file=memcached/memcached.go region=cluster
 ```
 
-A cluster client has the same methods. It places each key on one server, and the list of servers is fixed. Its configuration:
+It has the same methods. Keys are placed by ketama consistent hashing. A server that keeps failing is ejected and its keys go to the next one, until a probe reaches it again. The list of servers is fixed.
 
 <!-- table: cluster -->
 
-| `memcached.ClusterConfig` field | Type | What it sets |
+| `ClusterConfig` field | Default | What it sets |
 |---|---|---|
-| `Addrs` | `[]string` | The servers. |
-| `Weights` | `[]uint32` | The share of keys for each server. |
-| `Protocol` | `Protocol` | The text or the binary protocol. |
-| `MaxOpen` | `int` | The connection limit for each server. |
-| `Timeout` | `time.Duration` | The limit of each operation. |
-| `DialTimeout` | `time.Duration` | The time to connect. |
-| `Engine` | `ServerProvider` | The Celeris server whose event loops to share. |
-| `FailureThreshold` | `uint32` | The failures after which a server is left out. |
-| `HealthProbeInterval` | `time.Duration` | How often a left-out server is tried again. |
-| `MaxFailoverHops` | `int` | How many other servers are tried for a key. |
+| `Addrs` | required | The servers, as `host:port`. |
+| `Weights` | equal shares | Each server's share of the keys. |
+| `Protocol` | the text protocol | Text or binary, for every server. |
+| `MaxOpen` | 4 per CPU | The connection cap for each server. |
+| `Timeout` | `3s` | Bounds one operation. |
+| `DialTimeout` | `5s` | Bounds a connect. |
+| `Engine` | none | The Celeris server whose event loops to use. |
+| `FailureThreshold` | `2` | Consecutive failures after which a server is ejected. |
+| `HealthProbeInterval` | `5s` | How often an ejected server is probed. |
+| `MaxFailoverHops` | `len(Addrs)` | How many other servers are tried for a key. |
 <!-- end table -->
 
 ## From a handler
 
-A call waits for the network, so mark its route `UsesDriver`. `WithEngine` lets the client share the server's event loops. Open it after you register the routes, because the client looks at them when it opens:
+A call waits for the network, so its route is marked `UsesDriver`. `WithEngine` runs the client on the server's event loops. Open the client after you register the routes, because it checks them when it opens:
 
 ```go file=memcached/memcached.go region=server
 ```

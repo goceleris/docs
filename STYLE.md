@@ -11,36 +11,42 @@ The bar is the documentation of Go, Django, Stripe, Tailwind CSS, PostgreSQL and
 
 ## Writing
 
-4. Show the code, then say what it does or what the reader sees. Then stop. [R]
+4. Say what a block does before it, then show it, then say what the reader sees. Every code block has a sentence in front of it. [S]
 5. Present tense, active voice, "you" for the reader. [R]
-6. A sentence has 28 words at most. A paragraph has four sentences and 70 words at most. [S]
-7. Say each thing once. A fact another page owns gets a link. [R]
-8. A guide follows one path. A reference has one section per task. [R]
-9. Guides run 200 to 1,300 words, references 600 to 5,600. Shorter is fine. [R]
-10. Headings name a thing or a task, in sentence case. Keep the anchors other pages link to. [R]
+6. A sentence has 28 words at most, and a paragraph four sentences and 70 words. [S] These are ceilings, not targets. State a fact once, in as many words as it needs. [R]
+7. Use the field's own terms: authentication, eviction, ejection, compare-and-swap. Do not paraphrase them. [R]
+8. Say each thing once. A fact another page owns gets a link. [R]
+9. A guide follows one path. A reference has one section per task. [R]
+10. Guides run 200 to 1,300 words, references 600 to 5,600. A shorter page is fine only if nothing a newcomer needs is missing. [R]
+11. Headings name a thing or a task, in sentence case. Keep the anchors other pages link to. [R]
 
-## Options, methods and cases
+## Members, options and cases
 
-11. Options and methods go in a table: name, default if any, one line saying what it does. The line does not argue for the default. [R]
-12. Those tables are generated from the celeris source. A hand-written table with a Field, Option or Default column fails. [S]
-13. A table of cases (input and result) is written by hand, and a test reads its rows. [R]
+12. A table lists members by name. It holds no Go signatures. [S] Show a signature only in text or code that explains that call. [R]
+13. Member and option tables are generated from the celeris source. A hand-written table with a Field, Option or Default column fails. [S]
+14. The line beside a name adds a fact the name does not. "Closes the client" beside `Close` adds none. [R]
+15. Members that differ only in the type they take share a row. Members a reader of the page does not need are left to the API reference, which the page links to once. [R]
+16. A table of cases, input and result, is written by hand, and a test reads its rows. [R]
+17. A driver or middleware page shows the import line once and links to the package on pkg.go.dev once. [S]
 
 ## Code and claims
 
-14. Go code and program output come from files under `examples/`. [S]
-15. A sentence a reader would rely on ("X happens when Y") is listed in `examples/claims/` with the test or source line that backs it. The script checks listed sentences. [S] The reviewer looks for unlisted ones. [R]
-16. Do not write around a library defect. State the intended behaviour, mark the claim `contradicted_by` with the test that shows the defect, and report it. [R]
+18. Go code and program output come from files under `examples/`. [S]
+19. A shown block declares what it uses or shows its enclosing function. Left-out code is shown as `// ...`. Errors from constructors are checked, and no `err` is shadowed. [R]
+20. A sentence a reader would rely on ("X happens when Y") is listed in `examples/claims/` with the test or source line that backs it. The script checks listed sentences. [S] The reviewer looks for unlisted ones. [R]
+21. A library defect is never written as behaviour, and a page is not written around it. A guide states the intended behaviour, with the claim marked `contradicted_by`. A limit that stays goes to the known limits of the page that lists behaviour, with its issue number. [R]
 
-## Notes
+## Layout
 
-17. One note per page at most [S], and only for lost data, a security hole or a crash. [R]
+22. A warning is for lost data, a security hole or a crash. A page has one at most, written as a blockquote and shown as a warning. [S count, R reason]
+23. Shown code is 80 columns at most, so nothing scrolls on a desktop. [S] At 390 px a code block scrolls inside itself, tables stack, no table cell is clipped and the page never scrolls sideways. [S]
 
 ## What never appears
 
 - Bold or italics for emphasis. [S]
 - Dashes between clauses, semicolons, exclamation marks. [S]
 - Parentheses beyond 6 per 1,000 words. [S]
-- Source file paths, line numbers, issue or pull request numbers, internal package names. [S]
+- Source file paths, line numbers, internal package names, and issue numbers outside a list of known limits. [S]
 - History in reference text: "before v1.6", "previously". The upgrade guide is the place. [S]
 - Hedges: might, typically, generally, usually, probably, perhaps. [S]
 - Fillers and praise: simply, just, easily, note that, worth noting, under the hood, by design, powerful, seamless, robust. [S]

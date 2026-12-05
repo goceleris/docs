@@ -20,10 +20,10 @@ The last handler answers the request. The ones before it are [middleware](/docs/
 
 | Method of `Server` | What it does |
 |---|---|
-| `GET(path string, handlers ...HandlerFunc) *Route` | Registers one method. `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` have the same signature. |
-| `Any(path string, handlers ...HandlerFunc) []*Route` | Registers `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` at once. |
-| `Handle(method, path string, handlers ...HandlerFunc) *Route` | Registers any method string, such as `PROPFIND`. |
-| `Static(prefix, root string) *Route` | Registers `GET` for the files under `root`. See [Static files](/docs/static-files). |
+| `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS` | Registers one method. `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` have the same signature. |
+| `Any` | Registers `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` at once. |
+| `Handle` | Registers any method string, such as `PROPFIND`. |
+| `Static` | Registers `GET` for the files under `root`. See [Static files](/docs/static-files). |
 <!-- end table -->
 
 `Use` on the returned route adds more middleware, which runs immediately before the handler. Registering the same method and pattern again replaces the handler and logs a warning.
@@ -75,11 +75,11 @@ Read a parameter by the name it has in the pattern:
 
 | Method of `Context` | What it does |
 |---|---|
-| `Param(key string) string` | Returns the value, or `""` if the route has no such parameter. |
-| `ParamDefault(key, defaultValue string) string` | Returns the value, or `defaultValue` if it is absent or empty. |
-| `ParamInt(key string) (int, error)` | Returns the value as an `int`, or an error. |
-| `ParamInt64(key string) (int64, error)` | Returns the value as an `int64`, or an error. |
-| `FullPath() string` | Returns the pattern that matched, such as `/users/:id`. |
+| `Param` | Returns the value, or `""` if the route has no such parameter. |
+| `ParamDefault` | Returns the value, or `defaultValue` if it is absent or empty. |
+| `ParamInt` | Returns the value as an `int`, or an error. |
+| `ParamInt64` | Returns the value as an `int64`, or an error. |
+| `FullPath` | Returns the pattern that matched, such as `/users/:id`. |
 <!-- end table -->
 
 > A parameter value is valid only until the handler returns. On the Linux engines it points into the connection's read buffer, which the next request overwrites.
@@ -140,8 +140,8 @@ Values are inserted as they are. Pass user input through `url.PathEscape` first.
 
 | Method of `Route` | What it does |
 |---|---|
-| `Name(name string) *Route` | Names the route. Panics if the name is taken. |
-| `TryName(name string) error` | Names the route. Returns `ErrDuplicateRouteName` if the name is taken. |
+| `Name` | Names the route. Panics if the name is taken. |
+| `TryName` | Names the route. Returns `ErrDuplicateRouteName` if the name is taken. |
 <!-- end table -->
 
 ## Dispatch mode: Async, Sync, UsesDriver
@@ -157,9 +157,9 @@ On a group, `Async` and `Sync` apply to the routes registered after them. A rout
 
 | Method of `Route` | What it does |
 |---|---|
-| `Async() *Route` | Runs the handlers off the event loop. |
-| `Sync() *Route` | Runs the handlers on the event loop. |
-| `UsesDriver() *Route` | Does what `Async` does. The name records that the handler calls a data store. |
+| `Async` | Runs the handlers off the event loop. |
+| `Sync` | Runs the handlers on the event loop. |
+| `UsesDriver` | Does what `Async` does. The name records that the handler calls a data store. |
 <!-- end table -->
 
 ## List the routes

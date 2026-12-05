@@ -15,7 +15,7 @@ export interface Finding {
 	text: string;
 }
 
-export function lintPage(markdown: string, allow: { history?: boolean } = {}): Finding[] {
+export function lintPage(markdown: string, allow: { history?: boolean; issues?: boolean } = {}): Finding[] {
 	const findings: Finding[] = [];
 	const add = (rule: string, line: number, text: string) => findings.push({ rule, line, text: text.slice(0, 90) });
 
@@ -34,6 +34,7 @@ export function lintPage(markdown: string, allow: { history?: boolean } = {}): F
 	let quotes = 0;
 	let opening = "";
 	let openingDone = false;
+	let before = ""; // the last line that is not blank, outside code
 
 	lines.forEach((raw, i) => {
 		const line = i + 1 + offset;
@@ -44,12 +45,17 @@ export function lintPage(markdown: string, allow: { history?: boolean } = {}): F
 				if ((lang === "go" || lang === "text") && !meta.startsWith("file=")) add("code: Go and output blocks are included from a file", line, raw);
 				if (firstCode < 0) firstCode = wordsSeen;
 				openingDone = true;
+				if (!before || /^(#|\||```|<!--)/.test(before)) add("code: a sentence comes before every block", line, raw);
 			}
+			before = "```";
 			fence = !fence;
 			current = null;
 			return;
 		}
-		if (fence || raw.startsWith("<!--")) return;
+		if (fence) return;
+		if (raw.trim()) before = raw;
+		if (raw.startsWith("<!--")) return;
+		if (raw.startsWith("|") && /`[A-Za-z_][\w.]*\([^`]*\w \*?\[?\]?\.{0,3}[A-Za-z][^`]*\)|`[^`]*\bfunc\(/.test(raw)) add("tables: members by name, no signatures", line, raw);
 		if (CLOSERS.test(raw)) add("structure: no FAQ, pitfalls, see-also or recap section", line, raw);
 		const visible = raw.replace(/`[^`]*`/g, "x").replace(/\]\([^)]*\)/g, "]");
 		if (/\*\*|__\w/.test(visible)) add("emphasis: no bold", line, raw);
@@ -60,7 +66,7 @@ export function lintPage(markdown: string, allow: { history?: boolean } = {}): F
 		if (BANNED.test(visible)) add(`words: not "${BANNED.exec(visible)![0]}"`, line, raw);
 		if (HEDGE.test(visible)) add(`words: no hedge "${HEDGE.exec(visible)![0]}"`, line, raw);
 		if (!allow.history && HISTORY.test(visible)) add("history: reference text is in the present tense", line, raw);
-		if (IMPLEMENTATION.test(raw)) add("implementation: no source paths or issue numbers", line, raw);
+		if (IMPLEMENTATION.test(allow.issues ? raw.replace(/celeris#\d+|\(#\d+\)/g, "") : raw)) add("implementation: no source paths or issue numbers", line, raw);
 		if (raw.startsWith(">") && ++quotes > 1) add("notes: one per page at most", line, raw);
 
 		if (raw.startsWith("#")) {

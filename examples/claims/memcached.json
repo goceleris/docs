@@ -1,89 +1,138 @@
 [
  {
-  "text": "Its API is stable, and a minor release may fix how a call behaves.",
+  "text": "`driver/memcached` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// Status: beta."
   }
  },
  {
-  "text": "A missing key is the error `memcached.ErrCacheMiss`.",
+  "text": "A miss is the error `memcached.ErrCacheMiss`.",
   "tests": [
    "memcached.TestFirstProgram"
   ]
  },
  {
-  "text": "There is no TLS and no authentication.",
+  "text": "There is no TLS or SASL authentication",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// TLS, SASL authentication, and server-side compression are not supported;"
   }
  },
  {
-  "text": "A time to live of `0` means the value does not expire.",
+  "text": "| `Get` |",
+  "tests": [
+   "memcached.TestFirstProgram"
+  ]
+ },
+ {
+  "text": "| `GetMulti` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `CAS` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `Replace` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `Append`, `Prepend` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `Incr`, `Decr` |",
+  "tests": [
+   "memcached.TestMethods",
+   "memcached.TestValuesAndIncr"
+  ]
+ },
+ {
+  "text": "| `Delete` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "A value may be a string, a byte slice, a number or a boolean.",
+  "tests": [
+   "memcached.TestValuesAndIncr"
+  ]
+ },
+ {
+  "text": "A time to live of `0` means the value does not expire",
   "tests": [
    "memcached.TestZeroTTL"
   ]
  },
  {
-  "text": "If `Incr`, `Decr` or `Append` returns a connection error, do not repeat it blindly.",
+  "text": "A write that returns a connection error may have been applied.",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
   }
  },
  {
-  "text": "`Add` stores a value only if the key is free:",
+  "text": "`Add` succeeds for one client only",
   "tests": [
    "memcached.TestAdd"
   ]
  },
  {
-  "text": "With `ProtocolBinary`, `Add` on a key that exists returns `memcached.ErrCASConflict` instead of `ErrNotStored`.",
+  "text": "`Gets` returns a CAS token with the value, and `CAS` stores only while the token is current:",
   "tests": [
-   "memcached.TestBinaryAdd"
+   "memcached.TestCAS",
+   "memcached.TestMethods"
   ]
  },
  {
-  "text": "`CAS` stores only while that version is current, and returns `true` when it stored:",
-  "tests": [
-   "memcached.TestCAS"
-  ]
- },
- {
-  "text": "It places each key on one server, and the list of servers is fixed.",
+  "text": "A cluster client spreads keys over the servers you list:",
   "tests": [
    "memcached.TestCluster"
-  ],
+  ]
+ },
+ {
+  "text": "Keys are placed by ketama consistent hashing.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// several nodes via a libmemcached-compatible ketama ring with passive failure"
+  }
+ },
+ {
+  "text": "A server that keeps failing is ejected and its keys go to the next one, until a probe reaches it again.",
+  "pin": {
+   "file": "driver/memcached/cluster.go",
+   "line": "// errors (dial failures, I/O errors, protocol corruption) that must\n\t// be observed on a node before it is marked as failing and skipped\n\t// by pickNode."
+  }
+ },
+ {
+  "text": "The list of servers is fixed.",
   "pin": {
    "file": "driver/memcached/doc.go",
    "line": "// [ClusterClient] topology is static"
   }
  },
  {
-  "text": "A call waits for the network, so mark its route `UsesDriver`.",
+  "text": "A call waits for the network, so its route is marked `UsesDriver`.",
   "tests": [
    "memcached.TestFromAHandler"
   ],
   "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
  },
  {
-  "text": "Open it after you register the routes, because the client looks at them when it opens:",
+  "text": "Open the client after you register the routes, because it checks them when it opens:",
   "pin": {
    "file": "config.go",
    "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
   }
- },
- {
-  "text": "A value is stored as bytes. Strings, byte slices, numbers and booleans are accepted.",
-  "tests": [
-   "memcached.TestValuesAndIncr"
-  ]
- },
- {
-  "text": "`Incr` and `Decr` need a key that exists, and report `ErrCacheMiss` otherwise.",
-  "tests": [
-   "memcached.TestValuesAndIncr"
-  ]
  }
 ]

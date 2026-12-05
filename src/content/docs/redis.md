@@ -20,22 +20,22 @@ The options of `NewClient`:
 
 | Function | What it does |
 |---|---|
-| `WithPassword(s string) Option` | Sets the password. |
-| `WithUsername(s string) Option` | Sets the user name of a Redis ACL. |
-| `WithDB(db int) Option` | Selects the database. |
-| `WithPoolSize(n int) Option` | Limits the number of connections. |
-| `WithMaxIdlePerWorker(n int) Option` | Limits the idle connections each worker keeps. |
-| `WithMaxLifetime(d time.Duration) Option` | Replaces a connection after this long. |
-| `WithMaxIdleTime(d time.Duration) Option` | Closes a connection idle for this long. |
-| `WithHealthCheckInterval(d time.Duration) Option` | Sets how often idle connections are checked. 30s unless set, and 0 turns it off. |
-| `WithDialTimeout(d time.Duration) Option` | Limits the connect and the handshake. |
-| `WithReadTimeout(d time.Duration) Option` | Advisory read timeout. |
-| `WithWriteTimeout(d time.Duration) Option` | Advisory write timeout. |
-| `WithEngine(sp ServerProvider) Option` | Shares the event loops of a Celeris server. |
-| `WithSocketBusyPoll(d time.Duration) Option` | Sets `SO_BUSY_POLL` on the connections, on Linux. |
-| `WithForceRESP2() Option` | Uses the RESP2 protocol. |
-| `WithProto(p int) Option` | Sets the preferred protocol, 2 or 3. |
-| `WithOnPush(fn func(channel string, data []Value)) Option` | Receives the messages the server pushes. |
+| `WithPassword` | Sets the password. |
+| `WithUsername` | Sets the user name of a Redis ACL. |
+| `WithDB` | Selects the database. |
+| `WithPoolSize` | Limits the number of connections. |
+| `WithMaxIdlePerWorker` | Limits the idle connections each worker keeps. |
+| `WithMaxLifetime` | Replaces a connection after this long. |
+| `WithMaxIdleTime` | Closes a connection idle for this long. |
+| `WithHealthCheckInterval` | Sets how often idle connections are checked. 30s unless set, and 0 turns it off. |
+| `WithDialTimeout` | Limits the connect and the handshake. |
+| `WithReadTimeout` | Advisory read timeout. |
+| `WithWriteTimeout` | Advisory write timeout. |
+| `WithEngine` | Shares the event loops of a Celeris server. |
+| `WithSocketBusyPoll` | Sets `SO_BUSY_POLL` on the connections, on Linux. |
+| `WithForceRESP2` | Uses the RESP2 protocol. |
+| `WithProto` | Sets the preferred protocol, 2 or 3. |
+| `WithOnPush` | Receives the messages the server pushes. |
 <!-- end table -->
 
 TLS is not supported: a `rediss://` address is refused.

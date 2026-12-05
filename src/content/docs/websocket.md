@@ -22,40 +22,40 @@ One goroutine may read while another writes.
 
 | Method of `websocket.Conn` | What it does |
 |---|---|
-| `ReadMessage() (MessageType, []byte, error)` | Returns the next message, in a copy you may keep. |
-| `ReadMessageReuse() (MessageType, []byte, error)` | Returns the next message in a buffer the next read reuses. |
-| `ReadJSON(v any) error` | Reads a message and decodes it. |
-| `NextReader() (MessageType, io.Reader, error)` | Returns a reader over the next message. |
-| `WriteMessage(messageType MessageType, data []byte) error` | Sends a message. |
-| `WriteText(data []byte) error` | Sends a text message. |
-| `WriteBinary(data []byte) error` | Sends a binary message. |
-| `WriteJSON(v any) error` | Encodes a value and sends it. |
-| `NextWriter(messageType MessageType) (io.WriteCloser, error)` | Returns a writer for one message. Close it to send. |
-| `WritePreparedMessage(pm *PreparedMessage) error` | Sends a message encoded once for many connections. |
-| `WritePing(data []byte) error` | Sends a ping. |
-| `WriteControl(messageType int, data []byte, deadline time.Time) error` | Sends a control frame by a deadline. |
-| `GracefulClose(code int, text string) error` | Sends a close frame and waits for the answer. |
-| `Close() error` | Closes the connection. |
-| `Context() context.Context` | Returns a context that is cancelled when the connection ends. |
-| `Param(key string) string` | Returns a route parameter of the upgrade request. |
-| `Query(key string) string` | Returns a query value of the upgrade request. |
-| `Header(key string) string` | Returns a header of the upgrade request. |
-| `Locals(key string) any` | Returns a value stored on the connection. |
-| `SetLocals(key string, val any)` | Stores a value on the connection. |
-| `Subprotocol() string` | Returns the negotiated subprotocol. |
-| `IP() string` | Returns the peer address without the port. |
-| `RemoteAddr() net.Addr` | Returns the peer address. |
-| `LocalAddr() net.Addr` | Returns the local address. |
-| `SetReadLimit(limit int64)` | Changes the largest message for this connection. |
-| `SetReadDeadline(t time.Time) error` | Sets a read deadline on `Std`. |
-| `SetWriteDeadline(t time.Time) error` | Sets a write deadline. |
-| `SetPingHandler(h func(data []byte) error)` | Replaces the answer to a ping. |
-| `SetPongHandler(h func(data []byte) error)` | Is called for each pong. |
-| `SetCloseHandler(h func(code int, text string) error)` | Is called for a close frame. |
-| `EnableWriteCompression(enable bool)` | Turns compression of later writes on or off. |
-| `SetCompressionLevel(level int) error` | Sets the compression level. |
-| `BackpressureDropped() uint64` | Returns the number of inbound chunks dropped. |
-| `NetConn() net.Conn` | Returns the `net.Conn`, which is `nil` on the Linux engines. |
+| `ReadMessage` | Returns the next message, in a copy you may keep. |
+| `ReadMessageReuse` | Returns the next message in a buffer the next read reuses. |
+| `ReadJSON` | Reads a message and decodes it. |
+| `NextReader` | Returns a reader over the next message. |
+| `WriteMessage` | Sends a message. |
+| `WriteText` | Sends a text message. |
+| `WriteBinary` | Sends a binary message. |
+| `WriteJSON` | Encodes a value and sends it. |
+| `NextWriter` | Returns a writer for one message. Close it to send. |
+| `WritePreparedMessage` | Sends a message encoded once for many connections. |
+| `WritePing` | Sends a ping. |
+| `WriteControl` | Sends a control frame by a deadline. |
+| `GracefulClose` | Sends a close frame and waits for the answer. |
+| `Close` | Closes the connection. |
+| `Context` | Returns a context that is cancelled when the connection ends. |
+| `Param` | Returns a route parameter of the upgrade request. |
+| `Query` | Returns a query value of the upgrade request. |
+| `Header` | Returns a header of the upgrade request. |
+| `Locals` | Returns a value stored on the connection. |
+| `SetLocals` | Stores a value on the connection. |
+| `Subprotocol` | Returns the negotiated subprotocol. |
+| `IP` | Returns the peer address without the port. |
+| `RemoteAddr` | Returns the peer address. |
+| `LocalAddr` | Returns the local address. |
+| `SetReadLimit` | Changes the largest message for this connection. |
+| `SetReadDeadline` | Sets a read deadline on `Std`. |
+| `SetWriteDeadline` | Sets a write deadline. |
+| `SetPingHandler` | Replaces the answer to a ping. |
+| `SetPongHandler` | Is called for each pong. |
+| `SetCloseHandler` | Is called for a close frame. |
+| `EnableWriteCompression` | Turns compression of later writes on or off. |
+| `SetCompressionLevel` | Sets the compression level. |
+| `BackpressureDropped` | Returns the number of inbound chunks dropped. |
+| `NetConn` | Returns the `net.Conn`, which is `nil` on the Linux engines. |
 <!-- end table -->
 
 > A connection is never closed for being idle unless you set `IdleTimeout`. On the Linux engines `SetReadDeadline` returns `nil` and does nothing.
@@ -105,19 +105,19 @@ A `Hub` holds connections and sends one message to all of them:
 
 | Method of `websocket.Hub` | What it does |
 |---|---|
-| `Register(c *Conn) func()` | Adds a connection. Defer the function it returns. |
-| `Broadcast(messageType MessageType, data []byte) (delivered int, err error)` | Sends a message to every connection. |
-| `BroadcastPrepared(pm *PreparedMessage) (int, error)` | Sends a message you encoded before. |
-| `BroadcastFilter(messageType MessageType, data []byte, pred func(*Conn) bool) (int, error)` | Sends to the connections your function selects. |
-| `Len() int` | Returns the number of connections. |
-| `Close()` | Closes every connection in the hub. |
+| `Register` | Adds a connection. Defer the function it returns. |
+| `Broadcast` | Sends a message to every connection. |
+| `BroadcastPrepared` | Sends a message you encoded before. |
+| `BroadcastFilter` | Sends to the connections your function selects. |
+| `Len` | Returns the number of connections. |
+| `Close` | Closes every connection in the hub. |
 <!-- end table -->
 
 <!-- table: hub-config -->
 
 | `websocket.HubConfig` field | Default | What it does |
 |---|---|---|
-| `OnSlowConn` | `func(c *Conn, err error) HubPolicy` | Decides what happens to a connection a write fails on. Without it the connection is closed. |
+| `OnSlowConn` | function | Decides what happens to a connection a write fails on. Without it the connection is closed. |
 | `MaxConcurrency` | `int` | Limits the writes in progress at once. Zero means four per CPU. |
 <!-- end table -->
 

@@ -11,7 +11,8 @@ import (
 )
 
 func main() {
-	dsn := flag.String("dsn", "postgres://postgres:docs@localhost:5432/postgres?sslmode=disable", "database")
+	const local = "postgres://postgres:docs@localhost:5432/postgres"
+	dsn := flag.String("dsn", local, "database to connect to")
 	flag.Parse()
 
 	pool, err := postgres.Open(*dsn)
@@ -21,7 +22,8 @@ func main() {
 	defer pool.Close()
 
 	var sum int
-	err = pool.QueryRow(context.Background(), "SELECT $1::int + $2::int", 2, 3).Scan(&sum)
+	ctx := context.Background()
+	err = pool.QueryRow(ctx, "SELECT $1::int + $2::int", 2, 3).Scan(&sum)
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -1,13 +1,12 @@
 // Command docsgen writes the option and method tables of the documentation
 // pages from the celeris source that examples/go.mod pins.
 //
-// Each tables/<page>.json lists the tables of one page. The names, signatures
-// and types come from the source. The one-line descriptions come from the JSON.
-// It is an error if
+// Each tables/<page>.json lists the tables of one page. The names (and the types
+// of struct fields) come from the source. The one-line descriptions come from
+// the JSON. Tables hold no signatures. It is an error if
 //
 //   - an exported method or field that a table selects has no row,
 //   - a row names something the source does not have,
-//   - rows sharing one line do not have the same signature,
 //   - a stated default is neither in the field's doc comment ("Default: x")
 //     nor in the source line the row pins, or the pinned line is gone.
 //
@@ -55,7 +54,7 @@ type spec struct {
 
 type row struct {
 	Name    string   `json:"name"`
-	Same    []string `json:"same,omitempty"` // others with the same signature
+	Same    []string `json:"same,omitempty"` // others described by the same line
 	Default string   `json:"default,omitempty"`
 	// Pin is the line of the source that sets the default, for a field whose
 	// doc comment does not state it.
@@ -316,14 +315,12 @@ func render(src *source, s spec) (string, error) {
 
 	covered := map[string]bool{}
 	for _, r := range s.Rows {
-		first, ok := members[r.Name]
+		first := members[r.Name]
+		names := "`" + strings.Join(append([]string{r.Name}, r.Same...), "`, `") + "`"
 		for _, name := range append([]string{r.Name}, r.Same...) {
-			m, found := members[name]
+			_, found := members[name]
 			if !found || !selected[name] {
 				return "", fmt.Errorf("row %s: the source has no such member in this selection", name)
-			}
-			if ok && m.signature != first.signature {
-				return "", fmt.Errorf("row %s: %s does not have the signature %s", r.Name, name, first.signature)
 			}
 			if covered[name] {
 				return "", fmt.Errorf("%s has two rows", name)
@@ -342,9 +339,9 @@ func render(src *source, s spec) (string, error) {
 			case r.Default != "":
 				value = "`" + r.Default + "`"
 			}
-			line("`"+r.Name+first.signature+"`", value, r.Text)
+			line(names, value, r.Text)
 		case s.Methods != "" || s.Funcs != "":
-			line("`"+r.Name+first.signature+"`", r.Text)
+			line(names, r.Text)
 		case defaults:
 			if err := checkDefault(src.dir, r, first.doc); err != nil {
 				return "", fmt.Errorf("row %s: %w", r.Name, err)
@@ -362,7 +359,11 @@ func render(src *source, s spec) (string, error) {
 			}
 			line("`"+r.Name+"`", value, r.Text)
 		default:
-			line("`"+r.Name+"`", "`"+first.signature+"`", r.Text)
+			kind := "`" + first.signature + "`"
+			if strings.HasPrefix(first.signature, "func") {
+				kind = "function" // the signature is in the API reference
+			}
+			line(names, kind, r.Text)
 		}
 	}
 	var missing []string

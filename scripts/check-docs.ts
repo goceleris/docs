@@ -16,9 +16,10 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { parseMeta, readInclude } from "../src/lib/includes";
+import { expandIncludes, parseMeta, readInclude } from "../src/lib/includes";
 import { handWrittenOptionTables, lintPage } from "./docs-style";
 import { startServices } from "./docs-services";
+import { checkPhone } from "./docs-phone";
 
 const ROOT = resolve(import.meta.dir, "..");
 const EXAMPLES = join(ROOT, "examples");
@@ -67,18 +68,33 @@ console.log(`celeris ${celeris}, go ${goVersion}, pages: ${pages.map((p) => p.na
 
 step(
 	"style",
-	pages.flatMap((p) => [...lintPage(p.markdown, { history: p.name === "upgrading" }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)),
+	pages.flatMap((p) => [...lintPage(p.markdown, { history: p.name === "upgrading", issues: p.name === "known-limits" || p.name === "memcached-behavior" }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)),
 	"no findings",
 );
 
 let includes = 0;
 const unresolved: string[] = [];
+const wide: string[] = [];
+const unlinked: string[] = [];
 for (const p of pages) {
 	for (const [, meta] of p.markdown.matchAll(/^```\w+[ \t]+(file=.*)$/gm)) {
 		const include = parseMeta(meta)!;
 		try {
-			readInclude(include.file, include.region);
+			const shown = readInclude(include.file, include.region);
 			includes++;
+			for (const l of shown.split("\n")) if (l.length > 80) wide.push(`${p.name}.md, ${include.file}: ${l.length} columns: ${l.trim().slice(0, 60)}`);
+			// A page whose code imports a driver or a middleware says so and links
+			// to the package's reference.
+			if (include.file.endsWith(".go")) {
+				const source = readFileSync(join(EXAMPLES, include.file), "utf8");
+				for (const [, pkg] of source.matchAll(/"github\.com\/goceleris\/celeris\/((?:driver|middleware)\/[\w/]+)"/g)) {
+					const own = pkg.split("/").pop()!;
+					if (!shown.includes(`${own}.`)) continue; // this block does not use it
+					const markdown = expandIncludes(p.markdown);
+					if (!markdown.includes(`github.com/goceleris/celeris/${pkg}`)) unlinked.push(`${p.name}.md uses ${pkg} and does not show its import path`);
+				}
+				if (/celeris\/(driver|middleware)\//.test(source) && !p.markdown.includes("](https://pkg.go.dev/github.com/goceleris/celeris/")) unlinked.push(`${p.name}.md has no link to the API reference`);
+			}
 		} catch (e) {
 			unresolved.push(`${p.name}.md: ${(e as Error).message}`);
 		}
@@ -86,6 +102,8 @@ for (const p of pages) {
 }
 process.chdir(ROOT);
 step("include", unresolved, `${includes} blocks come from files under examples/`);
+step("columns", [...new Set(wide)], "shown code is 80 columns at most");
+step("imports", [...new Set(unlinked)], "driver and middleware pages show the import path and link the reference");
 
 const moduleDir = run("go", ["list", "-m", "-f", "{{.Dir}}", "github.com/goceleris/celeris"]).out.trim();
 const libraryGo = moduleDir ? /^go (\S+)$/m.exec(readFileSync(join(moduleDir, "go.mod"), "utf8"))![1] : "unknown";
@@ -163,6 +181,11 @@ try {
 } finally {
 	services.stop();
 }
+
+// The built pages on a phone: no sideways scroll of the page and no clipped
+// table cell. Needs Chrome, which the CI runners have.
+const wrong = await checkPhone(ROOT, pages.map((p) => p.name));
+step("phone", wrong, `${pages.length} pages at 390 px: no sideways scroll, no clipped cell`);
 
 const squeeze = (s: string) => s.replace(/\s+/g, " ");
 const broken: string[] = [];

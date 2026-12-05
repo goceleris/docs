@@ -310,18 +310,53 @@
   /* Code reads as typed: no "!=" drawn as one sign, no fused "//". */
   font-variant-ligatures: none;
 }
-/* A page has at most one blockquote, and it is a warning. */
+/* A page has at most one blockquote, and it is a warning: lost data, a
+   security hole or a crash. */
+.prose blockquote {
+  border-left-color: var(--warn);
+  color: var(--text);
+}
 .prose blockquote::before {
-  content: "Note";
+  content: "Warning";
   display: block;
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
-  color: var(--text);
+  color: var(--warn);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-eyebrow);
 }
+/* On a phone a table stacks: each row is a block, each cell a line, and a cell
+   between the first and the description says which column it is. Nothing is
+   clipped and the table never scrolls. */
 @media (max-width: 760px) {
-  /* The description column stays readable and the table scrolls. */
-  .prose td:last-child {
-    min-width: 13rem;
+  .prose table,
+  .prose tbody,
+  .prose tr,
+  .prose td {
+    display: block;
+    width: 100%;
+  }
+  .prose table {
+    overflow-x: visible;
+  }
+  .prose thead {
+    display: none;
+  }
+  .prose tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .prose td {
+    border: 0;
+    padding: 2px 0;
+    overflow-wrap: anywhere;
+  }
+  .prose td code {
+    white-space: normal;
+  }
+  .prose td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--text-muted);
   }
 }
 .docs-nav .dir,

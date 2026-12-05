@@ -69,8 +69,8 @@ func TestBinaryProtocol(t *testing.T) {
 func TestAdd(t *testing.T) {
 	c := client(t, "DOCS_MEMCACHED")
 	_ = c.Delete(ctx, "lock")
-	first, err1 := ex.Add(ctx, c, "lock")
-	second, err2 := ex.Add(ctx, c, "lock")
+	first, err1 := ex.Claim(ctx, c, "lock")
+	second, err2 := ex.Claim(ctx, c, "lock")
 	if !first || second || err1 != nil || err2 != nil {
 		t.Error(first, second, err1, err2)
 	}
@@ -153,6 +153,61 @@ func TestZeroTTL(t *testing.T) {
 	}
 	if _, err := c.Get(ctx, "brief"); !errors.Is(err, memcached.ErrCacheMiss) {
 		t.Errorf("after its time to live: %v", err)
+	}
+}
+
+// What the method table says of each call.
+func TestMethods(t *testing.T) {
+	c := client(t, "DOCS_MEMCACHED")
+	set := func(key, value string) {
+		if err := c.Set(ctx, key, value, time.Minute); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = c.Delete(ctx, "m-gone")
+	set("m-a", "1")
+	got, err := c.GetMulti(ctx, "m-a", "m-gone")
+	if err != nil || len(got) != 1 || got["m-a"] != "1" {
+		t.Errorf("GetMulti: %v %v", got, err)
+	}
+	if err := c.Replace(ctx, "m-gone", "x", time.Minute); !errors.Is(err, memcached.ErrNotStored) {
+		t.Errorf("Replace of a missing key: %v", err)
+	}
+	item, err := c.Gets(ctx, "m-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	set("m-a", "2")
+	if ok, err := c.CAS(ctx, "m-a", "3", item.CAS, time.Minute); ok || !errors.Is(err, memcached.ErrCASConflict) {
+		t.Errorf("CAS with an old token: %t %v", ok, err)
+	}
+	if ok, err := c.CAS(ctx, "m-gone", "3", item.CAS, time.Minute); ok || !errors.Is(err, memcached.ErrCacheMiss) {
+		t.Errorf("CAS of a missing key: %t %v", ok, err)
+	}
+	if item, err = c.Gets(ctx, "m-a"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := c.CAS(ctx, "m-a", "3", item.CAS, time.Minute); !ok || err != nil {
+		t.Errorf("CAS: %t %v", ok, err)
+	}
+	if err := c.Append(ctx, "m-a", "9"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Prepend(ctx, "m-a", "8"); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := c.Get(ctx, "m-a"); v != "839" {
+		t.Errorf("Append and Prepend: %q", v)
+	}
+	set("m-n", "1")
+	if n, err := c.Decr(ctx, "m-n", 5); n != 0 || err != nil {
+		t.Errorf("Decr below zero: %d %v", n, err)
+	}
+	if err := c.Delete(ctx, "m-gone"); !errors.Is(err, memcached.ErrCacheMiss) {
+		t.Errorf("Delete of a missing key: %v", err)
+	}
+	if v, err := c.Version(ctx); v == "" || err != nil {
+		t.Errorf("Version: %q %v", v, err)
 	}
 }
 

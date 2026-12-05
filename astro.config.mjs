@@ -25,6 +25,32 @@ const includeExamples = {
   },
 };
 
+// Names the column of the cells a stacked table (see docs.css) would otherwise
+// leave unexplained: every cell but the first and the description.
+const labelCells = {
+  name: "label-table-cells",
+  element: {
+    filter: ["table"],
+    /**
+     * @param {any} table
+     * @param {any} ctx
+     */
+    visit(table, ctx) {
+      const elements = (node) => (node.children ?? []).filter((c) => c.type === "element");
+      const rows = elements(table).flatMap((section) => elements(section).map((row) => [section.tagName, row]));
+      const headers = rows.filter(([section]) => section === "thead").flatMap(([, row]) => elements(row).map((th) => ctx.textContent(th)));
+      for (const [section, row] of rows) {
+        if (section !== "tbody") continue;
+        elements(row).forEach((cell, i) => {
+          if (i > 0 && headers[i] && !["What it does", "Description"].includes(headers[i])) {
+            ctx.setProperty(cell, "dataLabel", headers[i]);
+          }
+        });
+      }
+    },
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   site: SITE_URL,
@@ -68,7 +94,7 @@ export default defineConfig({
     },
   ],
   markdown: {
-    processor: satteri({ mdastPlugins: [includeExamples] }),
+    processor: satteri({ mdastPlugins: [includeExamples], hastPlugins: [labelCells] }),
     // Dual syntax themes: github-dark by default (the dark shell), github-light
     // under [data-theme="light"]. defaultColor:"dark" makes the dark theme the
     // inline default; CSS swaps to the light vars in light mode. Shiki runs at

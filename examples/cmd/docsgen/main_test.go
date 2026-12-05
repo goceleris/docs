@@ -53,3 +53,20 @@ func TestRender(t *testing.T) {
 		}
 	}
 }
+
+// Members that share a line are listed by name, without signatures.
+func TestRenderNames(t *testing.T) {
+	dir := t.TempDir()
+	code := "package lib\n\ntype C struct{}\n\nfunc (C) Get(k string) string { return k }\n\nfunc (C) GetBytes(k []byte) []byte { return k }\n"
+	if err := os.WriteFile(filepath.Join(dir, "lib.go"), []byte(code), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	src, err := load(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := render(src, spec{Methods: "C", Headers: []string{"Method", "Does"}, Rows: []row{{Name: "Get", Same: []string{"GetBytes"}, Text: "t"}}})
+	if err != nil || !strings.Contains(got, "| `Get`, `GetBytes` | t |") || strings.Contains(got, "string") {
+		t.Errorf("%q %v", got, err)
+	}
+}

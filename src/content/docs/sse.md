@@ -20,14 +20,14 @@ Mark the route `Async`. Without it the stream holds an [event loop](/docs/engine
 
 | Method of `sse.Client` | What it does |
 |---|---|
-| `Send(e Event) error` | Sends an event. It returns an error once the stream has ended. Several goroutines may call it. |
-| `SendData(data string) error` | Sends an event that has only data. |
-| `SendComment(text string) error` | Sends a comment line, which browsers ignore. |
-| `Context() context.Context` | Returns a context that is cancelled when the stream ends. |
-| `LastEventID() string` | Returns the `Last-Event-ID` header the client sent. |
-| `Close() error` | Ends the stream. Later sends return an error. |
-| `QueueDepth() int` | Returns the number of events waiting to be written. |
-| `DroppedEvents() uint64` | Returns the number of events dropped for a slow client. |
+| `Send` | Sends an event. It returns an error once the stream has ended. Several goroutines may call it. |
+| `SendData` | Sends an event that has only data. |
+| `SendComment` | Sends a comment line, which browsers ignore. |
+| `Context` | Returns a context that is cancelled when the stream ends. |
+| `LastEventID` | Returns the `Last-Event-ID` header the client sent. |
+| `Close` | Ends the stream. Later sends return an error. |
+| `QueueDepth` | Returns the number of events waiting to be written. |
+| `DroppedEvents` | Returns the number of events dropped for a slow client. |
 <!-- end table -->
 
 An `Event` has these fields:

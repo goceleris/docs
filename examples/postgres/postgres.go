@@ -11,11 +11,14 @@ import (
 	"github.com/goceleris/celeris/driver/postgres"
 )
 
-// Query reads rows.
-func Query(ctx context.Context, pool *postgres.Pool, above int) ([]string, error) {
-	// docs:start query
+// docs:start query
+
+// namesAbove returns the names of the users with an id above the given one.
+func namesAbove(
+	ctx context.Context, pool *postgres.Pool, id int,
+) ([]string, error) {
 	rows, err := pool.QueryContext(ctx,
-		"SELECT name FROM users WHERE id > $1 ORDER BY id", above)
+		"SELECT name FROM users WHERE id > $1 ORDER BY id", id)
 	if err != nil {
 		return nil, err
 	}
@@ -29,33 +32,41 @@ func Query(ctx context.Context, pool *postgres.Pool, above int) ([]string, error
 		}
 		names = append(names, name)
 	}
-	return names, rows.Err() // always check
-	// docs:end query
+	return names, rows.Err() // an error can end the loop early
 }
 
-// One reads a single row.
-func One(ctx context.Context, pool *postgres.Pool, id int) (string, error) {
-	// docs:start row
+// docs:end query
+
+// docs:start row
+
+// nameOf returns "" when there is no such user.
+func nameOf(ctx context.Context, pool *postgres.Pool, id int) (string, error) {
 	var name string
-	err := pool.QueryRow(ctx, "SELECT name FROM users WHERE id = $1", id).Scan(&name)
+	row := pool.QueryRow(ctx, "SELECT name FROM users WHERE id = $1", id)
+	err := row.Scan(&name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
 	return name, err
-	// docs:end row
 }
 
-// Rename changes two rows or none.
-func Rename(ctx context.Context, pool *postgres.Pool, a, b int, name string) error {
-	// docs:start tx
+// docs:end row
+
+// docs:start tx
+
+// rename gives two users a new name, or neither of them.
+func rename(
+	ctx context.Context, pool *postgres.Pool, a, b int, name string,
+) error {
 	tx, err := pool.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback() // harmless after a Commit
+	defer tx.Rollback() // after a Commit it changes nothing
 
+	const update = "UPDATE users SET name = $1 WHERE id = $2"
 	for _, id := range []int{a, b} {
-		res, err := tx.ExecContext(ctx, "UPDATE users SET name = $1 WHERE id = $2", name, id)
+		res, err := tx.ExecContext(ctx, update, name, id)
 		if err != nil {
 			return err
 		}
@@ -64,61 +75,85 @@ func Rename(ctx context.Context, pool *postgres.Pool, a, b int, name string) err
 			return err
 		}
 		if n != 1 {
-			return errors.New("no such user") // the Rollback undoes the first
+			return errors.New("no such user") // the Rollback undoes both
 		}
 	}
 	return tx.Commit()
-	// docs:end tx
 }
 
-// Standard uses database/sql.
-func Standard(dsn string) (*sql.DB, error) {
-	// docs:start sql
-	// postgres.DriverName is registered by importing the package.
+// docs:end tx
+
+// docs:start sql
+
+// openDB returns a *sql.DB for code that asks for one.
+func openDB(dsn string) (*sql.DB, error) {
+	// Importing the package registers postgres.DriverName.
 	return sql.Open(postgres.DriverName, dsn)
-	// docs:end sql
 }
 
-// Load inserts many rows with COPY, then streams them back.
-func Load(ctx context.Context, pool *postgres.Pool, w io.Writer) (int64, error) {
-	// docs:start copy
+// docs:end sql
+
+// docs:start copy
+
+// load adds two users with COPY and writes the whole table to w.
+func load(
+	ctx context.Context, pool *postgres.Pool, w io.Writer,
+) (int64, error) {
 	n, err := pool.CopyFrom(ctx, "users", []string{"id", "name"},
 		postgres.CopyFromSlice([][]any{{100, "barbara"}, {101, "ken"}}))
 	if err != nil {
 		return 0, err
 	}
 	err = pool.CopyTo(ctx, "COPY users TO STDOUT", func(row []byte) error {
-		_, err := w.Write(row) // one line of text per row
+		_, err := w.Write(row) // one line of text for each row
 		return err
 	})
-	// docs:end copy
 	return n, err
 }
 
-// Server uses a pool from a handler.
-func Server(s *celeris.Server, dsn string) (func() error, error) {
-	// docs:start server
+// docs:end copy
+
+// The functions above, for the tests.
+var (
+	NamesAbove = namesAbove
+	NameOf     = nameOf
+	Rename     = rename
+	OpenDB     = openDB
+	Load       = load
+)
+
+// docs:start server
+
+func register(s *celeris.Server, dsn string) (*postgres.Pool, error) {
 	var pool *postgres.Pool
-	var err error
 	s.GET("/users/:id", func(c *celeris.Context) error {
-		id, badID := c.ParamInt("id")
-		if badID != nil {
+		id, parseErr := c.ParamInt("id")
+		if parseErr != nil {
 			return celeris.NewHTTPError(400, "id must be a number")
 		}
-		var name string
-		err := pool.QueryRow(c.Context(), "SELECT name FROM users WHERE id = $1", id).Scan(&name)
-		if errors.Is(err, sql.ErrNoRows) {
-			return celeris.NewHTTPError(404, "no such user")
-		}
+		name, err := nameOf(c.Context(), pool, id)
 		if err != nil {
 			return err
 		}
+		if name == "" {
+			return celeris.NewHTTPError(404, "no such user")
+		}
 		return c.JSON(200, map[string]string{"name": name})
-	}).UsesDriver() // waits for the database: keep it off the event loop
+	}).UsesDriver() // a query waits: keep it off the event loop
 
-	// Open after the routes are registered.
-	pool, err = postgres.Open(dsn, postgres.WithEngine(s))
-	// docs:end server
+	// Open the pool after registering the routes.
+	pool, err := postgres.Open(dsn, postgres.WithEngine(s))
+	if err != nil {
+		return nil, err
+	}
+	return pool, nil
+}
+
+// docs:end server
+
+// Server is register, for the tests.
+func Server(s *celeris.Server, dsn string) (func() error, error) {
+	pool, err := register(s, dsn)
 	if err != nil {
 		return nil, err
 	}
