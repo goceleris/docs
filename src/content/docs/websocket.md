@@ -7,7 +7,7 @@ order: 3
 
 `websocket.New` upgrades a request on its route and runs your `Handler` for the connection. The connection closes when `Handler` returns.
 
-{{beta middleware/websocket}}
+`middleware/websocket` {{beta}}
 
 ## A server
 
@@ -20,7 +20,7 @@ Import `github.com/goceleris/celeris/middleware/websocket`. A request that is no
 
 ## The connection
 
-One goroutine may read while another writes.
+One goroutine may read while others write, and any number of goroutines may write. A message is written whole, so messages from different goroutines never mix, and their order is not fixed. Only one goroutine may read.
 
 Signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/middleware/websocket).
 
@@ -50,6 +50,8 @@ Signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/ce
 | `SetPingHandler`, `SetPongHandler`, `SetCloseHandler` | Replace the default handling of control frames. |
 | `EnableWriteCompression`, `SetCompressionLevel` | Compression of later writes, when it was negotiated. |
 <!-- end table -->
+
+`NextWriter` is the exception: only one writer may be open at a time. A second `NextWriter` returns an error, and so does `WriteMessage` until the first writer is closed.
 
 > A connection is never closed for being idle unless you set `IdleTimeout`. On the Linux engines `SetReadDeadline` returns `nil` and does nothing.
 

@@ -7,7 +7,7 @@ order: 3
 
 This is Celeris's PostgreSQL driver.
 
-{{beta driver/postgres}}
+`driver/postgres` {{beta}}
 
 ## A first program
 

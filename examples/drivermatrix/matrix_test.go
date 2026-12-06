@@ -119,6 +119,10 @@ func TestMatrix(t *testing.T) {
 		t.Skip("the matrix runs on Linux: bun run check:docs does that in Docker")
 	}
 	version, dir := goList(t, "{{.Version}}"), goList(t, "{{.Dir}}")
+	if text, err := os.ReadFile(filepath.Join(dir, "PROVISIONAL")); err == nil {
+		// A library that is main plus reviewed pull requests, not a release.
+		version += " provisional " + strings.Fields(string(text))[0]
+	}
 	module := filepath.Join(t.TempDir(), "celeris")
 	if err := os.CopyFS(module, os.DirFS(dir)); err != nil {
 		t.Fatal(err)

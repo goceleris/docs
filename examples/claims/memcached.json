@@ -124,9 +124,9 @@
  {
   "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
   "tests": [
-   "memcached.TestFromAHandler"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "memcached.TestFromAHandler",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  },
  {
   "text": "Open it after you register the routes: it reads their settings once, as it opens.",

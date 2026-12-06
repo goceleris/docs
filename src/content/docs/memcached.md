@@ -7,7 +7,7 @@ order: 4
 
 This is Celeris's memcached client.
 
-{{beta driver/memcached}}
+`driver/memcached` {{beta}}
 
 ## A first program
 

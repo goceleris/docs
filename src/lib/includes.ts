@@ -61,8 +61,7 @@ function dedent(lines: string[]): string[] {
 }
 
 // Words several pages share live in one file, src/snippets/<name>.txt, and a page
-// writes {{name}} where they belong, or {{name argument}} when the text holds $1.
-// It is one edit to change them.
+// writes {{name}} where they belong. It is one edit to change them.
 const SNIPPETS = resolve(process.cwd(), "src/snippets");
 
 export function snippet(name: string): string {
@@ -73,9 +72,9 @@ export function snippet(name: string): string {
 	}
 }
 
-/** Fill every {{name}} and {{name argument}} of a Markdown source. */
+/** Fill every {{name}} of a Markdown source. */
 export function expandSnippets(markdown: string): string {
-	return markdown.replace(/\{\{(\w+)(?: ([^}]+))?\}\}/g, (_, name: string, argument?: string) => snippet(name).split("$1").join(argument ?? ""));
+	return markdown.replace(/\{\{(\w+)\}\}/g, (_, name: string) => snippet(name));
 }
 
 /** Fill every include fence of a Markdown source, for consumers of the raw text. */

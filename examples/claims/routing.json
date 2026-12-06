@@ -45,9 +45,9 @@
  {
   "text": "a static segment wins over `:name`, and `:name` wins over `*name`. The order of registration does not matter.",
   "tests": [
-   "routing.TestPrecedence"
-  ],
-  "contradicted_by": "behaviour.TestDefectStaticPrefixHidesParameter"
+   "routing.TestPrecedence",
+   "behaviour.TestStaticPrefixFallsBackToParameter"
+  ]
  },
  {
   "text": "| Request path | Result |",
@@ -155,9 +155,9 @@
  {
   "text": "On a group, `Async` and `Sync` apply to the routes registered after them. A route's own setting wins over its group's.",
   "tests": [
-   "routing.TestDispatch"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "routing.TestDispatch",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  },
  {
   "text": "The `Std` engine gives every request its own goroutine, so neither changes anything there.",
@@ -198,9 +198,9 @@
  {
   "text": "Mark a route that waits on a disk, a network or a lock as `Async`:",
   "tests": [
-   "routing.TestDispatch"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "routing.TestDispatch",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  },
  {
   "text": "| `Sync` |",
@@ -211,9 +211,9 @@
  {
   "text": "| `Async` |",
   "tests": [
-   "routing.TestDispatch"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "routing.TestDispatch",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  },
  {
   "text": "[`Config.AsyncHandlers`](/docs/configuration), `false` by default, changes the default for the whole server.",
@@ -225,14 +225,20 @@
  {
   "text": "`Use` on the returned route adds more middleware, which runs immediately before the handler.",
   "tests": [
-   "routing.TestMiddlewareOrder"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingStalesRouteHandle"
+   "routing.TestMiddlewareOrder",
+   "behaviour.TestRouteHandleSurvivesSibling"
+  ]
  },
  {
   "text": "Values are inserted as they are.",
   "tests": [
    "routing.TestNames"
+  ]
+ },
+ {
+  "text": "These panic too:\n\n- A repeated slash, as in `/a//b`.\n- A catch-all inside a segment, as in `/files/x*`.\n- Two routes that name one parameter position differently, as in `/users/:id` and `/users/:name/posts`.",
+  "tests": [
+   "routing.TestMorePanics"
   ]
  }
 ]

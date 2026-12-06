@@ -55,7 +55,7 @@ export function lintPage(markdown: string, allow: { history?: boolean; issues?: 
 			return;
 		}
 		if (fence) return;
-		if (/^\{\{\w+[^}]*\}\}$/.test(raw.trim())) return; // a status line: its words are linted as the snippet
+		if (/^`[^`]+` \{\{\w+\}\}$/.test(raw.trim())) return; // a status line: its words are linted as the snippet
 		if (raw.startsWith("## ")) heading = raw.slice(3).trim();
 		// Where a page may name issues, its warning may link the one that tracks it.
 		const issuesHere = allow.issues === true || (allow.issues === "limits" && (heading === "Known limits" || raw.startsWith(">")));

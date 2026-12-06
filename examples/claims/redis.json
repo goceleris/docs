@@ -83,9 +83,9 @@
  {
   "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
   "tests": [
-   "redis.TestFromAHandler"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "redis.TestFromAHandler",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  },
  {
   "text": "`go run .` prints the value, then the error for a missing key:",

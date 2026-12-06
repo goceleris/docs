@@ -56,6 +56,11 @@ func (m *matrixSet) rows(name, section string) ([]matrixRow, error) {
 			return nil, fmt.Errorf("go list: %w", err)
 		}
 		m.version = strings.TrimSpace(string(out))
+		if dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/goceleris/celeris").Output(); err == nil {
+			if text, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(dir)), "PROVISIONAL")); err == nil {
+				m.version += " provisional " + strings.Fields(string(text))[0]
+			}
+		}
 		m.records = map[string]*matrixRecord{}
 	}
 	rec := m.records[name]

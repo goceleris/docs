@@ -52,7 +52,7 @@ With the three routes above:
 | `/users/42/posts` | 404 |
 | `/users/42/` | 404 |
 | `//users//42` | `showUser`, because repeated slashes are collapsed |
-| `/files/` | `showFile`, with an empty `path` |
+| `/files/` | `showFile`, with `path` set to `/` |
 | `/files` | 404 |
 
 These patterns panic when you register them:
@@ -63,6 +63,12 @@ These patterns panic when you register them:
 | `/users/:` | `path contains empty parameter name` |
 | `/files/*` | `path contains empty catchAll name` |
 | `/files/*p/more` | `catchAll parameter must be the last path segment` |
+
+These panic too:
+
+- A repeated slash, as in `/a//b`.
+- A catch-all inside a segment, as in `/files/x*`.
+- Two routes that name one parameter position differently, as in `/users/:id` and `/users/:name/posts`.
 
 ## Path parameters
 

@@ -7,7 +7,7 @@ order: 2
 
 This is Celeris's Redis client.
 
-{{beta driver/redis}}
+`driver/redis` {{beta}}
 
 ## A first program
 

@@ -104,9 +104,9 @@
   "text": "Mark such a route `Async`:",
   "tests": [
    "routing.TestDispatch",
-   "core-concepts.TestBlocking"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "core-concepts.TestBlocking",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  },
  {
   "text": "`Std` gives every request its own goroutine, so the mark changes nothing there.",

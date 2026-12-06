@@ -113,7 +113,7 @@ func TestParameterAndCatchAll(t *testing.T) {
 			want{"GET", "/users/42/posts", 404, ""}, // a parameter matches one segment
 			want{"GET", "/users/", 404, ""},         // and not an empty one
 			want{"GET", "/files/img/a.png", 200, `showFile path="/img/a.png"`},
-			want{"GET", "/files/", 200, `showFile path=""`},
+			want{"GET", "/files/", 200, `showFile path="/"`},
 			want{"GET", "/files", 404, ""},
 		)
 	})
@@ -457,8 +457,8 @@ func TestPageRequestPathTable(t *testing.T) {
 			switch result := row[1]; {
 			case result == "404":
 				status = 404
-			case result == "`showFile`, with an empty `path`":
-				body = `showFile path=""`
+			case result == "`showFile`, with `path` set to `/`":
+				body = `showFile path="/"`
 			case strings.HasPrefix(result, "`show"):
 				body = strings.Split(result, "`")[1]
 			default:
@@ -481,6 +481,29 @@ func TestPagePanicTable(t *testing.T) {
 				}
 			}()
 			celeris.New(celeris.Config{}).GET(pattern, h)
+		}()
+	}
+}
+
+// "These panic too: a repeated slash, a catch-all inside a segment, and two routes
+// that name one parameter position differently."
+func TestMorePanics(t *testing.T) {
+	h := func(c *celeris.Context) error { return nil }
+	for name, register := range map[string]func(*celeris.Server){
+		"repeated slash":         func(s *celeris.Server) { s.GET("/a//b", h) },
+		"catch-all in a segment": func(s *celeris.Server) { s.GET("/files/x*", h) },
+		"two names": func(s *celeris.Server) {
+			s.GET("/users/:id", h)
+			s.GET("/users/:name/posts", h)
+		},
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s did not panic", name)
+				}
+			}()
+			register(celeris.New(celeris.Config{}))
 		}()
 	}
 }

@@ -16,3 +16,8 @@ require (
 	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
 )
+
+// Provisional: celeris main plus the pull requests reviewed clear and not yet merged,
+// exported by hand to .celeris-provisional (see its PROVISIONAL file). Remove this
+// line, and go get the merge commit, when they have merged.
+replace github.com/goceleris/celeris => ../.celeris-provisional

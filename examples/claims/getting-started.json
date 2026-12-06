@@ -85,8 +85,8 @@
  {
   "text": "On Linux, mark a handler that blocks as [`Async`]",
   "tests": [
-   "routing.TestDispatch"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "routing.TestDispatch",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  }
 ]

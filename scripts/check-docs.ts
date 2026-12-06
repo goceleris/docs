@@ -14,7 +14,7 @@
 // Needs Go and Docker: for the servers the data pages are tested against, and
 // on macOS or Windows for the Linux engines.
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expandIncludes, expandSnippets, parseMeta, readInclude } from "../src/lib/includes";
 import { handWrittenOptionTables, lintPage } from "./docs-style";
@@ -66,11 +66,18 @@ function run(cmd: string, args: string[], extra: Record<string, string> = {}) {
 }
 
 console.log(`celeris ${celeris}, go ${goVersion}, pages: ${pages.map((p) => p.name).join(", ")}\n`);
+// A replace line points the examples at a library that is not a release.
+const replaced = /^replace github\.com\/goceleris\/celeris => (\S+)$/m.exec(gomod)?.[1];
+if (replaced) {
+	const label = join(EXAMPLES, replaced, "PROVISIONAL");
+	const lines = existsSync(label) ? readFileSync(label, "utf8").trim().split("\n") : ["missing: " + label];
+	console.log(`PROVISIONAL PIN: the library is ${lines.join("; ")}\n`);
+}
 
 step(
 	"style",
 	pages.flatMap((p) => [...lintPage(p.raw, { history: p.name === "upgrading", issues: p.name === "known-limits" || (["memcached-behavior", "postgres-types", "redis-replies"].includes(p.name) && "limits") }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)).concat(
-		readdirSync(join(ROOT, "src/snippets")).flatMap((f) => lintPage(`---\ndescription: A snippet.\n---\n\n${expandSnippets(`{{${f.replace(/\.txt$/, "")} an/argument}}`)}\n`).filter((x) => !x.rule.startsWith("opening: the first code block")).map((x) => `snippets/${f}: ${x.rule}: ${x.text}`)),
+		readdirSync(join(ROOT, "src/snippets")).flatMap((f) => lintPage(`---\ndescription: A snippet.\n---\n\n${expandSnippets(`\`a/name\` {{${f.replace(/\.txt$/, "")}}}`)}\n`).filter((x) => !x.rule.startsWith("opening: the first code block")).map((x) => `snippets/${f}: ${x.rule}: ${x.text}`)),
 	),
 	"no findings",
 );

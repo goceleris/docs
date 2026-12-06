@@ -1,8 +1,10 @@
 package chat_test
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"runtime/debug"
 	"sync"
@@ -226,3 +228,101 @@ func TestGCPercent(t *testing.T) {
 	}
 	t.Errorf("after: %d, was %d", read(), before)
 }
+
+// "A message is written whole, so messages from different goroutines never mix."
+func TestConcurrentWritersDoNotMix(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", websocket.New(websocket.Config{Handler: func(c *websocket.Conn) {
+				var wg sync.WaitGroup
+				for i := range 8 {
+					wg.Go(func() {
+						for range 25 {
+							_ = c.WriteBinary(bytes.Repeat([]byte{byte('a' + i)}, 64<<10))
+						}
+					})
+				}
+				wg.Wait()
+				_, _, _ = c.ReadMessage()
+			}}))
+		})
+		ws := dial(t, addr, "/")
+		for n := range 200 {
+			op, got, err := ws.Read()
+			if err != nil || op != 2 || len(got) != 64<<10 || len(bytes.Trim(got, string(got[:1]))) != 0 {
+				t.Fatalf("message %d: opcode %d, %d bytes, %v", n, op, len(got), err)
+			}
+		}
+	})
+}
+
+// "A pinging client and a writing handler do not disturb each other": the
+// pooled write buffer case, on every engine.
+func TestPingsWhileWriting(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", websocket.New(websocket.Config{WriteBufferPool: &bufferPool{}, Handler: func(c *websocket.Conn) {
+				for range 200 {
+					_ = c.WriteText([]byte("x"))
+				}
+				_, _, _ = c.ReadMessage()
+			}}))
+		})
+		ws := dial(t, addr, "/")
+		for range 50 {
+			_ = ws.Send(harness.Ping, []byte("p"))
+		}
+		texts, pongs := 0, 0
+		for texts < 200 || pongs < 50 {
+			op, _, err := ws.Read()
+			if err != nil {
+				t.Fatalf("after %d texts and %d pongs: %v", texts, pongs, err)
+			}
+			switch op {
+			case harness.Text:
+				texts++
+			case harness.Pong:
+				pongs++
+			}
+		}
+	})
+}
+
+// "Only one writer from NextWriter can be open at a time. A second NextWriter
+// returns an error, and so does WriteMessage until the first writer is closed."
+func TestNextWriterOneAtATime(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", websocket.New(websocket.Config{Handler: func(c *websocket.Conn) {
+				first, err := c.NextWriter(websocket.TextMessage)
+				if err != nil {
+					return
+				}
+				_, second := c.NextWriter(websocket.TextMessage)
+				whole := c.WriteText([]byte("whole"))
+				_, _ = first.Write([]byte("in pieces"))
+				_ = first.Close()
+				after := c.WriteText([]byte("after"))
+				_ = c.WriteText([]byte(fmt.Sprintf("second=%t whole=%t after=%t", second != nil, whole != nil, after == nil)))
+			}}))
+		})
+		ws := dial(t, addr, "/")
+		expect(t, ws, harness.Text, "in pieces") // the first fragment
+		expect(t, ws, 0, "")                     // Close ends the message
+		expect(t, ws, harness.Text, "after")
+		expect(t, ws, harness.Text, "second=true whole=true after=true")
+	})
+}
+
+// bufferPool is the smallest BufferPool.
+type bufferPool struct{ p sync.Pool }
+
+func (b *bufferPool) Get(dst io.Writer) *bufio.Writer {
+	if w, ok := b.p.Get().(*bufio.Writer); ok {
+		w.Reset(dst)
+		return w
+	}
+	return bufio.NewWriterSize(dst, 4096)
+}
+
+func (b *bufferPool) Put(w *bufio.Writer) { b.p.Put(w) }

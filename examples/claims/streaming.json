@@ -39,9 +39,9 @@
  {
   "text": "Mark the route `Async`.",
   "tests": [
-   "streaming.TestStreamArrivesAsItIsSent"
-  ],
-  "contradicted_by": "behaviour.TestDefectSiblingDropsAsync"
+   "streaming.TestStreamArrivesAsItIsSent",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
  },
  {
   "text": "`WriteTimeout` does not cut a detached stream that the client keeps reading.",
