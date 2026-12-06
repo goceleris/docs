@@ -13,6 +13,8 @@ permessage-deflate compression. The same `Handler` runs unchanged whether you're
 on a native engine (epoll/io_uring) or the std engine — only the I/O plumbing
 underneath differs.
 
+WebSocket (middleware/websocket, including the Hub) is in beta: it is tested and usable, and its API or behaviour may still change in a minor release; the release notes list every such change.
+
 Import it as:
 
 ```go

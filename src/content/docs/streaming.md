@@ -16,7 +16,7 @@ This guide covers the streaming primitives only. Two protocols built on top of t
 have dedicated pages — read those instead if you want a higher-level API:
 
 - [Server-Sent Events](/docs/sse) — one-way `text/event-stream` with replay support.
-- [WebSocket](/docs/websocket) — full-duplex framed connections with a fan-out hub.
+- [WebSocket](/docs/websocket) (beta) — full-duplex framed connections with a fan-out hub.
 
 ## When you need streaming
 
@@ -468,7 +468,7 @@ Use raw `StreamWriter` for custom protocols or one-off chunked responses.
 ## Related pages
 
 - [Server-Sent Events](/docs/sse) — higher-level `text/event-stream` API.
-- [WebSocket](/docs/websocket) — full-duplex framed connections.
+- [WebSocket](/docs/websocket) (beta) — full-duplex framed connections.
 - [Engines](/docs/engines) — which engine is active and what `EngineSupportsAsyncDetach`
   reflects.
 - [Sending responses](/docs/responses) — the non-streaming response writers.

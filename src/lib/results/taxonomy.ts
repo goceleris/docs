@@ -35,8 +35,9 @@ export const CATEGORY_META: Record<ScenarioCategory, CategoryMeta> = {
   static: { display: "Static", order: 1 },
   concurrency: { display: "Concurrency", order: 2 },
   driver: { display: "Driver", order: 3 },
-  streaming: { display: "Streaming", order: 4 },
-  tls: { display: "TLS", order: 5 },
+  websocket: { display: "WebSocket (beta)", order: 4 },
+  streaming: { display: "Streaming", order: 5 },
+  tls: { display: "TLS", order: 6 },
 };
 
 interface AdapterOverlay {
@@ -184,7 +185,8 @@ export function buildAdapterMeta(sr: RawServerResult): AdapterMeta {
 /** Scenario category from id (anchored to probatorium scenario naming). */
 export function scenarioCategory(id: string): ScenarioCategory {
   if (id.startsWith("driver-")) return "driver";
-  if (id.startsWith("ws-") || id.startsWith("sse-")) return "streaming";
+  if (id.startsWith("ws-")) return "websocket"; // WebSocket is beta: its rows are their own group, beside the headline count
+  if (id.startsWith("sse-")) return "streaming";
   if (id.startsWith("tls-")) return "tls";
   if (id.startsWith("auto-mix")) return "concurrency";
   if (/-\d+c$/.test(id)) return "concurrency"; // any -<N>c connection sweep

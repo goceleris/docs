@@ -158,7 +158,8 @@ describe("taxonomy", () => {
     expect(scenarioCategory("get-simple-1024c")).toBe("concurrency");
     expect(scenarioCategory("auto-mix-111")).toBe("concurrency");
     expect(scenarioCategory("driver-pg-read")).toBe("driver");
-    expect(scenarioCategory("ws-echo")).toBe("streaming");
+    expect(scenarioCategory("ws-echo")).toBe("websocket");
+    expect(scenarioCategory("ws-hub-broadcast-128")).toBe("websocket");
     expect(scenarioCategory("sse-fanout-128")).toBe("streaming");
     expect(scenarioCategory("tls-get-json")).toBe("tls");
   });

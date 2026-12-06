@@ -299,6 +299,7 @@ export type ScenarioCategory =
   | "static"
   | "concurrency"
   | "driver"
+  | "websocket"
   | "streaming"
   | "tls";
 

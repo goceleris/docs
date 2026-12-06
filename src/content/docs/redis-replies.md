@@ -7,7 +7,7 @@ order: 4
 
 This page lists how the celeris Redis driver (`driver/redis`) returns each kind of reply from the server, so you can check what to expect from `Do` and from the typed helpers. For how to create a client and the rest of the driver, see [Stores and database drivers](/docs/data-stores).
 
-The PostgreSQL, Redis and memcached clients are in beta: the exported API of the driver packages stays under the compatibility check, but behaviour fixes (what a value scans to, which cases return an error) may land in minor releases and are listed in the release notes.
+The Redis driver is in beta: it is tested and usable, and its API or behaviour may still change in a minor release; the release notes list every such change.
 
 The client speaks RESP3 by default and falls back to RESP2 when the server does not support it or when you pass `WithForceRESP2()`. Some replies exist only on RESP3 (a double, a boolean, a big number); on RESP2 the server sends the same data in a simpler form, and the tables show both.
 

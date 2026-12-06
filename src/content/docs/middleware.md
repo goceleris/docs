@@ -491,7 +491,7 @@ Details: [Rate limiting and resilience](/docs/middleware-traffic).
 
 Details: [Compression, caching, and content](/docs/middleware-content).
 
-> For streaming endpoints (`sse`, `websocket`) see [Streaming](/docs/streaming) —
+> For streaming endpoints (`sse`, `websocket` (beta)) see [Streaming](/docs/streaming) —
 > those handlers detach the connection and have their own dispatch rules.
 
 ## net/http compatibility
@@ -644,5 +644,5 @@ And the related guides:
 - [Responses](/docs/responses) — returning errors, `NewHTTPError`, and how `OnError`
   formats the final response.
 - [Static files](/docs/static-files) — the `static` middleware and `Server.Static`.
-- [Streaming](/docs/streaming) — `sse` and `websocket`, which detach the connection.
+- [Streaming](/docs/streaming) — `sse` and `websocket` (beta), which detach the connection.
 - [Engines](/docs/engines) — the async/sync dispatch model that surrounds the chain.

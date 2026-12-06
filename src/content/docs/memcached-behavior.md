@@ -7,7 +7,7 @@ order: 5
 
 This page lists what the celeris memcached driver (`driver/memcached`) does at the edges of its API: which values and keys it accepts, what each command returns for a key that is not there, and where the text and binary protocols behave the same. For how to create a client and the rest of the driver, see [Stores and database drivers](/docs/data-stores).
 
-The PostgreSQL, Redis and memcached clients are in beta: the exported API of the driver packages stays under the compatibility check, but behaviour fixes (what a value scans to, which cases return an error) may land in minor releases and are listed in the release notes.
+The memcached driver is in beta: it is tested and usable, and its API or behaviour may still change in a minor release; the release notes list every such change.
 
 Memcached stores bytes, so there is no list of column types here; the rows are behaviors. Every row was checked on both the text protocol (the default) and the binary protocol (`WithProtocol`).
 

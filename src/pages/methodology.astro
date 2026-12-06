@@ -31,7 +31,8 @@ const families = [
   { n: "Static", d: "GET and POST across small-to-1 MB bodies, JSON encoding, connection churn and h2c.", icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>' },
   { n: "Concurrency", d: "1 → 1024 concurrent connections on the hottest GET paths.", icon: '<path d="M3 12h4l3 8 4-16 3 8h4"/>' },
   { n: "Driver", d: "Postgres (read · range · write · tx), Redis (get · set · pipeline), memcached and session read/write — all on the event loop.", icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>' },
-  { n: "Streaming", d: "WebSocket echo, large-frame echo and hub broadcast (128 / 1024), plus SSE fan-out.", icon: '<path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>' },
+  { n: "WebSocket (beta)", d: "Echo, large-frame echo and hub broadcast (128 / 1024). WebSocket is in beta, so these rows are their own group and are not in the plaintext GET headline ranking.", icon: '<path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>' },
+  { n: "Streaming", d: "SSE fan-out (128 / 1024).", icon: '<path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>' },
 ];
 
 const checks = [

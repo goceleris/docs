@@ -7,7 +7,7 @@ order: 3
 
 This page lists what the celeris PostgreSQL driver (`driver/postgres`) can read from a column and what it accepts as a query argument, so you can check a type before you rely on it. For how to open a connection and the rest of the driver, see [Stores and database drivers](/docs/data-stores).
 
-The PostgreSQL, Redis and memcached clients are in beta: the exported API of the driver packages stays under the compatibility check, but behaviour fixes (what a value scans to, which cases return an error) may land in minor releases and are listed in the release notes.
+The PostgreSQL driver is in beta: it is tested and usable, and its API or behaviour may still change in a minor release; the release notes list every such change.
 
 The driver has two ways to run a query: through `database/sql` (`sql.Open("celeris-postgres", dsn)`) and through the native `Pool` (`postgres.Open`). Both are covered below. Where they differ, the table says so.
 
