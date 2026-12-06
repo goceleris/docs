@@ -30,6 +30,21 @@ func readOrder(
 
 // docs:end scan
 
+// docs:start null
+
+func readNote(
+	ctx context.Context, pool *postgres.Pool, id int,
+) (*string, sql.NullTime, error) {
+	var note *string         // nil for NULL
+	var created sql.NullTime // Valid is false for NULL
+	err := pool.QueryRow(ctx,
+		"SELECT note, created FROM orders WHERE id = $1", id,
+	).Scan(&note, &created)
+	return note, created, err
+}
+
+// docs:end null
+
 // docs:start array
 
 func readTags(
@@ -90,6 +105,7 @@ func addOrder(
 // The functions above, for the tests.
 var (
 	ReadOrder   = readOrder
+	ReadNote    = readNote
 	ReadTags    = readTags
 	ReadAddress = readAddress
 	AddOrder    = addOrder

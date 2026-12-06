@@ -5,7 +5,9 @@ group: Data & Integration
 order: 2
 ---
 
-This is Celeris's Redis client. `driver/redis` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.
+This is Celeris's Redis client.
+
+{{beta driver/redis}}
 
 ## A first program
 

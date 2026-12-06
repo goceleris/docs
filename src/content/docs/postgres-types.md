@@ -37,9 +37,14 @@ The table gives the type in `any` and the other destinations that work:
 
 A `jsonb` column reads into a `string` as JSON text, and into `any` as the same text in a `[]byte`. A `char(n)` value keeps its padding spaces. Dates and timestamps come back in UTC.
 
-For a column that can be NULL, scan into the matching `sql.Null*` type, such as `sql.NullInt64` or `sql.NullString`. A NULL `bytea` leaves a `[]byte` nil.
+> On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error, where `database/sql` returns an error. Tracked in [celeris#1558](https://github.com/goceleris/celeris/issues/1558).
 
-> On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error. `database/sql` returns an error. Scan a column that can be NULL into a `sql.Null*` type.
+To tell NULL from zero on `Pool`, scan into a pointer or into the matching `sql.Null*` type:
+
+```go file=postgrestypes/types.go region=null
+```
+
+Both work through `database/sql` too, and a NULL `bytea` leaves a `[]byte` nil.
 
 A `numeric` scans into `*float64` through `database/sql` and is an error on `Pool`.
 
@@ -68,7 +73,7 @@ The driver has no decoder for `time`, `timetz`, `interval`, `numeric[]`, `date[]
 
 <!-- end table -->
 
-Others, such as `money`, `point` and the range types, have no decoder either. Cast such a column to text in the query, and it reads into a `string`:
+Cast such a column to text in the query, and it reads into a `string`:
 
 ```go file=postgrestypes/types.go region=cast
 ```

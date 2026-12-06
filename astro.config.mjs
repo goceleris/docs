@@ -4,7 +4,7 @@ import mdx from "@astrojs/mdx";
 import preact from "@astrojs/preact";
 import sitemap from "@astrojs/sitemap";
 import { satteri } from "@astrojs/markdown-satteri";
-import { parseMeta, readInclude } from "./src/lib/includes.ts";
+import { expandSnippets, parseMeta, readInclude } from "./src/lib/includes.ts";
 import { labelCells } from "./src/lib/label-cells.ts";
 
 // Canonical site URL drives sitemap, canonical links and Open Graph absolute
@@ -23,6 +23,14 @@ const includeExamples = {
     if (!include) return;
     if (node.value.trim()) throw new Error(`docs include: the fence for ${include.file} is not empty`);
     ctx.setProperty(node, "value", readInclude(include.file, include.region));
+  },
+  /**
+   * Fills {{name}} with the sentence in src/snippets/name.txt.
+   * @param {{ value: string }} node
+   * @param {{ setProperty(node: object, key: "value", value: string): void }} ctx
+   */
+  text(node, ctx) {
+    if (node.value.includes("{{")) ctx.setProperty(node, "value", expandSnippets(node.value));
   },
 };
 

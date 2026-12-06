@@ -5,7 +5,9 @@ group: Data & Integration
 order: 3
 ---
 
-This is Celeris's PostgreSQL driver. `driver/postgres` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.
+This is Celeris's PostgreSQL driver.
+
+{{beta driver/postgres}}
 
 ## A first program
 

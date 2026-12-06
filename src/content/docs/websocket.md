@@ -7,6 +7,8 @@ order: 3
 
 `websocket.New` upgrades a request on its route and runs your `Handler` for the connection. The connection closes when `Handler` returns.
 
+{{beta middleware/websocket}}
+
 ## A server
 
 This route answers every message with itself:

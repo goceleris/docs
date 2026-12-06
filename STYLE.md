@@ -46,7 +46,7 @@ The bar is the documentation of Go, Django, Stripe, Tailwind CSS, PostgreSQL and
 - Bold or italics for emphasis. [S]
 - Dashes between clauses, semicolons, exclamation marks. [S]
 - Parentheses beyond 6 per 1,000 words. [S]
-- Source file paths, line numbers, internal package names, and issue numbers outside a list of known limits. [S]
+- Source file paths, line numbers, internal package names, and issue numbers outside a list of known limits or the warning it belongs to. [S]
 - History in reference text: "before v1.6", "previously". The upgrade guide is the place. [S]
 - Hedges: might, typically, generally, usually, probably, perhaps. [S]
 - Fillers and praise: simply, just, easily, note that, worth noting, under the hood, by design, powerful, seamless, robust. [S]

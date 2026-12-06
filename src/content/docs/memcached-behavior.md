@@ -27,6 +27,13 @@ Each call reports a missing key this way:
 
 `Add` of a key that exists returns `ErrNotStored`.
 
+## Timeouts and cancellation
+
+A call that outlives `WithTimeout` or its context's deadline returns an error that matches `context.DeadlineExceeded`. A canceled call returns one that matches `context.Canceled`:
+
+```go file=memcachedbehaviour/behaviour.go region=deadline
+```
+
 ## Server errors
 
 When the server refuses a command, the error is a `*memcached.MemcachedError`, and the client stays usable. `Msg` holds the server's text. The text protocol also sets `Kind`, and the binary protocol `Status`.

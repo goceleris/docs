@@ -103,5 +103,11 @@
   "tests": [
    "memcachedbehaviour.TestExpiry"
   ]
+ },
+ {
+  "text": "A call that outlives `WithTimeout` or its context's deadline returns an error that matches `context.DeadlineExceeded`. A canceled call returns one that matches `context.Canceled`:",
+  "tests": [
+   "memcachedbehaviour.TestTimeouts"
+  ]
  }
 ]

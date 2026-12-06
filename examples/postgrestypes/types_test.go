@@ -95,6 +95,10 @@ func TestExamples(t *testing.T) {
 	if tags, err := ex.ReadTags(ctx, pool, 1); err != nil || !slices.Equal(tags, []string{"new", "paid"}) {
 		t.Errorf("tags %q, %v", tags, err)
 	}
+	note, created, err := ex.ReadNote(ctx, pool, 1)
+	if err != nil || note != nil || !created.Valid {
+		t.Errorf("note %v, created %+v, %v", note, created, err)
+	}
 	if address, err := ex.ReadAddress(ctx, pool, 1); err != nil || address != "10.0.0.7/32" {
 		t.Errorf("address %q, %v", address, err)
 	}
@@ -287,6 +291,33 @@ func TestMoreArguments(t *testing.T) {
 		errSQL := db.QueryRowContext(ctx, query, arg).Scan(&b)
 		if errPool != nil || errSQL != nil || a != "5" || b != "5" {
 			t.Errorf("%s: %q %v, %q %v", query, a, errPool, b, errSQL)
+		}
+	}
+}
+
+// "On Pool, a pointer destination is nil for NULL, and a sql.Null* destination
+// has Valid false. Both hold the value otherwise."
+func TestPoolTellsNullApart(t *testing.T) {
+	pool, db := open(t)
+	for _, args := range [][]any{nil, {1}} {
+		where := ""
+		if args != nil {
+			where = " WHERE $1::int = 1"
+		}
+		for _, value := range []string{"NULL", "0"} {
+			pointer := new(int64)
+			var nullable sql.NullInt64
+			errPointer := pool.QueryRow(ctx, "SELECT "+value+"::int8"+where, args...).Scan(&pointer)
+			errNullable := pool.QueryRow(ctx, "SELECT "+value+"::int8"+where, args...).Scan(&nullable)
+			null := value == "NULL"
+			if errPointer != nil || errNullable != nil || (pointer == nil) != null || nullable.Valid == null {
+				t.Errorf("%s: %v %v, %+v %v", value, pointer, errPointer, nullable, errNullable)
+			}
+			pointer = new(int64)
+			err := db.QueryRowContext(ctx, "SELECT "+value+"::int8"+where, args...).Scan(&pointer)
+			if err != nil || (pointer == nil) != null {
+				t.Errorf("database/sql %s: %v %v", value, pointer, err)
+			}
 		}
 	}
 }

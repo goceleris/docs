@@ -73,4 +73,11 @@ An error from the server is a `*RedisError`, and `Prefix` holds its first word. 
 
 ## Known limits
 
-On Linux, a client opened without `WithEngine` cannot write 4 MiB or more at once. A `Set` of such a value fails with a `write queue full` error. A client opened with `WithEngine`, after a route is marked [`UsesDriver`](/docs/redis#from-a-handler), has no such limit. Tracked in [celeris#1357](https://github.com/goceleris/celeris/issues/1357).
+On Linux, a command that writes 4 MiB or more, such as `Set` of a large value, can fail with a `write queue full` error. Whether it does depends on how the client was opened. Tracked in [celeris#1357](https://github.com/goceleris/celeris/issues/1357).
+
+| The client | A write of 4 MiB or more |
+|---|---|
+| opened without `WithEngine` | fails |
+| `WithEngine`, on a server with an `Async` or [`UsesDriver`](/docs/redis#from-a-handler) route or `AsyncHandlers` | works |
+| `WithEngine`, no such route, opened after an `epoll`, `io_uring` or `adaptive` server started | works |
+| `WithEngine`, no such route, in any other case | fails |

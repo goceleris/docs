@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { expandIncludes, parseMeta, readInclude } from "../src/lib/includes";
+import { expandIncludes, expandSnippets, parseMeta, readInclude } from "../src/lib/includes";
 import { handWrittenOptionTables, lintPage } from "./docs-style";
 import { startServices } from "./docs-services";
 import { checkPhone } from "./docs-phone";
@@ -48,7 +48,8 @@ const pages = readdirSync(join(EXAMPLES, "claims"))
 	.map((name) => ({
 		name,
 		list: JSON.parse(readFileSync(join(EXAMPLES, "claims", `${name}.json`), "utf8")) as Claim[],
-		markdown: readFileSync(join(ROOT, "src/content/docs", `${name}.md`), "utf8"),
+		raw: readFileSync(join(ROOT, "src/content/docs", `${name}.md`), "utf8"),
+		markdown: expandSnippets(readFileSync(join(ROOT, "src/content/docs", `${name}.md`), "utf8")),
 	}));
 
 let failed = 0;
@@ -68,7 +69,9 @@ console.log(`celeris ${celeris}, go ${goVersion}, pages: ${pages.map((p) => p.na
 
 step(
 	"style",
-	pages.flatMap((p) => [...lintPage(p.markdown, { history: p.name === "upgrading", issues: p.name === "known-limits" || (["memcached-behavior", "postgres-types", "redis-replies"].includes(p.name) && "limits") }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)),
+	pages.flatMap((p) => [...lintPage(p.raw, { history: p.name === "upgrading", issues: p.name === "known-limits" || (["memcached-behavior", "postgres-types", "redis-replies"].includes(p.name) && "limits") }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)).concat(
+		readdirSync(join(ROOT, "src/snippets")).flatMap((f) => lintPage(`---\ndescription: A snippet.\n---\n\n${expandSnippets(`{{${f.replace(/\.txt$/, "")} an/argument}}`)}\n`).filter((x) => !x.rule.startsWith("opening: the first code block")).map((x) => `snippets/${f}: ${x.rule}: ${x.text}`)),
+	),
 	"no findings",
 );
 

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/driver/redis"
@@ -104,20 +105,68 @@ func TestDoSlice(t *testing.T) {
 	}
 }
 
-// "On Linux, a client opened without WithEngine cannot write 4 MiB at once."
-func TestLargeWriteFails(t *testing.T) {
+// The rows of the table of known limits, on every engine: which clients can
+// write 4 MiB or more at once. 3 MiB always works.
+func TestLargeWrites(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("the limit is the Linux event loop's")
 	}
-	c := clients(t)["resp3"]
-	if err := c.Set(ctx, "docs:big", strings.Repeat("x", 3<<20), 0); err != nil {
-		t.Error("3 MiB:", err)
+	addr := harness.Service(t, "DOCS_REDIS")
+	open := func(t *testing.T, opts ...redis.Option) *redis.Client {
+		t.Helper()
+		c, err := redis.NewClient(addr, opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = c.Close() })
+		return c
 	}
-	err := c.Set(ctx, "docs:big", strings.Repeat("x", 4<<20), 0)
-	if err == nil || !strings.Contains(err.Error(), "write queue full") {
-		t.Error("4 MiB:", err)
+	write := func(t *testing.T, c *redis.Client, size int) bool {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		err := c.Set(ctx, "docs:big", strings.Repeat("x", size), time.Minute)
+		if err != nil && !strings.Contains(err.Error(), "write queue full") {
+			t.Fatal(err)
+		}
+		return err == nil
 	}
-	do(t, c, "DEL", "docs:big")
+	if !write(t, open(t), 3<<20) || write(t, open(t), 4<<20) {
+		t.Error("without WithEngine: want 3 MiB to work and 4 MiB to fail")
+	}
+	harness.EachEngine(t, func(t *testing.T, engine celeris.EngineType) {
+		for _, marked := range []string{"none", "Async", "UsesDriver", "AsyncHandlers"} {
+			for _, started := range []bool{false, true} {
+				cfg := celeris.Config{Engine: engine, AsyncHandlers: marked == "AsyncHandlers"}
+				var s *celeris.Server
+				var client *redis.Client
+				register := func(x *celeris.Server) {
+					s = x
+					route := x.GET("/", func(c *celeris.Context) error { return nil })
+					switch marked {
+					case "Async":
+						route.Async()
+					case "UsesDriver":
+						route.UsesDriver()
+					}
+					if !started {
+						client = open(t, redis.WithEngine(x))
+					}
+				}
+				harness.Start(t, cfg, register)
+				if started {
+					client = open(t, redis.WithEngine(s))
+				}
+				// The write comes after Start either way: what differs is
+				// when the client was opened.
+				works := write(t, client, 5<<20)
+				want := marked != "none" || started && engine != celeris.Std
+				if works != want {
+					t.Errorf("route %s, opened after start %v: write worked = %v, the page says %v", marked, started, works, want)
+				}
+			}
+		}
+	})
 }
 
 // "The Str of a verbatim string keeps its format prefix, and DoString removes it."
@@ -131,23 +180,4 @@ func TestVerbatim(t *testing.T) {
 	if s, err := c.DoString(ctx, "EVAL", script, 0); s != "hello" || err != nil {
 		t.Error(s, err)
 	}
-}
-
-// "A client opened with WithEngine, after a route is marked UsesDriver, has no
-// such limit."
-func TestLargeWriteWithEngine(t *testing.T) {
-	addr := harness.Service(t, "DOCS_REDIS")
-	harness.EachEngine(t, func(t *testing.T, engine celeris.EngineType) {
-		s := celeris.New(celeris.Config{Engine: engine})
-		s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) }).UsesDriver()
-		c, err := redis.NewClient(addr, redis.WithEngine(s))
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = c.Close() }()
-		if err := c.Set(ctx, "docs:big", strings.Repeat("x", 5<<20), 0); err != nil {
-			t.Error("5 MiB:", err)
-		}
-		do(t, c, "DEL", "docs:big")
-	})
 }

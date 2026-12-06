@@ -55,8 +55,10 @@ export function lintPage(markdown: string, allow: { history?: boolean; issues?: 
 			return;
 		}
 		if (fence) return;
+		if (/^\{\{\w+[^}]*\}\}$/.test(raw.trim())) return; // a status line: its words are linted as the snippet
 		if (raw.startsWith("## ")) heading = raw.slice(3).trim();
-		const issuesHere = allow.issues === true || (allow.issues === "limits" && heading === "Known limits");
+		// Where a page may name issues, its warning may link the one that tracks it.
+		const issuesHere = allow.issues === true || (allow.issues === "limits" && (heading === "Known limits" || raw.startsWith(">")));
 		if (raw.trim()) before = raw;
 		if (raw.startsWith("<!--")) return;
 		if (raw.startsWith("|") && /`[A-Za-z_][\w.]*\([^`]*\w \*?\[?\]?\.{0,3}[A-Za-z][^`]*\)|`[^`]*\bfunc\(/.test(raw)) add("tables: members by name, no signatures", line, raw);

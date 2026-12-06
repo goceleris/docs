@@ -3,6 +3,7 @@ package mcbehaviour_test
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
 	"testing"
 	"time"
@@ -140,5 +141,54 @@ func TestExpiry(t *testing.T) {
 	got, err := c.GetMulti(ctx, "docs:never", "docs:negative", "docs:brief", "docs:long")
 	if err != nil || len(got) != 3 || got["docs:brief"] != "" {
 		t.Errorf("%v, %v", got, err)
+	}
+}
+
+// silent is a server that accepts connections and never answers.
+func silent(t *testing.T) string {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			t.Cleanup(func() { _ = conn.Close() })
+		}
+	}()
+	return l.Addr().String()
+}
+
+// "A call that outlives WithTimeout or its context's deadline returns an error
+// that matches context.DeadlineExceeded, and a canceled one context.Canceled."
+func TestTimeouts(t *testing.T) {
+	addr := silent(t)
+	c, err := memcached.NewClient(addr, memcached.WithTimeout(200*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	if _, err := c.Get(ctx, "k"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Error("WithTimeout:", err)
+	}
+	for name, opts := range protocols() {
+		c, err := memcached.NewClient(addr, opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = c.Close() })
+		if v, err := ex.Quick(ctx, c, "k"); v != "" || err != nil {
+			t.Error(name, "deadline:", v, err)
+		}
+		canceled, cancel := context.WithCancel(ctx)
+		time.AfterFunc(50*time.Millisecond, cancel)
+		if _, err := c.Get(canceled, "k"); !errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			t.Error(name, "cancel:", err)
+		}
 	}
 }

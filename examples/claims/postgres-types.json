@@ -114,18 +114,6 @@
   ]
  },
  {
-  "text": "For a column that can be NULL, scan into the matching `sql.Null*` type",
-  "tests": [
-   "drivermatrix.TestMatrix"
-  ]
- },
- {
-  "text": "A NULL `bytea` leaves a `[]byte` nil.",
-  "tests": [
-   "postgrestypes.TestNullBytes"
-  ]
- },
- {
   "text": "A `numeric` scans into `*float64` through `database/sql` and is an error on `Pool`.",
   "tests": [
    "postgrestypes.TestNumericIntoFloat"
@@ -192,25 +180,12 @@
   ]
  },
  {
-  "text": "On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error. `database/sql` returns an error.",
-  "tests": [
-   "postgrestypes.TestNullIntoPlainDestination"
-  ]
- },
- {
   "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data.",
   "tests": [
    "postgrestypes.TestPoolBytesAreTheWireBytes",
    "postgrestypes.TestJSONB",
    "drivermatrix.TestMatrix"
   ]
- },
- {
-  "text": "Others, such as `money`, `point` and the range types, have no decoder either.",
-  "pin": {
-   "file": "driver/postgres/uncoded.go",
-   "line": "600: \"point\""
-  }
  },
  {
   "text": "Cast such a column to text in the query, and it reads into a `string`:",
@@ -235,6 +210,27 @@
   "text": "On `Pool`, the arguments marked `database/sql` above are errors.",
   "tests": [
    "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error, where `database/sql` returns an error.",
+  "tests": [
+   "postgrestypes.TestNullIntoPlainDestination"
+  ]
+ },
+ {
+  "text": "To tell NULL from zero on `Pool`, scan into a pointer or into the matching `sql.Null*` type:",
+  "tests": [
+   "postgrestypes.TestPoolTellsNullApart",
+   "postgrestypes.TestExamples",
+   "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "Both work through `database/sql` too, and a NULL `bytea` leaves a `[]byte` nil.",
+  "tests": [
+   "postgrestypes.TestNullBytes",
+   "postgrestypes.TestPoolTellsNullApart"
   ]
  }
 ]

@@ -24,6 +24,23 @@ func lookup(
 
 // docs:end get
 
+// docs:start deadline
+
+// quick gives the cache 50 ms, and does without it after that.
+func quick(
+	ctx context.Context, client *memcached.Client, key string,
+) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancel()
+	value, err := client.Get(ctx, key)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "", nil
+	}
+	return value, err
+}
+
+// docs:end deadline
+
 // docs:start count
 
 // count adds one to a counter, creating it if it is not there.
@@ -47,4 +64,5 @@ func count(
 var (
 	Lookup = lookup
 	Count  = count
+	Quick  = quick
 )

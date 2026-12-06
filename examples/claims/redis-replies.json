@@ -61,22 +61,33 @@
   ]
  },
  {
-  "text": "On Linux, a client opened without `WithEngine` cannot write 4 MiB or more at once.",
+  "text": "On Linux, a command that writes 4 MiB or more, such as `Set` of a large value, can fail with a `write queue full` error.",
   "tests": [
-   "redisreplies.TestLargeWriteFails",
-   "drivermatrix.TestMatrix"
+   "redisreplies.TestLargeWrites"
   ]
  },
  {
-  "text": "A `Set` of such a value fails with a `write queue full` error",
+  "text": "| opened without `WithEngine` | fails |",
   "tests": [
-   "redisreplies.TestLargeWriteFails"
+   "redisreplies.TestLargeWrites"
   ]
  },
  {
-  "text": "A client opened with `WithEngine`, after a route is marked",
+  "text": "| `WithEngine`, on a server with an `Async` or [`UsesDriver`](/docs/redis#from-a-handler) route or `AsyncHandlers` | works |",
   "tests": [
-   "redisreplies.TestLargeWriteWithEngine"
+   "redisreplies.TestLargeWrites"
+  ]
+ },
+ {
+  "text": "| `WithEngine`, no such route, opened after an `epoll`, `io_uring` or `adaptive` server started | works |",
+  "tests": [
+   "redisreplies.TestLargeWrites"
+  ]
+ },
+ {
+  "text": "| `WithEngine`, no such route, in any other case | fails |",
+  "tests": [
+   "redisreplies.TestLargeWrites"
   ]
  }
 ]

@@ -47,4 +47,5 @@ test("issue numbers only under Known limits when a page asks for that", () => {
 	const rules = (body: string) => lintPage(page(body), { issues: "limits" }).map((f) => f.rule);
 	expect(rules("## Known limits\n\nIt fails (celeris#12).")).not.toContain("implementation: no source paths or issue numbers");
 	expect(rules("## Values\n\nIt fails (celeris#12).")).toContain("implementation: no source paths or issue numbers");
+	expect(rules("## Values\n\n> It fails. See celeris#12.")).not.toContain("implementation: no source paths or issue numbers");
 });

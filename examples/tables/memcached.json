@@ -134,7 +134,7 @@
       },
       {
         "name": "WithTimeout",
-        "text": "Bounds one operation, waiting for the reply included.",
+        "text": "Bounds one operation on an open connection, waiting for the reply included.",
         "default": "3s",
         "pin": {
           "file": "driver/memcached/options.go",
@@ -143,7 +143,7 @@
       },
       {
         "name": "WithDialTimeout",
-        "text": "Bounds the TCP connect of a new connection.",
+        "text": "Bounds a new connection: the TCP connect, and the handshake of the binary protocol.",
         "default": "5s",
         "pin": {
           "file": "driver/memcached/options.go",
