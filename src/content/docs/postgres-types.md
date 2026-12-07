@@ -50,6 +50,8 @@ A `numeric` scans into `*float64` through `database/sql` and is an error on `Poo
 
 On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data, where `database/sql` gives the text. So the table leaves `*[]byte` out for those types. Read the value through a typed destination or a `string`, and an array through `any`.
 
+A built-in type without a decoder, such as `time`, `interval`, `inet` or `oid`, comes back as the server's text in a `*string`, a `*[]byte` and an `any`. A query with arguments is cached by default, and the cached query asks for text.
+
 ## Arrays
 
 <!-- table: arrays -->
@@ -116,14 +118,14 @@ An `int` also works for `int8`, and a `string` for `varchar` and `jsonb`. A `[]b
 
 ## Known limits
 
-Without a cast, a column without a decoder gives this on a query with arguments. Tracked in [celeris#1352](https://github.com/goceleris/celeris/issues/1352) and [celeris#1411](https://github.com/goceleris/celeris/issues/1411):
+With `auto_cache_statements=false` in the DSN, a column without a decoder gives this on a query with arguments. Tracked in [celeris#1352](https://github.com/goceleris/celeris/issues/1352) and [celeris#1411](https://github.com/goceleris/celeris/issues/1411):
 
 | Destination | `Pool` | `database/sql` |
 |---|---|---|
 | `*string` | an error that names the type | the raw binary bytes, with no error |
 | `*[]byte` and `*any` | the raw binary bytes | the raw binary bytes |
 
-An array of an `enum` gives the raw binary bytes in a `*string` on both, with no error. A query without arguments returns text for all of these.
+A query without arguments returns text for all of these. An array of an `enum` gives the raw binary bytes in a `*string` on both, with no error, cached or not.
 
 On `Pool`, the arguments marked `database/sql` above are errors. Tracked in [celeris#1359](https://github.com/goceleris/celeris/issues/1359).
 

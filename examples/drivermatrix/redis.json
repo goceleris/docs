@@ -1,5 +1,5 @@
 {
-  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional ad053bc2da75",
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional 66e6ec9f3c3d",
   "command": "go test -count=1 -tags 'redis redisrtbugs' -run '^(TestDocsDump|TestRESP.*)$' -json ./test/conformance/redis/",
   "sections": [
     {

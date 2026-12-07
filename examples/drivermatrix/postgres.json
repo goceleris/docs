@@ -1,5 +1,5 @@
 {
-  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional ad053bc2da75",
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional 66e6ec9f3c3d",
   "command": "go test -count=1 -tags 'postgres pgrtbugs' -run '^(TestDocsDump|TestRoundTripTypes|TestRoundTripArgs)$' -json ./test/conformance/postgres/",
   "sections": [
     {
@@ -229,25 +229,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -255,9 +250,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -275,25 +268,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -301,9 +289,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -357,25 +343,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -383,9 +364,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -796,25 +775,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -822,9 +796,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -842,25 +814,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -868,9 +835,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -888,25 +853,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -914,9 +874,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -934,25 +892,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -960,9 +913,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -980,25 +931,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -1006,9 +952,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -1026,25 +970,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -1052,9 +991,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]
@@ -1072,25 +1009,20 @@
               "dest": "any",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             },
             {
               "dest": "*string",
               "gap": "B3P",
               "scope": [
-                "pool/ext",
                 "pool/nocache"
               ]
             },
@@ -1098,9 +1030,7 @@
               "dest": "*[]byte",
               "gap": "B3",
               "scope": [
-                "sql/ext",
-                "sql/nocache",
-                "sql/prep"
+                "sql/nocache"
               ]
             }
           ]

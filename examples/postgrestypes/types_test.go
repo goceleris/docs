@@ -19,7 +19,21 @@ var ctx = context.Background()
 
 func open(t *testing.T) (*postgres.Pool, *sql.DB) {
 	t.Helper()
+	return openWith(t, "")
+}
+
+// openWith opens both APIs with extra DSN parameters, such as
+// "auto_cache_statements=false".
+func openWith(t *testing.T, params string) (*postgres.Pool, *sql.DB) {
+	t.Helper()
 	dsn := harness.Service(t, "DOCS_POSTGRES")
+	if params != "" {
+		sep := "?"
+		if strings.Contains(dsn, "?") {
+			sep = "&"
+		}
+		dsn += sep + params
+	}
 	pool, err := postgres.Open(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +50,12 @@ func open(t *testing.T) (*postgres.Pool, *sql.DB) {
 // scan reads one row through both APIs. where makes a query take an argument.
 func scan(t *testing.T, expression string, withArgument bool, dest func() any) map[string]result {
 	t.Helper()
-	pool, db := open(t)
+	return scanWith(t, "", expression, withArgument, dest)
+}
+
+func scanWith(t *testing.T, params, expression string, withArgument bool, dest func() any) map[string]result {
+	t.Helper()
+	pool, db := openWith(t, params)
 	query, args := "SELECT "+expression, []any(nil)
 	if withArgument {
 		query, args = query+" WHERE $1::int = 1", []any{1}
@@ -156,16 +175,30 @@ func TestPoolBytesAreTheWireBytes(t *testing.T) {
 	}
 }
 
-// The table of what a column without a decoder gives, with query arguments and
-// without.
+// "A type without a decoder comes back as the server's text on a query with
+// arguments, because such a query is cached by default."
+func TestNoDecoderCached(t *testing.T) {
+	const column = "'10.0.0.1/24'::inet"
+	for _, dest := range []func() any{str, bytes, anyv} {
+		for api, r := range scan(t, column, true, dest) {
+			if r.err != nil || !strings.Contains(r.text(), "10.0.0.1/24") {
+				t.Errorf("%s: %q, %v: want the text", api, r.text(), r.err)
+			}
+		}
+	}
+}
+
+// The table of what a column without a decoder gives with
+// auto_cache_statements=false, with query arguments and without.
 func TestNoDecoder(t *testing.T) {
 	const column = "'10.0.0.1/24'::inet"
-	for api, r := range scan(t, column, false, str) {
+	const uncached = "auto_cache_statements=false"
+	for api, r := range scanWith(t, uncached, column, false, str) {
 		if r.err != nil || r.text() != "10.0.0.1/24" {
 			t.Errorf("%s without arguments: %q, %v", api, r.text(), r.err)
 		}
 	}
-	got := scan(t, column, true, str)
+	got := scanWith(t, uncached, column, true, str)
 	if r := got["pool"]; r.err == nil || !strings.Contains(r.err.Error(), "::text") {
 		t.Errorf("pool into a string: %q, %v", r.text(), r.err)
 	}
@@ -173,22 +206,24 @@ func TestNoDecoder(t *testing.T) {
 		t.Errorf("database/sql into a string: %q, %v", r.text(), r.err)
 	}
 	for _, dest := range []func() any{bytes, anyv} {
-		for api, r := range scan(t, column, true, dest) {
+		for api, r := range scanWith(t, uncached, column, true, dest) {
 			if r.err != nil || strings.Contains(r.text(), "10.0.0.1") {
 				t.Errorf("%s: %q, %v: want the binary form", api, r.text(), r.err)
 			}
 		}
 	}
-	// An enum array has no check at all.
+	// An enum array has no check at all, cached or not.
 	_, db := open(t)
 	for _, q := range []string{"DROP TYPE IF EXISTS mood", "CREATE TYPE mood AS ENUM ('happy')"} {
 		if _, err := db.ExecContext(ctx, q); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for api, r := range scan(t, "ARRAY['happy']::mood[]", true, str) {
-		if r.err != nil || r.text() == "{happy}" {
-			t.Errorf("%s: %q, %v: want the binary form with no error", api, r.text(), r.err)
+	for _, params := range []string{"", uncached} {
+		for api, r := range scanWith(t, params, "ARRAY['happy']::mood[]", true, str) {
+			if r.err != nil || r.text() == "{happy}" {
+				t.Errorf("%s %s: %q, %v: want the binary form with no error", params, api, r.text(), r.err)
+			}
 		}
 	}
 }

@@ -44,7 +44,7 @@
   ]
  },
  {
-  "text": "An array of an `enum` gives the raw binary bytes in a `*string` on both, with no error.",
+  "text": "An array of an `enum` gives the raw binary bytes in a `*string` on both, with no error, cached or not.",
   "tests": [
    "postgrestypes.TestNoDecoder"
   ]
@@ -237,6 +237,12 @@
   "text": "So the table leaves `*[]byte` out for those types.",
   "tests": [
    "drivermatrix.TestMatrix"
+  ]
+ },
+ {
+  "text": "A built-in type without a decoder, such as `time`, `interval`, `inet` or `oid`, comes back as the server's text in a `*string`, a `*[]byte` and an `any`. A query with arguments is cached by default, and the cached query asks for text.",
+  "tests": [
+   "postgrestypes.TestNoDecoderCached"
   ]
  }
 ]

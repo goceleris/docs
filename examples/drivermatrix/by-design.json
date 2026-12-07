@@ -1,7 +1,7 @@
 {
  "postgres": {
   "B1": {
-   "summary": "Native `Pool`: `*[]byte` keeps the bytes as the server sent them, as v1.5.11; values come from `*string` or a typed destination. On a query with arguments the server sends the binary form, so a `*[]byte` holds the binary wire bytes, not the text, for every type (integer, numeric, uuid, array, and the types the driver has no decoder for), and a `*any` of a type the driver has no decoder for is those bytes.",
+   "summary": "Native `Pool`: `*[]byte` keeps the bytes as the server sent them, as v1.5.11; values come from `*string` or a typed destination. On a query with arguments the server sends the binary form of the types the driver decodes (integer, numeric, uuid, array), so a `*[]byte` holds their binary wire bytes, not the text. A built-in type the driver has no decoder for (time, timetz, interval, inet, cidr, macaddr, oid, and arrays of numeric, date or timestamptz) comes back as the server's text on a query the driver caches, so a `*[]byte` or a `*any` holds the text; with `auto_cache_statements=false` it comes back in binary, and a `*[]byte` or a `*any` holds the binary wire bytes, as it does for an array of a user-defined enum on every query with arguments.",
    "page": "postgres-types.md",
    "states": "On `Pool`, a `*[]byte` gets the bytes as the server sent them.",
    "cells": [
