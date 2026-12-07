@@ -23,13 +23,12 @@ The table gives the type in `any` and the other destinations that work:
 | Column type | `any` holds | Also scans into |
 |---|---|---|
 | `bool` | `bool` | `*bool` |
-| `int2` | `int64` | `*int16`, `*int64`, `*int`, `*string` |
-| `int4` | `int64` | `*int32`, `*int64`, `*int`, `*string` |
-| `int8` | `int64` | `*int64`, `*int`, `*string` |
+| `int2` | `int64` | `*int16`, `*int64`, `*int`, `*string`, `*[]byte` |
+| `int4` | `int64` | `*int32`, `*int64`, `*int`, `*string`, `*[]byte` |
+| `int8` | `int64` | `*int64`, `*int`, `*string`, `*[]byte` |
 | `float4` | `float64` | `*float32`, `*float64` |
 | `float8` | `float64` | `*float64` |
-| `numeric`, `uuid` | `string` | `*string` |
-| `text`, `varchar(n)` | `string` | `*string`, `*[]byte` |
+| `numeric`, `text`, `varchar(n)`, `uuid` | `string` | `*string`, `*[]byte` |
 | `char(n)`, `name`, `json`, an `enum` | `[]byte` | `*string`, `*[]byte` |
 | `bytea` | `[]byte` | `*[]byte` |
 | `date`, `timestamp`, `timestamptz` | `time.Time` | `*time.Time` |

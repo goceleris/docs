@@ -109,5 +109,75 @@
    "file": "context_response.go",
    "line": "// the call (a string, a Body slice, a BodyReader), values stored with"
   }
+ },
+ {
+  "text": "On the Linux engines `Write` queues the bytes and returns, so a handler can produce faster than its client reads.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// engines, where [StreamWriter.Write] queues and returns: write a chunk or a"
+  }
+ },
+ {
+  "text": "A stream with more than 64 MiB unsent is cut.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// of [ErrStreamRefused] as before."
+  }
+ },
+ {
+  "text": "`Unsent` says how much is queued, and `WaitDrain` waits until the client has taken enough:",
+  "tests": [
+   "streaming.TestWaitDrainKeepsSlowClient"
+  ]
+ },
+ {
+  "text": "With the wait, a client that reads slowly gets all 96 MiB, on every engine.",
+  "tests": [
+   "streaming.TestWaitDrainKeepsSlowClient"
+  ]
+ },
+ {
+  "text": "On `Std` the write itself waits for the kernel, so `Unsent` is 0 and `WaitDrain` returns at once.",
+  "tests": [
+   "streaming.TestWaitBeforeDetach"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "//\tstd (HTTP/1.1, HTTP/2)           0 (Write blocks in the       nil at once"
+  }
+ },
+ {
+  "text": "Called before `Detach` on a Linux engine, it returns `ErrWaitBeforeDetach` at once, and on an event loop `ErrWaitOnLoop`.",
+  "tests": [
+   "streaming.TestWaitBeforeDetach"
+  ]
+ },
+ {
+  "text": "A wait ends when the client has caught up, when the connection ends or when the context is done.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// most maxUnsent, the connection ends, or ctx is done. It is how a handler"
+  }
+ },
+ {
+  "text": "A client that takes nothing for `WriteTimeout`, 60 seconds by default, is disconnected, which ends the wait too.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// WriteTimeout (60 s unless set) closes a detached connection whose peer takes"
+  }
+ },
+ {
+  "text": "| `Unsent` | Bytes written and not yet handed to the kernel. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Unsent reports how many bytes of the response the engine has accepted from"
+  }
+ },
+ {
+  "text": "| `WaitDrain` | Waits until at most the given number of bytes are unsent. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// WaitDrain blocks the calling goroutine until [StreamWriter.Unsent] is at"
+  }
  }
 ]

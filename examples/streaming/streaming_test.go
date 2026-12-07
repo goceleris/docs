@@ -234,3 +234,56 @@ func TestHijack(t *testing.T) {
 		}
 	})
 }
+
+// "With WaitDrain the stream never has more than about 8 MiB unsent, so a slow
+// client gets every byte; without it a native engine cuts it at 64 MiB."
+func TestWaitDrainKeepsSlowClient(t *testing.T) {
+	const chunks = 96 // MiB, more than the 64 MiB limit
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			streaming.Big(s, make([]byte, 1<<20), chunks)
+		})
+		res, err := http.Get("http://" + addr + "/big")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		buf := make([]byte, 256<<10)
+		total := 0
+		for {
+			n, err := res.Body.Read(buf)
+			total += n
+			if err != nil {
+				break
+			}
+			time.Sleep(2 * time.Millisecond) // a slow reader
+		}
+		if total != chunks<<20 {
+			t.Errorf("got %d MiB of %d", total>>20, chunks)
+		}
+	})
+}
+
+// "WaitDrain before Detach returns ErrWaitBeforeDetach on a native engine."
+func TestWaitBeforeDetach(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				err := sw.WaitDrain(c.Context(), 0)
+				if sw.WriteHeader(200, nil) != nil {
+					return nil
+				}
+				_, _ = fmt.Fprint(sw, errors.Is(err, celeris.ErrWaitBeforeDetach))
+				return sw.Close()
+			})
+		})
+		want := "true"
+		if e == celeris.Std {
+			want = "false" // Std writes through the kernel and never waits
+		}
+		if got := harness.Do(t, addr, "GET", "/"); got.Body != want {
+			t.Errorf("%q, want %q", got.Body, want)
+		}
+	})
+}

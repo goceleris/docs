@@ -3,7 +3,7 @@
   "text": "`driver/memcached` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
   "pin": {
    "file": "driver/memcached/doc.go",
-   "line": "// Status: beta."
+   "line": "// The memcached driver is in beta: it is tested and usable, and its API or"
   }
  },
  {

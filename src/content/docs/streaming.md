@@ -32,6 +32,8 @@ A context is valid until its handler returns, so call `Detach` before it returns
 | `Flush` | Pushes what you wrote towards the client. |
 | `Close` | Marks the body complete. A return from the handler does it too. |
 | `BytesWritten` | Body bytes so far. |
+| `Unsent` | Bytes written and not yet handed to the kernel. |
+| `WaitDrain` | Waits until at most the given number of bytes are unsent. |
 <!-- end table -->
 
 On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing. Elsewhere `Flush` pushes what you wrote to the client.
@@ -39,6 +41,17 @@ On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the conn
 An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is. After that the response belongs to the stream.
 
 For events a browser reads with `EventSource`, use [server-sent events](/docs/sse).
+
+## A client slower than the stream
+
+On the Linux engines `Write` queues the bytes and returns, so a handler can produce faster than its client reads. A stream with more than 64 MiB unsent is cut. `Unsent` says how much is queued, and `WaitDrain` waits until the client has taken enough:
+
+```go file=streaming/streaming.go region=drain
+```
+
+With the wait, a client that reads slowly gets all 96 MiB, on every engine. On `Std` the write itself waits for the kernel, so `Unsent` is 0 and `WaitDrain` returns at once.
+
+`WaitDrain` waits only on a goroutine. Called before `Detach` on a Linux engine, it returns `ErrWaitBeforeDetach` at once, and on an event loop `ErrWaitOnLoop`. A wait ends when the client has caught up, when the connection ends or when the context is done. A client that takes nothing for `WriteTimeout`, 60 seconds by default, is disconnected, which ends the wait too.
 
 ## Sending an io.Reader
 

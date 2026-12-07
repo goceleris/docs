@@ -3,7 +3,7 @@
   "text": "`driver/postgres` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
   "pin": {
    "file": "driver/postgres/doc.go",
-   "line": "// Status: beta."
+   "line": "// The PostgreSQL driver is in beta: it is tested and usable, and its API or"
   }
  },
  {

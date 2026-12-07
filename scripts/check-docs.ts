@@ -255,12 +255,17 @@ if (defects.length) {
 }
 
 // The driver tables come from celeris's matrix, not from the table celeris
-// commits. Say on every run how far the two are apart.
+// commits. From version 2 of that table (celeris#1553) the two must agree, so a
+// difference fails the check. A version 1 table only gets a note.
+const apartProblems: string[] = [];
 for (const driver of ["postgres", "redis", "memcached"]) {
 	const record = JSON.parse(readFileSync(join(EXAMPLES, "drivermatrix", `${driver}.json`), "utf8"));
-	const apart: string[] = record.disagrees_with_supported_json;
-	if (apart.length) console.log(`note  ${driver}: celeris's supported.json differs from its own matrix in ${apart.length} cells (examples/drivermatrix/${driver}.json)`);
+	const apart: string[] = record.disagrees_with_supported_json ?? [];
+	if (!apart.length) continue;
+	if ((record.supported_json_version ?? 1) >= 2) apartProblems.push(`${driver}: supported.json differs from the matrix in ${apart.length} cells:\n${apart.join("\n")}`);
+	else console.log(`note  ${driver}: celeris's supported.json differs from its own matrix in ${apart.length} cells (examples/drivermatrix/${driver}.json)`);
 }
+step("matrix", apartProblems, "the matrix agrees with celeris's supported.json for every driver");
 
 // A page without a claims file is not checked at all.
 if (only.length === 0) {

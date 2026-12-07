@@ -47,6 +47,43 @@ func Count(s *celeris.Server) {
 
 // docs:end stream
 
+// Big sends n chunks to a client that may read slowly.
+// docs:start drain
+func Big(s *celeris.Server, chunk []byte, n int) {
+	s.GET("/big", func(c *celeris.Context) error {
+		sw := c.StreamWriter()
+		if sw == nil { // a middleware is buffering the response
+			return celeris.NewHTTPError(500, "cannot stream here")
+		}
+		done := c.Detach()
+		send := func() {
+			defer done()
+			defer sw.Close()
+			if sw.WriteHeader(200, nil) != nil {
+				return
+			}
+			for range n {
+				if _, err := sw.Write(chunk); err != nil {
+					return // the client has gone
+				}
+				if sw.Unsent() > 8<<20 { // let the client catch up
+					if sw.WaitDrain(c.Context(), 1<<20) != nil {
+						return
+					}
+				}
+			}
+		}
+		if c.EngineSupportsAsyncDetach() {
+			go send()
+		} else {
+			send()
+		}
+		return nil
+	}).Async()
+}
+
+// docs:end drain
+
 // Export sends a reader's content in one response.
 // docs:start reader
 func Export(s *celeris.Server, open func() io.Reader) {

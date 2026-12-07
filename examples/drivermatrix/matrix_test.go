@@ -90,6 +90,8 @@ type record struct {
 	Sections []section `json:"sections"`
 	// Disagrees lists where celeris's committed supported.json says otherwise.
 	Disagrees []string `json:"disagrees_with_supported_json"`
+	// SupportedVersion is the version of that supported.json.
+	SupportedVersion int `json:"supported_json_version"`
 }
 
 // dumped is what the dump test inside the conformance package writes: the
@@ -213,7 +215,7 @@ func (d driver) record(t *testing.T, module string) record {
 	} else {
 		rec.Sections = closeFixed(dump.Sections, results)
 	}
-	rec.Disagrees = disagreements(t, filepath.Join(module, pkg, "testdata", "supported.json"), rec.Sections)
+	rec.Disagrees, rec.SupportedVersion = disagreements(t, filepath.Join(module, pkg, "testdata", "supported.json"), rec.Sections)
 	return rec
 }
 
@@ -400,7 +402,7 @@ func closeFixed(sections []section, results map[string]result) []section {
 }
 
 // disagreements compares the record with celeris's committed table.
-func disagreements(t *testing.T, path string, ours []section) []string {
+func disagreements(t *testing.T, path string, ours []section) ([]string, int) {
 	t.Helper()
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -409,11 +411,15 @@ func disagreements(t *testing.T, path string, ours []section) []string {
 	var theirs struct {
 		Version  int
 		Sections []section
+		Gaps     []struct {
+			ID      string `json:"id"`
+			Release string `json:"release"`
+		}
 	}
 	if err := json.Unmarshal(raw, &theirs); err != nil {
 		t.Fatal(err)
 	}
-	if theirs.Version != 1 {
+	if theirs.Version != 1 && theirs.Version != 2 {
 		t.Fatalf("%s has version %d, which this test does not know", path, theirs.Version)
 	}
 	flat := func(sections []section) map[string]string {
@@ -431,6 +437,38 @@ func disagreements(t *testing.T, path string, ours []section) []string {
 		}
 		return m
 	}
+	// From version 2 a gap can be by design: the cell does what the docs say,
+	// and the matrix records it as working. Compare it so.
+	byDesign := map[string]bool{}
+	for _, g := range theirs.Gaps {
+		if g.Release == "by_design" {
+			byDesign[g.ID] = true
+		}
+	}
+	out := reviewedByDesign(t, path, theirs.Sections, byDesign)
+	for si := range theirs.Sections {
+		for ri := range theirs.Sections[si].Rows {
+			r := &theirs.Sections[si].Rows[ri]
+			orig := slices.Clone(r.Fails)
+			var kept []failure
+			for _, f := range orig {
+				if !byDesign[f.Gap] {
+					kept = append(kept, f)
+					continue
+				}
+				failsElsewhere := false
+				for _, g := range orig {
+					if g.Dest == f.Dest && !byDesign[g.Gap] {
+						failsElsewhere = true
+					}
+				}
+				if !failsElsewhere && !slices.Contains(r.Works, f.Dest) {
+					r.Works = append(r.Works, f.Dest)
+				}
+			}
+			r.Fails = kept
+		}
+	}
 	a, b := flat(ours), flat(theirs.Sections)
 	keys := map[string]bool{}
 	for k := range a {
@@ -439,12 +477,94 @@ func disagreements(t *testing.T, path string, ours []section) []string {
 	for k := range b {
 		keys[k] = true
 	}
-	out := []string{}
 	for k := range keys {
 		if a[k] != b[k] {
 			out = append(out, fmt.Sprintf("%s: supported.json %q, matrix %q", k, b[k], a[k]))
 		}
 	}
 	sort.Strings(out)
+	return out, theirs.Version
+}
+
+// reviewedByDesign checks every cell supported.json calls by design against
+// by-design.json, which holds, for each such gap, the summary the docs were
+// checked against, the sentence the page states for it, and its cells. A cell
+// or a summary that changed, or a page that no longer says it, is a difference:
+// the docs follow the library's behaviour, and a by-design gap is behaviour.
+func reviewedByDesign(t *testing.T, path string, sections []section, byDesign map[string]bool) []string {
+	t.Helper()
+	driver := filepath.Base(filepath.Dir(filepath.Dir(path)))
+	raw, err := os.ReadFile("by-design.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reviewed map[string]map[string]struct {
+		Summary string   `json:"summary"`
+		Page    string   `json:"page"`
+		States  string   `json:"states"`
+		Cells   []string `json:"cells"`
+	}
+	if err := json.Unmarshal(raw, &reviewed); err != nil {
+		t.Fatal(err)
+	}
+	var theirs struct {
+		Gaps []struct {
+			ID      string `json:"id"`
+			Release string `json:"release"`
+			Summary string `json:"summary"`
+		}
+	}
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(src, &theirs); err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	cells := map[string]map[string]bool{}
+	for _, s := range sections {
+		for _, r := range s.Rows {
+			for _, f := range r.Fails {
+				if byDesign[f.Gap] {
+					if cells[f.Gap] == nil {
+						cells[f.Gap] = map[string]bool{}
+					}
+					cells[f.Gap][s.ID+"/"+r.ID+" "+f.Dest] = true
+				}
+			}
+		}
+	}
+	for _, g := range theirs.Gaps {
+		if g.Release != "by_design" {
+			continue
+		}
+		rev, ok := reviewed[driver][g.ID]
+		if !ok {
+			out = append(out, fmt.Sprintf("by design %s: not reviewed in by-design.json", g.ID))
+			continue
+		}
+		if rev.Summary != g.Summary {
+			out = append(out, fmt.Sprintf("by design %s: its summary changed; check the page and by-design.json", g.ID))
+		}
+		if rev.Page != "" {
+			page, err := os.ReadFile(filepath.Join("..", "..", "src", "content", "docs", rev.Page))
+			if err != nil || !strings.Contains(string(page), rev.States) {
+				out = append(out, fmt.Sprintf("by design %s: %s no longer says %q", g.ID, rev.Page, rev.States))
+			}
+		}
+		listed := map[string]bool{}
+		for _, c := range rev.Cells {
+			listed[c] = true
+			if !cells[g.ID][c] {
+				out = append(out, fmt.Sprintf("%s: by-design.json lists it under %s, supported.json does not", c, g.ID))
+			}
+		}
+		for c := range cells[g.ID] {
+			if !listed[c] {
+				out = append(out, fmt.Sprintf("%s: supported.json calls it %s, by design, and by-design.json does not list it", c, g.ID))
+			}
+		}
+	}
 	return out
 }
