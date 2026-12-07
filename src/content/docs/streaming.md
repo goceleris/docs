@@ -23,6 +23,8 @@ Mark the route `Async`. Over HTTP/2 on the Linux engines the handler runs for as
 
 A context is valid until its handler returns, so call `Detach` before it returns to keep writing, as the route above does. `Detach` copies the request values the context holds. It cannot copy a string you read before the call, or a value stored with `c.Set`. Clone those with `strings.Clone` before a goroutine uses them.
 
+On `Std` and over HTTP/2 the stream ends with the handler, and a write after that returns `ErrStreamEnded` and sends nothing. On the Linux engines over HTTP/1.1, call `Detach` first and start the goroutines that write to the stream after it, as the route above does.
+
 <!-- table: stream-writer -->
 
 | Method of `StreamWriter` | What it does |

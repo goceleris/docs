@@ -287,3 +287,36 @@ func TestWaitBeforeDetach(t *testing.T) {
 		}
 	})
 }
+
+// "On Std a write after the handler returned returns ErrStreamEnded and sends
+// nothing." On the Linux engines over HTTP/1.1 the late write without Detach is
+// not sent either; what it returns is logged (nil at this pin).
+func TestLateWriteEnded(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		late := make(chan error, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				if sw.WriteHeader(200, nil) != nil {
+					return nil
+				}
+				_, _ = fmt.Fprint(sw, "in time")
+				go func() {
+					time.Sleep(200 * time.Millisecond) // the handler has returned
+					_, err := fmt.Fprint(sw, "too late")
+					late <- err
+				}()
+				return nil
+			})
+		})
+		got := harness.Do(t, addr, "GET", "/")
+		if strings.Contains(got.Body, "too late") {
+			t.Errorf("the late write reached the response: %q", got.Body)
+		}
+		err := <-late
+		if e == celeris.Std && !errors.Is(err, celeris.ErrStreamEnded) {
+			t.Errorf("the late write returned %v", err)
+		}
+		t.Logf("%s: the late write returned %v", e, err)
+	})
+}

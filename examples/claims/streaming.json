@@ -179,5 +179,22 @@
    "file": "context_response.go",
    "line": "// WaitDrain blocks the calling goroutine until [StreamWriter.Unsent] is at"
   }
+ },
+ {
+  "text": "On `Std` and over HTTP/2 the stream ends with the handler, and a write after that returns `ErrStreamEnded` and sends nothing.",
+  "tests": [
+   "streaming.TestLateWriteEnded"
+  ],
+  "pin": {
+   "file": "errors.go",
+   "line": "// ErrStreamEnded is what a [StreamWriter] call returns when the response"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, call `Detach` first and start the goroutines that write to the stream after it, as the route above does.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On epoll, io_uring and Adaptive over HTTP/1, start the goroutines that write"
+  }
  }
 ]
