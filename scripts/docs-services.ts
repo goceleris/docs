@@ -34,7 +34,7 @@ export function startServices(): Services {
 	const containers: string[] = [];
 	docker("network", "create", prefix);
 	const stop = () => {
-		if (containers.length) spawnSync("docker", ["rm", "-f", ...containers.splice(0)]);
+		if (containers.length) spawnSync("docker", ["rm", "-f", "-v", ...containers.splice(0)]);
 		spawnSync("docker", ["network", "rm", prefix]);
 	};
 

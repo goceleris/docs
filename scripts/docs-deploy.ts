@@ -97,7 +97,7 @@ export function checkDeploy(root: string): { problems: string[]; passed: string[
 		if (stop.code !== 0 || exit !== "0" || took > 10) problems.push(`docker stop took ${took} s and the exit code was ${exit}`);
 		else passed.push("deploy.TestImageStopsOnSIGTERM");
 	} finally {
-		sh("docker", ["rm", "-f", proxy, server]);
+		sh("docker", ["rm", "-f", "-v", proxy, server]);
 		sh("docker", ["rmi", "-f", image]);
 		rmSync(context, { recursive: true, force: true });
 	}
