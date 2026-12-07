@@ -92,5 +92,22 @@
   "tests": [
    "streaming.TestHijack"
   ]
+ },
+ {
+  "text": "A context is valid until its handler returns, so call `Detach` before it returns to keep writing, as the route above does.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After Detach, the Context will not be released when the handler returns."
+  }
+ },
+ {
+  "text": "`Detach` copies the request values the context holds. It cannot copy a string you read before the call, or a value stored with `c.Set`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// the call (a string, a Body slice, a BodyReader), values stored with"
+  }
  }
 ]

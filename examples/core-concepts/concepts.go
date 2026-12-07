@@ -3,6 +3,7 @@ package concepts
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -88,6 +89,39 @@ func Background(s *celeris.Server, audit func(name string, body []byte)) {
 }
 
 // docs:end background
+
+// Later writes after the handler has returned.
+// docs:start detach
+func Later(s *celeris.Server) {
+	s.GET("/ticks", func(c *celeris.Context) error {
+		sw := c.StreamWriter()
+		if sw == nil { // a middleware is buffering the response
+			return celeris.NewHTTPError(500, "cannot stream here")
+		}
+		done := c.Detach() // the context is yours until you call done
+		send := func() {
+			defer done()
+			defer sw.Close()
+			headers := [][2]string{{"content-type", "text/plain"}}
+			if sw.WriteHeader(200, headers) != nil {
+				return
+			}
+			for i := range 3 {
+				if _, err := fmt.Fprintln(sw, "tick", i); err != nil {
+					return // the client has gone
+				}
+			}
+		}
+		if c.EngineSupportsAsyncDetach() {
+			go send() // the handler returns, the writes go on
+		} else {
+			send() // Std and HTTP/2 end the response with the handler
+		}
+		return nil
+	}).Async()
+}
+
+// docs:end detach
 
 // Blocking marks a route that waits.
 // docs:start blocking

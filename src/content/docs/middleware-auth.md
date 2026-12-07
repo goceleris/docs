@@ -236,7 +236,7 @@ s.Use(keyauth.New(keyauth.Config{
 ```
 
 > Read `tenant_id` back in your handler with `v, ok := c.GetString("tenant_id")`.
-> See [Passing data from a middleware to a handler](/docs/middleware#passing-data-from-a-middleware-to-a-handler).
+> See [Passing data from a middleware to a handler](/docs/middleware#passing-data-to-a-handler).
 
 ### KeyLookup format
 

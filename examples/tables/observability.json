@@ -322,5 +322,77 @@
     "text": "Records only the requests it returns true for."
    }
   ]
+ },
+ {
+  "id": "debug",
+  "package": "middleware/debug",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Prefix",
+    "text": "The URL prefix of the endpoints. `/debug/celeris` by default."
+   },
+   {
+    "name": "AuthFunc",
+    "text": "Decides who may read the endpoints. Only a loopback peer by default."
+   },
+   {
+    "name": "Server",
+    "text": "The server whose routes `/routes` lists. Without it `/routes` returns an empty list."
+   },
+   {
+    "name": "Collector",
+    "text": "The collector that `/metrics` reads. Without it `/metrics` returns 501."
+   },
+   {
+    "name": "Endpoints",
+    "text": "Turns single endpoints on or off by name. All are on when it is nil."
+   },
+   {
+    "name": "MemStatsTTL",
+    "text": "How long `/memory` keeps its result. One second by default."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "pprof",
+  "package": "middleware/pprof",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Prefix",
+    "text": "The URL prefix of the endpoints. `/debug/pprof` by default."
+   },
+   {
+    "name": "AuthFunc",
+    "text": "Decides who may read the endpoints. Only a loopback peer by default."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
  }
 ]

@@ -77,7 +77,27 @@
   ]
  },
  {
-  "text": "Copy what you keep, with `strings.Clone` for a string and `BodyCopy` for the body:",
+  "text": "A context is valid until its handler returns. To keep writing after that, call `Detach` first. To use request data later, copy it before returning.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After Detach, the Context will not be released when the handler returns."
+  }
+ },
+ {
+  "text": "The server reuses the context for a later request. A goroutine that holds the old one reaches that request, or panics.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After Detach, the Context will not be released when the handler returns."
+  }
+ },
+ {
+  "text": "To write after the handler has returned, call `Detach`, and call the function it returns when the goroutine is done. This route detaches and writes from a goroutine:",
+  "tests": [
+   "core-concepts.TestDetachThenWrite"
+  ]
+ },
+ {
+  "text": "To use request data later, copy it first, with `strings.Clone` for a string and `BodyCopy` for the body:",
   "tests": [
    "core-concepts.TestBackgroundCopies"
   ]

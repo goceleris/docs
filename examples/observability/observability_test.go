@@ -158,3 +158,32 @@ func TestOtel(t *testing.T) {
 		t.Error("the client address is recorded without CollectClientIP")
 	}
 }
+
+// "A request from the machine itself is let in by default, and `AuthFunc` decides for
+// every other."
+func TestInspect(t *testing.T) {
+	for _, allow := range []func(*celeris.Context) bool{nil, func(*celeris.Context) bool { return false }} {
+		addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Inspect(s, allow) })
+		want := 200
+		if allow != nil {
+			want = 403
+		}
+		for _, path := range []string{"/debug/celeris/status", "/debug/pprof/cmdline"} {
+			if got := harness.Do(t, addr, "GET", path); got.Status != want {
+				t.Errorf("%s: %d, want %d", path, got.Status, want)
+			}
+		}
+	}
+}
+
+// "`/routes` lists the routes of the server."
+func TestDebugRoutes(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		ex.Inspect(s, nil)
+		s.GET("/orders", func(c *celeris.Context) error { return c.NoContent(204) })
+	})
+	got := harness.Do(t, addr, "GET", "/debug/celeris/routes")
+	if got.Status != 200 || !strings.Contains(got.Body, "/orders") {
+		t.Errorf("%d %s", got.Status, got.Body)
+	}
+}

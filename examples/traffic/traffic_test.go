@@ -142,7 +142,7 @@ func TestIdempotency(t *testing.T) {
 				n := runs.Add(1)
 				time.Sleep(300 * time.Millisecond)
 				return c.String(201, "paid %d", n)
-			})
+			}).Async()
 		})
 		post := func(key string) (int, string) {
 			req, _ := http.NewRequest("POST", "http://"+addr+"/pay", bytes.NewReader([]byte("x")))

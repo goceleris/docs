@@ -156,6 +156,8 @@ The engine reads the body before the middleware runs, so a cap above [`MaxReques
 ```go file=traffic/traffic.go region=idempotency
 ```
 
+Mark the route `Async` on a native engine, so that a duplicate can arrive while the first request runs.
+
 <!-- table: idempotency -->
 
 | Field | Type | What it does |

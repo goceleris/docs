@@ -249,3 +249,14 @@ func TestChainCurl(t *testing.T) {
 		t.Errorf("%d %q, the page shows %q", got.Status, got.Body, want)
 	}
 }
+
+// "After Detach, the writes can go on from a goroutine once the handler has returned."
+func TestDetachThenWrite(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { concepts.Later(s) })
+		got := harness.Do(t, addr, "GET", "/ticks")
+		if got.Status != 200 || !strings.Contains(got.Body, "tick 0") || !strings.Contains(got.Body, "tick 2") {
+			t.Errorf("%d %q", got.Status, got.Body)
+		}
+	})
+}

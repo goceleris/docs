@@ -54,11 +54,18 @@ Without the header the answer is 401 with an empty body.
 
 ## The context's lifetime
 
-The server reuses a context for later requests, so do not keep one after the handler returns.
+A context is valid until its handler returns. To keep writing after that, call `Detach` first. To use request data later, copy it before returning.
+
+The server reuses the context for a later request. A goroutine that holds the old one reaches that request, or panics.
 
 > Parameters, headers, the path, the query and the body are valid only until the handler returns. On the Linux engines they point into the connection's read buffer, so a value you kept can later read as part of another request.
 
-Copy what you keep, with `strings.Clone` for a string and `BodyCopy` for the body:
+To write after the handler has returned, call `Detach`, and call the function it returns when the goroutine is done. This route detaches and writes from a goroutine:
+
+```go file=core-concepts/concepts.go region=detach
+```
+
+[Streaming](/docs/streaming) covers the writer in full. To use request data later, copy it first, with `strings.Clone` for a string and `BodyCopy` for the body:
 
 ```go file=core-concepts/concepts.go region=background
 ```

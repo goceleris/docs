@@ -566,14 +566,14 @@
   "text": "In `Reorder` it refuses low-priority requests with 503.",
   "pin": {
    "file": "middleware/overload/doc.go",
-   "line": "//\tReorder      \u2014 low-priority requests return 503; others pass"
+   "line": "//\tReorder      — low-priority requests return 503; others pass"
   }
  },
  {
   "text": "In `Backpressure` it delays the others, and in `Reject` it refuses every request that is not exempt, with `Retry-After`.",
   "pin": {
    "file": "middleware/overload/doc.go",
-   "line": "//\tReject       \u2014 all non-exempt requests return 503 + Retry-After"
+   "line": "//\tReject       — all non-exempt requests return 503 + Retry-After"
   }
  },
  {
@@ -604,6 +604,12 @@
  },
  {
   "text": "runs a write once for each `Idempotency-Key`. A retry gets the stored response, a duplicate while the first request runs gets 409, and a request without a key passes through:",
+  "tests": [
+   "traffic.TestIdempotency"
+  ]
+ },
+ {
+  "text": "Mark the route `Async` on a native engine, so that a duplicate can arrive while the first request runs.",
   "tests": [
    "traffic.TestIdempotency"
   ]

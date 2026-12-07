@@ -142,3 +142,40 @@ A span carries `http.request.method`, `http.route`, `url.path` and `http.respons
 | `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 | `Filter` | function | Records only the requests it returns true for. |
 <!-- end table -->
+
+## Profiling and debug endpoints
+
+[`middleware/debug`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/debug) serves JSON about the running server, and [`middleware/pprof`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/pprof) serves the Go profiles. Both answer only a peer on the machine itself, unless your `AuthFunc` says otherwise:
+
+```go file=observability/observability.go region=profiling
+```
+
+`debug` answers under `/debug/celeris` with `/status`, `/metrics`, `/config`, `/routes`, `/memory`, `/build` and `/runtime`. The `/config` endpoint returns the Go runtime facts, and not the configuration of your application.
+
+<!-- table: debug -->
+
+| Field | Type | What it does |
+|---|---|---|
+| `Prefix` | `string` | The URL prefix of the endpoints. `/debug/celeris` by default. |
+| `AuthFunc` | function | Decides who may read the endpoints. Only a loopback peer by default. |
+| `Server` | `*celeris.Server` | The server whose routes `/routes` lists. Without it `/routes` returns an empty list. |
+| `Collector` | `*observe.Collector` | The collector that `/metrics` reads. Without it `/metrics` returns 501. |
+| `Endpoints` | `map[string]bool` | Turns single endpoints on or off by name. All are on when it is nil. |
+| `MemStatsTTL` | `time.Duration` | How long `/memory` keeps its result. One second by default. |
+| `Skip` | function | Leaves out the requests it returns true for. |
+| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
+<!-- end table -->
+
+The peer is the raw TCP address, and never `X-Forwarded-For`. Behind a proxy on the same host, every client is that peer, so set an `AuthFunc` of your own, such as a check of a secret header.
+
+A profile of `pprof` runs for `?seconds=N`, 30 by default, and has no upper limit. On a native engine the handler holds the worker that reads the connection, and every other request on that worker waits. Mount it as an async route, as above, so that it does not.
+
+<!-- table: pprof -->
+
+| Field | Type | What it does |
+|---|---|---|
+| `Prefix` | `string` | The URL prefix of the endpoints. `/debug/pprof` by default. |
+| `AuthFunc` | function | Decides who may read the endpoints. Only a loopback peer by default. |
+| `Skip` | function | Leaves out the requests it returns true for. |
+| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
+<!-- end table -->

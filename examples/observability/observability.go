@@ -6,9 +6,11 @@ import (
 	"time"
 
 	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/middleware/debug"
 	"github.com/goceleris/celeris/middleware/logger"
 	"github.com/goceleris/celeris/middleware/metrics"
 	"github.com/goceleris/celeris/middleware/otel"
+	"github.com/goceleris/celeris/middleware/pprof"
 	"github.com/goceleris/celeris/middleware/requestid"
 	"github.com/goceleris/celeris/observe"
 	"go.opentelemetry.io/otel/propagation"
@@ -59,11 +61,23 @@ func traceRequests(s *celeris.Server, tracers trace.TracerProvider) {
 
 // docs:end otel
 
+// docs:start profiling
+
+func inspect(s *celeris.Server, allow func(*celeris.Context) bool) {
+	s.Use(debug.New(debug.Config{Server: s, AuthFunc: allow}))
+	// The profiles run on a goroutine of their own, so that a long one
+	// does not hold the worker that reads the connection.
+	s.GET("/debug/pprof/*p", pprof.New(pprof.Config{AuthFunc: allow})).Async()
+}
+
+// docs:end profiling
+
 // The functions above, for the tests.
 var (
 	Requests      = requests
 	LogRequests   = logRequests
 	ServeMetrics  = serveMetrics
 	TraceRequests = traceRequests
+	Inspect       = inspect
 	_             observe.Snapshot
 )
