@@ -26,12 +26,12 @@ func freeAddr(t *testing.T) string {
 }
 
 // The page's server answers the probes, takes the client address from a trusted
-// proxy, and stops on its context.
+// proxy, fails readiness when the signal arrives, and stops after the notice.
 func TestProduction(t *testing.T) {
 	addr := freeAddr(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- deployment.Production(ctx, addr) }()
+	go func() { done <- deployment.Production(ctx, addr, []string{"127.0.0.0/8"}, time.Second) }()
 	for range 500 {
 		if c, err := net.DialTimeout("tcp", addr, time.Second); err == nil {
 			_ = c.Close()
@@ -47,9 +47,21 @@ func TestProduction(t *testing.T) {
 	if got := harness.Do(t, addr, "GET", "/ip", "X-Forwarded-For: 203.0.113.9"); got.Body != "203.0.113.9" {
 		t.Errorf("a trusted proxy: ClientIP = %q", got.Body)
 	}
-	cancel()
-	if err := <-done; err != nil {
-		t.Error(err)
+	cancel() // the signal
+	time.Sleep(300 * time.Millisecond)
+	if got := harness.Do(t, addr, "GET", "/readyz"); got.Status != 503 {
+		t.Errorf("/readyz after the signal: %d, want 503", got.Status)
+	}
+	if got := harness.Do(t, addr, "GET", "/ip"); got.Status != 200 {
+		t.Errorf("the server stopped answering during the notice: %d", got.Status)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Error(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the server did not stop")
 	}
 }
 

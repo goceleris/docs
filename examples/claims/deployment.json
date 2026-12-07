@@ -1,6 +1,6 @@
 [
  {
-  "text": "This server takes the client address from that proxy, answers the probes and stops when its context ends:",
+  "text": "This server takes the client address from that proxy, answers the probes, and fails readiness before it drains:",
   "tests": [
    "deployment.TestProduction"
   ]
@@ -18,7 +18,7 @@
   ]
  },
  {
-  "text": "Trust only your own proxies, because a trusted peer can set any client address.",
+  "text": "A network that holds more than your proxies lets other hosts in it set any client address.",
   "tests": [
    "deployment.TestForwardedForRules"
   ]
@@ -43,9 +43,21 @@
   ]
  },
  {
-  "text": "While the server drains, it does not answer a new connection, so the probes fail.",
+  "text": "The example above therefore fails `/readyz` first, keeps serving for `notice`, and only then stops accepting connections.",
+  "tests": [
+   "deployment.TestProduction"
+  ]
+ },
+ {
+  "text": "After that a new connection is not answered,",
   "tests": [
    "shutdown.TestNoAnswerWhileDraining"
+  ]
+ },
+ {
+  "text": "`Adaptive` is the default engine on Linux.",
+  "tests": [
+   "getting-started.TestDefaultEngine"
   ]
  },
  {
@@ -55,7 +67,7 @@
   ]
  },
  {
-  "text": "Run the container with `--security-opt seccomp=unconfined`, or a profile that allows io_uring, and every engine serves.",
+  "text": "A seccomp profile that allows io_uring, or `--security-opt seccomp=unconfined`, lets every engine serve.",
   "tests": [
    "container.TestUnconfinedSeccomp"
   ]

@@ -4,6 +4,7 @@ import (
 	"net"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -175,10 +176,22 @@ func TestDefectShutdownTimeoutNative(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			s := celeris.New(celeris.Config{Engine: e, Addr: addr, ShutdownTimeout: 500 * time.Millisecond})
 			started := make(chan struct{})
+			var finished atomic.Bool
 			s.GET("/hang", func(c *celeris.Context) error {
 				close(started)
 				time.Sleep(3 * time.Second)
+				finished.Store(true)
 				return c.NoContent(204)
+			})
+			// What a fix must also get right: the time the hooks have left when the
+			// drain used the whole deadline, and the listener after the return.
+			var hookLeft time.Duration
+			var hookErr error
+			s.OnShutdown(func(ctx context.Context) {
+				if deadline, ok := ctx.Deadline(); ok {
+					hookLeft = time.Until(deadline)
+				}
+				hookErr = ctx.Err()
 			})
 			done := make(chan error, 1)
 			go func() { done <- s.StartWithContext(ctx) }()
@@ -198,8 +211,18 @@ func TestDefectShutdownTimeoutNative(t *testing.T) {
 			cancel()
 			begin := time.Now()
 			<-done
-			if took := time.Since(begin); took < 2500*time.Millisecond {
+			took := time.Since(begin)
+			handlerDone := finished.Load()
+			t.Logf("returned after %v, handler finished = %v; the hook ran with %v left, context error %v", took.Round(10*time.Millisecond), handlerDone, hookLeft.Round(10*time.Millisecond), hookErr)
+			if took < 2500*time.Millisecond {
 				t.Errorf("StartWithContext returned after %v, was 3s at the pinned commit", took)
+			}
+			// The address is free again, with a handler still running or not.
+			ln, err := net.Listen("tcp", addr)
+			if err != nil {
+				t.Errorf("the address is not free after the return: %v", err)
+			} else {
+				_ = ln.Close()
 			}
 		})
 	}

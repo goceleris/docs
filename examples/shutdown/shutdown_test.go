@@ -436,3 +436,20 @@ func TestHandOff(t *testing.T) {
 		t.Errorf("the child wrote %q, the parent listens on %s", got, ln.Addr())
 	}
 }
+
+// "A first start, with the variable unset, listens on the address and serves."
+func TestStartWithoutInheritance(t *testing.T) {
+	t.Setenv("LISTEN_FD", "")
+	addr := freeAddr(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	s := celeris.New(celeris.Config{Engine: celeris.Std})
+	s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
+	done := make(chan error, 1)
+	go func() { done <- shutdown.Start(ctx, s, addr) }()
+	up(t, addr)
+	if got := harness.Do(t, addr, "GET", "/"); got.Status != 204 {
+		t.Errorf("%d", got.Status)
+	}
+	cancel()
+	<-done
+}

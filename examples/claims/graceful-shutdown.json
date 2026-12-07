@@ -1,13 +1,13 @@
 [
  {
-  "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. `main` calls `run`:",
+  "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. This server closes its database when it stops, and `main` calls `run`:",
   "tests": [
    "shutdown.TestSignalContext",
    "shutdown.TestRunStopsOnSIGTERM"
   ]
  },
  {
-  "text": "When the context is cancelled, the server stops accepting connections and finishes the requests in flight. Then it runs the `OnShutdown` hooks in the order you registered them, and `StartWithContext` returns nil.",
+  "text": "When the context is cancelled, the server stops accepting connections and finishes the requests in flight. Then it runs the hooks in the order you registered them, and `StartWithContext` returns nil.",
   "tests": [
    "shutdown.TestSignalContext",
    "shutdown.TestDrainAndHooks"
@@ -46,13 +46,6 @@
   ]
  },
  {
-  "text": "A hook that waits for `StartWithContext` to return waits forever, because that call returns only after the hooks have.",
-  "pin": {
-   "file": "server.go",
-   "line": "// context triggers, hooks included (celeris#703). A hook must therefore not"
-  }
- },
- {
   "text": "A running server can also be stopped from any goroutine:",
   "tests": [
    "shutdown.TestShutdownMethod"
@@ -84,16 +77,14 @@
   ]
  },
  {
-  "text": "The `Std` engine does not support it, and returns `ErrAcceptControlNotSupported`.",
-  "tests": [
-   "shutdown.TestPauseAccept"
-  ]
- },
- {
-  "text": "On the other engines `PauseAccept` blocks for about 1.5 seconds so that clients that have connected but not yet sent a request are carried across the pause.",
+  "text": "A client that connected before the pause and has not sent its request yet is still served. To allow for it, `PauseAccept` blocks for about 1.5 seconds on the native engines.",
   "tests": [
    "shutdown.TestPauseWait"
-  ]
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "// Clients that completed their TCP handshake before the pause but had not"
+  }
  },
  {
   "text": "removes that wait.",
@@ -102,16 +93,28 @@
   ]
  },
  {
-  "text": "The old process starts it with a copy of the socket as descriptor 3, and names that number in an environment variable:",
+  "text": "The `Std` engine cannot pause, and returns `ErrAcceptControlNotSupported`.",
+  "tests": [
+   "shutdown.TestPauseAccept"
+  ]
+ },
+ {
+  "text": "The old process starts its successor with a copy of the socket as descriptor 3, and names that number in an environment variable.",
   "tests": [
    "shutdown.TestHandOff"
   ]
  },
  {
-  "text": "The new process calls `InheritListener` with the name of the variable. It returns the listener, or nil when the variable is not set:",
+  "text": "The new process calls `InheritListener` with the name of the variable, which returns the listener, or nil when the variable is not set.",
   "tests": [
    "shutdown.TestHandOff",
    "shutdown.TestInheritListener"
+  ]
+ },
+ {
+  "text": "`start` falls back to a listener of its own, which is what the first start needs, and gives either one to `StartWithListenerAndContext`:",
+  "tests": [
+   "shutdown.TestStartWithoutInheritance"
   ]
  },
  {

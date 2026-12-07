@@ -66,6 +66,7 @@ func handOff(
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close() // the child keeps its own copy
 	cmd := exec.Command(binary, args...)
 	cmd.Env = append(os.Environ(), "LISTEN_FD=3")
 	cmd.ExtraFiles = []*os.File{file} // the child's descriptor 3
@@ -84,6 +85,14 @@ func listener(envVar, addr string) (net.Listener, error) {
 	return net.Listen("tcp", addr) // a first start
 }
 
+func start(ctx context.Context, s *celeris.Server, addr string) error {
+	ln, err := listener("LISTEN_FD", addr)
+	if err != nil {
+		return err
+	}
+	return s.StartWithListenerAndContext(ctx, ln)
+}
+
 // docs:end inherit
 
 // The functions above, for the tests.
@@ -94,4 +103,5 @@ var (
 	Listener = listener
 	Run      = run
 	HandOff  = handOff
+	Start    = start
 )
