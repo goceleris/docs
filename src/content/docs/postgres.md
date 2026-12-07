@@ -125,12 +125,20 @@ A write or a `Commit` that returns a connection error may have been applied. Bef
 | `WithMaxIdlePerWorker` | the cap ÷ workers | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. |
 | `WithMaxLifetime` | `30m` | Retires a connection that has reached this age. |
 | `WithMaxIdleTime` | `5m` | Closes a connection unused for this long. |
-| `WithHealthCheck` | `30s` | How often idle connections are checked in the background. |
+| `WithHealthCheck` | `30s` | How often idle connections are checked in the background. 0 means the default, and a negative value turns the check off. |
 | `WithStatementCacheSize` | `256` | Prepared statements kept on each connection. |
 | `WithMaxResultBytes` | 64 MiB | Fails a larger result with `ErrResultTooBig`. Check `rows.Err`. |
 | `WithApplication` | none | The `application_name` shown in `pg_stat_activity`. |
 | `WithEngine` | none | Runs the pool for a Celeris server. |
 <!-- end table -->
+
+## At the server's connection limit
+
+The pool opens connections as calls need them, up to `WithMaxOpen`, and a call at that cap waits for one to come back, under its context. When PostgreSQL refuses a new connection for too many clients, SQLSTATE `53300`, a call waits the same way while the pool holds or is opening a connection. With nothing open, the server's error is returned.
+
+While calls wait there, the pool asks the server again after 100 ms, then at intervals that double up to 2 s. Each refusal is a line in the server's log. A negative `WithMaxOpen` sets no cap, and the pool then returns the refusal instead of waiting, so give a cap at or under the server's limit.
+
+PgBouncer refuses a client over its own limit with a different error, which the pool returns. Keep `WithMaxOpen` within PgBouncer's client limits. A call still waiting when the pool is closed gets `ErrPoolClosed` and opens no connection.
 
 ## From a handler
 

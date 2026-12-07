@@ -103,6 +103,20 @@ const nextHref = next ? href(next.id) : null;
     </aside>
 
     <main id="main" tabindex="-1" class="docs-main">
+      {
+        toc.length > 0 && (
+          <details class="docs-toc-fold">
+            <summary><span>On this page</span></summary>
+            <nav aria-label="On this page">
+              {toc.map((h) => (
+                <a href={`#${h.slug}`} class:list={[h.depth === 3 ? "d3" : ""]}>
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )
+      }
       <article class="prose" data-pagefind-body>
         <h1>{entry.data.title}</h1>
         {entry.data.description && <p class="lead">{entry.data.description}</p>}

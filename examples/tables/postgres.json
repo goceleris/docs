@@ -1,129 +1,129 @@
 [
-  {
-    "id": "pool",
-    "package": "driver/postgres",
-    "methods": "Pool",
-    "headers": [
-      "Method",
-      "What it does"
-    ],
-    "rows": [
-      {
-        "name": "QueryContext",
-        "text": "Runs a statement and returns its rows, which you must close."
-      },
-      {
-        "name": "QueryRow",
-        "text": "Runs a statement that yields at most one row. It takes a context, and its error comes from `Scan`."
-      },
-      {
-        "name": "ExecContext",
-        "text": "Runs a statement that returns no rows. `RowsAffected` counts what changed."
-      },
-      {
-        "name": "BeginTx",
-        "text": "Starts a transaction on one connection."
-      },
-      {
-        "name": "CopyFrom",
-        "text": "Loads rows into a table with COPY."
-      },
-      {
-        "name": "CopyTo",
-        "text": "Streams the output of a `COPY ... TO STDOUT` statement."
-      },
-      {
-        "name": "Ping",
-        "text": "A round trip to the server, for health checks."
-      }
-    ],
-    "omit": {
-      "Close": "shown in the program",
-      "Stats": "API reference",
-      "IdleConnWorkers": "API reference"
-    }
-  },
-  {
-    "id": "options",
-    "package": "driver/postgres",
-    "funcs": "Option",
-    "headers": [
-      "Option",
-      "Default",
-      "What it does"
-    ],
-    "rows": [
-      {
-        "name": "WithMaxOpen",
-        "text": "Caps the connections to the server.",
-        "default": "4 \u00d7 `GOMAXPROCS`",
-        "pin": {
-          "file": "driver/postgres/pool.go",
-          "line": "o.cfg.MaxOpen = nw * 4"
-        }
-      },
-      {
-        "name": "WithMaxIdlePerWorker",
-        "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`.",
-        "default": "the cap \u00f7 workers",
-        "pin": {
-          "file": "driver/postgres/pool.go",
-          "line": "// WithMaxIdlePerWorker."
-        }
-      },
-      {
-        "name": "WithMaxLifetime",
-        "text": "Retires a connection that has reached this age.",
-        "default": "30m",
-        "pin": {
-          "file": "driver/postgres/pool.go",
-          "line": "defaultMaxLifetime       = 30 * time.Minute"
-        }
-      },
-      {
-        "name": "WithMaxIdleTime",
-        "text": "Closes a connection unused for this long.",
-        "default": "5m",
-        "pin": {
-          "file": "driver/postgres/pool.go",
-          "line": "defaultMaxIdleTime       = 5 * time.Minute"
-        }
-      },
-      {
-        "name": "WithHealthCheck",
-        "text": "How often idle connections are checked in the background.",
-        "default": "30s",
-        "pin": {
-          "file": "driver/postgres/pool.go",
-          "line": "defaultHealthCheckPeriod = 30 * time.Second"
-        }
-      },
-      {
-        "name": "WithStatementCacheSize",
-        "text": "Prepared statements kept on each connection.",
-        "default": "256",
-        "pin": {
-          "file": "driver/postgres/dsn.go",
-          "line": "defaultCacheSz = 256"
-        }
-      },
-      {
-        "name": "WithMaxResultBytes",
-        "text": "Fails a larger result with `ErrResultTooBig`. Check `rows.Err`.",
-        "default": "64 MiB",
-        "pin": {
-          "file": "driver/postgres/conn.go",
-          "line": "const maxDirectResultBytes = 64 << 20"
-        }
-      },
-      {
-        "name": "WithApplication",
-        "text": "The `application_name` shown in `pg_stat_activity`."
-      },
-      {
-        "name": "WithEngine",
-        "text": "Runs the pool for a Celeris server."
-      }
-    ]
+ {
+  "id": "pool",
+  "package": "driver/postgres",
+  "methods": "Pool",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "QueryContext",
+    "text": "Runs a statement and returns its rows, which you must close."
+   },
+   {
+    "name": "QueryRow",
+    "text": "Runs a statement that yields at most one row. It takes a context, and its error comes from `Scan`."
+   },
+   {
+    "name": "ExecContext",
+    "text": "Runs a statement that returns no rows. `RowsAffected` counts what changed."
+   },
+   {
+    "name": "BeginTx",
+    "text": "Starts a transaction on one connection."
+   },
+   {
+    "name": "CopyFrom",
+    "text": "Loads rows into a table with COPY."
+   },
+   {
+    "name": "CopyTo",
+    "text": "Streams the output of a `COPY ... TO STDOUT` statement."
+   },
+   {
+    "name": "Ping",
+    "text": "A round trip to the server, for health checks."
+   }
+  ],
+  "omit": {
+   "Close": "shown in the program",
+   "Stats": "API reference",
+   "IdleConnWorkers": "API reference"
   }
+ },
+ {
+  "id": "options",
+  "package": "driver/postgres",
+  "funcs": "Option",
+  "headers": [
+   "Option",
+   "Default",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "WithMaxOpen",
+    "text": "Caps the connections to the server.",
+    "default": "4 × `GOMAXPROCS`",
+    "pin": {
+     "file": "driver/postgres/pool.go",
+     "line": "o.cfg.MaxOpen = nw * 4"
+    }
+   },
+   {
+    "name": "WithMaxIdlePerWorker",
+    "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`.",
+    "default": "the cap ÷ workers",
+    "pin": {
+     "file": "driver/postgres/pool.go",
+     "line": "// WithMaxIdlePerWorker."
+    }
+   },
+   {
+    "name": "WithMaxLifetime",
+    "text": "Retires a connection that has reached this age.",
+    "default": "30m",
+    "pin": {
+     "file": "driver/postgres/pool.go",
+     "line": "defaultMaxLifetime       = 30 * time.Minute"
+    }
+   },
+   {
+    "name": "WithMaxIdleTime",
+    "text": "Closes a connection unused for this long.",
+    "default": "5m",
+    "pin": {
+     "file": "driver/postgres/pool.go",
+     "line": "defaultMaxIdleTime       = 5 * time.Minute"
+    }
+   },
+   {
+    "name": "WithHealthCheck",
+    "text": "How often idle connections are checked in the background. 0 means the default, and a negative value turns the check off.",
+    "default": "30s",
+    "pin": {
+     "file": "driver/postgres/pool.go",
+     "line": "defaultHealthCheckPeriod = 30 * time.Second"
+    }
+   },
+   {
+    "name": "WithStatementCacheSize",
+    "text": "Prepared statements kept on each connection.",
+    "default": "256",
+    "pin": {
+     "file": "driver/postgres/dsn.go",
+     "line": "defaultCacheSz = 256"
+    }
+   },
+   {
+    "name": "WithMaxResultBytes",
+    "text": "Fails a larger result with `ErrResultTooBig`. Check `rows.Err`.",
+    "default": "64 MiB",
+    "pin": {
+     "file": "driver/postgres/conn.go",
+     "line": "const maxDirectResultBytes = 64 << 20"
+    }
+   },
+   {
+    "name": "WithApplication",
+    "text": "The `application_name` shown in `pg_stat_activity`."
+   },
+   {
+    "name": "WithEngine",
+    "text": "Runs the pool for a Celeris server."
+   }
+  ]
+ }
 ]

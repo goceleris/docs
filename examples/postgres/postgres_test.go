@@ -224,3 +224,99 @@ func TestFromAHandler(t *testing.T) {
 		}
 	})
 }
+
+// limited opens a pool as a role the server lets hold one connection.
+func limited(t *testing.T, opts ...postgres.Option) *postgres.Pool {
+	t.Helper()
+	dsn := harness.Service(t, "DOCS_POSTGRES")
+	admin, err := postgres.Open(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close()
+	for _, q := range []string{
+		"DROP ROLE IF EXISTS docs_one",
+		"CREATE ROLE docs_one LOGIN PASSWORD 'one' CONNECTION LIMIT 1",
+	} {
+		if _, err := admin.ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := strings.Index(dsn, "@")
+	scheme := strings.Index(dsn, "://")
+	one := dsn[:scheme+3] + "docs_one:one" + dsn[at:]
+	pool, err := postgres.Open(one, opts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = pool.Close() })
+	return pool
+}
+
+// "A call that the server refuses for too many connections waits for a pooled
+// connection, as at the cap, while the pool holds one."
+func TestWaitAtServerLimit(t *testing.T) {
+	pool := limited(t, postgres.WithMaxOpen(4))
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() {
+			var n int
+			errs <- pool.QueryRow(ctx, "SELECT 1 FROM pg_sleep(0.3)").Scan(&n)
+		}()
+	}
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Errorf("a call failed at the server's limit: %v", err)
+		}
+	}
+}
+
+// "Without a cap, the refusal is returned."
+func TestNoCapReturnsRefusal(t *testing.T) {
+	pool := limited(t, postgres.WithMaxOpen(-1))
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() {
+			var n int
+			errs <- pool.QueryRow(ctx, "SELECT 1 FROM pg_sleep(0.3)").Scan(&n)
+		}()
+	}
+	refused := 0
+	for range 2 {
+		var pg *postgres.PGError
+		if err := <-errs; errors.As(err, &pg) && pg.Code == "53300" {
+			refused++
+		}
+	}
+	if refused != 1 {
+		t.Errorf("%d calls refused, want 1", refused)
+	}
+}
+
+// "A call still waiting when the pool closes gets ErrPoolClosed."
+func TestClosedWhileWaiting(t *testing.T) {
+	pool := limited(t, postgres.WithMaxOpen(1))
+	started := make(chan struct{})
+	go func() {
+		close(started)
+		var n int
+		_ = pool.QueryRow(ctx, "SELECT 1 FROM pg_sleep(1)").Scan(&n)
+	}()
+	<-started
+	time.Sleep(100 * time.Millisecond)
+	waiting := make(chan error, 1)
+	go func() {
+		var n int
+		waiting <- pool.QueryRow(ctx, "SELECT 1").Scan(&n)
+	}()
+	time.Sleep(100 * time.Millisecond)
+	_ = pool.Close()
+	select {
+	case err := <-waiting:
+		if !errors.Is(err, postgres.ErrPoolClosed) {
+			t.Errorf("%v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("the waiting call did not return")
+	}
+}
