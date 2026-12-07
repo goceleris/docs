@@ -2,7 +2,7 @@
  {
   "id": "body",
   "methods": "Context",
-  "match": "^(JSON|XML|HTML|String|Blob|NoContent|Status|StatusJSON|StatusXML|StatusString|StatusBlob|StreamReader)$",
+  "match": "^(JSON|XML|HTML|String|Blob|NoContent|StreamReader)$",
   "headers": [
    "Method of `Context`",
    "What it does"
@@ -10,15 +10,15 @@
   "rows": [
    {
     "name": "JSON",
-    "text": "Encodes a value as JSON."
+    "text": "Encodes a value with `encoding/json`, as `application/json`."
    },
    {
     "name": "XML",
-    "text": "Encodes a value as XML."
+    "text": "Encodes a value with `encoding/xml`, as `application/xml`."
    },
    {
     "name": "HTML",
-    "text": "Sends an HTML string."
+    "text": "Sends a string as `text/html`, without escaping it."
    },
    {
     "name": "String",
@@ -34,20 +34,7 @@
    },
    {
     "name": "StreamReader",
-    "text": "Sends what an `io.Reader` gives. [Streaming](/docs/streaming#sending-an-ioreader) has the details."
-   },
-   {
-    "name": "Status",
-    "text": "Sets a status for the `Status...` methods that follow, and returns the context."
-   },
-   {
-    "name": "StatusJSON",
-    "text": "The same as `JSON`, `XML`, `String` and `Blob`, with the status that `Status` set.",
-    "same": [
-     "StatusXML",
-     "StatusString",
-     "StatusBlob"
-    ]
+    "text": "Sends what an `io.Reader` gives, up to 100 MB. [Streaming](/docs/streaming#sending-an-ioreader) has the details."
    }
   ]
  },
@@ -93,11 +80,10 @@
   "rows": [
    {
     "name": "Name",
-    "text": "The name."
-   },
-   {
-    "name": "Value",
-    "text": "The value, sent as it is: encode it yourself if it needs it."
+    "same": [
+     "Value"
+    ],
+    "text": "The cookie, its value sent as it is: encode it yourself if it needs it."
    },
    {
     "name": "Path",
@@ -109,7 +95,7 @@
    },
    {
     "name": "MaxAge",
-    "text": "Seconds the cookie lives. 0 sends no `Max-Age`, a negative value deletes the cookie."
+    "text": "Seconds the cookie lives. 0 sends no `Max-Age`, and a negative value sends `Max-Age=0`, which deletes it."
    },
    {
     "name": "Expires",
@@ -125,7 +111,7 @@
    },
    {
     "name": "SameSite",
-    "text": "`SameSiteLaxMode`, `SameSiteStrictMode` or `SameSiteNoneMode`, the last with `Secure`."
+    "text": "`SameSiteLaxMode`, `SameSiteStrictMode` or `SameSiteNoneMode`. Browsers drop a `None` cookie without `Secure`, and the server does not check it."
    }
   ]
  }

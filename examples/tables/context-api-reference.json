@@ -2,6 +2,7 @@
  {
   "id": "request",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(Method|Path|RawQuery|FullPath|Param|ParamDefault|ParamInt|ParamInt64|Query|QueryDefault|QueryInt|QueryInt64|QueryBool|QueryValues|QueryParams)$",
   "headers": [
    "Method",
@@ -34,7 +35,7 @@
    },
    {
     "name": "ParamInt",
-    "text": "A path parameter as an `int`, with an error when it is not one."
+    "text": "A path parameter as an `int`, or an error when it is missing or not a number."
    },
    {
     "name": "ParamInt64",
@@ -46,7 +47,7 @@
    },
    {
     "name": "QueryDefault",
-    "text": "Your default when the parameter is absent or empty."
+    "text": "A query parameter, or your default when it is absent or empty."
    },
    {
     "name": "QueryInt",
@@ -73,6 +74,7 @@
  {
   "id": "headers",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(Header|RequestHeaders|Cookie|BasicAuth|ContentLength|Body|BodyCopy|BodyReader|AcceptsEncodings|AcceptsLanguages)$",
   "headers": [
    "Method",
@@ -97,7 +99,7 @@
    },
    {
     "name": "ContentLength",
-    "text": "The declared length of the body, or -1."
+    "text": "The declared length of the body, or -1 when the header is absent or not a number."
    },
    {
     "name": "Body",
@@ -124,6 +126,7 @@
  {
   "id": "forms",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(FormValue|FormValueOK|FormValues|FormFile|MultipartForm|Bind|BindJSON|BindXML|BindParams|BindQuery|BindHeader|BindForm|BindAll|BindAndValidate|Validate)$",
   "headers": [
    "Method",
@@ -195,6 +198,7 @@
  {
   "id": "connection",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(Host|Scheme|Protocol|IsTLS|IsWebSocket|RemoteAddr|ClientIP|RequestID|WorkerID|StartTime)$",
   "headers": [
    "Method",
@@ -231,11 +235,11 @@
    },
    {
     "name": "RequestID",
-    "text": "The request ID that `SetRequestID` stored."
+    "text": "The request ID, which `middleware/requestid` sets. Empty without it."
    },
    {
     "name": "WorkerID",
-    "text": "The event loop that serves the request, or -1."
+    "text": "The number of the event loop that serves the request, or -1 on `Std`."
    },
    {
     "name": "StartTime",
@@ -246,6 +250,7 @@
  {
   "id": "rewrite",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(SetMethod|SetPath|SetRawQuery|SetHost|SetScheme|SetClientIP|SetRequestID)$",
   "headers": [
    "Method",
@@ -285,7 +290,8 @@
  {
   "id": "respond",
   "methods": "Context",
-  "match": "^(JSON|XML|HTML|String|Blob|NoContent|Status|StatusJSON|StatusXML|StatusString|StatusBlob|Redirect|Respond|Negotiate|StreamReader|File|FileFromDir|FileFromFS|Attachment|Inline)$",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(JSON|XML|HTML|String|Blob|NoContent|Status|StatusJSON|StatusXML|StatusString|StatusBlob|Redirect|Respond|Negotiate|StreamReader|File|FileFromDir|FileFromFS)$",
   "headers": [
    "Method",
    "What it does"
@@ -349,7 +355,7 @@
    },
    {
     "name": "StreamReader",
-    "text": "Sends what an `io.Reader` gives, up to 100 MB."
+    "text": "Sends what an `io.Reader` gives. Over 100 MB it answers 413."
    },
    {
     "name": "File",
@@ -362,21 +368,14 @@
    {
     "name": "FileFromFS",
     "text": "Sends a file from an `fs.FS`."
-   },
-   {
-    "name": "Attachment",
-    "text": "Asks the client to download the body under a file name."
-   },
-   {
-    "name": "Inline",
-    "text": "Asks the client to show the body, under a file name."
    }
   ]
  },
  {
   "id": "respheaders",
   "methods": "Context",
-  "match": "^(SetHeader|AddHeader|ResponseHeaders|SetCookie|DeleteCookie)$",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(SetHeader|AddHeader|ResponseHeaders|Attachment|Inline|SetCookie|DeleteCookie)$",
   "headers": [
    "Method",
    "What it does"
@@ -395,6 +394,14 @@
     "text": "The headers set so far."
    },
    {
+    "name": "Attachment",
+    "text": "Asks the client to download the body under a file name."
+   },
+   {
+    "name": "Inline",
+    "text": "Asks the client to show the body, under a file name."
+   },
+   {
     "name": "SetCookie",
     "text": "Adds a `Set-Cookie` line."
    },
@@ -407,6 +414,7 @@
  {
   "id": "flow",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(Next|Abort|AbortWithStatus|IsAborted)$",
   "headers": [
    "Method",
@@ -434,6 +442,7 @@
  {
   "id": "store",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(Set|Get|SetString|GetString|Keys|Context|SetContext|OnRelease)$",
   "headers": [
    "Method",
@@ -477,6 +486,7 @@
  {
   "id": "stream",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(StreamWriter|Detach|EngineSupportsAsyncDetach|Hijack)$",
   "headers": [
    "Method",
@@ -493,7 +503,7 @@
    },
    {
     "name": "EngineSupportsAsyncDetach",
-    "text": "Whether the stream can go on after the handler returns."
+    "text": "Whether the [engine](/docs/engines) can keep the stream going after the handler returns."
    },
    {
     "name": "Hijack",
@@ -504,6 +514,7 @@
  {
   "id": "middleware",
   "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
   "match": "^(IsWritten|StatusCode|BytesWritten|BufferResponse|FlushResponse|DiscardBufferedResponse|CaptureResponse|ResponseStatus|ResponseBody|ResponseContentType|SetResponseBody|SetResponseHeaders|SetHeaderTrust|AppendRespHeader|UpgradeWebSocket|WSRawWriteFn|WSReadPauser|SetWSDetachClose|SetWSErrorHandler|SetWSIdleDeadline)$",
   "headers": [
    "Method",
@@ -516,7 +527,7 @@
    },
    {
     "name": "StatusCode",
-    "text": "The status the handler set."
+    "text": "The status of the response the handler sent."
    },
    {
     "name": "BytesWritten",
@@ -524,7 +535,7 @@
    },
    {
     "name": "BufferResponse",
-    "text": "Captures the next response instead of sending it."
+    "text": "Holds the next response back instead of sending it, until `FlushResponse`."
    },
    {
     "name": "FlushResponse",
@@ -536,23 +547,23 @@
    },
    {
     "name": "CaptureResponse",
-    "text": "Keeps a copy of the body that is sent."
+    "text": "Sends the response and keeps a copy of its body, for a logger."
    },
    {
     "name": "ResponseStatus",
-    "text": "The captured status."
+    "text": "The status of the held or captured response."
    },
    {
     "name": "ResponseBody",
-    "text": "The captured body."
+    "text": "The body of the held or captured response."
    },
    {
     "name": "ResponseContentType",
-    "text": "The captured content type."
+    "text": "The content type of the held or captured response."
    },
    {
     "name": "SetResponseBody",
-    "text": "Replaces the captured body."
+    "text": "Replaces the body of the held response."
    },
    {
     "name": "SetResponseHeaders",

@@ -1,834 +1,840 @@
 [
  {
-  "text": "| `Method` | The method. |",
+  "text": "| [`Method`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Method) | The method. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Method returns the HTTP method."
   }
  },
  {
-  "text": "| `Path` | The path, without the query. |",
+  "text": "| [`Path`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Path) | The path, without the query. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Path returns the request path without query string."
   }
  },
  {
-  "text": "| `RawQuery` | The query string, without `?`. |",
+  "text": "| [`RawQuery`](https://pkg.go.dev/github.com/goceleris/celeris#Context.RawQuery) | The query string, without `?`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// RawQuery returns the raw query string without the leading '?'."
   }
  },
  {
-  "text": "| `FullPath` | The route pattern that matched, such as `/users/:id`. |",
+  "text": "| [`FullPath`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FullPath) | The route pattern that matched, such as `/users/:id`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// FullPath returns the matched route pattern (e.g. \"/users/:id\"). For a"
   }
  },
  {
-  "text": "| `Param` | A path parameter, or an empty string. |",
+  "text": "| [`Param`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Param) | A path parameter, or an empty string. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Param returns the value of a URL parameter by name. The value of a catch-all"
   }
  },
  {
-  "text": "| `ParamDefault` | A path parameter, or your default when it is absent or empty. |",
+  "text": "| [`ParamDefault`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ParamDefault) | A path parameter, or your default when it is absent or empty. |",
   "pin": {
    "file": "context_request.go",
    "line": "// ParamDefault returns the value of a URL parameter, or the default if absent or empty."
   }
  },
  {
-  "text": "| `ParamInt` | A path parameter as an `int`, with an error when it is not one. |",
+  "text": "| [`ParamInt`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ParamInt) | A path parameter as an `int`, or an error when it is missing or not a number. |",
   "pin": {
    "file": "context_request.go",
    "line": "// ParamInt returns a URL parameter parsed as an int."
   }
  },
  {
-  "text": "| `ParamInt64` | The same for an `int64`. |",
+  "text": "| [`ParamInt64`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ParamInt64) | The same for an `int64`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// ParamInt64 returns a URL parameter parsed as an int64."
   }
  },
  {
-  "text": "| `Query` | The first value of a query parameter, or an empty string. |",
+  "text": "| [`Query`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Query) | The first value of a query parameter, or an empty string. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Query returns the value of a query parameter by name."
   }
  },
  {
-  "text": "| `QueryDefault` | Your default when the parameter is absent or empty. |",
+  "text": "| [`QueryDefault`](https://pkg.go.dev/github.com/goceleris/celeris#Context.QueryDefault) | A query parameter, or your default when it is absent or empty. |",
   "pin": {
    "file": "context_request.go",
    "line": "// QueryDefault returns the value of a query parameter, or the default if absent"
   }
  },
  {
-  "text": "| `QueryInt` | A query parameter as an `int`, or your default. |",
+  "text": "| [`QueryInt`](https://pkg.go.dev/github.com/goceleris/celeris#Context.QueryInt) | A query parameter as an `int`, or your default. |",
   "pin": {
    "file": "context_request.go",
    "line": "// QueryInt returns a query parameter parsed as an int."
   }
  },
  {
-  "text": "| `QueryInt64` | The same for an `int64`. |",
+  "text": "| [`QueryInt64`](https://pkg.go.dev/github.com/goceleris/celeris#Context.QueryInt64) | The same for an `int64`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// QueryInt64 returns a query parameter parsed as an int64."
   }
  },
  {
-  "text": "| `QueryBool` | A query parameter as a `bool`, or your default. |",
+  "text": "| [`QueryBool`](https://pkg.go.dev/github.com/goceleris/celeris#Context.QueryBool) | A query parameter as a `bool`, or your default. |",
   "pin": {
    "file": "context_request.go",
    "line": "// QueryBool returns a query parameter parsed as a bool."
   }
  },
  {
-  "text": "| `QueryValues` | Every value of a query parameter. |",
+  "text": "| [`QueryValues`](https://pkg.go.dev/github.com/goceleris/celeris#Context.QueryValues) | Every value of a query parameter. |",
   "pin": {
    "file": "context_request.go",
    "line": "// QueryValues returns all values for the given query parameter key."
   }
  },
  {
-  "text": "| `QueryParams` | All the query parameters, as `url.Values`. |",
+  "text": "| [`QueryParams`](https://pkg.go.dev/github.com/goceleris/celeris#Context.QueryParams) | All the query parameters, as `url.Values`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// QueryParams returns all query parameters as url.Values."
   }
  },
  {
-  "text": "| `Header` | A request header, by a name in any case. |",
+  "text": "| [`Header`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Header) | A request header, by a name in any case. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Header returns the value of the named request header. Keys are normalized"
   }
  },
  {
-  "text": "| `RequestHeaders` | All the request headers, as name and value pairs. |",
+  "text": "| [`RequestHeaders`](https://pkg.go.dev/github.com/goceleris/celeris#Context.RequestHeaders) | All the request headers, as name and value pairs. |",
   "pin": {
    "file": "context_request.go",
    "line": "// RequestHeaders returns all request headers as key-value pairs. Treat the"
   }
  },
  {
-  "text": "| `Cookie` | A cookie's value, or `ErrNoCookie`. |",
+  "text": "| [`Cookie`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Cookie) | A cookie's value, or `ErrNoCookie`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Cookie returns the value of the named cookie from the request, or"
   }
  },
  {
-  "text": "| `BasicAuth` | The user and password of `Authorization: Basic`, and whether there were any. |",
+  "text": "| [`BasicAuth`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BasicAuth) | The user and password of `Authorization: Basic`, and whether there were any. |",
   "pin": {
    "file": "context_request.go",
    "line": "// BasicAuth extracts HTTP Basic Authentication credentials from the"
   }
  },
  {
-  "text": "| `ContentLength` | The declared length of the body, or -1. |",
+  "text": "| [`ContentLength`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ContentLength) | The declared length of the body, or -1 when the header is absent or not a number. |",
   "pin": {
    "file": "context_request.go",
    "line": "// ContentLength returns the value of the Content-Length request header"
   }
  },
  {
-  "text": "| `Body` | The body, valid until the handler returns. |",
+  "text": "| [`Body`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Body) | The body, valid until the handler returns. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Body returns the raw request body."
   }
  },
  {
-  "text": "| `BodyCopy` | A copy of the body you may keep. |",
+  "text": "| [`BodyCopy`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BodyCopy) | A copy of the body you may keep. |",
   "pin": {
    "file": "context_request.go",
    "line": "// BodyCopy returns a copy of the request body that is safe to retain after"
   }
  },
  {
-  "text": "| `BodyReader` | An `io.Reader` over the body. |",
+  "text": "| [`BodyReader`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BodyReader) | An `io.Reader` over the body. |",
   "pin": {
    "file": "context_request.go",
    "line": "// BodyReader returns an io.Reader for the request body. This wraps the"
   }
  },
  {
-  "text": "| `AcceptsEncodings` | The best of your encodings for `Accept-Encoding`, or an empty string. |",
+  "text": "| [`AcceptsEncodings`](https://pkg.go.dev/github.com/goceleris/celeris#Context.AcceptsEncodings) | The best of your encodings for `Accept-Encoding`, or an empty string. |",
   "pin": {
    "file": "context_request.go",
    "line": "// AcceptsEncodings returns the best matching encoding from the Accept-Encoding"
   }
  },
  {
-  "text": "| `AcceptsLanguages` | The best of your languages for `Accept-Language`, or an empty string. |",
+  "text": "| [`AcceptsLanguages`](https://pkg.go.dev/github.com/goceleris/celeris#Context.AcceptsLanguages) | The best of your languages for `Accept-Language`, or an empty string. |",
   "pin": {
    "file": "context_request.go",
    "line": "// AcceptsLanguages returns the best matching language from the Accept-Language"
   }
  },
  {
-  "text": "| `FormValue` | The first value of a form field. |",
+  "text": "| [`FormValue`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FormValue) | The first value of a form field. |",
   "pin": {
    "file": "context_request.go",
    "line": "// FormValue returns the first value for the named form field."
   }
  },
  {
-  "text": "| `FormValueOK` | The value, and whether the field was there. |",
+  "text": "| [`FormValueOK`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FormValueOK) | The value, and whether the field was there. |",
   "pin": {
    "file": "context_request.go",
    "line": "// FormValueOK returns the first value for the named form field plus a boolean"
   }
  },
  {
-  "text": "| `FormValues` | Every value of a form field. |",
+  "text": "| [`FormValues`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FormValues) | Every value of a form field. |",
   "pin": {
    "file": "context_request.go",
    "line": "// FormValues returns all values for the named form field."
   }
  },
  {
-  "text": "| `FormFile` | An uploaded file and its header. |",
+  "text": "| [`FormFile`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FormFile) | An uploaded file and its header. |",
   "pin": {
    "file": "context_request.go",
    "line": "// FormFile returns the first file for the named form field."
   }
  },
  {
-  "text": "| `MultipartForm` | The whole parsed multipart form. |",
+  "text": "| [`MultipartForm`](https://pkg.go.dev/github.com/goceleris/celeris#Context.MultipartForm) | The whole parsed multipart form. |",
   "pin": {
    "file": "context_request.go",
    "line": "// MultipartForm returns the parsed multipart form, including file uploads."
   }
  },
  {
-  "text": "| `Bind` | Decodes the body as JSON, or as XML when the `Content-Type` says so. |",
+  "text": "| [`Bind`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Bind) | Decodes the body as JSON, or as XML when the `Content-Type` says so. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Bind auto-detects the request body format from the Content-Type header"
   }
  },
  {
-  "text": "| `BindJSON` | Decodes the body as JSON. |",
+  "text": "| [`BindJSON`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindJSON) | Decodes the body as JSON. |",
   "pin": {
    "file": "context_request.go",
    "line": "// BindJSON deserializes the JSON request body into v."
   }
  },
  {
-  "text": "| `BindXML` | Decodes the body as XML. |",
+  "text": "| [`BindXML`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindXML) | Decodes the body as XML. |",
   "pin": {
    "file": "context_request.go",
    "line": "// BindXML deserializes the XML request body into v."
   }
  },
  {
-  "text": "| `BindParams` | Fills a struct from the path parameters. |",
+  "text": "| [`BindParams`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindParams) | Fills a struct from the path parameters. |",
   "pin": {
    "file": "bind_struct.go",
    "line": "// BindParams fills v from the route's path parameters using `param:\"name\"`"
   }
  },
  {
-  "text": "| `BindQuery` | Fills a struct from the query. |",
+  "text": "| [`BindQuery`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindQuery) | Fills a struct from the query. |",
   "pin": {
    "file": "bind_struct.go",
    "line": "// BindQuery fills v from the query string using `query:\"name\"` tags, by the"
   }
  },
  {
-  "text": "| `BindHeader` | Fills a struct from the headers. |",
+  "text": "| [`BindHeader`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindHeader) | Fills a struct from the headers. |",
   "pin": {
    "file": "bind_struct.go",
    "line": "// BindHeader fills v from the request headers using `header:\"Name\"` tags, by"
   }
  },
  {
-  "text": "| `BindForm` | Fills a struct from a form. |",
+  "text": "| [`BindForm`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindForm) | Fills a struct from a form. |",
   "pin": {
    "file": "bind_struct.go",
    "line": "// BindForm fills v from the request's form values using `form:\"name\"` tags,"
   }
  },
  {
-  "text": "| `BindAll` | Fills a struct from every source, the body last. |",
+  "text": "| [`BindAll`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindAll) | Fills a struct from every source, the body last. |",
   "pin": {
    "file": "bind_struct.go",
    "line": "// BindAll fills v from every source: path params, query string, headers, form"
   }
  },
  {
-  "text": "| `BindAndValidate` | `BindAll`, then the installed validator. |",
+  "text": "| [`BindAndValidate`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BindAndValidate) | `BindAll`, then the installed validator. |",
   "pin": {
    "file": "bind_struct.go",
    "line": "// BindAndValidate is the common path: fill v from every source, then run the"
   }
  },
  {
-  "text": "| `Validate` | Runs the installed validator, or returns `ErrNoValidator`. |",
+  "text": "| [`Validate`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Validate) | Runs the installed validator, or returns `ErrNoValidator`. |",
   "pin": {
    "file": "bind_struct.go",
    "line": "// Validate runs the installed [Validator] against v."
   }
  },
  {
-  "text": "| `Host` | The host the client asked for. |",
+  "text": "| [`Host`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Host) | The host the client asked for. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Host returns the request host from the :authority pseudo-header (HTTP/2)"
   }
  },
  {
-  "text": "| `Scheme` | `http` or `https`. |",
+  "text": "| [`Scheme`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Scheme) | `http` or `https`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Scheme returns the request scheme (\"http\" or \"https\"). If [Context.SetScheme]"
   }
  },
  {
-  "text": "| `Protocol` | `1.1` or `2`. |",
+  "text": "| [`Protocol`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Protocol) | `1.1` or `2`. |",
   "pin": {
    "file": "context_request.go",
    "line": "// Protocol returns the HTTP protocol version: \"1.1\" for HTTP/1.1 or \"2\""
   }
  },
  {
-  "text": "| `IsTLS` | Whether the request came over TLS. |",
+  "text": "| [`IsTLS`](https://pkg.go.dev/github.com/goceleris/celeris#Context.IsTLS) | Whether the request came over TLS. |",
   "pin": {
    "file": "context_request.go",
    "line": "// IsTLS returns true if the request was made over TLS."
   }
  },
  {
-  "text": "| `IsWebSocket` | Whether the request asks for a WebSocket upgrade. |",
+  "text": "| [`IsWebSocket`](https://pkg.go.dev/github.com/goceleris/celeris#Context.IsWebSocket) | Whether the request asks for a WebSocket upgrade. |",
   "pin": {
    "file": "context_request.go",
    "line": "// IsWebSocket returns true if the request is a WebSocket upgrade."
   }
  },
  {
-  "text": "| `RemoteAddr` | The address of the TCP peer. |",
+  "text": "| [`RemoteAddr`](https://pkg.go.dev/github.com/goceleris/celeris#Context.RemoteAddr) | The address of the TCP peer. |",
   "pin": {
    "file": "context_request.go",
    "line": "// RemoteAddr returns the TCP peer address (e.g. \"192.168.1.1:54321\")."
   }
  },
  {
-  "text": "| `ClientIP` | The client's address, from the forwarded headers when the peer is a trusted proxy. |",
+  "text": "| [`ClientIP`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ClientIP) | The client's address, from the forwarded headers when the peer is a trusted proxy. |",
   "pin": {
    "file": "context_request.go",
    "line": "// ClientIP returns the client's IP address. If SetClientIP has been called,"
   }
  },
  {
-  "text": "| `RequestID` | The request ID that `SetRequestID` stored. |",
+  "text": "| [`RequestID`](https://pkg.go.dev/github.com/goceleris/celeris#Context.RequestID) | The request ID, which `middleware/requestid` sets. Empty without it. |",
   "pin": {
    "file": "context.go",
    "line": "// RequestID returns the canonical request ID for this context, set by"
   }
  },
  {
-  "text": "| `WorkerID` | The event loop that serves the request, or -1. |",
+  "text": "| [`WorkerID`](https://pkg.go.dev/github.com/goceleris/celeris#Context.WorkerID) | The number of the event loop that serves the request, or -1 on `Std`. |",
   "pin": {
    "file": "context.go",
    "line": "// WorkerID returns the numeric ID of the event-loop worker handling this"
   }
  },
  {
-  "text": "| `StartTime` | When the server began on the request. |",
+  "text": "| [`StartTime`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StartTime) | When the server began on the request. |",
   "pin": {
    "file": "context.go",
    "line": "// StartTime returns the time at which request processing began. Set once by"
   }
  },
  {
-  "text": "| `SetMethod` | Replaces the method. |",
+  "text": "| [`SetMethod`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetMethod) | Replaces the method. |",
   "pin": {
    "file": "context_request.go",
    "line": "// SetMethod overrides the HTTP method. Used by method-override middleware"
   }
  },
  {
-  "text": "| `SetPath` | Replaces the path. |",
+  "text": "| [`SetPath`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetPath) | Replaces the path. |",
   "pin": {
    "file": "context_request.go",
    "line": "// SetPath overrides the request path. This is useful in middleware that"
   }
  },
  {
-  "text": "| `SetRawQuery` | Replaces the query string. |",
+  "text": "| [`SetRawQuery`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetRawQuery) | Replaces the query string. |",
   "pin": {
    "file": "context_request.go",
    "line": "// SetRawQuery overrides the raw query string. Any cached query parameters"
   }
  },
  {
-  "text": "| `SetHost` | Replaces what `Host` returns. |",
+  "text": "| [`SetHost`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetHost) | Replaces what `Host` returns. |",
   "pin": {
    "file": "context_request.go",
    "line": "// SetHost overrides the value returned by Host. This is useful in middleware"
   }
  },
  {
-  "text": "| `SetScheme` | Replaces what `Scheme` returns. |",
+  "text": "| [`SetScheme`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetScheme) | Replaces what `Scheme` returns. |",
   "pin": {
    "file": "context_request.go",
    "line": "// SetScheme overrides the value returned by Scheme. This is useful in"
   }
  },
  {
-  "text": "| `SetClientIP` | Replaces what `ClientIP` returns. |",
+  "text": "| [`SetClientIP`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetClientIP) | Replaces what `ClientIP` returns. |",
   "pin": {
    "file": "context_request.go",
    "line": "// SetClientIP overrides the value returned by ClientIP. This is useful in"
   }
  },
  {
-  "text": "| `SetRequestID` | Stores the request ID. |",
+  "text": "| [`SetRequestID`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetRequestID) | Stores the request ID. |",
   "pin": {
    "file": "context.go",
    "line": "// SetRequestID stores the canonical request ID for this context. The"
   }
  },
  {
-  "text": "| `JSON` | Sends a value as JSON. |",
+  "text": "| [`JSON`](https://pkg.go.dev/github.com/goceleris/celeris#Context.JSON) | Sends a value as JSON. |",
   "pin": {
    "file": "context_response.go",
    "line": "// JSON serializes v as JSON and writes it with the given status code."
   }
  },
  {
-  "text": "| `XML` | Sends a value as XML. |",
+  "text": "| [`XML`](https://pkg.go.dev/github.com/goceleris/celeris#Context.XML) | Sends a value as XML. |",
   "pin": {
    "file": "context_response.go",
    "line": "// XML serializes v as XML and writes it with the given status code."
   }
  },
  {
-  "text": "| `HTML` | Sends an HTML string. |",
+  "text": "| [`HTML`](https://pkg.go.dev/github.com/goceleris/celeris#Context.HTML) | Sends an HTML string. |",
   "pin": {
    "file": "context_response.go",
    "line": "// HTML writes an HTML response with the given status code."
   }
  },
  {
-  "text": "| `String` | Sends formatted text. |",
+  "text": "| [`String`](https://pkg.go.dev/github.com/goceleris/celeris#Context.String) | Sends formatted text. |",
   "pin": {
    "file": "context_response.go",
    "line": "// String writes a formatted string response."
   }
  },
  {
-  "text": "| `Blob` | Sends bytes with a content type. |",
+  "text": "| [`Blob`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Blob) | Sends bytes with a content type. |",
   "pin": {
    "file": "context_response.go",
    "line": "// Blob writes a response with the given content type and data."
   }
  },
  {
-  "text": "| `NoContent` | Sends a status with no body. |",
+  "text": "| [`NoContent`](https://pkg.go.dev/github.com/goceleris/celeris#Context.NoContent) | Sends a status with no body. |",
   "pin": {
    "file": "context_response.go",
    "line": "// NoContent writes a response with no body."
   }
  },
  {
-  "text": "| `Status` | Sets the status the `Status...` methods use, and returns the context. |",
+  "text": "| [`Status`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Status) | Sets the status the `Status...` methods use, and returns the context. |",
   "pin": {
    "file": "context_response.go",
    "line": "// Status sets the response status code and returns the Context for chaining."
   }
  },
  {
-  "text": "| `StatusJSON` | `JSON` with the status `Status` set. |",
+  "text": "| [`StatusJSON`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StatusJSON) | `JSON` with the status `Status` set. |",
   "pin": {
    "file": "context_response.go",
    "line": "// StatusJSON serializes v as JSON using the status code set by [Status]."
   }
  },
  {
-  "text": "| `StatusXML` | `XML` with the status `Status` set. |",
+  "text": "| [`StatusXML`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StatusXML) | `XML` with the status `Status` set. |",
   "pin": {
    "file": "context_response.go",
    "line": "// StatusXML serializes v as XML using the status code set by [Status]."
   }
  },
  {
-  "text": "| `StatusString` | Text with the status `Status` set. |",
+  "text": "| [`StatusString`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StatusString) | Text with the status `Status` set. |",
   "pin": {
    "file": "context_response.go",
    "line": "// StatusString writes a plain-text response using the status code set by [Status]."
   }
  },
  {
-  "text": "| `StatusBlob` | `Blob` with the status `Status` set. |",
+  "text": "| [`StatusBlob`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StatusBlob) | `Blob` with the status `Status` set. |",
   "pin": {
    "file": "context_response.go",
    "line": "// StatusBlob writes a response using the status code set by [Status]."
   }
  },
  {
-  "text": "| `Redirect` | Sends a redirect with a 3xx status. |",
+  "text": "| [`Redirect`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Redirect) | Sends a redirect with a 3xx status. |",
   "pin": {
    "file": "context_response.go",
    "line": "// Redirect sends an HTTP redirect to the given URL with the specified status code."
   }
  },
  {
-  "text": "| `Respond` | Sends JSON, XML or text, by the `Accept` header. |",
+  "text": "| [`Respond`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Respond) | Sends JSON, XML or text, by the `Accept` header. |",
   "pin": {
    "file": "context_response.go",
    "line": "// Respond writes the response in the format that best matches the Accept header."
   }
  },
  {
-  "text": "| `Negotiate` | The best of your content types for the `Accept` header. |",
+  "text": "| [`Negotiate`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Negotiate) | The best of your content types for the `Accept` header. |",
   "pin": {
    "file": "context_response.go",
    "line": "// Negotiate inspects the Accept header and returns the best matching content type"
   }
  },
  {
-  "text": "| `StreamReader` | Sends what an `io.Reader` gives, up to 100 MB. |",
+  "text": "| [`StreamReader`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StreamReader) | Sends what an `io.Reader` gives. Over 100 MB it answers 413. |",
   "pin": {
    "file": "context_response.go",
    "line": "// StreamReader reads all data from r (capped at 100 MB) and writes it as the"
   }
  },
  {
-  "text": "| `File` | Sends a file. |",
+  "text": "| [`File`](https://pkg.go.dev/github.com/goceleris/celeris#Context.File) | Sends a file. |",
   "pin": {
    "file": "context_response.go",
    "line": "// File serves the named file. The content type is detected from the file"
   }
  },
  {
-  "text": "| `FileFromDir` | Sends a file from inside a directory, refusing a path that leaves it. |",
+  "text": "| [`FileFromDir`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FileFromDir) | Sends a file from inside a directory, refusing a path that leaves it. |",
   "pin": {
    "file": "context_response.go",
    "line": "// FileFromDir safely serves a file from within baseDir. The userPath is"
   }
  },
  {
-  "text": "| `FileFromFS` | Sends a file from an `fs.FS`. |",
+  "text": "| [`FileFromFS`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FileFromFS) | Sends a file from an `fs.FS`. |",
   "pin": {
    "file": "context_response.go",
    "line": "// FileFromFS serves a named file from an [fs.FS] (e.g. embed.FS). The content"
   }
  },
  {
-  "text": "| `Attachment` | Asks the client to download the body under a file name. |",
-  "pin": {
-   "file": "context_response.go",
-   "line": "// Attachment sets the Content-Disposition header to \"attachment\" with the"
-  }
- },
- {
-  "text": "| `Inline` | Asks the client to show the body, under a file name. |",
-  "pin": {
-   "file": "context_response.go",
-   "line": "// Inline sets the Content-Disposition header to \"inline\" with the given"
-  }
- },
- {
-  "text": "| `SetHeader` | Sets a header to one value. |",
+  "text": "| [`SetHeader`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetHeader) | Sets a header to one value. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetHeader sets a response header, replacing any existing value for the key:"
   }
  },
  {
-  "text": "| `AddHeader` | Adds a value to a header. |",
+  "text": "| [`AddHeader`](https://pkg.go.dev/github.com/goceleris/celeris#Context.AddHeader) | Adds a value to a header. |",
   "pin": {
    "file": "context_response.go",
    "line": "// AddHeader appends a response header value. Unlike SetHeader, it does not"
   }
  },
  {
-  "text": "| `ResponseHeaders` | The headers set so far. |",
+  "text": "| [`ResponseHeaders`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ResponseHeaders) | The headers set so far. |",
   "pin": {
    "file": "context_response.go",
    "line": "// ResponseHeaders returns the response headers that have been set so far."
   }
  },
  {
-  "text": "| `SetCookie` | Adds a `Set-Cookie` line. |",
+  "text": "| [`Attachment`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Attachment) | Asks the client to download the body under a file name. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Attachment sets the Content-Disposition header to \"attachment\" with the"
+  }
+ },
+ {
+  "text": "| [`Inline`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Inline) | Asks the client to show the body, under a file name. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Inline sets the Content-Disposition header to \"inline\" with the given"
+  }
+ },
+ {
+  "text": "| [`SetCookie`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetCookie) | Adds a `Set-Cookie` line. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetCookie appends a Set-Cookie header to the response."
   }
  },
  {
-  "text": "| `DeleteCookie` | Tells the client to drop a cookie. |",
+  "text": "| [`DeleteCookie`](https://pkg.go.dev/github.com/goceleris/celeris#Context.DeleteCookie) | Tells the client to drop a cookie. |",
   "pin": {
    "file": "context_response.go",
    "line": "// DeleteCookie appends a Set-Cookie header that instructs the client to delete"
   }
  },
  {
-  "text": "| `Next` | Runs the rest of the chain and returns its first error. |",
+  "text": "| [`Next`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Next) | Runs the rest of the chain and returns its first error. |",
   "pin": {
    "file": "context.go",
    "line": "// Next executes the next handler in the chain. It returns the first non-nil"
   }
  },
  {
-  "text": "| `Abort` | Stops the handlers that have not run yet. |",
+  "text": "| [`Abort`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Abort) | Stops the handlers that have not run yet. |",
   "pin": {
    "file": "context.go",
    "line": "// Abort prevents pending handlers from being called."
   }
  },
  {
-  "text": "| `AbortWithStatus` | `Abort`, and sends a status with no body. |",
+  "text": "| [`AbortWithStatus`](https://pkg.go.dev/github.com/goceleris/celeris#Context.AbortWithStatus) | `Abort`, and sends a status with no body. |",
   "pin": {
    "file": "context.go",
    "line": "// AbortWithStatus calls Abort and writes a status code with no body."
   }
  },
  {
-  "text": "| `IsAborted` | Whether the chain was stopped. |",
+  "text": "| [`IsAborted`](https://pkg.go.dev/github.com/goceleris/celeris#Context.IsAborted) | Whether the chain was stopped. |",
   "pin": {
    "file": "context.go",
    "line": "// IsAborted returns true if the handler chain was aborted."
   }
  },
  {
-  "text": "| `Set` | Stores a value for the handlers after this one. |",
+  "text": "| [`Set`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Set) | Stores a value for the handlers after this one. |",
   "pin": {
    "file": "context.go",
    "line": "// Set stores a key-value pair for this request."
   }
  },
  {
-  "text": "| `Get` | Reads a stored value, and whether it was there. |",
+  "text": "| [`Get`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Get) | Reads a stored value, and whether it was there. |",
   "pin": {
    "file": "context.go",
    "line": "// Get returns the value for a key."
   }
  },
  {
-  "text": "| `SetString` | Stores a string. |",
+  "text": "| [`SetString`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetString) | Stores a string. |",
   "pin": {
    "file": "context.go",
    "line": "// SetString stores a string value on the context under key. Unlike"
   }
  },
  {
-  "text": "| `GetString` | Reads a stored string, and whether it was there. |",
+  "text": "| [`GetString`](https://pkg.go.dev/github.com/goceleris/celeris#Context.GetString) | Reads a stored string, and whether it was there. |",
   "pin": {
    "file": "context.go",
    "line": "// GetString returns the string value stored under key by"
   }
  },
  {
-  "text": "| `Keys` | A copy of the stored values. |",
+  "text": "| [`Keys`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Keys) | A copy of the stored values. |",
   "pin": {
    "file": "context.go",
    "line": "// Keys returns a copy of all key-value pairs stored on this context."
   }
  },
  {
-  "text": "| `Context` | The request's `context.Context`. |",
+  "text": "| [`Context`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Context) | The request's `context.Context`. |",
   "pin": {
    "file": "context.go",
    "line": "// Context returns the request's context.Context. The returned context is"
   }
  },
  {
-  "text": "| `SetContext` | Replaces the request's `context.Context`. |",
+  "text": "| [`SetContext`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetContext) | Replaces the request's `context.Context`. |",
   "pin": {
    "file": "context.go",
    "line": "// SetContext sets the request's context. The provided ctx must be non-nil."
   }
  },
  {
-  "text": "| `OnRelease` | Registers a function to run when the context goes back to the pool, in the reverse order of registration. |",
+  "text": "| [`OnRelease`](https://pkg.go.dev/github.com/goceleris/celeris#Context.OnRelease) | Registers a function to run when the context goes back to the pool, in the reverse order of registration. |",
   "pin": {
    "file": "context.go",
    "line": "// OnRelease registers a function to be called when this Context is released"
   }
  },
  {
-  "text": "| `StreamWriter` | A writer for a response sent in pieces. |",
+  "text": "| [`StreamWriter`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StreamWriter) | A writer for a response sent in pieces. |",
   "pin": {
    "file": "context_response.go",
    "line": "// StreamWriter returns a [StreamWriter] for incremental response writing."
   }
  },
  {
-  "text": "| `Detach` | Keeps the context after the handler returns, until you call the function it returns. |",
+  "text": "| [`Detach`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Detach) | Keeps the context after the handler returns, until you call the function it returns. |",
   "pin": {
    "file": "context_response.go",
    "line": "// Detach removes the Context from the handler chain's lifecycle."
   }
  },
  {
-  "text": "| `EngineSupportsAsyncDetach` | Whether the stream can go on after the handler returns. |",
+  "text": "| [`EngineSupportsAsyncDetach`](https://pkg.go.dev/github.com/goceleris/celeris#Context.EngineSupportsAsyncDetach) | Whether the [engine](/docs/engines) can keep the stream going after the handler returns. |",
   "pin": {
    "file": "context_response.go",
    "line": "// EngineSupportsAsyncDetach reports whether the active engine has the"
   }
  },
  {
-  "text": "| `Hijack` | Takes over the TCP connection. |",
+  "text": "| [`Hijack`](https://pkg.go.dev/github.com/goceleris/celeris#Context.Hijack) | Takes over the TCP connection. |",
   "pin": {
    "file": "context_response.go",
    "line": "// Hijack takes over the underlying TCP connection. After Hijack, the caller"
   }
  },
  {
-  "text": "| `IsWritten` | Whether the response has been sent. |",
+  "text": "| [`IsWritten`](https://pkg.go.dev/github.com/goceleris/celeris#Context.IsWritten) | Whether the response has been sent. |",
   "pin": {
    "file": "context_response.go",
    "line": "// IsWritten returns true if a response has been written to the wire."
   }
  },
  {
-  "text": "| `StatusCode` | The status the handler set. |",
+  "text": "| [`StatusCode`](https://pkg.go.dev/github.com/goceleris/celeris#Context.StatusCode) | The status of the response the handler sent. |",
   "pin": {
    "file": "context_response.go",
    "line": "// StatusCode returns the response status code set by the handler."
   }
  },
  {
-  "text": "| `BytesWritten` | The size of the body that was sent. |",
+  "text": "| [`BytesWritten`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BytesWritten) | The size of the body that was sent. |",
   "pin": {
    "file": "context_response.go",
    "line": "// BytesWritten returns the response body size in bytes, or 0 if no response"
   }
  },
  {
-  "text": "| `BufferResponse` | Captures the next response instead of sending it. |",
+  "text": "| [`BufferResponse`](https://pkg.go.dev/github.com/goceleris/celeris#Context.BufferResponse) | Holds the next response back instead of sending it, until `FlushResponse`. |",
   "pin": {
    "file": "context_response.go",
    "line": "// BufferResponse instructs response methods (JSON, XML, Blob, NoContent, etc.)"
   }
  },
  {
-  "text": "| `FlushResponse` | Sends the captured response. |",
+  "text": "| [`FlushResponse`](https://pkg.go.dev/github.com/goceleris/celeris#Context.FlushResponse) | Sends the captured response. |",
   "pin": {
    "file": "context_response.go",
    "line": "// FlushResponse sends the buffered response to the wire. Each call decrements"
   }
  },
  {
-  "text": "| `DiscardBufferedResponse` | Drops the captured response. |",
+  "text": "| [`DiscardBufferedResponse`](https://pkg.go.dev/github.com/goceleris/celeris#Context.DiscardBufferedResponse) | Drops the captured response. |",
   "pin": {
    "file": "context_response.go",
    "line": "// DiscardBufferedResponse decrements the buffer depth and clears any captured"
   }
  },
  {
-  "text": "| `CaptureResponse` | Keeps a copy of the body that is sent. |",
+  "text": "| [`CaptureResponse`](https://pkg.go.dev/github.com/goceleris/celeris#Context.CaptureResponse) | Sends the response and keeps a copy of its body, for a logger. |",
   "pin": {
    "file": "context_response.go",
    "line": "// CaptureResponse enables response body capture for this request."
   }
  },
  {
-  "text": "| `ResponseStatus` | The captured status. |",
+  "text": "| [`ResponseStatus`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ResponseStatus) | The status of the held or captured response. |",
   "pin": {
    "file": "context_response.go",
    "line": "// ResponseStatus returns the captured response status code."
   }
  },
  {
-  "text": "| `ResponseBody` | The captured body. |",
+  "text": "| [`ResponseBody`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ResponseBody) | The body of the held or captured response. |",
   "pin": {
    "file": "context_response.go",
    "line": "// ResponseBody returns the captured response body, or nil if capture was not"
   }
  },
  {
-  "text": "| `ResponseContentType` | The captured content type. |",
+  "text": "| [`ResponseContentType`](https://pkg.go.dev/github.com/goceleris/celeris#Context.ResponseContentType) | The content type of the held or captured response. |",
   "pin": {
    "file": "context_response.go",
    "line": "// ResponseContentType returns the captured Content-Type, or \"\" if none was"
   }
  },
  {
-  "text": "| `SetResponseBody` | Replaces the captured body. |",
+  "text": "| [`SetResponseBody`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetResponseBody) | Replaces the body of the held response. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetResponseBody replaces the buffered response body. Only valid after"
   }
  },
  {
-  "text": "| `SetResponseHeaders` | Replaces the response headers. |",
+  "text": "| [`SetResponseHeaders`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetResponseHeaders) | Replaces the response headers. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetResponseHeaders replaces all response headers. Used by caching middleware"
   }
  },
  {
-  "text": "| `SetHeaderTrust` | `SetHeader` without checking the name and value, for names and values already known to be clean. |",
+  "text": "| [`SetHeaderTrust`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetHeaderTrust) | `SetHeader` without checking the name and value, for names and values already known to be clean. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetHeaderTrust replaces an existing header with the same key (or"
   }
  },
  {
-  "text": "| `AppendRespHeader` | Adds a header without checking it or looking for an earlier value. |",
+  "text": "| [`AppendRespHeader`](https://pkg.go.dev/github.com/goceleris/celeris#Context.AppendRespHeader) | Adds a header without checking it or looking for an earlier value. |",
   "pin": {
    "file": "context_response.go",
    "line": "// AppendRespHeader appends a response header without sanitization or"
   }
  },
  {
-  "text": "| `UpgradeWebSocket` | Hands the connection's data to a WebSocket implementation. |",
+  "text": "| [`UpgradeWebSocket`](https://pkg.go.dev/github.com/goceleris/celeris#Context.UpgradeWebSocket) | Hands the connection's data to a WebSocket implementation. |",
   "pin": {
    "file": "context_response.go",
    "line": "// UpgradeWebSocket installs a data delivery callback for engine-integrated"
   }
  },
  {
-  "text": "| `WSRawWriteFn` | The engine's raw write function for WebSocket frames. |",
+  "text": "| [`WSRawWriteFn`](https://pkg.go.dev/github.com/goceleris/celeris#Context.WSRawWriteFn) | The engine's raw write function for WebSocket frames. |",
   "pin": {
    "file": "context_response.go",
    "line": "// WSRawWriteFn returns the raw write function for WebSocket frames,"
   }
  },
  {
-  "text": "| `WSReadPauser` | The engine's functions that pause and resume reading. |",
+  "text": "| [`WSReadPauser`](https://pkg.go.dev/github.com/goceleris/celeris#Context.WSReadPauser) | The engine's functions that pause and resume reading. |",
   "pin": {
    "file": "context_response.go",
    "line": "// WSReadPauser returns the engine's pause/resume callbacks for inbound"
   }
  },
  {
-  "text": "| `SetWSDetachClose` | A function the engine calls when it closes a detached connection. |",
+  "text": "| [`SetWSDetachClose`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSDetachClose) | A function the engine calls when it closes a detached connection. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetWSDetachClose installs a callback that the engine invokes when it"
   }
  },
  {
-  "text": "| `SetWSErrorHandler` | A function the engine calls on an I/O error of a detached connection. |",
+  "text": "| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls on an I/O error of a detached connection. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetWSErrorHandler installs a handler called by the engine when an I/O"
   }
  },
  {
-  "text": "| `SetWSIdleDeadline` | When the engine closes an idle detached connection. |",
+  "text": "| [`SetWSIdleDeadline`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSIdleDeadline) | When the engine closes an idle detached connection. |",
   "pin": {
    "file": "context_response.go",
    "line": "// SetWSIdleDeadline sets the absolute deadline (Unix nanoseconds) at which"
   }
  },
  {
-  "text": "A handler receives a `*celeris.Context` and answers through it.",
+  "text": "A handler reads the request and answers through its `*celeris.Context`.",
   "tests": [
-   "responses.TestJSON"
+   "contextref.TestProfile"
+  ]
+ },
+ {
+  "text": "`GET /users/7` with `Accept-Language: fr` gets `{\"id\":7,\"lang\":\"fr\"}`.",
+  "tests": [
+   "contextref.TestProfile"
   ]
  }
 ]

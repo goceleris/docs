@@ -1,11 +1,15 @@
 // Package responses holds the examples of the responses page.
 package responses
 
+// docs:start imports
+
 import (
 	"time"
 
 	"github.com/goceleris/celeris"
 )
+
+// docs:end imports
 
 // docs:start json
 
@@ -21,6 +25,28 @@ func show(s *celeris.Server) {
 }
 
 // docs:end json
+
+// docs:start writers
+
+func writers(s *celeris.Server, logo []byte) {
+	s.GET("/hello", func(c *celeris.Context) error {
+		return c.String(200, "hello, %s", c.Query("name")) // as fmt.Sprintf
+	})
+	s.GET("/page", func(c *celeris.Context) error {
+		return c.HTML(200, "<h1>Hello</h1>") // sent as it is, not escaped
+	})
+	s.GET("/user.xml", func(c *celeris.Context) error {
+		return c.XML(200, user{ID: 7, Name: "Ada"})
+	})
+	s.GET("/logo.png", func(c *celeris.Context) error {
+		return c.Blob(200, "image/png", logo)
+	})
+	s.POST("/users", func(c *celeris.Context) error {
+		return c.Status(201).StatusJSON(user{ID: 8, Name: "Bo"})
+	})
+}
+
+// docs:end writers
 
 // docs:start headers
 
@@ -91,6 +117,7 @@ func moved(s *celeris.Server) {
 // The functions above, for the tests.
 var (
 	Show     = show
+	Writers  = writers
 	Download = download
 	Theme    = theme
 	Either   = either

@@ -146,3 +146,54 @@ func TestStatusChain(t *testing.T) {
 		t.Errorf("%d %q", got.Status, got.Body)
 	}
 }
+
+// "String formats, HTML is not escaped, XML encodes, Blob sends the bytes, and
+// Status(201).StatusJSON answers 201."
+func TestWriters(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Writers(s, []byte("\x89PNG")) })
+	if got := harness.Do(t, addr, "GET", "/hello?name=Ada"); got.Body != "hello, Ada" || !strings.HasPrefix(got.Header.Get("content-type"), "text/plain") {
+		t.Errorf("string: %q %q", got.Body, got.Header.Get("content-type"))
+	}
+	if got := harness.Do(t, addr, "GET", "/page"); got.Body != "<h1>Hello</h1>" || !strings.HasPrefix(got.Header.Get("content-type"), "text/html") {
+		t.Errorf("html: %q %q", got.Body, got.Header.Get("content-type"))
+	}
+	if got := harness.Do(t, addr, "GET", "/user.xml"); !strings.Contains(got.Body, "<name>Ada</name>") || !strings.HasPrefix(got.Header.Get("content-type"), "application/xml") {
+		t.Errorf("xml: %q %q", got.Body, got.Header.Get("content-type"))
+	}
+	if got := harness.Do(t, addr, "GET", "/logo.png"); got.Body != "\x89PNG" || got.Header.Get("content-type") != "image/png" {
+		t.Errorf("blob: %q %q", got.Body, got.Header.Get("content-type"))
+	}
+	if got := harness.Do(t, addr, "POST", "/users"); got.Status != 201 || got.Body != `{"id":8,"name":"Bo"}` {
+		t.Errorf("status: %d %q", got.Status, got.Body)
+	}
+}
+
+// "A header set after the body method is not sent."
+func TestLateHeader(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error {
+				err := c.String(200, "ok")
+				c.SetHeader("x-late", "1")
+				return err
+			})
+		})
+		if got := harness.Do(t, addr, "GET", "/"); got.Header.Get("x-late") != "" {
+			t.Errorf("x-late was sent")
+		}
+	})
+}
+
+// "A negative MaxAge sends Max-Age=0, with the Domain you give."
+func TestDeleteWithDomain(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		s.GET("/", func(c *celeris.Context) error {
+			c.SetCookie(&celeris.Cookie{Name: "theme", Path: "/", Domain: "example.test", MaxAge: -1})
+			return c.NoContent(204)
+		})
+	})
+	got := harness.Do(t, addr, "GET", "/").Header.Get("set-cookie")
+	if !strings.Contains(got, "Max-Age=0") || !strings.Contains(got, "Domain=example.test") {
+		t.Errorf("%q", got)
+	}
+}

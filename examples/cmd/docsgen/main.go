@@ -65,6 +65,8 @@ type spec struct {
 	// LeaveOut names by-design gaps (drivermatrix/by-design.json) whose cells a
 	// scans table does not list: the destination does not give the value.
 	LeaveOut []string `json:"leave_out,omitempty"`
+	// Link makes each member name a link; {name} is replaced by the name.
+	Link string `json:"link,omitempty"`
 }
 
 type row struct {
@@ -347,6 +349,13 @@ func render(src *source, s spec) (string, error) {
 	for _, r := range s.Rows {
 		first := members[r.Name]
 		names := "`" + strings.Join(append([]string{r.Name}, r.Same...), "`, `") + "`"
+		if s.Link != "" { // each name links to its entry, such as pkg.go.dev's
+			var linked []string
+			for _, n := range append([]string{r.Name}, r.Same...) {
+				linked = append(linked, "[`"+n+"`]("+strings.ReplaceAll(s.Link, "{name}", n)+")")
+			}
+			names = strings.Join(linked, ", ")
+		}
 		for _, name := range append([]string{r.Name}, r.Same...) {
 			_, found := members[name]
 			if !found || !selected[name] {
