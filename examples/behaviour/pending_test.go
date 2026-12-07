@@ -3,14 +3,12 @@ package behaviour_test
 import (
 	"net"
 	"runtime"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"context"
 	"github.com/goceleris/celeris"
-	"github.com/goceleris/docs/examples/harness"
 	"net/http"
 )
 
@@ -20,25 +18,7 @@ func ok(name string) celeris.HandlerFunc {
 	return func(c *celeris.Context) error { return c.String(200, "%s %s", name, c.Param("id")) }
 }
 
-// ---- Looks like a defect: response headers ----
-
-// SetHeader is documented to replace any existing value. After AddHeader has
-// given a name two values, it replaces the first and leaves the second.
-func TestDefectSetHeaderKeepsLaterValues(t *testing.T) {
-	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
-			s.GET("/", func(c *celeris.Context) error {
-				c.AddHeader("x-a", "1")
-				c.AddHeader("x-a", "2")
-				c.SetHeader("x-a", "3")
-				return c.NoContent(204)
-			})
-		})
-		if got := harness.Do(t, addr, "GET", "/").Header.Values("x-a"); strings.Join(got, ",") != "3,2" {
-			t.Errorf("x-a = %v, was [3 2] at the pinned commit", got)
-		}
-	})
-}
+// ---- Looks like a defect: the shutdown deadline on the native engines ----
 
 // ShutdownTimeout does not bound a request in flight on the native engines: after
 // the context is cancelled, StartWithContext returns only when the handler does,

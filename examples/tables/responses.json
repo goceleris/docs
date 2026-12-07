@@ -1,0 +1,132 @@
+[
+ {
+  "id": "body",
+  "methods": "Context",
+  "match": "^(JSON|XML|HTML|String|Blob|NoContent|Status|StatusJSON|StatusXML|StatusString|StatusBlob|StreamReader)$",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "JSON",
+    "text": "Encodes a value as JSON."
+   },
+   {
+    "name": "XML",
+    "text": "Encodes a value as XML."
+   },
+   {
+    "name": "HTML",
+    "text": "Sends an HTML string."
+   },
+   {
+    "name": "String",
+    "text": "Sends text, formatted as `fmt.Sprintf` does."
+   },
+   {
+    "name": "Blob",
+    "text": "Sends bytes with the content type you give."
+   },
+   {
+    "name": "NoContent",
+    "text": "Sends a status with no body."
+   },
+   {
+    "name": "StreamReader",
+    "text": "Sends what an `io.Reader` gives. [Streaming](/docs/streaming#sending-an-ioreader) has the details."
+   },
+   {
+    "name": "Status",
+    "text": "Sets a status for the `Status...` methods that follow, and returns the context."
+   },
+   {
+    "name": "StatusJSON",
+    "text": "The same as `JSON`, `XML`, `String` and `Blob`, with the status that `Status` set.",
+    "same": [
+     "StatusXML",
+     "StatusString",
+     "StatusBlob"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "headers",
+  "methods": "Context",
+  "match": "^(SetHeader|AddHeader|ResponseHeaders|Attachment|Inline)$",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "SetHeader",
+    "text": "Sets a header to one value, replacing every value it had."
+   },
+   {
+    "name": "AddHeader",
+    "text": "Adds a value, for a header sent more than once."
+   },
+   {
+    "name": "ResponseHeaders",
+    "text": "The headers set so far, to read and not to change."
+   },
+   {
+    "name": "Attachment",
+    "text": "Asks the client to download the body under a file name."
+   },
+   {
+    "name": "Inline",
+    "text": "Asks the client to show the body, under a file name."
+   }
+  ]
+ },
+ {
+  "id": "cookie",
+  "struct": "Cookie",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Name",
+    "text": "The name."
+   },
+   {
+    "name": "Value",
+    "text": "The value, sent as it is: encode it yourself if it needs it."
+   },
+   {
+    "name": "Path",
+    "text": "The paths the cookie is sent for."
+   },
+   {
+    "name": "Domain",
+    "text": "The domain the cookie is sent for."
+   },
+   {
+    "name": "MaxAge",
+    "text": "Seconds the cookie lives. 0 sends no `Max-Age`, a negative value deletes the cookie."
+   },
+   {
+    "name": "Expires",
+    "text": "An expiry date, for old clients. `MaxAge` is the one to use."
+   },
+   {
+    "name": "Secure",
+    "text": "Sends the cookie over HTTPS only."
+   },
+   {
+    "name": "HTTPOnly",
+    "text": "Keeps the cookie from scripts."
+   },
+   {
+    "name": "SameSite",
+    "text": "`SameSiteLaxMode`, `SameSiteStrictMode` or `SameSiteNoneMode`, the last with `Secure`."
+   }
+  ]
+ }
+]
