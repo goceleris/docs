@@ -180,7 +180,7 @@
   ]
  },
  {
-  "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data.",
+  "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data, where `database/sql` gives the text.",
   "tests": [
    "postgrestypes.TestPoolBytesAreTheWireBytes",
    "postgrestypes.TestJSONB",
@@ -231,6 +231,12 @@
   "tests": [
    "postgrestypes.TestNullBytes",
    "postgrestypes.TestPoolTellsNullApart"
+  ]
+ },
+ {
+  "text": "So the table leaves `*[]byte` out for those types.",
+  "tests": [
+   "drivermatrix.TestMatrix"
   ]
  }
 ]

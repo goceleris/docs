@@ -16,7 +16,10 @@
    "date-bc-a-year-before-1": "the sentence under the table",
    "timestamp-timestamptz-before-the-year-1708-or-after-2292": "the sentence under the table"
   },
-  "rows": null
+  "rows": null,
+  "leave_out": [
+   "B1"
+  ]
  },
  {
   "id": "arrays",

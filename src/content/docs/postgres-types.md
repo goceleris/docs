@@ -23,12 +23,13 @@ The table gives the type in `any` and the other destinations that work:
 | Column type | `any` holds | Also scans into |
 |---|---|---|
 | `bool` | `bool` | `*bool` |
-| `int2` | `int64` | `*int16`, `*int64`, `*int`, `*string`, `*[]byte` |
-| `int4` | `int64` | `*int32`, `*int64`, `*int`, `*string`, `*[]byte` |
-| `int8` | `int64` | `*int64`, `*int`, `*string`, `*[]byte` |
+| `int2` | `int64` | `*int16`, `*int64`, `*int`, `*string` |
+| `int4` | `int64` | `*int32`, `*int64`, `*int`, `*string` |
+| `int8` | `int64` | `*int64`, `*int`, `*string` |
 | `float4` | `float64` | `*float32`, `*float64` |
 | `float8` | `float64` | `*float64` |
-| `numeric`, `text`, `varchar(n)`, `uuid` | `string` | `*string`, `*[]byte` |
+| `numeric`, `uuid` | `string` | `*string` |
+| `text`, `varchar(n)` | `string` | `*string`, `*[]byte` |
 | `char(n)`, `name`, `json`, an `enum` | `[]byte` | `*string`, `*[]byte` |
 | `bytea` | `[]byte` | `*[]byte` |
 | `date`, `timestamp`, `timestamptz` | `time.Time` | `*time.Time` |
@@ -47,7 +48,7 @@ Both work through `database/sql` too, and a NULL `bytea` leaves a `[]byte` nil.
 
 A `numeric` scans into `*float64` through `database/sql` and is an error on `Pool`.
 
-On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data. Read the value through a typed destination or a `string`, and an array through `any`.
+On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data, where `database/sql` gives the text. So the table leaves `*[]byte` out for those types. Read the value through a typed destination or a `string`, and an array through `any`.
 
 ## Arrays
 

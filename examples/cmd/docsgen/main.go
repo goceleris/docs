@@ -62,6 +62,9 @@ type spec struct {
 	Headers []string          `json:"headers"`
 	Rows    []row             `json:"rows"`
 	Omit    map[string]string `json:"omit,omitempty"` // name: why it has no row
+	// LeaveOut names by-design gaps (drivermatrix/by-design.json) whose cells a
+	// scans table does not list: the destination does not give the value.
+	LeaveOut []string `json:"leave_out,omitempty"`
 }
 
 type row struct {

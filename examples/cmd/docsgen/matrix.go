@@ -140,6 +140,10 @@ func (m *matrixSet) render(s spec, covered coverage) (string, error) {
 	}
 	shown := func(r matrixRow) { covered[key][r.ID] = true }
 
+	leftOut, err := byDesignCells(s.Matrix, s.LeaveOut)
+	if err != nil {
+		return "", err
+	}
 	switch s.Kind {
 	case "scans": // what a column reads into
 		return groupedTable(s, rows, shown, name, func(r matrixRow) ([]string, error) {
@@ -148,7 +152,9 @@ func (m *matrixSet) render(s spec, covered coverage) (string, error) {
 			if !slices.Contains(r.Works, "any") || r.Returns == "`[]driver.Value`" {
 				return nil, nil
 			}
-			typed := slices.DeleteFunc(slices.Clone(r.Works), func(d string) bool { return d == "any" })
+			typed := slices.DeleteFunc(slices.Clone(r.Works), func(d string) bool {
+				return d == "any" || leftOut[s.Section+"/"+r.ID+" "+d]
+			})
 			if len(s.Headers) == 3 {
 				return []string{r.Returns, code(typed)}, nil
 			}
@@ -296,4 +302,33 @@ func code(names []string) string {
 		return "none"
 	}
 	return "`" + strings.Join(names, "`, `") + "`"
+}
+
+// byDesignCells returns the cells drivermatrix/by-design.json lists under the
+// given gaps of one driver, as "section/row dest".
+func byDesignCells(driver string, gaps []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(gaps) == 0 {
+		return out, nil
+	}
+	raw, err := os.ReadFile(filepath.Join("drivermatrix", "by-design.json"))
+	if err != nil {
+		return nil, err
+	}
+	var reviewed map[string]map[string]struct {
+		Cells []string `json:"cells"`
+	}
+	if err := json.Unmarshal(raw, &reviewed); err != nil {
+		return nil, err
+	}
+	for _, g := range gaps {
+		gap, ok := reviewed[driver][g]
+		if !ok {
+			return nil, fmt.Errorf("leave_out: by-design.json has no gap %s for %s", g, driver)
+		}
+		for _, c := range gap.Cells {
+			out[c] = true
+		}
+	}
+	return out, nil
 }
