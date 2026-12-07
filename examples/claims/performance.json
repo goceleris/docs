@@ -1,0 +1,48 @@
+[
+ {
+  "text": "This mounts the profile endpoints on a goroutine of their own:",
+  "tests": [
+   "performance.TestProfileHoldsALoop",
+   "performance.TestPprofAccess"
+  ]
+ },
+ {
+  "text": "It answers peers on the loopback and returns 403 to everyone else, so set `AuthFunc` when the profiler is reached through a proxy.",
+  "tests": [
+   "performance.TestPprofAccess"
+  ]
+ },
+ {
+  "text": "On the native engines a handler runs on the event loop that read the request, and a profile of `seconds=30` is a handler that lasts 30 seconds. Mounted with `Use`, it holds that loop, and every request on it waits. The `Async` route above avoids that.",
+  "tests": [
+   "performance.TestProfileHoldsALoop",
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "The `Std` engine runs a goroutine for each connection and is not held.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "A handler that waits on a disk, a network or a lock belongs on an",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "bound what clients can make the server hold.",
+  "pin": {
+   "file": "config.go",
+   "line": "the limit times the number of requests in flight is what clients can"
+  }
+ },
+ {
+  "text": "[`Workers`](/docs/configuration#workers) defaults to one loop for each CPU.",
+  "pin": {
+   "file": "config.go",
+   "line": "engines). Default: GOMAXPROCS, one loop per CPU: with Workers unset the"
+  }
+ }
+]

@@ -1,0 +1,126 @@
+[
+ {
+  "text": "This one reads a search term, a page number and a list:",
+  "tests": [
+   "requesthandling.TestQuery"
+  ]
+ },
+ {
+  "text": "The strings and slices the context returns are valid until the handler returns.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "// The returned slice must not be modified or retained after the handler returns."
+  }
+ },
+ {
+  "text": "| `Query` | The first value of a parameter, or an empty string. |",
+  "tests": [
+   "requesthandling.TestQuery"
+  ]
+ },
+ {
+  "text": "| `QueryDefault` | Your default when the parameter is absent or empty. |",
+  "tests": [
+   "requesthandling.TestQuery"
+  ]
+ },
+ {
+  "text": "| `QueryInt` | A number, or your default when the parameter is absent or not a number. |",
+  "tests": [
+   "requesthandling.TestQuery"
+  ]
+ },
+ {
+  "text": "| `QueryInt64` | The same for an `int64`. |",
+  "tests": [
+   "requesthandling.TestQuery"
+  ]
+ },
+ {
+  "text": "| `QueryBool` | `true`, `1` or `yes`, `false`, `0` or `no`, or your default. |",
+  "tests": [
+   "requesthandling.TestQuery"
+  ]
+ },
+ {
+  "text": "| `QueryValues` | Every value of a parameter, or nil. |",
+  "tests": [
+   "requesthandling.TestQuery"
+  ]
+ },
+ {
+  "text": "This handler reads a header and a cookie that may not be there:",
+  "tests": [
+   "requesthandling.TestHeadersAndCookies"
+  ]
+ },
+ {
+  "text": "| `Header` | A request header, whatever the case of its name. |",
+  "tests": [
+   "requesthandling.TestHeadersAndCookies"
+  ]
+ },
+ {
+  "text": "| `Cookie` | A cookie, or an error when it is not there. |",
+  "tests": [
+   "requesthandling.TestHeadersAndCookies"
+  ]
+ },
+ {
+  "text": "| `BasicAuth` | The user and password of a basic `Authorization` header. |",
+  "tests": [
+   "testing.TestEveryOption"
+  ]
+ },
+ {
+  "text": "`Body` is valid only until the handler returns, so copy it before you hand it to another goroutine:",
+  "tests": [
+   "requesthandling.TestBodyAndUpload"
+  ],
+  "pin": {
+   "file": "context_request.go",
+   "line": "// The returned slice must not be modified or retained after the handler returns."
+  }
+ },
+ {
+  "text": "| `BodyCopy` | A copy you may keep, or nil when the body is empty. |",
+  "tests": [
+   "requesthandling.TestBodyAndUpload"
+  ],
+  "pin": {
+   "file": "context_request.go",
+   "line": "// BodyCopy returns a copy of the request body that is safe to retain after"
+  }
+ },
+ {
+  "text": "This handler reads an uploaded file and a field next to it:",
+  "tests": [
+   "requesthandling.TestBodyAndUpload"
+  ]
+ },
+ {
+  "text": "| `FormValueOK` | The value, and whether the field was there. |",
+  "tests": [
+   "requesthandling.TestForm"
+  ]
+ },
+ {
+  "text": "| `FormValues` | Every value of a field. |",
+  "tests": [
+   "requesthandling.TestForm"
+  ]
+ },
+ {
+  "text": "| `FormFile` | An uploaded file and its header. |",
+  "tests": [
+   "requesthandling.TestBodyAndUpload"
+  ]
+ },
+ {
+  "text": "The engine reads the whole body before your handler runs,",
+  "pin": {
+   "file": "config.go",
+   "line": "// The engine buffers the whole body in memory before the handler runs, so"
+  }
+ }
+]
