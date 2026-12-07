@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/middleware/healthcheck"
 	"github.com/goceleris/docs/examples/deployment"
 	"github.com/goceleris/docs/examples/harness"
 )
@@ -76,5 +77,43 @@ func TestNoTLS(t *testing.T) {
 		return strings.Contains(strings.ToLower(n), "tls") || strings.Contains(strings.ToLower(n), "cert")
 	}); ok {
 		t.Error("Config has a TLS field")
+	}
+}
+
+// "The server reads X-Forwarded-For from right to left and returns the first address
+// outside TrustedProxies, so an address a client puts at the front is ignored."
+func TestForwardedForRules(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e, TrustedProxies: []string{"127.0.0.0/8", "10.0.0.0/8"}}, func(s *celeris.Server) {
+			s.GET("/ip", func(c *celeris.Context) error { return c.String(200, "%s", c.ClientIP()) })
+		})
+		for forwarded, want := range map[string]string{
+			"203.0.113.9":                         "203.0.113.9",
+			"9.9.9.9, 203.0.113.9":                "203.0.113.9", // a client wrote the first one
+			"203.0.113.9, 10.0.0.5":               "203.0.113.9", // a trusted proxy on the way
+			"9.9.9.9":                             "9.9.9.9",     // a trusted peer can set any address
+			"203.0.113.9, 198.51.100.7, 10.0.0.5": "198.51.100.7",
+		} {
+			if got := harness.Do(t, addr, "GET", "/ip", "X-Forwarded-For: "+forwarded); got.Body != want {
+				t.Errorf("X-Forwarded-For %q: ClientIP = %q, want %q", forwarded, got.Body, want)
+			}
+		}
+	})
+}
+
+// "ReadyChecker decides /readyz": a checker that says no is a 503.
+func TestReadyChecker(t *testing.T) {
+	ready := true
+	mw := healthcheck.New(healthcheck.Config{ReadyChecker: func(*celeris.Context) bool { return ready }})
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { s.Use(mw) })
+	if got := harness.Do(t, addr, "GET", "/readyz").Status; got != 200 {
+		t.Errorf("ready: %d", got)
+	}
+	ready = false
+	if got := harness.Do(t, addr, "GET", "/readyz").Status; got != 503 {
+		t.Errorf("not ready: %d", got)
+	}
+	if got := harness.Do(t, addr, "GET", "/livez").Status; got != 200 {
+		t.Errorf("live while not ready: %d", got)
 	}
 }

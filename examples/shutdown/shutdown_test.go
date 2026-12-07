@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -288,5 +289,150 @@ func TestPauseWait(t *testing.T) {
 		if disable && took > 500*time.Millisecond || !disable && took < time.Second {
 			t.Errorf("DisableDeferAccept %v: PauseAccept took %v", disable, took)
 		}
+	}
+}
+
+// "When the deadline passes, StartWithContext returns even if a request is still
+// running, and the handler is not stopped." This is what the Std engine does. The
+// native engines wait for the request: see behaviour.TestDefectShutdownTimeoutNative.
+func TestDeadlineReturnsWithRequestsRunning(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	s := celeris.New(celeris.Config{Engine: celeris.Std, Addr: freeAddr(t), ShutdownTimeout: 500 * time.Millisecond})
+	started := make(chan struct{})
+	var finished atomic.Bool
+	s.GET("/hang", func(c *celeris.Context) error {
+		close(started)
+		time.Sleep(2 * time.Second)
+		finished.Store(true)
+		return c.String(200, "late")
+	})
+	done := make(chan error, 1)
+	go func() { done <- s.StartWithContext(ctx) }()
+	var addr string
+	for range 500 {
+		if a := s.Addr(); a != nil {
+			addr = a.String()
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	up(t, addr)
+	go func() {
+		client := &http.Client{Timeout: 10 * time.Second}
+		if res, err := client.Get("http://" + addr + "/hang"); err == nil {
+			res.Body.Close()
+		}
+	}()
+	<-started
+	cancel()
+	begin := time.Now()
+	err := <-done
+	if took := time.Since(begin); err != nil || took < 300*time.Millisecond || took > 1500*time.Millisecond {
+		t.Errorf("StartWithContext returned %v after %v, want nil at about 500ms", err, took)
+	}
+	time.Sleep(2500 * time.Millisecond)
+	if !finished.Load() {
+		t.Error("the handler was stopped")
+	}
+}
+
+// "While the server drains, a new connection is not answered, so a probe fails."
+func TestNoAnswerWhileDraining(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		s := celeris.New(celeris.Config{Engine: e, Addr: freeAddr(t), ShutdownTimeout: 5 * time.Second})
+		started := make(chan struct{})
+		s.GET("/hold", func(c *celeris.Context) error {
+			close(started)
+			time.Sleep(1500 * time.Millisecond)
+			return c.NoContent(204)
+		})
+		s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
+		done := make(chan error, 1)
+		go func() { done <- s.StartWithContext(ctx) }()
+		var addr string
+		for range 500 {
+			if a := s.Addr(); a != nil {
+				addr = a.String()
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		up(t, addr)
+		go func() {
+			if res, err := http.Get("http://" + addr + "/hold"); err == nil {
+				res.Body.Close()
+			}
+		}()
+		<-started
+		cancel()
+		time.Sleep(300 * time.Millisecond) // the drain has begun
+		c, err := net.DialTimeout("tcp", addr, time.Second)
+		if err == nil {
+			defer c.Close()
+			_ = c.SetDeadline(time.Now().Add(700 * time.Millisecond))
+			_, _ = c.Write([]byte("GET / HTTP/1.1\r\nHost: x\r\n\r\n"))
+			if n, _ := c.Read(make([]byte, 1)); n > 0 {
+				t.Error("a connection made during the drain was answered")
+			}
+		}
+		<-done
+	})
+}
+
+// "Shutdown runs the hooks too, with its own context."
+func TestShutdownRunsHooks(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		var ran bool
+		var hookDeadline time.Time
+		var s *celeris.Server
+		harness.Start(t, celeris.Config{Engine: e, ShutdownTimeout: 20 * time.Second}, func(x *celeris.Server) {
+			s = x
+			x.OnShutdown(func(ctx context.Context) { ran = true; hookDeadline, _ = ctx.Deadline() })
+		})
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		want, _ := ctx.Deadline()
+		if err := s.Shutdown(ctx); err != nil || !ran {
+			t.Fatalf("Shutdown: %v, hook ran = %v", err, ran)
+		}
+		if diff := hookDeadline.Sub(want); diff < -50*time.Millisecond || diff > 50*time.Millisecond {
+			t.Errorf("the hook's deadline is %v from the context's, and ShutdownTimeout is 20s", diff)
+		}
+	})
+}
+
+// "The child inherits the listening socket through ExtraFiles and the variable."
+func TestHandOff(t *testing.T) {
+	if out, fd := os.Getenv("DOCS_OUT"), os.Getenv("LISTEN_FD"); out != "" && fd != "" {
+		ln, err := shutdown.Listener("LISTEN_FD", "127.0.0.1:0")
+		if err != nil || ln == nil {
+			_ = os.WriteFile(out, []byte("no listener"), 0o600)
+			os.Exit(1)
+		}
+		_ = os.WriteFile(out, []byte("inherited "+ln.Addr().String()), 0o600)
+		os.Exit(0)
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("descriptors")
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	out := filepath.Join(t.TempDir(), "child.txt")
+	t.Setenv("DOCS_OUT", out) // the child is this test binary, run as the child
+	cmd, err := shutdown.HandOff(ln.(*net.TCPListener), os.Args[0], "-test.run=^TestHandOff$")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(out)
+	if string(got) != "inherited "+ln.Addr().String() {
+		t.Errorf("the child wrote %q, the parent listens on %s", got, ln.Addr())
 	}
 }

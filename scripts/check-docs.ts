@@ -202,6 +202,7 @@ try {
 		["default", []],
 		["unconfined", unconfined],
 		["memlock", [...unconfined, "--ulimit", "memlock=65536:65536"]],
+		["unlimited", [...unconfined, "--ulimit", "memlock=-1:-1"]],
 		["cpus", [...unconfined, "--cpus=2"]],
 	] as [string, string[]][]) {
 		test(

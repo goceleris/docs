@@ -4,6 +4,10 @@ package shutdown
 import (
 	"context"
 	"net"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/goceleris/celeris"
@@ -19,6 +23,14 @@ func serve(ctx context.Context, addr string, closeDB func()) error {
 	s.GET("/", func(c *celeris.Context) error { return c.String(200, "hello") })
 	s.OnShutdown(func(ctx context.Context) { closeDB() })
 	return s.StartWithContext(ctx) // returns when the shutdown is done
+}
+
+func run(addr string, closeDB func()) error {
+	ctx, stop := signal.NotifyContext(
+		context.Background(), os.Interrupt, syscall.SIGTERM,
+	)
+	defer stop()
+	return serve(ctx, addr, closeDB)
 }
 
 // docs:end signal
@@ -45,6 +57,23 @@ func rotate(s *celeris.Server, reload func()) error {
 
 // docs:end pause
 
+// docs:start handoff
+
+func handOff(
+	ln *net.TCPListener, binary string, args ...string,
+) (*exec.Cmd, error) {
+	file, err := ln.File() // a copy of the listening socket
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(binary, args...)
+	cmd.Env = append(os.Environ(), "LISTEN_FD=3")
+	cmd.ExtraFiles = []*os.File{file} // the child's descriptor 3
+	return cmd, cmd.Start()
+}
+
+// docs:end handoff
+
 // docs:start inherit
 
 func listener(envVar, addr string) (net.Listener, error) {
@@ -63,4 +92,6 @@ var (
 	Stop     = stop
 	Rotate   = rotate
 	Listener = listener
+	Run      = run
+	HandOff  = handOff
 )

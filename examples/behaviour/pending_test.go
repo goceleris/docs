@@ -1,6 +1,8 @@
 package behaviour_test
 
 import (
+	"net"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -153,4 +155,52 @@ func TestDefectSessionSavedAfterResponse(t *testing.T) {
 			t.Errorf("the next request sees %q, saw %q at the pinned commit", got.Body, want)
 		}
 	})
+}
+
+// ShutdownTimeout does not bound a request in flight on the native engines: after
+// the context is cancelled, StartWithContext returns only when the handler does,
+// where Std returns at the deadline.
+func TestDefectShutdownTimeoutNative(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("native engines are Linux only")
+	}
+	for _, e := range []celeris.EngineType{celeris.Epoll, celeris.IOUring, celeris.Adaptive} {
+		t.Run(e.String(), func(t *testing.T) {
+			l, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			addr := l.Addr().String()
+			_ = l.Close()
+			ctx, cancel := context.WithCancel(context.Background())
+			s := celeris.New(celeris.Config{Engine: e, Addr: addr, ShutdownTimeout: 500 * time.Millisecond})
+			started := make(chan struct{})
+			s.GET("/hang", func(c *celeris.Context) error {
+				close(started)
+				time.Sleep(3 * time.Second)
+				return c.NoContent(204)
+			})
+			done := make(chan error, 1)
+			go func() { done <- s.StartWithContext(ctx) }()
+			for range 500 {
+				if c, err := net.DialTimeout("tcp", addr, time.Second); err == nil {
+					_ = c.Close()
+					break
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			go func() {
+				if res, err := http.Get("http://" + addr + "/hang"); err == nil {
+					res.Body.Close()
+				}
+			}()
+			<-started
+			cancel()
+			begin := time.Now()
+			<-done
+			if took := time.Since(begin); took < 2500*time.Millisecond {
+				t.Errorf("StartWithContext returned after %v, was 3s at the pinned commit", took)
+			}
+		})
+	}
 }

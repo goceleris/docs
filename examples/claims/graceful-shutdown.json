@@ -1,32 +1,26 @@
 [
  {
-  "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`:",
+  "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. `main` calls `run`:",
   "tests": [
-   "shutdown.TestSignalContext"
+   "shutdown.TestSignalContext",
+   "shutdown.TestRunStopsOnSIGTERM"
   ]
  },
  {
-  "text": "When the context is cancelled, the server finishes the requests in flight, runs the `OnShutdown` hooks in the order you registered them, and `StartWithContext` returns.",
+  "text": "When the context is cancelled, the server stops accepting connections and finishes the requests in flight. Then it runs the `OnShutdown` hooks in the order you registered them, and `StartWithContext` returns nil.",
   "tests": [
    "shutdown.TestSignalContext",
    "shutdown.TestDrainAndHooks"
   ]
  },
  {
-  "text": "The server stops accepting connections and closes the idle ones.",
-  "tests": [
-   "shutdown.TestSignalContext",
-   "shutdown.TestDrainAndHooks"
-  ]
- },
- {
-  "text": "A request already in progress is answered.",
+  "text": "The server closes the idle connections and answers a request already in progress.",
   "tests": [
    "shutdown.TestDrainAndHooks"
   ]
  },
  {
-  "text": "The hooks run last, in the order registered, and they share one deadline with the drain,",
+  "text": "The hooks run last, and they share one deadline with the drain,",
   "tests": [
    "shutdown.TestDrainAndHooks"
   ]
@@ -39,7 +33,20 @@
   }
  },
  {
-  "text": "A hook must not wait for `StartWithContext` to return, because that call returns only after the hooks have.",
+  "text": "When that deadline passes, `StartWithContext` returns even if a request is still running, and the handler is not stopped.",
+  "tests": [
+   "shutdown.TestDeadlineReturnsWithRequestsRunning"
+  ],
+  "contradicted_by": "behaviour.TestDefectShutdownTimeoutNative"
+ },
+ {
+  "text": "While the server drains, a new connection is not answered, so a probe fails.",
+  "tests": [
+   "shutdown.TestNoAnswerWhileDraining"
+  ]
+ },
+ {
+  "text": "A hook that waits for `StartWithContext` to return waits forever, because that call returns only after the hooks have.",
   "pin": {
    "file": "server.go",
    "line": "// context triggers, hooks included (celeris#703). A hook must therefore not"
@@ -52,9 +59,10 @@
   ]
  },
  {
-  "text": "`Shutdown` returns nil once the requests in flight are done. If the context ends first, it returns the error of that context.",
+  "text": "`Shutdown` returns nil once the requests in flight are done. If its context ends first, it returns the error of that context. It runs the hooks with that context, so `ShutdownTimeout` does not apply to it.",
   "tests": [
-   "shutdown.TestShutdownMethod"
+   "shutdown.TestShutdownMethod",
+   "shutdown.TestShutdownRunsHooks"
   ]
  },
  {
@@ -70,13 +78,19 @@
   ]
  },
  {
+  "text": "A connection made during the pause is not served.",
+  "tests": [
+   "shutdown.TestPauseAccept"
+  ]
+ },
+ {
   "text": "The `Std` engine does not support it, and returns `ErrAcceptControlNotSupported`.",
   "tests": [
    "shutdown.TestPauseAccept"
   ]
  },
  {
-  "text": "On the other engines the call waits about 1.5 seconds so that clients that have connected but not yet sent a request are carried across the pause.",
+  "text": "On the other engines `PauseAccept` blocks for about 1.5 seconds so that clients that have connected but not yet sent a request are carried across the pause.",
   "tests": [
    "shutdown.TestPauseWait"
   ]
@@ -88,8 +102,15 @@
   ]
  },
  {
-  "text": "The old process passes the socket's file descriptor number in an environment variable, and `InheritListener` returns a listener for it, or nil when the variable is not set:",
+  "text": "The old process starts it with a copy of the socket as descriptor 3, and names that number in an environment variable:",
   "tests": [
+   "shutdown.TestHandOff"
+  ]
+ },
+ {
+  "text": "The new process calls `InheritListener` with the name of the variable. It returns the listener, or nil when the variable is not set:",
+  "tests": [
+   "shutdown.TestHandOff",
    "shutdown.TestInheritListener"
   ]
  },

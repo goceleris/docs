@@ -12,22 +12,40 @@
   ]
  },
  {
-  "text": "A request from one of them gets its client address from `X-Forwarded-For`.",
+  "text": "When the peer is inside one of them, the server reads `X-Forwarded-For` from right to left. It returns the first address outside them, so an address a client puts at the front is ignored.",
   "tests": [
-   "deployment.TestProduction"
+   "deployment.TestForwardedForRules"
   ]
  },
  {
-  "text": "Without it, `ClientIP` returns the address of the peer, and forwarding headers are ignored.",
+  "text": "Trust only your own proxies, because a trusted peer can set any client address.",
+  "tests": [
+   "deployment.TestForwardedForRules"
+  ]
+ },
+ {
+  "text": "Without `TrustedProxies`, `ClientIP` returns the address of the peer and ignores forwarding headers.",
   "tests": [
    "deployment.TestClientIPWithoutProxies"
   ]
  },
  {
-  "text": "middleware answers `/livez`, `/readyz` and `/startupz`, and `ReadyChecker` decides the second.",
+  "text": "middleware answers `/livez`, `/readyz` and `/startupz`.",
   "tests": [
    "deployment.TestProduction",
    "behaviour.TestHealthcheckKeepsDefaultPaths"
+  ]
+ },
+ {
+  "text": "A `ReadyChecker` that returns false makes `/readyz` answer 503.",
+  "tests": [
+   "deployment.TestReadyChecker"
+  ]
+ },
+ {
+  "text": "While the server drains, it does not answer a new connection, so the probes fail.",
+  "tests": [
+   "shutdown.TestNoAnswerWhileDraining"
   ]
  },
  {
@@ -37,7 +55,7 @@
   ]
  },
  {
-  "text": "With the profile unconfined, every engine serves.",
+  "text": "Run the container with `--security-opt seccomp=unconfined`, or a profile that allows io_uring, and every engine serves.",
   "tests": [
    "container.TestUnconfinedSeccomp"
   ]
@@ -49,11 +67,10 @@
   ]
  },
  {
-  "text": "Raise it with `ulimit -l unlimited`, or `LimitMEMLOCK=infinity` under systemd.",
-  "pin": {
-   "file": "internal/engine/iouring/ring.go",
-   "line": "raise via `ulimit -l unlimited`, systemd LimitMEMLOCK=infinity, or run as root"
-  }
+  "text": "`docker run --ulimit memlock=-1:-1` removes the limit, and so does `LimitMEMLOCK=infinity` under systemd.",
+  "tests": [
+   "container.TestUnlimitedMemlock"
+  ]
  },
  {
   "text": "In a container with a CPU limit, `GOMAXPROCS` is the limit, and `Workers` defaults to it.",

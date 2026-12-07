@@ -89,6 +89,13 @@ func TestSmallMemlock(t *testing.T) {
 	serves(t, celeris.Adaptive)
 }
 
+// "Run with --ulimit memlock=-1:-1 and IOUring serves."
+func TestUnlimitedMemlock(t *testing.T) {
+	mode(t, "unlimited")
+	serves(t, celeris.IOUring)
+	serves(t, celeris.Adaptive)
+}
+
 // "In a container with a CPU limit, GOMAXPROCS is the limit."
 func TestCPULimit(t *testing.T) {
 	mode(t, "cpus")
