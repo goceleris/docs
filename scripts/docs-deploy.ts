@@ -62,7 +62,7 @@ export function checkDeploy(root: string): { problems: string[]; passed: string[
 		if (!location) problems.push("the page has no nginx block");
 		else {
 			const conf = join(context, "nginx.conf");
-			writeFileSync(conf, `events {}\nhttp {\n  server {\n    listen 80;\n${location}  }\n}\n`);
+			writeFileSync(conf, `events {}\nhttp {\n${location}}\n`);
 			const n = sh("docker", ["run", "-d", "--name", proxy, "--network", `container:${server}`, "-v", `${conf}:/etc/nginx/nginx.conf:ro`, "nginx:alpine"]);
 			if (n.code !== 0) problems.push(`nginx did not start:\n${n.out.slice(-600)}`);
 			else {
@@ -72,6 +72,11 @@ export function checkDeploy(root: string): { problems: string[]; passed: string[
 					body = curl(["-H", "Host: app.example", "-H", "X-Forwarded-For: 203.0.113.9", `localhost:${proxyPort}/whoami`]).stdout;
 					if (!body) spawnSync("sleep", ["0.5"]);
 				}
+				// A second request, then the connections nginx holds to the server.
+				curl(["-H", "Host: app.example", `localhost:${proxyPort}/whoami`]);
+				const held = sh("docker", ["exec", proxy, "netstat", "-tn"]).stdout.split("\n").filter((l) => /127\.0\.0\.1:8080/.test(l) && /ESTABLISHED/.test(l));
+				if (held.length === 0) problems.push("nginx holds no connection to the server after two requests: the upstream does not keep connections open");
+				else passed.push("deploy.TestNginxKeepsConnections");
 				const m = /^ip=(\S+) host=(\S+)$/.exec(body);
 				if (!m) problems.push(`through nginx, /whoami answered ${JSON.stringify(body)}`);
 				else {

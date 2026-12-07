@@ -1,0 +1,178 @@
+[
+ {
+  "text": "The server counts requests itself, and middleware adds logs, IDs, Prometheus metrics and OpenTelemetry traces. This function reads the counters:",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "`metrics` and `otel` are modules of their own, so `go get` them separately.",
+  "pin": {
+   "file": "middleware/metrics/go.mod",
+   "line": "module github.com/goceleris/celeris/middleware/metrics"
+  }
+ },
+ {
+  "text": "`Collector` returns nil when `DisableMetrics` is set.",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "`Snapshot` copies the numbers at that moment, so call it again for newer ones:",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// Snapshot is a point-in-time copy of all collected metrics. All fields are"
+  }
+ },
+ {
+  "text": "| `RequestsTotal` | `uint64` | The number of requests handled. |",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "| `ErrorsTotal` | `uint64` | The number of requests that answered 5xx. |",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "| `ActiveConns` | `int64` | The number of open connections. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// ActiveConns is the number of currently open connections."
+  }
+ },
+ {
+  "text": "| `EngineSwitches` | `uint64` | How many times the `Adaptive` engine has switched. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// EngineSwitches counts how many times the adaptive engine changed strategies."
+  }
+ },
+ {
+  "text": "| `CPUUtilization` | `float64` | The CPU use of the system from 0 to 1, or -1 when it cannot be sampled. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// Returns -1 if no CPU monitor is configured or sampling failed."
+  }
+ },
+ {
+  "text": "The `logger` middleware writes one entry for each request, and `requestid` gives each request an ID that the entry can carry:",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "An entry has the `method`, `path`, `status`, `latency`, `bytes` and `client_ip` of the request, and the header values it redacts.",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "The `authorization`, `cookie`, `set-cookie` and `x-api-key` headers are logged as `[REDACTED]`.",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "Everything else is opt-in:",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "| `LogRoute` | `bool` | Adds `route`, the pattern that matched. |",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "| `MaxCaptureBytes` | `int` | The most bytes of a body that is logged, 4096 by default. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "Default: 4096. This cap prevents OOM on large payloads."
+  }
+ },
+ {
+  "text": "`requestid` reads the ID from the `x-request-id` header and keeps it. A request without one gets a new UUID.",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "The ID is sent back in the response header, and `requestid.FromContext` returns it to a handler.",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "Set `DisableTrustProxy` when clients are not trusted, so that every request gets an ID of the server's own:",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "| `Header` | `string` | The header that carries the ID, `x-request-id` by default. |",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "`metrics` serves a Prometheus endpoint from the same server:",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "It records `celeris_requests_total`, `celeris_request_duration_seconds`, `celeris_response_size_bytes` and `celeris_active_requests`. The first three carry the `method`, the `path` as the route pattern, and the `status`.",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "| `Path` | `string` | Where the endpoint is served, `/metrics` by default. |",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "| `Namespace` | `string` | The prefix of the metric names, `celeris` by default. |",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "`otel` starts a span for each request, named `METHOD /route`. It reads the trace of the caller only when you give it a propagator, as here:",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "A span carries `http.request.method`, `http.route`, `url.path` and `http.response.status_code`. The client address is not recorded unless `CollectClientIP` is set.",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "| `CollectClientIP` | `bool` | Records `client.address` on the span. Off by default. |",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "| `Level` | function | Maps a status code to a level. The default is Error for 5xx, Warn for 4xx and Info for the rest. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// 4xx to Warn, and everything else to Info."
+  }
+ },
+ {
+  "text": "| `Propagators` | `propagation.TextMapPropagator` | Reads the trace of the caller from the request. The global propagator by default. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// Default: otel.GetTextMapPropagator()."
+  }
+ }
+]

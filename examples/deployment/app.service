@@ -5,9 +5,9 @@ After=network.target
 [Service]
 ExecStart=/usr/local/bin/server
 User=app
+Environment=TRUSTED_PROXIES=127.0.0.0/8
 Restart=on-failure
 LimitMEMLOCK=infinity
-KillSignal=SIGTERM
 TimeoutStopSec=30
 
 [Install]

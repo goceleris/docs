@@ -387,7 +387,7 @@ func render(src *source, s spec) (string, error) {
 			line("`"+r.Name+"`", value, r.Text)
 		default:
 			kind := "`" + first.signature + "`"
-			if strings.HasPrefix(first.signature, "func") {
+			if strings.Contains(first.signature, "func(") {
 				kind = "function" // the signature is in the API reference
 			}
 			line(names, kind, r.Text)

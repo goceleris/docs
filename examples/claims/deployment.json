@@ -12,9 +12,30 @@
   ]
  },
  {
+  "text": "This nginx configuration keeps connections to the server open, and forwards the host and the client address:",
+  "tests": [
+   "deploy.TestNginxKeepsConnections",
+   "deploy.TestNginxForwardsHost",
+   "deploy.TestNginxClientAddress"
+  ]
+ },
+ {
+  "text": "Behind it, the handler sees the host the client asked for.",
+  "tests": [
+   "deploy.TestNginxForwardsHost"
+  ]
+ },
+ {
+  "text": "For nginx on the same host that is `127.0.0.0/8`,",
+  "tests": [
+   "deploy.TestNginxClientAddress"
+  ]
+ },
+ {
   "text": "When the peer is inside one of them, the server reads `X-Forwarded-For` from right to left. It returns the first address outside them, so an address a client puts at the front is ignored.",
   "tests": [
-   "deployment.TestForwardedForRules"
+   "deployment.TestForwardedForRules",
+   "deploy.TestNginxClientAddress"
   ]
  },
  {
@@ -55,15 +76,35 @@
   ]
  },
  {
-  "text": "`Adaptive` is the default engine on Linux.",
+  "text": "which is 25 seconds in the example.",
   "tests": [
-   "getting-started.TestDefaultEngine"
+   "deploy.TestImageStopsOnSIGTERM"
   ]
  },
  {
-  "text": "In a container with Docker's default seccomp profile, `IOUring` does not start, and `Epoll` and `Adaptive` serve.",
+  "text": "`cmd/server/main.go` takes its settings from environment variables, and `production` gets them as arguments. `NOTICE` defaults to 5 seconds:",
   "tests": [
-   "container.TestDefaultSeccomp"
+   "deploy.TestImageAnswers",
+   "deploy.TestImageStopsOnSIGTERM"
+  ]
+ },
+ {
+  "text": "This Dockerfile builds that server and runs it as an unprivileged user:",
+  "tests": [
+   "deploy.TestImageAnswers"
+  ]
+ },
+ {
+  "text": "The probe then answers:",
+  "tests": [
+   "deploy.TestImageAnswers"
+  ]
+ },
+ {
+  "text": "The default engine, `Adaptive`, needs no change in a container. With Docker's default seccomp profile `IOUring` does not start, and `Epoll` and `Adaptive` serve.",
+  "tests": [
+   "container.TestDefaultSeccomp",
+   "getting-started.TestDefaultEngine"
   ]
  },
  {
@@ -91,43 +132,13 @@
   ]
  },
  {
-  "text": "An nginx location speaks HTTP/1.1 to the server, and forwards the host and the client address:",
-  "tests": [
-   "deploy.TestNginxForwardsHost"
-  ]
- },
- {
-  "text": "Behind that location, the handler sees the host the client asked for.",
-  "tests": [
-   "deploy.TestNginxForwardsHost"
-  ]
- },
- {
-  "text": "so an address a client puts at the front is ignored.",
-  "tests": [
-   "deploy.TestNginxClientAddress"
-  ]
- },
- {
-  "text": "This Dockerfile builds the server of the example and runs it as an unprivileged user:",
-  "tests": [
-   "deploy.TestImageAnswers"
-  ]
- },
- {
-  "text": "Build it and run it, and the probe answers:",
-  "tests": [
-   "deploy.TestImageAnswers"
-  ]
- },
- {
   "text": "On a host without containers, this unit starts the binary, restarts it when it fails, and lifts the locked-memory limit that `IOUring` needs:",
   "tests": [
    "deploy.TestUnitVerifies"
   ]
  },
  {
-  "text": "`TimeoutStopSec` is above the 5 seconds of `notice` and the 20 of `ShutdownTimeout` in the example, so that systemd waits for the drain.",
+  "text": "`TimeoutStopSec` is above the 5 seconds of `notice` and the 20 of `ShutdownTimeout`, so that systemd waits for the drain.",
   "tests": [
    "deploy.TestUnitVerifies",
    "deploy.TestImageStopsOnSIGTERM"
