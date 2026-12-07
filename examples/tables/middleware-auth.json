@@ -74,10 +74,6 @@
     "text": "The scheme in `WWW-Authenticate`. `ApiKey` when it is empty."
    },
    {
-    "name": "ChallengeParams",
-    "text": "Further parameters for `WWW-Authenticate`, as RFC 6750 names them."
-   },
-   {
     "name": "ErrorHandler",
     "text": "Turns a failure into the answer. 401 when unset."
    },
@@ -92,7 +88,8 @@
   ],
   "omit": {
    "Skip": "the Middleware page says it once",
-   "SkipPaths": "the Middleware page says it once"
+   "SkipPaths": "the Middleware page says it once",
+   "ChallengeParams": "rarely needed; the API reference has it"
   }
  },
  {
@@ -150,18 +147,6 @@
     "text": "How often the keys are fetched again. One hour by default."
    },
    {
-    "name": "JWKSPreload",
-    "text": "Fetches the keys when the middleware is made. On by default."
-   },
-   {
-    "name": "JWKSCache",
-    "text": "A store that shares the fetched keys between instances."
-   },
-   {
-    "name": "TokenProcessorFunc",
-    "text": "Changes the raw token before it is parsed, to decrypt it for example."
-   },
-   {
     "name": "ParseOptions",
     "text": "Further parser options, such as a leeway, an issuer or an audience."
    },
@@ -182,7 +167,10 @@
    "Skip": "the Middleware page says it once",
    "SkipPaths": "the Middleware page says it once",
    "TokenContextKey": "the default key suits; the API reference has it",
-   "ClaimsContextKey": "the default key suits; the API reference has it"
+   "ClaimsContextKey": "the default key suits; the API reference has it",
+   "JWKSCache": "rarely needed; the API reference has it",
+   "TokenProcessorFunc": "rarely needed; the API reference has it",
+   "JWKSPreload": "rarely needed; the API reference has it"
   }
  },
  {
@@ -245,7 +233,7 @@
    },
    {
     "name": "ErrorHandler",
-    "text": "Answers a failed store operation."
+    "text": "Answers a failed store operation. Unset, the error goes up the chain."
    },
    {
     "name": "WriteBehind",

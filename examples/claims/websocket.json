@@ -45,7 +45,7 @@
   "text": "refused on HTTPS.",
   "pin": {
    "file": "middleware/websocket/websocket.go",
-   "line": "return celeris.NewHTTPError(403, \"websocket: missing Origin on https \u2014 set Config.CheckOrigin to allow\")"
+   "line": "return celeris.NewHTTPError(403, \"websocket: missing Origin on https — set Config.CheckOrigin to allow\")"
   }
  },
  {
@@ -91,6 +91,25 @@
   "text": "`NextWriter` is the exception: only one writer may be open at a time. A second `NextWriter` returns an error, and so does `WriteMessage` until the first writer is closed.",
   "tests": [
    "websocket.TestNextWriterOneAtATime"
+  ]
+ },
+ {
+  "text": "On a native engine, a client that stops reading is cut off once 64 MiB wait unsent.",
+  "tests": [
+   "websocket.TestRefusedWrite"
+  ]
+ },
+ {
+  "text": "The write that finds that much unsent is dropped and returns nil.",
+  "pin": {
+   "file": "middleware/websocket/conn.go",
+   "line": "// unsent and closes the connection. That write returns nil, because the"
+  }
+ },
+ {
+  "text": "Every write after it returns an error that matches both `websocket.ErrWriteClosed` and `celeris.ErrStreamRefused` with `errors.Is`, so stop writing then.",
+  "tests": [
+   "websocket.TestRefusedWrite"
   ]
  }
 ]

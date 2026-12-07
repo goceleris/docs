@@ -68,7 +68,7 @@ func TestBinaryStoreErrors(t *testing.T) {
 		add, replace error
 	}{
 		"text":   {nil, memcached.ErrNotStored, memcached.ErrNotStored},
-		"binary": {[]memcached.Option{memcached.WithProtocol(memcached.ProtocolBinary)}, memcached.ErrCASConflict, memcached.ErrCacheMiss},
+		"binary": {[]memcached.Option{memcached.WithProtocol(memcached.ProtocolBinary)}, memcached.ErrNotStored, memcached.ErrNotStored},
 	} {
 		c := client(t, tc.opts...)
 		key := "docs:store:" + name

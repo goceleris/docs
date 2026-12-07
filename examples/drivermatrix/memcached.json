@@ -1,5 +1,5 @@
 {
-  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional bde517e4db5f",
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional e7926592a9da",
   "command": "go test -count=1 -tags 'memcached mcrtbugs' -run '^(TestDocsDump|TestRoundTrip.*|TestGetsEmptyValue)$' -json ./test/conformance/memcached/",
   "sections": [
     {
@@ -63,13 +63,15 @@
         {
           "id": "missing-key",
           "label": "A key that is not there",
-          "returns": "`ErrCacheMiss` from `Get`, `GetBytes`, `Gets`, `Touch`, `Delete` and `CAS`; `ErrNotStored` from `Append` and `Prepend`; `GetMulti` gives an empty map and no error",
+          "returns": "`ErrCacheMiss` from `Get`, `GetBytes`, `Gets`, `Touch`, `Delete` and `CAS`; `ErrNotStored` from `Replace`, `ReplaceBytes`, `Append` and `Prepend`; `GetMulti` gives an empty map and no error",
           "works": [
             "Get",
             "GetBytes",
             "Gets",
             "Touch",
             "Delete",
+            "Replace",
+            "ReplaceBytes",
             "Append",
             "Prepend",
             "CAS",

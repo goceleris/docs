@@ -10,6 +10,7 @@ import (
 
 	"context"
 	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/middleware/jwt"
 	"github.com/goceleris/docs/examples/harness"
 	"net/http"
 )
@@ -107,5 +108,34 @@ func TestDefectShutdownTimeoutNative(t *testing.T) {
 				_ = ln.Close()
 			}
 		})
+	}
+}
+
+// ---- Looks like a defect: jwt issuer and audience with a claims struct ----
+
+// WithIssuer, WithAudience and WithSubject read the claim only from
+// RegisteredClaims and MapClaims. With ClaimsFactory returning a struct of your
+// own, even one that embeds jwt.RegisteredClaims, every token is refused with
+// "token has invalid issuer", the right one included.
+func TestDefectJWTIssuerWithClaimsStruct(t *testing.T) {
+	type userClaims struct {
+		jwt.RegisteredClaims
+		Role string `json:"role"`
+	}
+	secret := []byte("a secret of more than thirty-two bytes")
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		s.Use(jwt.New(jwt.Config{
+			SigningKey:    secret,
+			ClaimsFactory: func() jwt.Claims { return &userClaims{} },
+			ParseOptions:  []jwt.ParserOption{jwt.WithIssuer("https://auth.example")},
+		}))
+		s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
+	})
+	tok, err := jwt.SignToken(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "ada", "iss": "https://auth.example"}, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := harness.Do(t, addr, "GET", "/", "authorization: Bearer "+tok); got.Status != 401 {
+		t.Errorf("a token from the right issuer: %d, was 401 at the pinned commit", got.Status)
 	}
 }

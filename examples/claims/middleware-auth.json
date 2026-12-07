@@ -153,7 +153,7 @@
   }
  },
  {
-  "text": "Close the middleware at shutdown, with the closer `NewWithCloser` returns, so that queued writes finish.",
+  "text": "The example closes the middleware at shutdown with the closer that `NewWithCloser` returns, so that queued writes finish.",
   "pin": {
    "file": "middleware/session/config.go",
    "line": "\t// io.Closer returned by [NewWithCloser]) drains every in-flight and"
@@ -251,13 +251,6 @@
   }
  },
  {
-  "text": "| `ChallengeParams` | `map[string]string` | Further parameters for `WWW-Authenticate`, as RFC 6750 names them. |",
-  "pin": {
-   "file": "middleware/keyauth/config.go",
-   "line": "// ChallengeParams is a map of RFC 6750 parameters for the"
-  }
- },
- {
   "text": "| `SuccessHandler` | function | Runs after a valid key, before the rest of the chain. |",
   "pin": {
    "file": "middleware/keyauth/config.go",
@@ -335,10 +328,10 @@
   }
  },
  {
-  "text": "| `ErrorHandler` | function | Answers a failed store operation. |",
+  "text": "| `ErrorHandler` | function | Answers a failed store operation. Unset, the error goes up the chain. |",
   "pin": {
    "file": "middleware/session/config.go",
-   "line": "// ErrorHandler is called when a store operation fails. If nil, the error"
+   "line": "\t// is returned up the middleware chain."
   }
  },
  {
@@ -374,7 +367,7 @@
   ]
  },
  {
-  "text": "`HashedUsers` keeps a hash for each user, made once with `HashPasswordPBKDF2` and stored with your configuration. A handler reads the name of the caller with `UsernameFromContext`:",
+  "text": "`HashedUsers` keeps a hash for each user. `basicauth.HashPasswordPBKDF2(password)` returns the string to store with your configuration. A handler reads the name of the caller with `UsernameFromContext`:",
   "tests": [
    "auth.TestBasic"
   ]
@@ -434,7 +427,7 @@
   ]
  },
  {
-  "text": "The `keyauth` after it uses `Skip` to step aside when a token was accepted:",
+  "text": "The `keyauth` after it uses `Skip`, a `func(c *celeris.Context) bool` that every package takes, to step aside when a token was accepted:",
   "tests": [
    "auth.TestStacked"
   ]
@@ -468,7 +461,7 @@
   }
  },
  {
-  "text": "`/me` answers 401 until the client has logged in, and again after `/logout`, where `Destroy` removes the session and clears the cookie.",
+  "text": "`/me` answers 401 until then, and again after `/logout`, where `Destroy` removes the session and clears the cookie.",
   "tests": [
    "auth.TestSessions"
   ]
@@ -571,27 +564,6 @@
   }
  },
  {
-  "text": "| `JWKSPreload` | `*bool` | Fetches the keys when the middleware is made. On by default. |",
-  "pin": {
-   "file": "middleware/jwt/config.go",
-   "line": "// JWKSPreload controls whether JWKS keys are fetched eagerly at"
-  }
- },
- {
-  "text": "| `JWKSCache` | `store.KV` | A store that shares the fetched keys between instances. |",
-  "pin": {
-   "file": "middleware/jwt/config.go",
-   "line": "// JWKSCache, when set, caches the raw JWKS JSON response keyed by"
-  }
- },
- {
-  "text": "| `TokenProcessorFunc` | function | Changes the raw token before it is parsed, to decrypt it for example. |",
-  "pin": {
-   "file": "middleware/jwt/config.go",
-   "line": "// TokenProcessorFunc is called on the raw token string after extraction"
-  }
- },
- {
   "text": "| `ParseOptions` | `[]jwtparse.ParserOption` | Further parser options, such as a leeway, an issuer or an audience. |",
   "pin": {
    "file": "middleware/jwt/config.go",
@@ -624,6 +596,75 @@
   "pin": {
    "file": "middleware/session/config.go",
    "line": "// CookieHTTPOnly prevents client-side scripts from accessing the cookie."
+  }
+ },
+ {
+  "text": "When several are set, `ValidatorWithContext` wins, then `Validator`, then `Users`, then `HashedUsers`.",
+  "tests": [
+   "auth.TestValidatorErrorAndPrecedence"
+  ],
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// Takes precedence over Validator when set."
+  }
+ },
+ {
+  "text": "The error is the answer, with status 500 unless it is an `HTTPError`.",
+  "tests": [
+   "auth.TestValidatorErrorAndPrecedence"
+  ]
+ },
+ {
+  "text": "A token without `exp` does not expire and is accepted, so set `exp` when you issue one.",
+  "tests": [
+   "auth.TestNoExpiry"
+  ]
+ },
+ {
+  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value, such as a struct that embeds `jwt.RegisteredClaims`. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
+  "tests": [
+   "auth.TestTyped"
+  ],
+  "contradicted_by": "behaviour.TestDefectJWTIssuerWithClaimsStruct"
+ },
+ {
+  "text": "A token from `https://auth.example` for `api` reaches the handler, which reads `Subject` and `Role`.",
+  "tests": [
+   "auth.TestTyped"
+  ],
+  "contradicted_by": "behaviour.TestDefectJWTIssuerWithClaimsStruct"
+ },
+ {
+  "text": "A token from another issuer or signed with another key is refused.",
+  "tests": [
+   "auth.TestTyped"
+  ]
+ },
+ {
+  "text": "Without the flag, the request also goes on, but errors from later handlers do not pass back through `jwt`.",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\t// outer handler loop then runs downstream handlers independently;"
+  }
+ },
+ {
+  "text": "`/login` checks the password with your function before it signs the client in.",
+  "tests": [
+   "auth.TestSessions"
+  ]
+ },
+ {
+  "text": "`CookieSecure` is off by default, so set it when the site is served over HTTPS.",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "\t// CookieSecure flags the cookie for HTTPS-only transmission."
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Answers a failed store operation. Unset, the error goes up the chain. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// ErrorHandler is called when a store operation fails. If nil, the error"
   }
  }
 ]

@@ -4,6 +4,8 @@ package auth
 // docs:start imports
 
 import (
+	"context"
+	"crypto/rsa"
 	"time"
 
 	"github.com/goceleris/celeris"
@@ -60,6 +62,34 @@ func tokens(s *celeris.Server, secret []byte) {
 
 // docs:end jwt
 
+// docs:start typed
+
+type userClaims struct {
+	jwt.RegisteredClaims
+	Role string `json:"role"`
+}
+
+func typed(s *celeris.Server, key *rsa.PublicKey) {
+	s.Use(jwt.New(jwt.Config{
+		SigningKey:    key,
+		SigningMethod: jwt.SigningMethodRS256,
+		ClaimsFactory: func() jwt.Claims { return &userClaims{} },
+		ParseOptions: []jwt.ParserOption{
+			jwt.WithIssuer("https://auth.example"),
+			jwt.WithAudience("api"),
+		},
+	}))
+	s.GET("/role", func(c *celeris.Context) error {
+		claims, ok := jwt.ClaimsFromContext[*userClaims](c)
+		if !ok {
+			return celeris.NewHTTPError(500, "no claims")
+		}
+		return c.String(200, "%s %s", claims.Subject, claims.Role)
+	})
+}
+
+// docs:end typed
+
 // docs:start issue
 
 func issue(secret []byte, subject string) (string, error) {
@@ -99,14 +129,24 @@ func stacked(s *celeris.Server, secret []byte) {
 
 // docs:start session
 
-func sessions(s *celeris.Server) {
-	s.Use(session.New()) // in memory, idle for 30 minutes at most
+func sessions(
+	s *celeris.Server, secure bool, check func(user, pass string) bool,
+) {
+	mw, closer := session.NewWithCloser(session.Config{
+		CookieSecure: secure, // true behind HTTPS
+	})
+	s.Use(mw)
+	s.OnShutdown(func(context.Context) { _ = closer.Close() })
 	s.POST("/login", func(c *celeris.Context) error {
+		user := c.FormValue("user")
+		if !check(user, c.FormValue("password")) {
+			return celeris.NewHTTPError(401, "wrong user or password")
+		}
 		sess := session.FromContext(c)
 		if err := sess.Regenerate(); err != nil { // a new ID at login
 			return err
 		}
-		sess.Set("user", c.FormValue("user")) // before the response
+		sess.Set("user", user) // before the response
 		return c.NoContent(204)
 	})
 	s.GET("/me", func(c *celeris.Context) error {
@@ -137,4 +177,5 @@ var (
 	Issue    = issue
 	Stacked  = stacked
 	Sessions = sessions
+	Typed    = typed
 )

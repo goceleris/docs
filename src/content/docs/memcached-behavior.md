@@ -5,7 +5,7 @@ group: Data & Integration
 order: 7
 ---
 
-The client speaks the text protocol unless you pass `memcached.WithProtocol(memcached.ProtocolBinary)`, and both behave as below except where [known limits](#known-limits) say otherwise. The package is [`github.com/goceleris/celeris/driver/memcached`](https://pkg.go.dev/github.com/goceleris/celeris/driver/memcached), and [Memcached](/docs/memcached) shows how to connect.
+The client speaks the text protocol unless you pass `memcached.WithProtocol(memcached.ProtocolBinary)`, and both behave as below. The package is [`github.com/goceleris/celeris/driver/memcached`](https://pkg.go.dev/github.com/goceleris/celeris/driver/memcached), and [Memcached](/docs/memcached) shows how to connect.
 
 ## Missing keys
 
@@ -103,7 +103,3 @@ A time to live is a `time.Duration`. A value of 0 or less means no expiry, and a
 <!-- end table -->
 
 [Compare-and-swap](/docs/memcached#compare-and-swap) shows the read, change and write loop.
-
-## Known limits
-
-On the binary protocol, `Add` of a key that exists returns `ErrCASConflict` instead of `ErrNotStored`. `Replace` of a missing key returns `ErrCacheMiss` instead of `ErrNotStored`. Tracked in [celeris#1451](https://github.com/goceleris/celeris/issues/1451).

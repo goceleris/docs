@@ -22,6 +22,8 @@ Import `github.com/goceleris/celeris/middleware/websocket`. A request that is no
 
 One goroutine may read while others write, and any number of goroutines may write. A message is written whole, so messages from different goroutines never mix, and their order is not fixed. Only one goroutine may read.
 
+On a native engine, a client that stops reading is cut off once 64 MiB wait unsent. The write that finds that much unsent is dropped and returns nil. Every write after it returns an error that matches both `websocket.ErrWriteClosed` and `celeris.ErrStreamRefused` with `errors.Is`, so stop writing then.
+
 Signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/middleware/websocket).
 
 <!-- table: conn -->

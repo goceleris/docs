@@ -40,14 +40,14 @@ func TestFirstProgram(t *testing.T) {
 	}
 }
 
-// "On the binary protocol Add reports an existing key as ErrCASConflict."
+// "On the binary protocol too, Add reports an existing key as ErrNotStored."
 func TestBinaryAdd(t *testing.T) {
 	c := client(t, "DOCS_MEMCACHED", memcached.WithProtocol(memcached.ProtocolBinary))
 	_ = c.Delete(ctx, "bin-lock")
 	if err := c.Add(ctx, "bin-lock", "v", time.Minute); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Add(ctx, "bin-lock", "v", time.Minute); !errors.Is(err, memcached.ErrCASConflict) {
+	if err := c.Add(ctx, "bin-lock", "v", time.Minute); !errors.Is(err, memcached.ErrNotStored) {
 		t.Errorf("%v", err)
 	}
 }

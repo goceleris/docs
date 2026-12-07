@@ -1,7 +1,11 @@
 package auth_test
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
+	"errors"
 	"github.com/goceleris/celeris/middleware/basicauth"
+	"github.com/goceleris/celeris/middleware/keyauth"
 	"time"
 
 	"encoding/base64"
@@ -106,14 +110,19 @@ func TestStacked(t *testing.T) {
 // what was stored in an earlier request."
 func TestSessions(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { ex.Sessions(s) })
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			ex.Sessions(s, false, func(u, p string) bool { return u == "ada" && p == "pw" })
+		})
 		jar, _ := cookiejar.New(nil)
 		client := &http.Client{Jar: jar}
-		res, err := client.PostForm("http://"+addr+"/login", url.Values{"user": {"ada"}})
+		res, err := client.PostForm("http://"+addr+"/login", url.Values{"user": {"ada"}, "password": {"pw"}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		_ = res.Body.Close()
+		if res, err := client.PostForm("http://"+addr+"/login", url.Values{"user": {"ada"}, "password": {"no"}}); err != nil || res.StatusCode != 401 {
+			t.Errorf("a wrong password: %v %v", res.StatusCode, err)
+		}
 		if res, err := http.Get("http://" + addr + "/me"); err != nil || res.StatusCode != 401 {
 			t.Errorf("without a session: %v %v", res.StatusCode, err)
 		}
@@ -137,4 +146,71 @@ func TestSessions(t *testing.T) {
 			t.Errorf("after logout: %v %v", res.StatusCode, err)
 		}
 	})
+}
+
+// "RS256 with typed claims, an issuer and an audience: another issuer or another key is refused."
+func TestTyped(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Typed(s, &key.PublicKey) })
+	sign := func(c jwt.MapClaims) string {
+		tok, err := jwt.SignToken(jwt.SigningMethodRS256, c, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tok
+	}
+	// The right token is refused today: behaviour.TestDefectJWTIssuerWithClaimsStruct.
+	wrong := jwt.MapClaims{"sub": "ada", "iss": "https://other.example", "aud": "api"}
+	if got := harness.Do(t, addr, "GET", "/role", "authorization: Bearer "+sign(wrong)); got.Status != 401 {
+		t.Errorf("another issuer: %d", got.Status)
+	}
+	other, _ := rsa.GenerateKey(rand.Reader, 2048)
+	forged, _ := jwt.SignToken(jwt.SigningMethodRS256, jwt.MapClaims{"iss": "https://auth.example", "aud": "api"}, other)
+	if got := harness.Do(t, addr, "GET", "/role", "authorization: Bearer "+forged); got.Status != 401 {
+		t.Errorf("another key: %d", got.Status)
+	}
+}
+
+// "A token without exp passes; exp in the past does not."
+func TestNoExpiry(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Tokens(s, secret) })
+	tok, _ := jwt.SignToken(jwt.SigningMethodHS256, jwt.MapClaims{"sub": "ada"}, secret)
+	got := harness.Do(t, addr, "GET", "/who", "authorization: Bearer "+tok)
+	t.Logf("without exp: %d %q", got.Status, got.Body)
+	if got.Status != 200 {
+		t.Errorf("without exp: %d", got.Status)
+	}
+}
+
+// "A validator's error is the answer, 500; when several sources are set,
+// ValidatorWithContext wins, then Validator, then Users, then HashedUsers."
+func TestValidatorErrorAndPrecedence(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		s.GET("/k", keyauth.New(keyauth.Config{
+			Validator: func(*celeris.Context, string) (bool, error) { return false, errors.New("db down") },
+		}), func(c *celeris.Context) error { return c.NoContent(204) })
+		s.GET("/b", basicauth.New(basicauth.Config{
+			Users:       map[string]string{"u": "users"},
+			HashedUsers: map[string]string{"u": basicauth.HashPasswordPBKDF2("hashed")},
+			Validator:   func(u, p string) bool { return p == "validator" },
+		}), func(c *celeris.Context) error { return c.NoContent(204) })
+		s.GET("/c", basicauth.New(basicauth.Config{
+			Users:       map[string]string{"u": "users"},
+			HashedUsers: map[string]string{"u": basicauth.HashPasswordPBKDF2("hashed")},
+		}), func(c *celeris.Context) error { return c.NoContent(204) })
+	})
+	if got := harness.Do(t, addr, "GET", "/k", "x-api-key: k"); got.Status != 500 {
+		t.Errorf("validator error: %d", got.Status)
+	}
+	for _, tc := range []struct {
+		path, pass string
+		want       int
+	}{{"/b", "validator", 204}, {"/b", "users", 401}, {"/c", "users", 204}, {"/c", "hashed", 401}} {
+		if got := harness.Do(t, addr, "GET", tc.path, basicHeader("u", tc.pass)); got.Status != tc.want {
+			t.Errorf("%s %s: %d, want %d", tc.path, tc.pass, got.Status, tc.want)
+		}
+	}
 }

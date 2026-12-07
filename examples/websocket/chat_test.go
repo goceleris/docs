@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime"
 	"runtime/debug"
 	"sync"
 	"testing"
@@ -326,3 +327,46 @@ func (b *bufferPool) Get(dst io.Writer) *bufio.Writer {
 }
 
 func (b *bufferPool) Put(w *bufio.Writer) { b.p.Put(w) }
+
+// "On a native engine a client that stops reading is cut off once 64 MiB are
+// unsent. The next write returns an error that matches websocket.ErrWriteClosed
+// and celeris.ErrStreamRefused."
+func TestRefusedWrite(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("native engines are Linux only")
+	}
+	for _, e := range []celeris.EngineType{celeris.Epoll, celeris.IOUring, celeris.Adaptive} {
+		t.Run(e.String(), func(t *testing.T) {
+			result := make(chan error, 1)
+			var sent int
+			addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+				s.GET("/ws", websocket.New(websocket.Config{
+					Handler: func(c *websocket.Conn) {
+						msg := make([]byte, 1<<20)
+						for range 512 {
+							if err := c.WriteMessage(websocket.BinaryMessage, msg); err != nil {
+								result <- err
+								return
+							}
+							sent++
+						}
+						result <- nil
+					},
+				}))
+			})
+			dial(t, addr, "/ws") // and never read
+			select {
+			case err := <-result:
+				if !errors.Is(err, websocket.ErrWriteClosed) || !errors.Is(err, celeris.ErrStreamRefused) {
+					t.Fatalf("after %d MiB: %v", sent, err)
+				}
+				if sent < 64 {
+					t.Errorf("refused after %d MiB", sent)
+				}
+				t.Logf("refused after %d MiB", sent)
+			case <-time.After(60 * time.Second):
+				t.Fatal("no write was refused")
+			}
+		})
+	}
+}
