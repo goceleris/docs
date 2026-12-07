@@ -10,7 +10,10 @@ These middleware change the request before the router sees it, or answer it with
 ```go file=routinghelpers/helpers.go region=pre
 ```
 
-A rewrite in `Use` runs after the route is found, so it cannot change which route answers. The packages are under `github.com/goceleris/celeris/middleware/`, and each section links its API reference.
+A rewrite in `Use` runs after the route is found, so it cannot change which route answers. Each of these packages takes `Skip` and `SkipPaths`, as [Middleware](/docs/middleware) describes. This page imports them as:
+
+```go file=routinghelpers/helpers.go region=imports
+```
 
 ## Client address and proxies
 
@@ -69,7 +72,10 @@ Every constructor takes the same `Config`:
 
 ## Rewrites
 
-[`middleware/rewrite`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/rewrite) matches the path against regular expressions. The first rule that matches changes the path before routing, or redirects when a redirect status is set. The query string is kept, and the first example on this page uses a rule.
+[`middleware/rewrite`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/rewrite) matches the path against regular expressions. The first rule that matches changes the path before routing, or redirects when a redirect status is set. The query string is kept. This rule redirects `GET /blog/7` to `/posts/7` on the same host, and leaves a `POST` to its own route:
+
+```go file=routinghelpers/helpers.go region=moved
+```
 
 <!-- table: rewrite -->
 
@@ -89,7 +95,7 @@ Each rule has these fields:
 | `Replacement` | `string` | The new path. `$1`, `$2` and so on insert the captured groups. |
 | `Methods` | `[]string` | The methods the rule applies to. All by default. |
 | `Host` | `string` | The host the rule applies to. All by default. |
-| `RedirectCode` | `int` | Overrides the `RedirectCode` of the middleware for this rule. |
+| `RedirectCode` | `int` | Overrides the `RedirectCode` of the middleware for this rule. 0 uses the middleware's. |
 <!-- end table -->
 
 ## Method override
@@ -99,7 +105,7 @@ An HTML form can only send `GET` and `POST`. [`middleware/methodoverride`](https
 ```go file=routinghelpers/helpers.go region=override
 ```
 
-A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELETE` header, is routed as a `DELETE`. A request that names a method outside the targets stays a `POST`.
+A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELETE` header, is routed as a `DELETE`. A request that names a method outside the targets stays a `POST`. `Getter` is a `func(c *celeris.Context) string` that returns the method, or an empty string for none.
 
 <!-- table: methodoverride -->
 
@@ -117,7 +123,7 @@ A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELET
 ```go file=routinghelpers/helpers.go region=probes
 ```
 
-A path left empty keeps its default, so a configuration that sets only a checker answers on all three paths. A checker that is not set says yes. A checker that takes longer than `CheckerTimeout` makes the probe answer 503.
+A path left empty keeps its default, so a configuration that sets only a checker answers on all three paths. A checker is a `func(c *celeris.Context) bool`, and one that is not set says yes. A checker that takes longer than `CheckerTimeout` makes the probe answer 503.
 
 <!-- table: healthcheck -->
 

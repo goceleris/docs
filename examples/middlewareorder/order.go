@@ -1,11 +1,15 @@
 // Package middlewareorder holds the example of the middleware overview page.
 package middlewareorder
 
+// docs:start imports
+
 import (
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/middleware/cors"
 	"github.com/goceleris/celeris/middleware/requestid"
 )
+
+// docs:end imports
 
 // docs:start install
 
@@ -49,7 +53,7 @@ func register(s *celeris.Server, trail *[]string) {
 
 func requireKey(c *celeris.Context) error {
 	if c.Header("x-key") == "" {
-		return celeris.NewHTTPError(401, "key missing") // Next is not called
+		return celeris.NewHTTPError(401, "key missing")
 	}
 	return c.Next()
 }

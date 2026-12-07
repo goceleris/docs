@@ -5,16 +5,21 @@ group: Middleware
 order: 3
 ---
 
-`basicauth`, `keyauth` and `jwt` check who is calling, by a password, an API key or a signed token. A request that fails the check is answered with 401 and does not reach your handler.
+`basicauth`, `keyauth` and `jwt` answer 401 to a caller without a valid password, API key or signed token, before your handler runs. `session` keeps what you know about a caller between requests.
 
 ## Basic authentication
 
-[`middleware/basicauth`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/basicauth) reads the `Authorization: Basic` header. `HashedUsers` keeps a hash and not the password, and `HashPasswordPBKDF2` makes one. A handler reads the name of the caller with `UsernameFromContext`:
+[`middleware/basicauth`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/basicauth) reads the `Authorization: Basic` header. The examples on this page import:
+
+```go file=auth/auth.go region=imports
+```
+
+`HashedUsers` keeps a hash for each user, made once with `HashPasswordPBKDF2` and stored with your configuration. A handler reads the name of the caller with `UsernameFromContext`:
 
 ```go file=auth/auth.go region=basic
 ```
 
-A failure answers 401 with `WWW-Authenticate: Basic realm="admin"`. The realm is `Restricted` unless you set it. The answer also carries `Cache-Control` and `Vary`, so a cache does not keep it.
+A failure answers 401 with `WWW-Authenticate: Basic realm="admin"`. The answer also carries `Cache-Control` and `Vary`, so a cache does not keep it.
 
 <!-- table: basicauth -->
 
@@ -23,14 +28,14 @@ A failure answers 401 with `WWW-Authenticate: Basic realm="admin"`. The realm is
 | `Users` | `map[string]string` | Plain passwords by username. Checked in constant time. |
 | `HashedUsers` | `map[string]string` | Hashes by username. A hash from `HashPasswordPBKDF2` needs no function. |
 | `HashedUsersFunc` | function | Checks a password against a stored hash. Needed for hashes of another kind. |
-| `Validator` | function | Checks a username and a password. Required when `Users` is nil. |
+| `Validator` | function | Checks a username and a password. |
 | `ValidatorWithContext` | function | Like `Validator`, with the request. It takes precedence. |
 | `Realm` | `string` | The realm in `WWW-Authenticate`. `Restricted` by default. |
-| `ErrorHandler` | function | Turns a failure into the error to send. 401 with the challenge by default. |
+| `ErrorHandler` | function | Turns a failure into the answer. 401 when unset. |
 | `SuccessHandler` | function | Runs after a successful check, before the rest of the chain. |
 <!-- end table -->
 
-`Users` holds plain passwords and checks them in constant time. `HashedUsers` accepts a hash from `HashPasswordPBKDF2` without more setup. For a hash of another kind, such as bcrypt or argon2id, set `HashedUsersFunc` as well, and make it take the same time for every input. `New` panics when `HashedUsers` has no function that can check its values, or when no source of credentials is set.
+Give one source of credentials: `Users`, `HashedUsers`, `Validator` or `ValidatorWithContext`, and `New` panics without one. `Validator` is a `func(user, pass string) bool`, and `ValidatorWithContext` adds the `*celeris.Context` in front. For a hash of another kind, such as bcrypt or argon2id, set `HashedUsersFunc`, a `func(hash, password string) bool`, and make it take the same time for every input.
 
 ## API keys
 
@@ -38,6 +43,8 @@ A failure answers 401 with `WWW-Authenticate: Basic realm="admin"`. The realm is
 
 ```go file=auth/auth.go region=key
 ```
+
+A validator of your own is a `func(c *celeris.Context, key string) (bool, error)`. Return false for a key that is not valid, and an error only when the check itself failed, such as a database that did not answer.
 
 `KeyLookup` is `source:name`, or `source:name:prefix` to strip a prefix such as `Bearer `. The sources are `header`, `query`, `cookie`, `form` and `param`. A comma separates sources that are tried in order.
 
@@ -52,7 +59,7 @@ A missing key returns `ErrMissingKey`, and a key that does not validate returns 
 | `Realm` | `string` | The realm in `WWW-Authenticate`. `Restricted` by default. |
 | `AuthScheme` | `string` | The scheme in `WWW-Authenticate`. `ApiKey` when it is empty. |
 | `ChallengeParams` | `map[string]string` | Further parameters for `WWW-Authenticate`, as RFC 6750 names them. |
-| `ErrorHandler` | function | Turns a failure into the error to send. The error as it is by default. |
+| `ErrorHandler` | function | Turns a failure into the answer. 401 when unset. |
 | `SuccessHandler` | function | Runs after a valid key, before the rest of the chain. |
 | `ContinueOnIgnoredError` | `bool` | Goes on to the next handler when `ErrorHandler` returns nil. |
 <!-- end table -->
@@ -71,7 +78,7 @@ A missing key returns `ErrMissingKey`, and a key that does not validate returns 
 ```go file=auth/auth.go region=issue
 ```
 
-Keys that rotate come from a JWKS endpoint. Set `JWKSURL` and the middleware fetches the keys, picks one by the `kid` of the token and fetches again every `JWKSRefresh`, an hour by default.
+Keys that rotate come from a JWKS endpoint. Set `JWKSURL` and the middleware fetches the keys, picks one by the `kid` of the token and fetches them again every `JWKSRefresh`.
 
 `JWKSURLs` lists several providers, tried in order. The URL must use HTTPS, except on localhost. `SigningKeys` maps each `kid` to a key you hold yourself.
 
@@ -94,23 +101,23 @@ Keys that rotate come from a JWKS endpoint. Set `JWKSURL` and the middleware fet
 | `JWKSCache` | `store.KV` | A store that shares the fetched keys between instances. |
 | `TokenProcessorFunc` | function | Changes the raw token before it is parsed, to decrypt it for example. |
 | `ParseOptions` | `[]jwtparse.ParserOption` | Further parser options, such as a leeway, an issuer or an audience. |
-| `ErrorHandler` | function | Turns a failure into the error to send. The error as it is by default. |
+| `ErrorHandler` | function | Turns a failure into the answer. 401 when unset. |
 | `SuccessHandler` | function | Runs after a valid token, before the rest of the chain. |
 | `ContinueOnIgnoredError` | `bool` | Goes on to the next handler when `ErrorHandler` returns nil. |
 <!-- end table -->
 
 ## One of several schemes
 
-`ContinueOnIgnoredError` on `jwt` and `keyauth` lets a request go on when the `ErrorHandler` returns nil for the failure. That is how a route accepts a token or a key. The `jwt` middleware has to let a bad token through, and the `keyauth` after it has to step aside when a token was accepted:
+A route can accept a token or a key. The `jwt` middleware lets a bad token through when its `ErrorHandler` returns nil and `ContinueOnIgnoredError` is set. With the flag, it calls `Next` itself, so errors from later handlers come back through it. The `keyauth` after it uses `Skip` to step aside when a token was accepted:
 
 ```go file=auth/auth.go region=stack
 ```
 
-A valid token passes both. A valid key passes, because the token is absent and `keyauth` runs. A wrong key, a bad token with no key and a request with neither are answered with 401.
+A valid token passes `jwt`, and `keyauth` skips the request. A request with a valid key passes, with or without a bad token. A wrong key, a bad token with no key and a request with neither are answered with 401.
 
 ## What the three share
 
-A failure reaches `ErrorHandler`, which returns the error to send and answers 401 when you leave it unset. `SuccessHandler` runs after a successful check and before the rest of the chain.
+A failure reaches `ErrorHandler`, a `func(c *celeris.Context, err error) error`, and what it returns is answered. Unset, the failure is answered with 401. `SuccessHandler`, a `func(c *celeris.Context)`, runs after a successful check and before the rest of the chain.
 
 `Skip` and `SkipPaths` leave requests out, and `SkipPaths` is matched exactly. The sentinel `ErrUnauthorized` is the same error in each package, so one `errors.Is` matches a failure from any of them.
 
@@ -121,7 +128,9 @@ A failure reaches `ErrorHandler`, which returns the error to send and answers 40
 ```go file=auth/auth.go region=session
 ```
 
-The store holds the session before the response that carries its cookie leaves, so the next request finds it however slow the store is. `WriteBehind` moves the write after the response: faster, and an update is lost if the process dies in between. Close the middleware at shutdown, with the closer `NewWithCloser` returns, so that queued writes finish.
+`/me` answers 401 until the client has logged in, and again after `/logout`, where `Destroy` removes the session and clears the cookie.
+
+The change a request makes is in the store before its response reaches the client, so the next request finds it, however slow the store is. `WriteBehind` moves the write after the response: faster, and an update is lost if the process dies in between. Close the middleware at shutdown, with the closer `NewWithCloser` returns, so that queued writes finish.
 
 The store keeps values as JSON, so a later request reads a number back as `float64`. `GetInt`, `GetFloat64`, `GetString` and `GetBool` return the same value in the request that set it and in a later one. Store an integer above 2^53, such as a 64-bit ID, as a string.
 
@@ -136,9 +145,9 @@ The store is in memory unless you set `Store`. [Data stores](/docs/data-stores) 
 | `CookieName` | `string` | The name of the cookie. `celeris_session` by default. |
 | `CookiePath` | `string` | The `Path` of the cookie. `/` by default. |
 | `CookieDomain` | `string` | The `Domain` of the cookie. |
-| `CookieMaxAge` | `*int` | The `Max-Age` of the cookie, in seconds. |
-| `CookieSecure` | `bool` | Sends the cookie over HTTPS only. |
-| `CookieHTTPOnly` | `*bool` | Keeps the cookie from scripts. |
+| `CookieMaxAge` | `*int` | The `Max-Age` of the cookie, in seconds. 86400, one day, by default. |
+| `CookieSecure` | `bool` | Sends the cookie over HTTPS only. Off by default. |
+| `CookieHTTPOnly` | `*bool` | Keeps the cookie from scripts. On by default. |
 | `CookieSameSite` | `celeris.SameSite` | The `SameSite` of the cookie. `Lax` by default. |
 | `IdleTimeout` | `time.Duration` | How long a session may go unused. 30 minutes by default. |
 | `AbsoluteTimeout` | `time.Duration` | How long a session lives in all. 24 hours by default. |

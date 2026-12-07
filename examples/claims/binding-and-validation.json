@@ -7,7 +7,7 @@
   ]
  },
  {
-  "text": "A request that does not fit is answered with 400, and your handler sees the error first.",
+  "text": "A value or a body that does not fit gives your handler an error with status 400, for it to return.",
   "tests": [
    "binding.TestStatusTable"
   ]
@@ -52,14 +52,14 @@
   }
  },
  {
-  "text": "Each applies the defaults for its own missing keys, so a second one on the same struct can replace what the first set. Use `BindAll` to combine sources.",
+  "text": "Each applies the defaults for its own missing keys. So a second one on the same struct replaces a value the first set with a default, when its own source lacks the key.",
   "pin": {
    "file": "bind_struct.go",
    "line": "// binder set: use [Context.BindAll] to combine sources."
   }
  },
  {
-  "text": "A key with an empty value, as in `?page=`, counts as absent for a field that is not a string. The default applies, and a string field gets the empty string.",
+  "text": "A key with an empty value, as in `?page=`, counts as absent for a field that is neither a string nor a bool, and the default applies. A string field gets the empty string.",
   "tests": [
    "binding.TestBindAll"
   ]
@@ -82,7 +82,7 @@
   ]
  },
  {
-  "text": "A string field holds the request's own string, valid until the handler returns. Copy it with `strings.Clone` before you keep it.",
+  "text": "A string field set from the path, the query, a header or a form holds the request's own bytes, valid until the handler returns. Copy it with `strings.Clone` before a goroutine or a cache keeps it.",
   "pin": {
    "file": "context_request.go",
    "line": "// A string field set by a source is the request string itself, valid until"
@@ -159,7 +159,7 @@
   }
  },
  {
-  "text": "A value that does not convert wraps a `BindError`, which names the source, the key and the value.",
+  "text": "A value that does not convert wraps a `BindError`, whose `Field`, `Source`, `Key` and `Value` name what failed.",
   "tests": [
    "binding.TestBindError"
   ]
@@ -183,10 +183,32 @@
   ]
  },
  {
-  "text": "Without an installed validator, `Validate` returns `ErrNoValidator`, so a missing call to `SetValidator` does not pass every request.",
+  "text": "Without one installed, `BindAndValidate` returns `ErrNoValidator`, answered with 500. A missing call to `SetValidator` fails every request instead of passing it.",
   "pin": {
    "file": "bind_struct.go",
    "line": "// Returns [ErrNoValidator] if none is installed — silently succeeding would"
+  },
+  "tests": [
+   "binding.TestValidate"
+  ]
+ },
+ {
+  "text": "The body fills the fields by their `json` or `xml` tags, and a form by its `form` tags, urlencoded or multipart. This route takes the ID from the path and the name from either:",
+  "tests": [
+   "binding.TestPathAndBody"
+  ]
+ },
+ {
+  "text": "A validator is anything with a `Validate(any) error` method, the `celeris.Validator` interface, so a wrapper around a library such as `go-playground/validator` fits.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "type Validator interface {"
   }
+ },
+ {
+  "text": "Header keys match without regard to case.",
+  "tests": [
+   "binding.TestBindAll"
+  ]
  }
 ]

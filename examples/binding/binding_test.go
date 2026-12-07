@@ -82,6 +82,9 @@ func TestValidate(t *testing.T) {
 		t.Errorf("valid: %d", code)
 	}
 	celeris.SetValidator(nil)
+	if code, _ := send(t, addr, "POST", "/signup", "application/json", `{"email":"a@b.c"}`); code != 500 {
+		t.Errorf("no validator: %d", code)
+	}
 }
 
 // The page's table of statuses, row by row.
@@ -161,4 +164,21 @@ func TestStatusTable(t *testing.T) {
 
 func itoa(n int) string {
 	return strings.TrimSpace(strings.Repeat(" ", 0) + string(rune('0'+n/100)) + string(rune('0'+n/10%10)) + string(rune('0'+n%10)))
+}
+
+// "The path and a JSON body, or the path and a form, urlencoded or multipart, fill one struct."
+func TestPathAndBody(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, ex.Update)
+		want := `{"ID":7,"name":"Ada"}`
+		for ctype, body := range map[string]string{
+			"application/json":                  `{"name":"Ada"}`,
+			"application/x-www-form-urlencoded": "name=Ada",
+			"multipart/form-data; boundary=b":   "--b\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nAda\r\n--b--\r\n",
+		} {
+			if code, got := send(t, addr, "PUT", "/users/7", ctype, body); code != 200 || got != want {
+				t.Errorf("%s: %d %s", ctype, code, got)
+			}
+		}
+	})
 }

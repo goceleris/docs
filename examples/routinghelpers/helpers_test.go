@@ -160,3 +160,17 @@ func TestRewriteKeepsQuery(t *testing.T) {
 		t.Errorf("%q", got.Body)
 	}
 }
+
+// "A rule with a RedirectCode redirects, and Methods limits it to those methods."
+func TestRewriteRule(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		ex.Moved(s)
+		s.POST("/blog/:id", func(c *celeris.Context) error { return c.String(200, "old %s", c.Param("id")) })
+	})
+	if got := harness.Do(t, addr, "GET", "/blog/7"); got.Status != 301 || got.Header.Get("Location") != "http://example.test/posts/7" {
+		t.Errorf("GET: %d %q", got.Status, got.Header.Get("Location"))
+	}
+	if got := harness.Do(t, addr, "POST", "/blog/7"); got.Status != 200 || got.Body != "old 7" {
+		t.Errorf("POST: %d %q", got.Status, got.Body)
+	}
+}

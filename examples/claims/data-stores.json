@@ -1,0 +1,148 @@
+[
+ {
+  "text": "Middleware that remembers something between requests keeps it in a store, in memory by default.",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "\t// Store is the cache backend. Default: [NewMemoryStore]."
+  }
+ },
+ {
+  "text": "Give several instances of a server one shared store, such as Redis, and they see the same sessions and the same limits.",
+  "tests": [
+   "datastores.TestShared"
+  ]
+ },
+ {
+  "text": "Two servers set up this way share one session and one limit. A client that sends four requests, two to each server, reads its count as 1, 2, 3 and 4.",
+  "tests": [
+   "datastores.TestShared"
+  ]
+ },
+ {
+  "text": "| `session` | `Store` | In memory by default, or `session/redisstore`, `session/postgresstore` or `session/memcachedstore`. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "\t// Store is the session backend. Default: [NewMemoryStore]."
+  }
+ },
+ {
+  "text": "| `csrf` | `Storage` | None by default, or `csrf/redisstore`, `csrf/memcachedstore` or any `store.KV`. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "\t// Storage enables server-side token storage (signed double-submit)."
+  }
+ },
+ {
+  "text": "| `ratelimit` | `Store` | The built-in limiter by default, or `ratelimit/redisstore` or `ratelimit/memcachedstore`. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "\t// Store, when set, replaces the built-in sharded limiter with an"
+  },
+  "tests": [
+   "datastores.TestShared"
+  ]
+ },
+ {
+  "text": "| `cache` | `Store` | In memory by default, or any `store.KV`. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "\t// Store is the cache backend. Default: [NewMemoryStore]."
+  }
+ },
+ {
+  "text": "| `idempotency` | `Store` | In memory by default, or a `store.KV` that also has `SetNX`. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "\t// [NewMemoryStore]. Must implement [store.KV] + [store.SetNXer]."
+  }
+ },
+ {
+  "text": "| `sse` | `ReplayStore` | None by default, or `NewKVReplayStore` over a `store.KV`. |",
+  "pin": {
+   "file": "middleware/sse/replay_kv.go",
+   "line": "func NewKVReplayStore(cfg KVReplayStoreConfig) (ReplayStore, error) {"
+  }
+ },
+ {
+  "text": "[`store.Prefixed`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/store#Prefixed) puts a prefix in front of every key, so that users of one store do not read each other's keys:",
+  "tests": [
+   "datastores.TestPrefixed"
+  ]
+ },
+ {
+  "text": "A key set through `sessions` is not found through `other`.",
+  "tests": [
+   "datastores.TestPrefixed"
+  ]
+ },
+ {
+  "text": "`Get(ctx, key)` returns the value, or `store.ErrNotFound` for a key that is missing or expired. It never returns nil and nil.",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "//   - Get returns (nil, ErrNotFound) on a missing key. A (nil, nil) return"
+  }
+ },
+ {
+  "text": "`Set(ctx, key, value, ttl)` stores a value, with no expiry when `ttl` is 0.",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "//   - Set with ttl == 0 stores a value with no expiry. Positive ttl is"
+  }
+ },
+ {
+  "text": "`Delete(ctx, key)` returns nil when the key is gone, whether or not it was there.",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "//   - Delete returning nil means \"the key is not present\" regardless of"
+  }
+ },
+ {
+  "text": "The methods are called from many goroutines at once.",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "//   - All methods are safe for concurrent use from multiple goroutines."
+  }
+ },
+ {
+  "text": "A key and a value are lent for the call only, so a store that keeps one, as a map does, keeps a copy.",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "//   - Keys (and values passed to Set) are borrowed for the call only. A"
+  }
+ },
+ {
+  "text": "| `GetAndDelete` | `csrf`, for single-use tokens | A `Get` and a `Delete`, which are not atomic. |",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "// validation. When a KV does not implement GetAndDeleter, callers fall"
+  }
+ },
+ {
+  "text": "| `Scan` | `session`, to reset all sessions | Reset does nothing. |",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "// matching a prefix. When a KV does not implement Scanner, Reset is a"
+  }
+ },
+ {
+  "text": "| `DeletePrefix` | `cache`, to drop entries by prefix | Emulated with `Scan` and `Delete`. |",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "// emulate it via Scan + Delete, but with weaker atomicity guarantees."
+  }
+ },
+ {
+  "text": "| `SetNX` | `idempotency`, for its lock | The store cannot serve `idempotency`. |",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "// SetNX cannot serve as an idempotency store."
+  }
+ },
+ {
+  "text": "| `Increment` | `sse` replay, for event IDs across servers | Each process counts its own IDs. |",
+  "pin": {
+   "file": "middleware/store/kv.go",
+   "line": "// Counter the SSE replay store falls back silently to a per-process"
+  }
+ }
+]

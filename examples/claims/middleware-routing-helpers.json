@@ -114,7 +114,7 @@
   }
  },
  {
-  "text": "The first rule that matches changes the path before routing, or redirects when a redirect status is set. The query string is kept, and the first example on this page uses a rule.",
+  "text": "The first rule that matches changes the path before routing, or redirects when a redirect status is set. The query string is kept.",
   "tests": [
    "routinghelpers.TestPreRewritesBeforeRouting",
    "routinghelpers.TestRewriteKeepsQuery"
@@ -228,10 +228,10 @@
   }
  },
  {
-  "text": "| `RedirectCode` | `int` | Overrides the `RedirectCode` of the middleware for this rule. |",
+  "text": "| `RedirectCode` | `int` | Overrides the `RedirectCode` of the middleware for this rule. 0 uses the middleware's. |",
   "pin": {
    "file": "middleware/rewrite/config.go",
-   "line": "// RedirectCode overrides [Config].RedirectCode for this rule."
+   "line": "\t// When zero (default), the config-level RedirectCode is used."
   }
  },
  {
@@ -321,7 +321,7 @@
   ]
  },
  {
-  "text": "A checker that is not set says yes.",
+  "text": "A checker is a `func(c *celeris.Context) bool`, and one that is not set says yes.",
   "pin": {
    "file": "middleware/healthcheck/config.go",
    "line": "// Default: always true."
@@ -339,6 +339,26 @@
   "pin": {
    "file": "middleware/redirect/redirect.go",
    "line": "func HTTPSRedirect(config ...Config) celeris.HandlerFunc {"
+  }
+ },
+ {
+  "text": "Each of these packages takes `Skip` and `SkipPaths`, as [Middleware](/docs/middleware) describes.",
+  "pin": {
+   "file": "middleware/rewrite/config.go",
+   "line": "\t// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "This rule redirects `GET /blog/7` to `/posts/7` on the same host, and leaves a `POST` to its own route:",
+  "tests": [
+   "routinghelpers.TestRewriteRule"
+  ]
+ },
+ {
+  "text": "`Getter` is a `func(c *celeris.Context) string` that returns the method, or an empty string for none.",
+  "pin": {
+   "file": "middleware/methodoverride/config.go",
+   "line": "\t// empty return value means no override."
   }
  }
 ]

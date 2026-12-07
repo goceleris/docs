@@ -1,6 +1,8 @@
 // Package auth holds the examples of the authentication page.
 package auth
 
+// docs:start imports
+
 import (
 	"time"
 
@@ -11,14 +13,15 @@ import (
 	"github.com/goceleris/celeris/middleware/session"
 )
 
+// docs:end imports
+
 // docs:start basic
 
-func basic(s *celeris.Server) {
+// hash is the stored result of basicauth.HashPasswordPBKDF2.
+func basic(s *celeris.Server, hash string) {
 	s.Use(basicauth.New(basicauth.Config{
-		HashedUsers: map[string]string{
-			"alice": basicauth.HashPasswordPBKDF2("correct horse"),
-		},
-		Realm: "admin",
+		HashedUsers: map[string]string{"alice": hash},
+		Realm:       "admin",
 	}))
 	s.GET("/me", func(c *celeris.Context) error {
 		return c.String(200, "%s", basicauth.UsernameFromContext(c))
@@ -108,9 +111,19 @@ func sessions(s *celeris.Server) {
 	})
 	s.GET("/me", func(c *celeris.Context) error {
 		sess := session.FromContext(c)
+		user := sess.GetString("user")
+		if user == "" {
+			return celeris.NewHTTPError(401, "log in first")
+		}
 		visits := sess.GetInt("visits") + 1
 		sess.Set("visits", visits)
-		return c.String(200, "%s %d", sess.GetString("user"), visits)
+		return c.String(200, "%s %d", user, visits)
+	})
+	s.POST("/logout", func(c *celeris.Context) error {
+		if err := session.FromContext(c).Destroy(); err != nil {
+			return err
+		}
+		return c.NoContent(204)
 	})
 }
 

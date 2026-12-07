@@ -48,6 +48,25 @@ func find(s *celeris.Server) {
 
 // docs:end all
 
+// docs:start update
+
+type rename struct {
+	ID   int    `param:"id"`
+	Name string `json:"name" form:"name"`
+}
+
+func update(s *celeris.Server) {
+	s.PUT("/users/:id", func(c *celeris.Context) error {
+		var in rename
+		if err := c.BindAll(&in); err != nil {
+			return err
+		}
+		return c.JSON(200, in)
+	})
+}
+
+// docs:end update
+
 // docs:start bad
 
 func explain(s *celeris.Server) {
@@ -106,4 +125,5 @@ var (
 	Find     = find
 	Explain  = explain
 	Register = register
+	Update   = update
 )

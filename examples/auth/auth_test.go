@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	"github.com/goceleris/celeris/middleware/basicauth"
 	"time"
 
 	"encoding/base64"
@@ -23,7 +24,8 @@ func basicHeader(user, pass string) string {
 }
 
 func TestBasic(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Basic(s) })
+	hash := basicauth.HashPasswordPBKDF2("correct horse")
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Basic(s, hash) })
 	if got := harness.Do(t, addr, "GET", "/me", basicHeader("alice", "correct horse")); got.Status != 200 || got.Body != "alice" {
 		t.Errorf("%d %q", got.Status, got.Body)
 	}
@@ -87,6 +89,7 @@ func TestStacked(t *testing.T) {
 		want   int
 	}{
 		{"token", []string{"authorization: Bearer " + tok}, 200},
+		{"bad token and a key", []string{"authorization: Bearer junk", "x-api-key: key-one"}, 200},
 		{"key", []string{"x-api-key: key-one"}, 200},
 		{"wrong key", []string{"x-api-key: nope"}, 401},
 		{"bad token and no key", []string{"authorization: Bearer junk"}, 401},
@@ -111,6 +114,9 @@ func TestSessions(t *testing.T) {
 			t.Fatal(err)
 		}
 		_ = res.Body.Close()
+		if res, err := http.Get("http://" + addr + "/me"); err != nil || res.StatusCode != 401 {
+			t.Errorf("without a session: %v %v", res.StatusCode, err)
+		}
 		for i, want := range []string{"ada 1", "ada 2", "ada 3"} {
 			res, err := client.Get("http://" + addr + "/me")
 			if err != nil {
@@ -121,6 +127,14 @@ func TestSessions(t *testing.T) {
 			if string(b) != want {
 				t.Errorf("visit %d: %q, want %q", i+1, b, want)
 			}
+		}
+		res, err = client.Post("http://"+addr+"/logout", "", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res, err := client.Get("http://" + addr + "/me"); err != nil || res.StatusCode != 401 {
+			t.Errorf("after logout: %v %v", res.StatusCode, err)
 		}
 	})
 }

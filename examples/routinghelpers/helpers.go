@@ -1,6 +1,8 @@
 // Package routinghelpers holds the examples of the routing helpers page.
 package routinghelpers
 
+// docs:start imports
+
 import (
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/middleware/healthcheck"
@@ -9,6 +11,8 @@ import (
 	"github.com/goceleris/celeris/middleware/redirect"
 	"github.com/goceleris/celeris/middleware/rewrite"
 )
+
+// docs:end imports
 
 // docs:start pre
 
@@ -55,12 +59,26 @@ func behindProxy(s *celeris.Server) {
 // docs:start tls
 
 func terminated(s *celeris.Server, proxies []string) {
-	// proxy first, so that the redirect sees the scheme the proxy sent
 	s.Pre(proxy.New(proxy.Config{TrustedProxies: proxies}))
 	s.Pre(redirect.HTTPSRedirect())
 }
 
 // docs:end tls
+
+// docs:start moved
+
+func moved(s *celeris.Server) {
+	s.Pre(rewrite.New(rewrite.Config{
+		Rules: []rewrite.Rule{{
+			Pattern:      `^/blog/(\d+)$`,
+			Replacement:  "/posts/$1",
+			Methods:      []string{"GET", "HEAD"},
+			RedirectCode: 301, // this rule redirects
+		}},
+	}))
+}
+
+// docs:end moved
 
 // docs:start probes
 
@@ -80,4 +98,5 @@ var (
 	BehindProxy = behindProxy
 	Probes      = probes
 	Terminated  = terminated
+	Moved       = moved
 )

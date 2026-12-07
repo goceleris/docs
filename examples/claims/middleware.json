@@ -77,7 +77,7 @@
   }
  },
  {
-  "text": "Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`. This example uses [`middleware/requestid`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/requestid) and [`middleware/cors`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/cors), under `github.com/goceleris/celeris/`:",
+  "text": "Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`.",
   "tests": [
    "middlewareorder.TestInstall"
   ]
@@ -346,5 +346,23 @@
    "file": "middleware/websocket/doc.go",
    "line": "// Package websocket provides a zero-dependency native WebSocket middleware"
   }
+ },
+ {
+  "text": "It installs one with its defaults and one with a `Config`:",
+  "tests": [
+   "middlewareorder.TestInstall"
+  ]
+ },
+ {
+  "text": "So the `Next` of a `Pre` middleware runs only the rest of `Pre`, and it cannot see the handler's error or the response.",
+  "tests": [
+   "middlewareorder.TestOrder"
+  ]
+ },
+ {
+  "text": "A request that matches no route runs the server middleware, and then the 404 or 405 answer.",
+  "tests": [
+   "routing.TestUnmatched"
+  ]
  }
 ]

@@ -150,7 +150,7 @@
    },
    {
     "name": "RedirectCode",
-    "text": "Overrides the `RedirectCode` of the middleware for this rule."
+    "text": "Overrides the `RedirectCode` of the middleware for this rule. 0 uses the middleware's."
    }
   ],
   "omit": {

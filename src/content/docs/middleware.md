@@ -14,7 +14,7 @@ A request runs the middleware of `Pre`, the middleware of the server, the middle
 ```go file=middlewareorder/order.go region=order
 ```
 
-A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `route in`, the handler, `route out`, `group out` and `server out`, in that order. `Pre` is left before the server middleware starts, because routing comes after `Pre`.
+A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `route in`, the handler, `route out`, `group out` and `server out`, in that order. `Pre` is left before the server middleware starts, because routing comes after `Pre`. So the `Next` of a `Pre` middleware runs only the rest of `Pre`, and it cannot see the handler's error or the response.
 
 | Call | Runs for |
 |---|---|
@@ -23,7 +23,7 @@ A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `rou
 | `Group.Use` | The routes of the group. |
 | The handlers before the last one of a route | That route alone. |
 
-`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`, as [Routing helpers](/docs/middleware-routing-helpers) shows. Everything else goes in `Use`, on a group or on a route. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.
+`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`, as [Routing helpers](/docs/middleware-routing-helpers) shows. Everything else goes in `Use`, on a group or on a route. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped. A request that matches no route runs the server middleware, and then the 404 or 405 answer.
 
 ## Stopping the chain
 
@@ -47,7 +47,12 @@ A request without `x-tenant` makes `tenant` store an empty string, and `items` a
 
 ## What a package looks like
 
-Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`. This example uses [`middleware/requestid`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/requestid) and [`middleware/cors`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/cors), under `github.com/goceleris/celeris/`:
+Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`. This example uses [`middleware/requestid`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/requestid) and [`middleware/cors`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/cors):
+
+```go file=middlewareorder/order.go region=imports
+```
+
+It installs one with its defaults and one with a `Config`:
 
 ```go file=middlewareorder/order.go region=install
 ```

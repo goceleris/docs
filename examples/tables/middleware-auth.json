@@ -23,7 +23,7 @@
    },
    {
     "name": "Validator",
-    "text": "Checks a username and a password. Required when `Users` is nil."
+    "text": "Checks a username and a password."
    },
    {
     "name": "ValidatorWithContext",
@@ -35,7 +35,7 @@
    },
    {
     "name": "ErrorHandler",
-    "text": "Turns a failure into the error to send. 401 with the challenge by default."
+    "text": "Turns a failure into the answer. 401 when unset."
    },
    {
     "name": "SuccessHandler",
@@ -79,7 +79,7 @@
    },
    {
     "name": "ErrorHandler",
-    "text": "Turns a failure into the error to send. The error as it is by default."
+    "text": "Turns a failure into the answer. 401 when unset."
    },
    {
     "name": "SuccessHandler",
@@ -167,7 +167,7 @@
    },
    {
     "name": "ErrorHandler",
-    "text": "Turns a failure into the error to send. The error as it is by default."
+    "text": "Turns a failure into the answer. 401 when unset."
    },
    {
     "name": "SuccessHandler",
@@ -217,15 +217,15 @@
    },
    {
     "name": "CookieMaxAge",
-    "text": "The `Max-Age` of the cookie, in seconds."
+    "text": "The `Max-Age` of the cookie, in seconds. 86400, one day, by default."
    },
    {
     "name": "CookieSecure",
-    "text": "Sends the cookie over HTTPS only."
+    "text": "Sends the cookie over HTTPS only. Off by default."
    },
    {
     "name": "CookieHTTPOnly",
-    "text": "Keeps the cookie from scripts."
+    "text": "Keeps the cookie from scripts. On by default."
    },
    {
     "name": "CookieSameSite",
