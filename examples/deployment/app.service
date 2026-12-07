@@ -1,0 +1,14 @@
+[Unit]
+Description=Celeris service
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/server
+User=app
+Restart=on-failure
+LimitMEMLOCK=infinity
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

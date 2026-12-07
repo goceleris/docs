@@ -1,6 +1,6 @@
 [
  {
-  "text": "This server takes the client address from that proxy, answers the probes, and fails readiness before it drains:",
+  "text": "This server answers the probes, fails readiness before it drains, and shows at `/whoami` what a handler sees:",
   "tests": [
    "deployment.TestProduction"
   ]
@@ -88,6 +88,49 @@
   "text": "In a container with a CPU limit, `GOMAXPROCS` is the limit, and `Workers` defaults to it.",
   "tests": [
    "container.TestCPULimit"
+  ]
+ },
+ {
+  "text": "An nginx location speaks HTTP/1.1 to the server, and forwards the host and the client address:",
+  "tests": [
+   "deploy.TestNginxForwardsHost"
+  ]
+ },
+ {
+  "text": "Behind that location, the handler sees the host the client asked for.",
+  "tests": [
+   "deploy.TestNginxForwardsHost"
+  ]
+ },
+ {
+  "text": "so an address a client puts at the front is ignored.",
+  "tests": [
+   "deploy.TestNginxClientAddress"
+  ]
+ },
+ {
+  "text": "This Dockerfile builds the server of the example and runs it as an unprivileged user:",
+  "tests": [
+   "deploy.TestImageAnswers"
+  ]
+ },
+ {
+  "text": "Build it and run it, and the probe answers:",
+  "tests": [
+   "deploy.TestImageAnswers"
+  ]
+ },
+ {
+  "text": "On a host without containers, this unit starts the binary, restarts it when it fails, and lifts the locked-memory limit that `IOUring` needs:",
+  "tests": [
+   "deploy.TestUnitVerifies"
+  ]
+ },
+ {
+  "text": "`TimeoutStopSec` is above the 5 seconds of `notice` and the 20 of `ShutdownTimeout` in the example, so that systemd waits for the drain.",
+  "tests": [
+   "deploy.TestUnitVerifies",
+   "deploy.TestImageStopsOnSIGTERM"
   ]
  }
 ]

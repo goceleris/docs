@@ -1,0 +1,126 @@
+[
+ {
+  "text": "`celeristest.NewContext` builds a `celeris.Context` and a recorder, so a handler can be called as a function.",
+  "tests": [
+   "testing.TestGreet"
+  ]
+ },
+ {
+  "text": "`NewContextT` releases the context when the test ends.",
+  "pin": {
+   "file": "celeristest/celeristest.go",
+   "line": "// NewContextT is like [NewContext] but registers an automatic cleanup with"
+  }
+ },
+ {
+  "text": "The first two arguments are the method and the path. These options add the rest:",
+  "tests": [
+   "testing.TestOptions",
+   "testing.TestEveryOption"
+  ]
+ },
+ {
+  "text": "| `WithQuery` | A query parameter. Each one is added to the query string. |",
+  "tests": [
+   "testing.TestOptions"
+  ]
+ },
+ {
+  "text": "| `WithParam` | A path parameter, which `Context.Param` returns. |",
+  "tests": [
+   "testing.TestOptions",
+   "testing.TestGreet"
+  ]
+ },
+ {
+  "text": "| `WithBody` | The request body. |",
+  "tests": [
+   "testing.TestOptions"
+  ]
+ },
+ {
+  "text": "| `WithContentType` | The `Content-Type` header. |",
+  "tests": [
+   "testing.TestOptions"
+  ]
+ },
+ {
+  "text": "| `WithBasicAuth` | The `Authorization` header for basic authentication. |",
+  "tests": [
+   "testing.TestEveryOption"
+  ]
+ },
+ {
+  "text": "| `WithCookie` | A cookie. |",
+  "tests": [
+   "testing.TestEveryOption"
+  ]
+ },
+ {
+  "text": "| `WithFullPath` | The route pattern, which `Context.FullPath` returns. |",
+  "tests": [
+   "testing.TestEveryOption"
+  ]
+ },
+ {
+  "text": "| `WithScheme` | The scheme, as the `proxy` middleware would set it. |",
+  "tests": [
+   "testing.TestEveryOption"
+  ]
+ },
+ {
+  "text": "| `WithProtocol` | The protocol version, `1.1` or `2`. |",
+  "tests": [
+   "testing.TestEveryOption"
+  ]
+ },
+ {
+  "text": "| `WithRemoteAddr` | The address of the peer. |",
+  "tests": [
+   "testing.TestClientIPOptions"
+  ]
+ },
+ {
+  "text": "| `WithTrustedProxies` | The networks `ClientIP` trusts to forward the client address. |",
+  "tests": [
+   "testing.TestClientIPOptions"
+  ]
+ },
+ {
+  "text": "| `WithHandlers` | The handler chain, for testing middleware. |",
+  "tests": [
+   "testing.TestRequireToken"
+  ]
+ },
+ {
+  "text": "The recorder holds `StatusCode`, `Headers` and `Body`. `Header` returns the first header with a name, and `BodyString` returns the body as a string. A handler that wrote nothing leaves `StatusCode` at 0.",
+  "tests": [
+   "testing.TestRecorder",
+   "testing.TestRequireToken"
+  ]
+ },
+ {
+  "text": "Then call the first handler yourself, and it runs the rest through `c.Next()`:",
+  "tests": [
+   "testing.TestRequireToken"
+  ]
+ },
+ {
+  "text": "A middleware that rejects the request returns its error before it calls `Next`, so the terminal handler never runs and the recorder stays at 0.",
+  "tests": [
+   "testing.TestRequireToken"
+  ]
+ },
+ {
+  "text": "`Addr` returns nil until the listener is bound:",
+  "tests": [
+   "testing.TestServer"
+  ]
+ },
+ {
+  "text": "Its test builds a context, calls the handler and reads the recorder:",
+  "tests": [
+   "testing.TestGreet"
+  ]
+ }
+]

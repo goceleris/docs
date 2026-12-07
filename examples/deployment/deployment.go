@@ -24,8 +24,8 @@ func production(
 	s.Use(healthcheck.New(healthcheck.Config{
 		ReadyChecker: func(c *celeris.Context) bool { return !draining.Load() },
 	}))
-	s.GET("/ip", func(c *celeris.Context) error {
-		return c.String(200, "%s", c.ClientIP())
+	s.GET("/whoami", func(c *celeris.Context) error {
+		return c.String(200, "ip=%s host=%s", c.ClientIP(), c.Host())
 	})
 
 	stopping, stop := context.WithCancel(context.Background())

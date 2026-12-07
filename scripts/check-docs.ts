@@ -16,6 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { checkDeploy } from "./docs-deploy";
 import { expandIncludes, expandSnippets, parseMeta, readInclude } from "../src/lib/includes";
 import { handWrittenOptionTables, lintPage } from "./docs-style";
 import { startServices } from "./docs-services";
@@ -215,6 +216,11 @@ try {
 } finally {
 	services.stop();
 }
+
+// The deployment page's files, run: the image, nginx, the systemd unit.
+const deployed = checkDeploy(ROOT);
+step("deploy", deployed.problems, "the image answers and stops on SIGTERM, nginx forwards, the unit verifies");
+for (const name of deployed.passed) passed.add(name);
 
 // The built pages on a phone: no sideways scroll of the page and no clipped
 // table cell. Needs Chrome, which the CI runners have.

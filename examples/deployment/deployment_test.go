@@ -44,7 +44,7 @@ func TestProduction(t *testing.T) {
 			t.Errorf("%s: %d", path, got.Status)
 		}
 	}
-	if got := harness.Do(t, addr, "GET", "/ip", "X-Forwarded-For: 203.0.113.9"); got.Body != "203.0.113.9" {
+	if got := harness.Do(t, addr, "GET", "/whoami", "X-Forwarded-For: 203.0.113.9"); !strings.HasPrefix(got.Body, "ip=203.0.113.9 ") {
 		t.Errorf("a trusted proxy: ClientIP = %q", got.Body)
 	}
 	cancel() // the signal
@@ -52,7 +52,7 @@ func TestProduction(t *testing.T) {
 	if got := harness.Do(t, addr, "GET", "/readyz"); got.Status != 503 {
 		t.Errorf("/readyz after the signal: %d, want 503", got.Status)
 	}
-	if got := harness.Do(t, addr, "GET", "/ip"); got.Status != 200 {
+	if got := harness.Do(t, addr, "GET", "/whoami"); got.Status != 200 {
 		t.Errorf("the server stopped answering during the notice: %d", got.Status)
 	}
 	select {
