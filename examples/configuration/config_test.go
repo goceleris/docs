@@ -1,0 +1,110 @@
+package configuration_test
+
+import (
+	"net"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/goceleris/celeris"
+	"github.com/goceleris/docs/examples/configuration"
+	"github.com/goceleris/docs/examples/harness"
+)
+
+func ok(c *celeris.Context) error { return c.NoContent(204) }
+
+// "A body over the limit is refused before the handler runs, with 413": the
+// default, a limit you set, and -1.
+func TestBodyLimit(t *testing.T) {
+	const mib = 1 << 20
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		for name, tc := range map[string]struct {
+			limit  int64
+			ok, no int // sizes that are served and refused; 0 for none
+		}{
+			"default":  {0, 4 * mib, 4*mib + 1},
+			"set":      {16 * mib, 16 * mib, 16*mib + 1},
+			"no limit": {-1, 20 * mib, 0},
+		} {
+			addr := harness.Start(t, celeris.Config{Engine: e, MaxRequestBodySize: tc.limit}, func(s *celeris.Server) {
+				s.POST("/", ok)
+			})
+			if got := harness.Upload(t, addr, tc.ok); got != 204 {
+				t.Errorf("%s, %d bytes: %d", name, tc.ok, got)
+			}
+			if tc.no != 0 {
+				if got := harness.Upload(t, addr, tc.no); got != 413 {
+					t.Errorf("%s, %d bytes: %d, want 413", name, tc.no, got)
+				}
+			}
+		}
+	})
+}
+
+// "An empty Config serves, on :8080 unless you say otherwise": a server built from
+// the page's example starts and answers.
+func TestZeroAndExample(t *testing.T) {
+	cfg := configuration.Configure()
+	if cfg.Addr != ":8080" || cfg.ReadTimeout != 30*time.Second || cfg.MaxRequestBodySize != 16<<20 {
+		t.Errorf("%+v", cfg)
+	}
+	addr := harness.Start(t, celeris.Config{}, func(s *celeris.Server) { s.GET("/", ok) })
+	if got := harness.Do(t, addr, "GET", "/"); got.Status != 204 {
+		t.Errorf("an empty Config: %d", got.Status)
+	}
+}
+
+// "Port 0 asks for a free port, which Server.Addr reports."
+func TestPortZero(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{}, func(s *celeris.Server) { s.GET("/", ok) })
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil || port == "0" || port == "" {
+		t.Errorf("Start reported %q, %v", addr, err)
+	}
+}
+
+// "DisableAutoHEAD and DisableAutoOPTIONS stop the router answering for you: the
+// request gets 405."
+func TestDisableAuto(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		on := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { s.GET("/", ok) })
+		off := harness.Start(t, celeris.Config{Engine: e, DisableAutoHEAD: true, DisableAutoOPTIONS: true}, func(s *celeris.Server) { s.GET("/", ok) })
+		for _, method := range []string{"HEAD", "OPTIONS"} {
+			if got := harness.Do(t, on, method, "/").Status; got != 204 && got != 200 {
+				t.Errorf("%s answered for you: %d", method, got)
+			}
+			if got := harness.Do(t, off, method, "/").Status; got != 405 {
+				t.Errorf("%s disabled: %d, want 405", method, got)
+			}
+		}
+	})
+}
+
+// "OnConnect and OnDisconnect are called with the peer address."
+func TestConnectionCallbacks(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		var open int64
+		cfg := configuration.Watched(&open)
+		var opened, closed atomic.Int64
+		cfg.Engine = e
+		cfg.OnConnect = func(addr string) {
+			if strings.Contains(addr, ":") {
+				opened.Add(1)
+			}
+		}
+		cfg.OnDisconnect = func(addr string) { closed.Add(1) }
+		addr := harness.Start(t, cfg, func(s *celeris.Server) { s.GET("/", ok) })
+		for range 3 {
+			harness.Do(t, addr, "GET", "/")
+		}
+		deadline := time.Now().Add(5 * time.Second)
+		for closed.Load() < opened.Load() && time.Now().Before(deadline) {
+			time.Sleep(20 * time.Millisecond)
+		}
+		// Start connects once itself, to see that the server is listening.
+		if opened.Load() < 3 || closed.Load() != opened.Load() {
+			t.Errorf("opened %d, closed %d", opened.Load(), closed.Load())
+		}
+	})
+}

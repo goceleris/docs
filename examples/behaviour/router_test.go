@@ -106,6 +106,12 @@ func TestSiblingKeepsAsync(t *testing.T) {
 
 // Start refuses a timeout or a size below -1, and a negative MaxConns.
 func TestNegativeValuesAreRefused(t *testing.T) {
+	// "Start returns a configuration error such as config validation: readTimeout
+	// must be >= -1, got -5s."
+	cfg := celeris.Config{Engine: celeris.Std, Addr: "127.0.0.1:0", ReadTimeout: -5 * time.Second}
+	if err := celeris.New(cfg).StartWithContext(context.Background()); err == nil || !strings.Contains(err.Error(), "config validation: readTimeout must be >= -1, got -5s") {
+		t.Errorf("ReadTimeout -5s: %v", err)
+	}
 	for name, cfg := range map[string]celeris.Config{
 		"ReadTimeout":        {ReadTimeout: -5 * time.Second},
 		"WriteTimeout":       {WriteTimeout: -5 * time.Second},
@@ -113,6 +119,10 @@ func TestNegativeValuesAreRefused(t *testing.T) {
 		"ReadHeaderTimeout":  {ReadHeaderTimeout: -5 * time.Second},
 		"MaxRequestBodySize": {MaxRequestBodySize: -5},
 		"MaxConns":           {MaxConns: -1},
+		"Workers":            {Workers: 1},
+		"BufferSize":         {BufferSize: -1},
+		"SocketRecvBuf":      {SocketRecvBuf: -1},
+		"SocketSendBuf":      {SocketSendBuf: -1},
 	} {
 		cfg.Engine, cfg.Addr = celeris.Std, "127.0.0.1:0"
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

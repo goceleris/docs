@@ -45,6 +45,7 @@ type spec struct {
 	Section string            `json:"section,omitempty"`
 	Kind    string            `json:"kind,omitempty"`
 	Gap     string            `json:"gap,omitempty"`
+	Level   int               `json:"level,omitempty"` // entries: the heading level, 3 by default
 	Lead    string            `json:"lead,omitempty"`
 	Names   map[string]string `json:"names,omitempty"`
 	// Package is the directory of the type inside the module, such as
@@ -279,6 +280,9 @@ func (s *source) print(node ast.Node) string {
 
 func render(src *source, s spec) (string, error) {
 	var members map[string]member
+	if s.Kind == "entries" {
+		return renderEntries(src, s)
+	}
 	switch {
 	case s.Methods != "" && s.Struct == "" && s.Funcs == "":
 		members = src.methods[s.Methods]

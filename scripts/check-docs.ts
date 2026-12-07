@@ -194,6 +194,23 @@ try {
 			true,
 		);
 	}
+	// The settings of a container decide what io_uring and GOMAXPROCS do, so the
+	// tests of examples/container run in one container for each setting.
+	const mod = run("go", ["env", "GOMODCACHE"]).out.trim();
+	const unconfined = ["--security-opt", "seccomp=unconfined"];
+	for (const [name, flags] of [
+		["default", []],
+		["unconfined", unconfined],
+		["memlock", [...unconfined, "--ulimit", "memlock=65536:65536"]],
+		["cpus", [...unconfined, "--cpus=2"]],
+	] as [string, string[]][]) {
+		test(
+			`container ${name}`,
+			"docker",
+			["run", "--rm", ...flags, "-e", `DOCS_CONTAINER=${name}`, "-v", `${ROOT}:/repo:ro`, "-v", `${mod}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", "test", "-count=1", "-json", "./container/"],
+			true,
+		);
+	}
 } finally {
 	services.stop();
 }

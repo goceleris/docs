@@ -1,0 +1,109 @@
+[
+ {
+  "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`:",
+  "tests": [
+   "shutdown.TestSignalContext"
+  ]
+ },
+ {
+  "text": "When the context is cancelled, the server finishes the requests in flight, runs the `OnShutdown` hooks in the order you registered them, and `StartWithContext` returns.",
+  "tests": [
+   "shutdown.TestSignalContext",
+   "shutdown.TestDrainAndHooks"
+  ]
+ },
+ {
+  "text": "The server stops accepting connections and closes the idle ones.",
+  "tests": [
+   "shutdown.TestSignalContext",
+   "shutdown.TestDrainAndHooks"
+  ]
+ },
+ {
+  "text": "A request already in progress is answered.",
+  "tests": [
+   "shutdown.TestDrainAndHooks"
+  ]
+ },
+ {
+  "text": "The hooks run last, in the order registered, and they share one deadline with the drain,",
+  "tests": [
+   "shutdown.TestDrainAndHooks"
+  ]
+ },
+ {
+  "text": "30 seconds by default.",
+  "pin": {
+   "file": "server.go",
+   "line": "shutdownTimeout = 30 * time.Second"
+  }
+ },
+ {
+  "text": "A hook must not wait for `StartWithContext` to return, because that call returns only after the hooks have.",
+  "pin": {
+   "file": "server.go",
+   "line": "// context triggers, hooks included (celeris#703). A hook must therefore not"
+  }
+ },
+ {
+  "text": "A running server can also be stopped from any goroutine:",
+  "tests": [
+   "shutdown.TestShutdownMethod"
+  ]
+ },
+ {
+  "text": "`Shutdown` returns nil once the requests in flight are done. If the context ends first, it returns the error of that context.",
+  "tests": [
+   "shutdown.TestShutdownMethod"
+  ]
+ },
+ {
+  "text": "`PauseAccept` stops new connections and keeps the open ones.",
+  "tests": [
+   "shutdown.TestPauseAccept"
+  ]
+ },
+ {
+  "text": "`ResumeAccept` undoes it:",
+  "tests": [
+   "shutdown.TestPauseAccept"
+  ]
+ },
+ {
+  "text": "The `Std` engine does not support it, and returns `ErrAcceptControlNotSupported`.",
+  "tests": [
+   "shutdown.TestPauseAccept"
+  ]
+ },
+ {
+  "text": "On the other engines the call waits about 1.5 seconds so that clients that have connected but not yet sent a request are carried across the pause.",
+  "tests": [
+   "shutdown.TestPauseWait"
+  ]
+ },
+ {
+  "text": "removes that wait.",
+  "tests": [
+   "shutdown.TestPauseWait"
+  ]
+ },
+ {
+  "text": "The old process passes the socket's file descriptor number in an environment variable, and `InheritListener` returns a listener for it, or nil when the variable is not set:",
+  "tests": [
+   "shutdown.TestInheritListener"
+  ]
+ },
+ {
+  "text": "Leave `Config.Addr` empty, because an address that differs from the listener's is a configuration error.",
+  "tests": [
+   "shutdown.TestListenerAndAddr"
+  ]
+ },
+ {
+  "text": "Do not accept on or close the listener yourself.",
+  "pin": {
+   "file": "server.go",
+   "line": "// In both cases, the caller must not Accept on or close the supplied"
+  }
+ }
+]

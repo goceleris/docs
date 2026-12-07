@@ -1,0 +1,64 @@
+[
+ {
+  "text": "This server takes the client address from that proxy, answers the probes and stops when its context ends:",
+  "tests": [
+   "deployment.TestProduction"
+  ]
+ },
+ {
+  "text": "The server has no TLS settings and no method that starts TLS.",
+  "tests": [
+   "deployment.TestNoTLS"
+  ]
+ },
+ {
+  "text": "A request from one of them gets its client address from `X-Forwarded-For`.",
+  "tests": [
+   "deployment.TestProduction"
+  ]
+ },
+ {
+  "text": "Without it, `ClientIP` returns the address of the peer, and forwarding headers are ignored.",
+  "tests": [
+   "deployment.TestClientIPWithoutProxies"
+  ]
+ },
+ {
+  "text": "middleware answers `/livez`, `/readyz` and `/startupz`, and `ReadyChecker` decides the second.",
+  "tests": [
+   "deployment.TestProduction",
+   "behaviour.TestHealthcheckKeepsDefaultPaths"
+  ]
+ },
+ {
+  "text": "In a container with Docker's default seccomp profile, `IOUring` does not start, and `Epoll` and `Adaptive` serve.",
+  "tests": [
+   "container.TestDefaultSeccomp"
+  ]
+ },
+ {
+  "text": "With the profile unconfined, every engine serves.",
+  "tests": [
+   "container.TestUnconfinedSeccomp"
+  ]
+ },
+ {
+  "text": "A limit on locked memory that is too small stops `IOUring`, with an error that names `RLIMIT_MEMLOCK`, and `Adaptive` serves.",
+  "tests": [
+   "container.TestSmallMemlock"
+  ]
+ },
+ {
+  "text": "Raise it with `ulimit -l unlimited`, or `LimitMEMLOCK=infinity` under systemd.",
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "raise via `ulimit -l unlimited`, systemd LimitMEMLOCK=infinity, or run as root"
+  }
+ },
+ {
+  "text": "In a container with a CPU limit, `GOMAXPROCS` is the limit, and `Workers` defaults to it.",
+  "tests": [
+   "container.TestCPULimit"
+  ]
+ }
+]
