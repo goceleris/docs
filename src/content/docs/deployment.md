@@ -40,7 +40,7 @@ Behind it, the handler sees the host the client asked for. Keep the `keepalive_t
 
 `TrustedProxies` lists the networks of your proxies. For nginx on the same host that is `127.0.0.0/8`, and for a load balancer it is its subnet. When the peer is inside one of them, the server reads `X-Forwarded-For` from right to left. It returns the first address outside them, so an address a client puts at the front is ignored.
 
-A network that holds more than your proxies lets other hosts in it set any client address. Without `TrustedProxies`, `ClientIP` returns the address of the peer and ignores forwarding headers. [Client address and proxies](/docs/middleware-routing-helpers) has the rest.
+A network that holds more than your proxies lets other hosts in it set any client address. Without `TrustedProxies`, `ClientIP` returns the address of the peer and ignores forwarding headers. [Client address and proxies](/docs/middleware-routing-helpers#client-address-and-proxies) has the rest.
 
 ## Probes
 
@@ -54,7 +54,7 @@ readinessProbe:
   periodSeconds: 2
 ```
 
-[Health checks](/docs/middleware-routing-helpers) covers the options.
+[Health checks](/docs/middleware-routing-helpers#health-checks) covers the options.
 
 ## Stopping
 

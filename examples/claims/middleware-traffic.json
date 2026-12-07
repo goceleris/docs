@@ -1,0 +1,611 @@
+[
+ {
+  "text": "| `RPS` | `float64` | The refill rate for each key, in requests per second. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// RPS is the refill rate in requests per second per key. Default: 10."
+  }
+ },
+ {
+  "text": "| `Burst` | `int` | The most tokens a key can hold. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// Burst is the maximum tokens (burst capacity). Default: 20."
+  }
+ },
+ {
+  "text": "| `Rate` | `string` | A rate as a string, such as `100-M` for 100 a minute. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// Rate is a human-readable rate string (e.g., \"100-M\" for 100 per minute)."
+  }
+ },
+ {
+  "text": "| `RateFunc` | function | Chooses the rate string for each request. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// RateFunc, when set, is called per-request to determine the rate."
+  }
+ },
+ {
+  "text": "| `KeyFunc` | function | Chooses the key. The client address by default. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// KeyFunc extracts the rate limit key from the request. Default:"
+  }
+ },
+ {
+  "text": "| `SlidingWindow` | `bool` | Uses a sliding window instead of a token bucket. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// SlidingWindow, when true, uses a sliding window counter instead"
+  }
+ },
+ {
+  "text": "| `SkipFailedRequests` | `bool` | Gives the token back for a request that failed with a status of 400 or more, or panicked. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// SkipFailedRequests, when true, refunds the token for requests"
+  }
+ },
+ {
+  "text": "| `SkipSuccessfulRequests` | `bool` | Gives the token back for a request that answered below 400. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// SkipSuccessfulRequests, when true, refunds the token for requests"
+  }
+ },
+ {
+  "text": "| `DisableHeaders` | `bool` | Leaves out the `X-RateLimit` headers. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// DisableHeaders disables X-RateLimit-* response headers."
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Writes the 429 response. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// ErrorHandler is called when a request is rate-limited. The err"
+  }
+ },
+ {
+  "text": "| `Store` | `Store` | An external backend, such as Redis, in place of the built-in limiter. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// Store, when set, replaces the built-in sharded limiter with an"
+  }
+ },
+ {
+  "text": "| `MaxDynamicLimiters` | `int` | The most distinct rate strings `RateFunc` may use. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// MaxDynamicLimiters caps the number of distinct rate strings cached"
+  }
+ },
+ {
+  "text": "| `Shards` | `int` | The number of lock shards. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// Shards is the number of lock shards. Default: runtime.NumCPU()."
+  }
+ },
+ {
+  "text": "| `CleanupInterval` | `time.Duration` | How often expired buckets are removed. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// CleanupInterval is how often expired buckets are cleaned. Default: 1 minute."
+  }
+ },
+ {
+  "text": "| `CleanupContext` | `context.Context` | Stops the cleanup goroutines when it is cancelled. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// CleanupContext, if set, controls cleanup goroutine lifetime."
+  }
+ },
+ {
+  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// Skip defines a function to skip this middleware for certain requests."
+  }
+ },
+ {
+  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "| `Threshold` | `float64` | The share of failures that opens the breaker. 0.5 by default. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// Threshold is the failure ratio (failures/total) that trips the breaker."
+  }
+ },
+ {
+  "text": "| `MinRequests` | `int` | The requests a window needs before the breaker can open. 10 by default. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// MinRequests is the minimum number of requests in the current window"
+  }
+ },
+ {
+  "text": "| `WindowSize` | `time.Duration` | The length of the observation window. 10 seconds by default. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// WindowSize is the duration of the sliding observation window."
+  }
+ },
+ {
+  "text": "| `CooldownPeriod` | `time.Duration` | How long the breaker stays open before it lets probes through. 30 seconds by default. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// CooldownPeriod is how long the breaker stays open before transitioning"
+  }
+ },
+ {
+  "text": "| `HalfOpenMax` | `int` | The probe requests allowed through while half open. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// HalfOpenMax is the maximum number of probe requests allowed through"
+  }
+ },
+ {
+  "text": "| `IsError` | function | Decides whether a response counts as a failure. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// IsError determines whether a response should be counted as a failure."
+  }
+ },
+ {
+  "text": "| `OnStateChange` | function | Called when the breaker changes state. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// OnStateChange is called when the breaker transitions between states."
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Writes the response while the breaker is open. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// ErrorHandler is called to produce a response when the breaker is open."
+  }
+ },
+ {
+  "text": "| `CountUnmatched` | `bool` | Counts, and refuses, requests that no route matched. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// CountUnmatched treats a request no route matched (FullPath"
+  }
+ },
+ {
+  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// Skip defines a function to skip this middleware for certain requests."
+  }
+ },
+ {
+  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "| `Timeout` | `time.Duration` | The deadline of a request. 5 seconds by default. |",
+  "pin": {
+   "file": "middleware/timeout/config.go",
+   "line": "// Timeout is the request timeout duration. Default: 5s."
+  }
+ },
+ {
+  "text": "| `TimeoutFunc` | function | Chooses the deadline for each request. |",
+  "pin": {
+   "file": "middleware/timeout/config.go",
+   "line": "// TimeoutFunc computes a per-request timeout duration. When non-nil,"
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Writes the response when the deadline passes. 503 by default. |",
+  "pin": {
+   "file": "middleware/timeout/config.go",
+   "line": "// ErrorHandler handles timeout errors. The err parameter is"
+  }
+ },
+ {
+  "text": "| `TimeoutErrors` | `[]error` | Errors that count as a timeout even before the deadline. |",
+  "pin": {
+   "file": "middleware/timeout/config.go",
+   "line": "// TimeoutErrors lists errors that should be treated as timeouts even"
+  }
+ },
+ {
+  "text": "| `Preemptive` | `bool` | Runs the handler on a goroutine of its own and discards its response at the deadline. |",
+  "pin": {
+   "file": "middleware/timeout/config.go",
+   "line": "// Preemptive enables preemptive timeout mode. When true, the handler"
+  }
+ },
+ {
+  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/timeout/config.go",
+   "line": "// Skip defines a function to skip this middleware for certain requests."
+  }
+ },
+ {
+  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
+  "pin": {
+   "file": "middleware/timeout/config.go",
+   "line": "// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "| `Limit` | `string` | The largest body, as a string such as `10MB`. It wins over `MaxBytes`. |",
+  "pin": {
+   "file": "middleware/bodylimit/config.go",
+   "line": "// Limit is a human-readable size string (e.g., \"10MB\", \"1.5GB\")."
+  }
+ },
+ {
+  "text": "| `MaxBytes` | `int64` | The largest body in bytes. 4 MiB by default. |",
+  "pin": {
+   "file": "middleware/bodylimit/config.go",
+   "line": "// MaxBytes is the maximum allowed request body size in bytes."
+  }
+ },
+ {
+  "text": "| `ContentLengthRequired` | `bool` | Answers 411 to a request without a `Content-Length`. |",
+  "pin": {
+   "file": "middleware/bodylimit/config.go",
+   "line": "// ContentLengthRequired rejects requests that lack a Content-Length"
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Writes the response for a body that is too large. |",
+  "pin": {
+   "file": "middleware/bodylimit/config.go",
+   "line": "// ErrorHandler handles body-too-large errors. When non-nil, it is"
+  }
+ },
+ {
+  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/bodylimit/config.go",
+   "line": "// Skip defines a function to skip this middleware for certain requests."
+  }
+ },
+ {
+  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
+  "pin": {
+   "file": "middleware/bodylimit/config.go",
+   "line": "// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "| `KeyFunc` | function | Chooses which requests are the same. The method, the path, the sorted query and a few headers by default. |",
+  "pin": {
+   "file": "middleware/singleflight/config.go",
+   "line": "// KeyFunc extracts the deduplication key from the request. Requests"
+  }
+ },
+ {
+  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/singleflight/config.go",
+   "line": "// Skip defines a function to skip this middleware for certain requests."
+  }
+ },
+ {
+  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
+  "pin": {
+   "file": "middleware/singleflight/config.go",
+   "line": "// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "| `Store` | `KVStore` | Keeps the locks and the finished responses. An in-memory store by default. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// Store persists completed responses and lock entries. Default:"
+  }
+ },
+ {
+  "text": "| `KeyHeader` | `string` | The header that carries the key. `Idempotency-Key` by default. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// KeyHeader is the request header carrying the client-supplied"
+  }
+ },
+ {
+  "text": "| `TTL` | `time.Duration` | How long a finished response is kept. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// TTL is the lifetime of a completed response entry. Default: 24h."
+  }
+ },
+ {
+  "text": "| `LockTimeout` | `time.Duration` | How long a lock is held before it expires, in case the process died. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// LockTimeout is the maximum duration a lock is held before it"
+  }
+ },
+ {
+  "text": "| `Methods` | `[]string` | The methods the middleware applies to. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// Methods lists HTTP methods the middleware applies to. Default:"
+  }
+ },
+ {
+  "text": "| `OnConflict` | function | Writes the response for a duplicate that arrives while the first request runs. 409 by default. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// OnConflict runs when a duplicate request arrives while the"
+  }
+ },
+ {
+  "text": "| `MaxKeyLength` | `int` | The longest key. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// MaxKeyLength is the upper bound for the key header value."
+  }
+ },
+ {
+  "text": "| `BodyHash` | `bool` | Compares the body of a retry with the first, and answers 422 when they differ. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// BodyHash, when true, hashes the request body (up to MaxBodyBytes)"
+  }
+ },
+ {
+  "text": "| `MaxBodyBytes` | `int` | The most bytes that are hashed and stored. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// MaxBodyBytes caps the bytes hashed for BodyHash and the bytes"
+  }
+ },
+ {
+  "text": "| `CleanupContext` | `context.Context` | Stops the cleanup of the in-memory store when it is cancelled. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// CleanupContext stops the MemoryStore cleanup goroutine (no effect"
+  }
+ },
+ {
+  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// Skip defines a function to skip this middleware for certain"
+  }
+ },
+ {
+  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
+  "pin": {
+   "file": "middleware/idempotency/config.go",
+   "line": "// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "| `CollectorProvider` | function | Returns the collector the CPU use is sampled from. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// CollectorProvider returns the [observe.Collector] from which"
+  }
+ },
+ {
+  "text": "| `Thresholds` | `Thresholds` | The CPU fraction that starts each stage. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// Thresholds sets the per-stage CPU fractions. Zero-valued fields"
+  }
+ },
+ {
+  "text": "| `DepthThresholds` | `DepthThresholds` | The number of requests in flight that starts each stage. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// DepthThresholds sets the per-stage in-flight request count that"
+  }
+ },
+ {
+  "text": "| `LatencyThresholds` | `LatencyThresholds` | The tail latency that starts each stage. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// LatencyThresholds sets the per-stage EMA tail-latency target that"
+  }
+ },
+ {
+  "text": "| `LatencyEMAAlpha` | `float64` | The smoothing of the latency average. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// LatencyEMAAlpha is the smoothing factor for the in-flight latency"
+  }
+ },
+ {
+  "text": "| `PollInterval` | `time.Duration` | How often the stage is updated. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// PollInterval is how often the background goroutine samples CPU"
+  }
+ },
+ {
+  "text": "| `PriorityFunc` | function | Gives a request a priority, for the Reorder and Backpressure stages. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// PriorityFunc classifies request priority for Reorder and"
+  }
+ },
+ {
+  "text": "| `PriorityThreshold` | `int` | The priority below which a request is refused or delayed. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// PriorityThreshold is the cutoff below which requests are rejected"
+  }
+ },
+ {
+  "text": "| `ExemptPaths` | `[]string` | Paths that are never degraded. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// ExemptPaths are request paths that never get degraded."
+  }
+ },
+ {
+  "text": "| `ExemptFunc` | function | Requests it returns true for are never degraded. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// ExemptFunc, when non-nil, short-circuits the degradation logic"
+  }
+ },
+ {
+  "text": "| `BackpressureDelay` | `time.Duration` | The delay added in the Backpressure stage. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// BackpressureDelay is the artificial latency added at"
+  }
+ },
+ {
+  "text": "| `BackpressureStatus` | `int` | The status of a request refused in the Backpressure stage. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// BackpressureStatus is the status code returned at StageBackpressure"
+  }
+ },
+ {
+  "text": "| `RejectStatus` | `int` | The status of a request refused in the Reject stage. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// RejectStatus is the status code returned at StageReject."
+  }
+ },
+ {
+  "text": "| `RetryAfter` | `time.Duration` | The `Retry-After` of a 503. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// RetryAfter is the Retry-After header value accompanying 503s."
+  }
+ },
+ {
+  "text": "| `EnableReap` | `bool` | Runs `runtime.GC` on entering the Reap stage. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// EnableReap opts into calling runtime.GC() at StageReap. Default:"
+  }
+ },
+ {
+  "text": "| `ReapAggressiveness` | `int` | 1 or more runs that collection once. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// ReapAggressiveness gates the opt-in GC fired on entry into StageReap:"
+  }
+ },
+ {
+  "text": "| `StopContext` | `context.Context` | Stops the sampling goroutine when it is cancelled. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// StopContext, when cancelled, stops the background sampling"
+  }
+ },
+ {
+  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// Skip defines a function to skip this middleware for certain"
+  }
+ },
+ {
+  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
+  "pin": {
+   "file": "middleware/overload/config.go",
+   "line": "// SkipPaths lists paths to skip entirely."
+  }
+ },
+ {
+  "text": "This one allows each client address three requests at once and one more a second:",
+  "tests": [
+   "traffic.TestRateLimit"
+  ]
+ },
+ {
+  "text": "A request that finds no token gets 429 with `Retry-After`. The others carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`.",
+  "tests": [
+   "traffic.TestRateLimit"
+  ]
+ },
+ {
+  "text": "The key is the client address, which is the address of the peer unless you",
+  "tests": [
+   "traffic.TestRateLimit",
+   "deployment.TestClientIPWithoutProxies"
+  ]
+ },
+ {
+  "text": "stops sending requests to a handler that keeps failing. While it is open it answers 503, and after the cooldown it lets probes through and closes again when they succeed:",
+  "tests": [
+   "traffic.TestCircuitBreaker"
+  ]
+ },
+ {
+  "text": "gives each request a context with a deadline. The handler has to watch `c.Context()`, and a request that outlives the deadline is answered with 503:",
+  "tests": [
+   "traffic.TestTimeout"
+  ]
+ },
+ {
+  "text": "samples the CPU use of the server and moves through stages.",
+  "pin": {
+   "file": "middleware/overload/doc.go",
+   "line": "// collector.Snapshot().CPUUtilization every [Config.PollInterval]"
+  }
+ },
+ {
+  "text": "In `Reorder` it refuses low-priority requests with 503.",
+  "pin": {
+   "file": "middleware/overload/doc.go",
+   "line": "//\tReorder      \u2014 low-priority requests return 503; others pass"
+  }
+ },
+ {
+  "text": "In `Backpressure` it delays the others, and in `Reject` it refuses every request that is not exempt, with `Retry-After`.",
+  "pin": {
+   "file": "middleware/overload/doc.go",
+   "line": "//\tReject       \u2014 all non-exempt requests return 503 + Retry-After"
+  }
+ },
+ {
+  "text": "Priority is whatever your `PriorityFunc` says.",
+  "pin": {
+   "file": "middleware/overload/doc.go",
+   "line": "// Priority is application-defined via [Config.PriorityFunc]. Without it,"
+  }
+ },
+ {
+  "text": "caps the body of a route below the limit of the server. A body over it is answered with 413:",
+  "tests": [
+   "traffic.TestBodyLimit"
+  ]
+ },
+ {
+  "text": "The engine reads the body before the middleware runs, so a cap above",
+  "pin": {
+   "file": "middleware/bodylimit/doc.go",
+   "line": "// Note: this middleware runs after the engine has buffered the body. It adds"
+  }
+ },
+ {
+  "text": "lets one of several identical concurrent requests run the handler, and gives the others a copy of its response. They carry `x-singleflight: HIT`. Mark the route `Async` on a native engine, as here, so that the requests can wait for the leader while it works:",
+  "tests": [
+   "traffic.TestSingleflight"
+  ]
+ },
+ {
+  "text": "runs a write once for each `Idempotency-Key`. A retry gets the stored response, a duplicate while the first request runs gets 409, and a request without a key passes through:",
+  "tests": [
+   "traffic.TestIdempotency"
+  ]
+ }
+]

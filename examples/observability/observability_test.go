@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/middleware/requestid"
@@ -134,7 +135,13 @@ func TestOtel(t *testing.T) {
 		s.GET("/hello/:name", func(c *celeris.Context) error { return c.String(200, "hi") })
 	})
 	harness.Do(t, addr, "GET", "/hello/ada", "Traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
-	spans := exporter.GetSpans()
+	var spans tracetest.SpanStubs
+	for range 100 { // the span ends just after the response is sent
+		if spans = exporter.GetSpans(); len(spans) > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 	if len(spans) != 1 {
 		t.Fatalf("%d spans", len(spans))
 	}

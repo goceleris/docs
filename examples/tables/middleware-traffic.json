@@ -1,0 +1,386 @@
+[
+ {
+  "id": "ratelimit",
+  "package": "middleware/ratelimit",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "RPS",
+    "text": "The refill rate for each key, in requests per second."
+   },
+   {
+    "name": "Burst",
+    "text": "The most tokens a key can hold."
+   },
+   {
+    "name": "Rate",
+    "text": "A rate as a string, such as `100-M` for 100 a minute."
+   },
+   {
+    "name": "RateFunc",
+    "text": "Chooses the rate string for each request."
+   },
+   {
+    "name": "KeyFunc",
+    "text": "Chooses the key. The client address by default."
+   },
+   {
+    "name": "SlidingWindow",
+    "text": "Uses a sliding window instead of a token bucket."
+   },
+   {
+    "name": "SkipFailedRequests",
+    "text": "Gives the token back for a request that failed with a status of 400 or more, or panicked."
+   },
+   {
+    "name": "SkipSuccessfulRequests",
+    "text": "Gives the token back for a request that answered below 400."
+   },
+   {
+    "name": "DisableHeaders",
+    "text": "Leaves out the `X-RateLimit` headers."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Writes the 429 response."
+   },
+   {
+    "name": "Store",
+    "text": "An external backend, such as Redis, in place of the built-in limiter."
+   },
+   {
+    "name": "MaxDynamicLimiters",
+    "text": "The most distinct rate strings `RateFunc` may use."
+   },
+   {
+    "name": "Shards",
+    "text": "The number of lock shards."
+   },
+   {
+    "name": "CleanupInterval",
+    "text": "How often expired buckets are removed."
+   },
+   {
+    "name": "CleanupContext",
+    "text": "Stops the cleanup goroutines when it is cancelled."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "circuitbreaker",
+  "package": "middleware/circuitbreaker",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Threshold",
+    "text": "The share of failures that opens the breaker. 0.5 by default."
+   },
+   {
+    "name": "MinRequests",
+    "text": "The requests a window needs before the breaker can open. 10 by default."
+   },
+   {
+    "name": "WindowSize",
+    "text": "The length of the observation window. 10 seconds by default."
+   },
+   {
+    "name": "CooldownPeriod",
+    "text": "How long the breaker stays open before it lets probes through. 30 seconds by default."
+   },
+   {
+    "name": "HalfOpenMax",
+    "text": "The probe requests allowed through while half open."
+   },
+   {
+    "name": "IsError",
+    "text": "Decides whether a response counts as a failure."
+   },
+   {
+    "name": "OnStateChange",
+    "text": "Called when the breaker changes state."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Writes the response while the breaker is open."
+   },
+   {
+    "name": "CountUnmatched",
+    "text": "Counts, and refuses, requests that no route matched."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "timeout",
+  "package": "middleware/timeout",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Timeout",
+    "text": "The deadline of a request. 5 seconds by default."
+   },
+   {
+    "name": "TimeoutFunc",
+    "text": "Chooses the deadline for each request."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Writes the response when the deadline passes. 503 by default."
+   },
+   {
+    "name": "TimeoutErrors",
+    "text": "Errors that count as a timeout even before the deadline."
+   },
+   {
+    "name": "Preemptive",
+    "text": "Runs the handler on a goroutine of its own and discards its response at the deadline."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "bodylimit",
+  "package": "middleware/bodylimit",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Limit",
+    "text": "The largest body, as a string such as `10MB`. It wins over `MaxBytes`."
+   },
+   {
+    "name": "MaxBytes",
+    "text": "The largest body in bytes. 4 MiB by default."
+   },
+   {
+    "name": "ContentLengthRequired",
+    "text": "Answers 411 to a request without a `Content-Length`."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Writes the response for a body that is too large."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "singleflight",
+  "package": "middleware/singleflight",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "KeyFunc",
+    "text": "Chooses which requests are the same. The method, the path, the sorted query and a few headers by default."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "idempotency",
+  "package": "middleware/idempotency",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Store",
+    "text": "Keeps the locks and the finished responses. An in-memory store by default."
+   },
+   {
+    "name": "KeyHeader",
+    "text": "The header that carries the key. `Idempotency-Key` by default."
+   },
+   {
+    "name": "TTL",
+    "text": "How long a finished response is kept."
+   },
+   {
+    "name": "LockTimeout",
+    "text": "How long a lock is held before it expires, in case the process died."
+   },
+   {
+    "name": "Methods",
+    "text": "The methods the middleware applies to."
+   },
+   {
+    "name": "OnConflict",
+    "text": "Writes the response for a duplicate that arrives while the first request runs. 409 by default."
+   },
+   {
+    "name": "MaxKeyLength",
+    "text": "The longest key."
+   },
+   {
+    "name": "BodyHash",
+    "text": "Compares the body of a retry with the first, and answers 422 when they differ."
+   },
+   {
+    "name": "MaxBodyBytes",
+    "text": "The most bytes that are hashed and stored."
+   },
+   {
+    "name": "CleanupContext",
+    "text": "Stops the cleanup of the in-memory store when it is cancelled."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "overload",
+  "package": "middleware/overload",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "CollectorProvider",
+    "text": "Returns the collector the CPU use is sampled from."
+   },
+   {
+    "name": "Thresholds",
+    "text": "The CPU fraction that starts each stage."
+   },
+   {
+    "name": "DepthThresholds",
+    "text": "The number of requests in flight that starts each stage."
+   },
+   {
+    "name": "LatencyThresholds",
+    "text": "The tail latency that starts each stage."
+   },
+   {
+    "name": "LatencyEMAAlpha",
+    "text": "The smoothing of the latency average."
+   },
+   {
+    "name": "PollInterval",
+    "text": "How often the stage is updated."
+   },
+   {
+    "name": "PriorityFunc",
+    "text": "Gives a request a priority, for the Reorder and Backpressure stages."
+   },
+   {
+    "name": "PriorityThreshold",
+    "text": "The priority below which a request is refused or delayed."
+   },
+   {
+    "name": "ExemptPaths",
+    "text": "Paths that are never degraded."
+   },
+   {
+    "name": "ExemptFunc",
+    "text": "Requests it returns true for are never degraded."
+   },
+   {
+    "name": "BackpressureDelay",
+    "text": "The delay added in the Backpressure stage."
+   },
+   {
+    "name": "BackpressureStatus",
+    "text": "The status of a request refused in the Backpressure stage."
+   },
+   {
+    "name": "RejectStatus",
+    "text": "The status of a request refused in the Reject stage."
+   },
+   {
+    "name": "RetryAfter",
+    "text": "The `Retry-After` of a 503."
+   },
+   {
+    "name": "EnableReap",
+    "text": "Runs `runtime.GC` on entering the Reap stage."
+   },
+   {
+    "name": "ReapAggressiveness",
+    "text": "1 or more runs that collection once."
+   },
+   {
+    "name": "StopContext",
+    "text": "Stops the sampling goroutine when it is cancelled."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ }
+]

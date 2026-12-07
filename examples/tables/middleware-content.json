@@ -1,0 +1,230 @@
+[
+ {
+  "id": "compress",
+  "package": "middleware/compress",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "MinLength",
+    "text": "The smallest response body that is compressed, in bytes. 256 by default."
+   },
+   {
+    "name": "Encodings",
+    "text": "The encodings to offer, in the order of the server's preference."
+   },
+   {
+    "name": "GzipLevel",
+    "text": "The gzip level."
+   },
+   {
+    "name": "BrotliLevel",
+    "text": "The brotli level."
+   },
+   {
+    "name": "ZstdLevel",
+    "text": "The zstd level."
+   },
+   {
+    "name": "DeflateLevel",
+    "text": "The deflate level."
+   },
+   {
+    "name": "ExcludedContentTypes",
+    "text": "The content type prefixes that are never compressed."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "etag",
+  "package": "middleware/etag",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Strong",
+    "text": "Sends strong tags instead of weak ones."
+   },
+   {
+    "name": "HashFunc",
+    "text": "Computes the tag from the body."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "cache",
+  "package": "middleware/cache",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Store",
+    "text": "The backend that keeps the responses."
+   },
+   {
+    "name": "TTL",
+    "text": "How long a response is kept."
+   },
+   {
+    "name": "KeyGenerator",
+    "text": "Derives the cache key from a request."
+   },
+   {
+    "name": "Methods",
+    "text": "The methods that can be cached."
+   },
+   {
+    "name": "StatusFilter",
+    "text": "Decides which responses are stored."
+   },
+   {
+    "name": "VaryHeaders",
+    "text": "The request headers that are part of the default key."
+   },
+   {
+    "name": "HeaderName",
+    "text": "The response header that holds `HIT` or `MISS`."
+   },
+   {
+    "name": "MaxBodyBytes",
+    "text": "The largest body that is stored."
+   },
+   {
+    "name": "IncludeHeaders",
+    "text": "The response headers that are stored. When it is set, no others are."
+   },
+   {
+    "name": "ExcludeHeaders",
+    "text": "The response headers that are not stored."
+   },
+   {
+    "name": "IgnoreCacheControl",
+    "text": "Stores responses whatever their `Cache-Control` says."
+   },
+   {
+    "name": "DisableSingleflight",
+    "text": "Does not coalesce concurrent misses."
+   },
+   {
+    "name": "SetTimeout",
+    "text": "How long to wait for the store to save a response."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ },
+ {
+  "id": "protobuf",
+  "package": "middleware/protobuf",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "MarshalOptions",
+    "text": "The options for writing messages."
+   },
+   {
+    "name": "UnmarshalOptions",
+    "text": "The options for reading messages."
+   },
+   {
+    "name": "KeepUnknownFields",
+    "text": "Lets `UnmarshalOptions.DiscardUnknown` decide what happens to fields the message does not define."
+   }
+  ]
+ },
+ {
+  "id": "swagger",
+  "package": "middleware/swagger",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "BasePath",
+    "text": "The URL prefix of the endpoints."
+   },
+   {
+    "name": "SpecContent",
+    "text": "The OpenAPI specification, as JSON or YAML."
+   },
+   {
+    "name": "SpecURL",
+    "text": "The URL of a specification that is hosted elsewhere."
+   },
+   {
+    "name": "SpecFile",
+    "text": "The file name of the specification."
+   },
+   {
+    "name": "Renderer",
+    "text": "The viewer: Swagger UI, Scalar or ReDoc. Swagger UI by default."
+   },
+   {
+    "name": "UI",
+    "text": "The settings of the Swagger UI viewer."
+   },
+   {
+    "name": "Options",
+    "text": "The settings of the ReDoc and Scalar viewers."
+   },
+   {
+    "name": "AssetsPath",
+    "text": "Loads the viewer's files from a URL prefix that you serve."
+   },
+   {
+    "name": "CDN",
+    "text": "Loads the viewer's files from jsDelivr instead of the copy in the package."
+   },
+   {
+    "name": "Skip",
+    "text": "Leaves out the requests it returns true for."
+   },
+   {
+    "name": "SkipPaths",
+    "text": "Leaves out these paths, matched exactly."
+   }
+  ]
+ }
+]

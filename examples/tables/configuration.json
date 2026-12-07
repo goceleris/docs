@@ -51,7 +51,7 @@
    },
    {
     "name": "TrustedProxies",
-    "text": "The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts. When it is empty, `ClientIP` returns the address of the peer. [Client address and proxies](/docs/middleware-routing-helpers) has the rules."
+    "text": "The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts. When it is empty, `ClientIP` returns the address of the peer. [Client address and proxies](/docs/middleware-routing-helpers#client-address-and-proxies) has the rules."
    }
   ],
   "omit": {

@@ -68,7 +68,7 @@ Turns off `TCP_DEFER_ACCEPT` on the listen sockets of the epoll and io_uring eng
 
 Type `[]string`.
 
-The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts. When it is empty, `ClientIP` returns the address of the peer. [Client address and proxies](/docs/middleware-routing-helpers) has the rules.
+The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts. When it is empty, `ClientIP` returns the address of the peer. [Client address and proxies](/docs/middleware-routing-helpers#client-address-and-proxies) has the rules.
 <!-- end table -->
 
 ## Timeouts
