@@ -62,7 +62,7 @@ func capped(s *celeris.Server) {
 func coalesced(s *celeris.Server, load func() string) {
 	s.GET("/report", singleflight.New(), func(c *celeris.Context) error {
 		return c.String(200, "%s", load())
-	}).Async() // the waiters need a goroutine each, not one event loop
+	}).Async() // load blocks, so the route runs off the event loop
 }
 
 // docs:end singleflight

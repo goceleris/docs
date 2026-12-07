@@ -27,8 +27,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `ZstdLevel` | `Level` | The zstd level. |
 | `DeflateLevel` | `Level` | The deflate level. |
 | `ExcludedContentTypes` | `[]string` | The content type prefixes that are never compressed. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## ETags
@@ -44,8 +42,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 |---|---|---|
 | `Strong` | `bool` | Sends strong tags instead of weak ones. |
 | `HashFunc` | function | Computes the tag from the body. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Response caching
@@ -54,6 +50,8 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 
 ```go file=content/content.go region=cache
 ```
+
+Concurrent misses on one key wait for a single run of the handler, unless `DisableSingleflight` is set. So put `.Async()` on the route, as here: on a native engine a route without it waits on the event loop, which serves no other connection meanwhile. With `.Async()`, eight misses that came during a 600 ms run all took its response, and other requests were answered at once.
 
 <!-- table: cache -->
 
@@ -72,8 +70,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `IgnoreCacheControl` | `bool` | Stores responses whatever their `Cache-Control` says. |
 | `DisableSingleflight` | `bool` | Does not coalesce concurrent misses. |
 | `SetTimeout` | `time.Duration` | How long to wait for the store to save a response. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Protocol Buffers
@@ -112,6 +108,4 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `Options` | `map[string]any` | The settings of the ReDoc and Scalar viewers. |
 | `AssetsPath` | `string` | Loads the viewer's files from a URL prefix that you serve. |
 | `CDN` | `bool` | Loads the viewer's files from jsDelivr instead of the copy in the package. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->

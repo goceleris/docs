@@ -47,8 +47,6 @@ An entry has the `method`, `path`, `status`, `latency`, `bytes` and `client_ip` 
 | `Level` | function | Maps a status code to a level. The default is Error for 5xx, Warn for 4xx and Info for the rest. |
 | `Fields` | function | Adds attributes to an entry, after the handler has run. |
 | `Done` | function | Called after each entry, even when its level is disabled. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 | `LogHost` | `bool` | Adds `host`. |
 | `LogUserAgent` | `bool` | Adds `user_agent`. |
 | `LogReferer` | `bool` | Adds `referer`. |
@@ -83,8 +81,6 @@ An entry has the `method`, `path`, `status`, `latency`, `bytes` and `client_ip` 
 | `Header` | `string` | The header that carries the ID, `x-request-id` by default. |
 | `DisableTrustProxy` | `bool` | Ignores an ID the client sends and always makes a new one. |
 | `EnableStdContext` | `bool` | Also stores the ID in the `context.Context`, for code that has only that. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Prometheus
@@ -110,8 +106,6 @@ It records `celeris_requests_total`, `celeris_request_duration_seconds`, `celeri
 | `LabelFuncs` | function | Extra labels, each computed from the request after the handler has run. |
 | `IgnoreStatusCodes` | `[]int` | Status codes that are not recorded. |
 | `AuthFunc` | function | Decides who may read the endpoint. Without it everyone can. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. The endpoint itself is never recorded. |
 <!-- end table -->
 
 ## OpenTelemetry
@@ -138,8 +132,6 @@ A span carries `http.request.method`, `http.route`, `url.path` and `http.respons
 | `ServerPort` | `int` | Adds `server.port` when it is above 0. |
 | `MetricServerAddress` | `bool` | Adds `server.address` to the metrics. Off by default, because each different `Host` makes a new series. |
 | `DisableMetrics` | `bool` | Records spans only. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 | `Filter` | function | Records only the requests it returns true for. |
 <!-- end table -->
 
@@ -162,8 +154,6 @@ A span carries `http.request.method`, `http.route`, `url.path` and `http.respons
 | `Collector` | `*observe.Collector` | The collector that `/metrics` reads. Without it `/metrics` returns 501. |
 | `Endpoints` | `map[string]bool` | Turns single endpoints on or off by name. All are on when it is nil. |
 | `MemStatsTTL` | `time.Duration` | How long `/memory` keeps its result. One second by default. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 The peer is the raw TCP address, and never `X-Forwarded-For`. Behind a proxy on the same host, every client is that peer, so set an `AuthFunc` of your own, such as a check of a secret header.
@@ -176,6 +166,4 @@ A profile of `pprof` runs for `?seconds=N`, 30 by default, and has no upper limi
 |---|---|---|
 | `Prefix` | `string` | The URL prefix of the endpoints. `/debug/pprof` by default. |
 | `AuthFunc` | function | Decides who may read the endpoints. Only a loopback peer by default. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->

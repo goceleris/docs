@@ -52,8 +52,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `HSTSExcludeSubdomains` | `bool` | Leaves `includeSubDomains` out of that header. |
 | `HSTSPreload` | `bool` | Adds `preload` to that header. |
 | `DisableHSTS` | `bool` | Does not send `Strict-Transport-Security`. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Cross-origin requests
@@ -80,8 +78,6 @@ Credentials with a `*` origin panic when the middleware is built.
 | `UnsafeAllowCredentialsWithWildcard` | `bool` | Allows credentials with a wildcard origin, which otherwise panics. |
 | `AllowPrivateNetwork` | `bool` | Answers the private network preflight. |
 | `MaxAge` | `int` | How long a browser may cache a preflight, in seconds. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Cross-site request forgery
@@ -112,6 +108,4 @@ Credentials with a `*` origin panic when the middleware is built.
 | `SingleUseToken` | `bool` | Deletes a stored token after it has been used once. |
 | `ContextKey` | `string` | The key under which the token is stored on the context. `csrf_token` by default. |
 | `ErrorHandler` | function | Writes the response for a failed check. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->

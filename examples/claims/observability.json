@@ -276,20 +276,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/logger/config.go",
-   "line": "// Skip defines a function to conditionally bypass this middleware."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/logger/config.go",
-   "line": "// SkipPaths is a list of request paths to exclude from logging."
-  }
- },
- {
   "text": "| `LogHost` | `bool` | Adds `host`. |",
   "pin": {
    "file": "middleware/logger/config.go",
@@ -423,20 +409,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/requestid/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/requestid/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `Subsystem` | `string` | A second prefix. None by default. |",
   "pin": {
    "file": "middleware/metrics/config.go",
@@ -490,20 +462,6 @@
   "pin": {
    "file": "middleware/metrics/config.go",
    "line": "// AuthFunc is an authentication check executed before serving the metrics"
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/metrics/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. The endpoint itself is never recorded. |",
-  "pin": {
-   "file": "middleware/metrics/config.go",
-   "line": "// SkipPaths lists paths to skip from metrics recording (exact match)."
   }
  },
  {
@@ -570,20 +528,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/otel/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/otel/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match on c.Path())."
-  }
- },
- {
   "text": "| `Filter` | function | Records only the requests it returns true for. |",
   "pin": {
    "file": "middleware/otel/config.go",
@@ -619,20 +563,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/debug/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/debug/config.go",
-   "line": "// SkipPaths is a list of URL paths for which the debug middleware is"
-  }
- },
- {
   "text": "| `Prefix` | `string` | The URL prefix of the endpoints. `/debug/pprof` by default. |",
   "pin": {
    "file": "middleware/pprof/config.go",
@@ -644,20 +574,6 @@
   "pin": {
    "file": "middleware/pprof/config.go",
    "line": "// AuthFunc is an authentication check executed before any pprof endpoint."
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/pprof/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/pprof/config.go",
-   "line": "// SkipPaths lists full paths to bypass entirely (exact match)."
   }
  },
  {

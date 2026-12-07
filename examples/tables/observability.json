@@ -41,7 +41,11 @@
     "name": "CPUUtilization",
     "text": "The CPU use of the system from 0 to 1, or -1 when it cannot be sampled."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "logger",
@@ -68,14 +72,6 @@
    {
     "name": "Done",
     "text": "Called after each entry, even when its level is disabled."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    },
    {
     "name": "LogHost",
@@ -157,7 +153,11 @@
     "name": "DisableColors",
     "text": "Turns off the colours of `FastHandler`."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "requestid",
@@ -184,16 +184,12 @@
    {
     "name": "EnableStdContext",
     "text": "Also stores the ID in the `context.Context`, for code that has only that."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "metrics",
@@ -244,16 +240,12 @@
    {
     "name": "AuthFunc",
     "text": "Decides who may read the endpoint. Without it everyone can."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly. The endpoint itself is never recorded."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "otel",
@@ -310,18 +302,14 @@
     "text": "Records spans only."
    },
    {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
-   },
-   {
     "name": "Filter",
     "text": "Records only the requests it returns true for."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "debug",
@@ -356,16 +344,12 @@
    {
     "name": "MemStatsTTL",
     "text": "How long `/memory` keeps its result. One second by default."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "pprof",
@@ -384,15 +368,11 @@
    {
     "name": "AuthFunc",
     "text": "Decides who may read the endpoints. Only a loopback peer by default."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  }
 ]

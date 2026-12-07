@@ -126,20 +126,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/secure/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/secure/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `AllowOriginsFunc` | function | Decides whether an origin is allowed. |",
   "pin": {
    "file": "middleware/cors/config.go",
@@ -200,20 +186,6 @@
   "pin": {
    "file": "middleware/cors/config.go",
    "line": "// MaxAge is the preflight cache duration in seconds. Default: 0 (no cache)."
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/cors/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/cors/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match on c.Path())."
   }
  },
  {
@@ -333,20 +305,6 @@
   "pin": {
    "file": "middleware/csrf/config.go",
    "line": "// ErrorHandler handles CSRF validation failures. When nil, the"
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/csrf/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/csrf/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
   }
  },
  {

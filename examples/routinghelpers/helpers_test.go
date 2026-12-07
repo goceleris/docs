@@ -125,3 +125,38 @@ func TestProbes(t *testing.T) {
 		t.Errorf("live while not ready: %d", got.Status)
 	}
 }
+
+// "Behind a proxy that ends TLS, install proxy first, and HTTPSRedirect sees the scheme
+// the proxy sent."
+func TestRedirectBehindProxy(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			ex.Terminated(s, []string{"127.0.0.0/8"})
+			s.GET("/x", func(c *celeris.Context) error { return c.String(200, "x") })
+		})
+		if got := harness.Do(t, addr, "GET", "/x", "X-Forwarded-Proto: https"); got.Status != 200 {
+			t.Errorf("with the header: %d", got.Status)
+		}
+		if got := harness.Do(t, addr, "GET", "/x"); got.Status != 301 {
+			t.Errorf("without it: %d", got.Status)
+		}
+		bare := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			ex.Terminated(s, nil)
+			s.GET("/x", func(c *celeris.Context) error { return c.String(200, "x") })
+		})
+		if got := harness.Do(t, bare, "GET", "/x", "X-Forwarded-Proto: https"); got.Status != 301 {
+			t.Errorf("an untrusted peer: %d", got.Status)
+		}
+	})
+}
+
+// "A rewrite keeps the query string."
+func TestRewriteKeepsQuery(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		ex.Normalise(s)
+		s.GET("/api/v2/x", func(c *celeris.Context) error { return c.String(200, "%s %s", c.Path(), c.Query("a")) })
+	})
+	if got := harness.Do(t, addr, "GET", "/api/v1/x?a=1"); got.Body != "/api/v2/x 1" {
+		t.Errorf("%q", got.Body)
+	}
+}

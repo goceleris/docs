@@ -5,7 +5,7 @@ group: Middleware
 order: 1
 ---
 
-A middleware is a `HandlerFunc` that calls `c.Next()` to run the rest of the chain and then finishes its own work. The packages under `middleware/` are constructors that return one.
+A middleware is a `HandlerFunc` that runs before the handler. It calls `c.Next()` to run the rest of the chain, or returns without it to stop the chain.
 
 ## The order of a request
 
@@ -14,20 +14,20 @@ A request runs the middleware of `Pre`, the middleware of the server, the middle
 ```go file=middlewareorder/order.go region=order
 ```
 
-A request to `/api/ping` is entered in the order `pre`, `server`, `group`, `route`, and then the handler runs. The middleware are left in the reverse order. `Pre` is already left when the server middleware starts, because routing comes after `Pre`.
+A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `route in`, the handler, `route out`, `group out` and `server out`, in that order. `Pre` is left before the server middleware starts, because routing comes after `Pre`.
 
 | Call | Runs for |
 |---|---|
 | `Server.Pre` | Every request, before the route is looked up. |
-| `Server.Use` | Every matched route, outermost first. |
+| `Server.Use` | Every request that reaches the router, outermost first. One that matches no route is included. |
 | `Group.Use` | The routes of the group. |
 | The handlers before the last one of a route | That route alone. |
 
-[Routing helpers](/docs/middleware-routing-helpers) says when a middleware needs `Pre`. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.
+`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`, as [Routing helpers](/docs/middleware-routing-helpers) shows. Everything else goes in `Use`, on a group or on a route. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.
 
 ## Stopping the chain
 
-A middleware ends the chain when it returns without calling `Next`. It can answer the request first, or return an error, which goes to the error handler:
+A middleware ends the chain when it returns without calling `Next`. It can answer the request first, or return an error, which goes to [the error handler](/docs/error-handling):
 
 ```go file=middlewareorder/order.go region=guard
 ```
@@ -47,7 +47,12 @@ A request without `x-tenant` makes `tenant` store an empty string, and `items` a
 
 ## What a package looks like
 
-Each package has a `New` that returns a `celeris.HandlerFunc`, and most take one `Config`. `New` checks the `Config` and panics on one it cannot use, so a mistake shows at startup. Many packages take a `Skip` function and a `SkipPaths` list to leave requests out, and `SkipPaths` is matched exactly.
+Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`. This example uses [`middleware/requestid`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/requestid) and [`middleware/cors`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/cors), under `github.com/goceleris/celeris/`:
+
+```go file=middlewareorder/order.go region=install
+```
+
+`New` checks the `Config` and panics on one it cannot use, so a mistake shows at startup. Many packages take `Skip`, a `func(c *celeris.Context) bool`, and `SkipPaths`, a list of paths, to leave requests out. `SkipPaths` is matched exactly, and the tables on the pages that follow leave both out.
 
 Four packages are modules of their own, because they bring large dependencies. They are `compress`, `metrics`, `otel` and `protobuf`, and each needs its own `go get github.com/goceleris/celeris/middleware/<name>`. The other packages are in the module of celeris.
 
@@ -61,8 +66,8 @@ Every package is under `github.com/goceleris/celeris/middleware/`, and the last 
 | `basicauth` | HTTP Basic authentication. | [Authentication](/docs/middleware-auth) |
 | `bodylimit` | Limits the size of a request body. | [Traffic control](/docs/middleware-traffic) |
 | `cache` | Caches responses, in a store you can replace. | [Content middleware](/docs/middleware-content) |
-| `circuitbreaker` | A circuit breaker. | [Traffic control](/docs/middleware-traffic) |
-| `compress` | Compresses responses. | [Content middleware](/docs/middleware-content) |
+| `circuitbreaker` | Opens when the error rate of a downstream rises, and rejects with 503. | [Traffic control](/docs/middleware-traffic) |
+| `compress` | Compresses responses in the encoding the client accepts. | [Content middleware](/docs/middleware-content) |
 | `cors` | Cross-origin resource sharing. | [Security middleware](/docs/middleware-security) |
 | `csrf` | Protection against cross-site request forgery. | [Security middleware](/docs/middleware-security) |
 | `debug` | Endpoints that describe the running server. | [Observability](/docs/observability#profiling-and-debug-endpoints) |
@@ -72,7 +77,7 @@ Every package is under `github.com/goceleris/celeris/middleware/`, and the last 
 | `jwt` | JSON Web Token authentication. | [Authentication](/docs/middleware-auth) |
 | `keyauth` | API key authentication. | [Authentication](/docs/middleware-auth) |
 | `logger` | Logs each request. | [Observability](/docs/observability) |
-| `methodoverride` | Overrides the method of a request. | [Routing helpers](/docs/middleware-routing-helpers) |
+| `methodoverride` | Lets a `POST` stand for `PUT`, `PATCH` or `DELETE`. | [Routing helpers](/docs/middleware-routing-helpers) |
 | `metrics` | Prometheus metrics. | [Observability](/docs/observability) |
 | `otel` | OpenTelemetry tracing and metrics. | [Observability](/docs/observability) |
 | `overload` | Degrades in stages as the CPU load rises. | [Traffic control](/docs/middleware-traffic) |
@@ -92,5 +97,3 @@ Every package is under `github.com/goceleris/celeris/middleware/`, and the last 
 | `swagger` | Shows an OpenAPI specification. | [Content middleware](/docs/middleware-content) |
 | `timeout` | Limits how long a request may run. | [Traffic control](/docs/middleware-traffic) |
 | `websocket` | WebSocket connections. | [WebSocket](/docs/websocket) |
-
-`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`. The rest go in `Use`, on a group or on a route.

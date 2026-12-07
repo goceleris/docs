@@ -1,5 +1,5 @@
 {
-  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional ad773d6f25c9",
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional bde517e4db5f",
   "command": "go test -count=1 -tags 'postgres pgrtbugs' -run '^(TestDocsDump|TestRoundTripTypes|TestRoundTripArgs)$' -json ./test/conformance/postgres/",
   "sections": [
     {

@@ -105,20 +105,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/ratelimit/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/ratelimit/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `Threshold` | `float64` | The share of failures that opens the breaker. 0.5 by default. |",
   "pin": {
    "file": "middleware/circuitbreaker/config.go",
@@ -182,20 +168,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/circuitbreaker/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/circuitbreaker/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `Timeout` | `time.Duration` | The deadline of a request. 5 seconds by default. |",
   "pin": {
    "file": "middleware/timeout/config.go",
@@ -231,20 +203,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/timeout/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/timeout/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `Limit` | `string` | The largest body, as a string such as `10MB`. It wins over `MaxBytes`. |",
   "pin": {
    "file": "middleware/bodylimit/config.go",
@@ -273,38 +231,10 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/bodylimit/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/bodylimit/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `KeyFunc` | function | Chooses which requests are the same. The method, the path, the sorted query and a few headers by default. |",
   "pin": {
    "file": "middleware/singleflight/config.go",
    "line": "// KeyFunc extracts the deduplication key from the request. Requests"
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/singleflight/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/singleflight/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
   }
  },
  {
@@ -375,20 +305,6 @@
   "pin": {
    "file": "middleware/idempotency/config.go",
    "line": "// CleanupContext stops the MemoryStore cleanup goroutine (no effect"
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/idempotency/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain"
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/idempotency/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
   }
  },
  {
@@ -511,20 +427,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/overload/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain"
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/overload/config.go",
-   "line": "// SkipPaths lists paths to skip entirely."
-  }
- },
- {
   "text": "This one allows each client address three requests at once and one more a second:",
   "tests": [
    "traffic.TestRateLimit"
@@ -597,7 +499,7 @@
   }
  },
  {
-  "text": "lets one of several identical concurrent requests run the handler, and gives the others a copy of its response. They carry `x-singleflight: HIT`. Mark the route `Async` on a native engine, as here, so that the requests can wait for the leader while it works:",
+  "text": "lets one of several identical concurrent requests run the handler, and gives the others a copy of its response. They carry `x-singleflight: HIT`. This route gives a slow report to every caller at once:",
   "tests": [
    "traffic.TestSingleflight"
   ]
@@ -609,9 +511,21 @@
   ]
  },
  {
-  "text": "Mark the route `Async` on a native engine, so that a duplicate can arrive while the first request runs.",
+  "text": "A handler that blocks, as a write to a database does, needs an `Async` route on a native engine, as [Blocking handlers](/docs/core-concepts#blocking-handlers) explains. On an inline route a duplicate that lands on the event loop of the first request waits for it, and gets its stored response instead of 409.",
   "tests": [
    "traffic.TestIdempotency"
+  ]
+ },
+ {
+  "text": "Put `.Async()` on a route that uses `singleflight`. A follower waits for the leader, and on a native engine a route without `.Async()` waits on the event loop, which serves no other connection meanwhile.",
+  "tests": [
+   "behaviour.TestCoalescingInlineHoldsLoops"
+  ]
+ },
+ {
+  "text": "With `.Async()`, eight followers of a leader that took 600 ms all got its response, and requests to other routes were answered at once.",
+  "tests": [
+   "behaviour.TestCoalescingAsync"
   ]
  }
 ]

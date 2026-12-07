@@ -10,10 +10,7 @@ import (
 
 	"context"
 	"github.com/goceleris/celeris"
-	"github.com/goceleris/celeris/middleware/session"
-	"github.com/goceleris/celeris/middleware/store"
 	"github.com/goceleris/docs/examples/harness"
-	"io"
 	"net/http"
 )
 
@@ -39,121 +36,6 @@ func TestDefectSetHeaderKeepsLaterValues(t *testing.T) {
 		})
 		if got := harness.Do(t, addr, "GET", "/").Header.Values("x-a"); strings.Join(got, ",") != "3,2" {
 			t.Errorf("x-a = %v, was [3 2] at the pinned commit", got)
-		}
-	})
-}
-
-// ---- Looks like a defect: binding ----
-
-// BindAll says a later source overwrites an earlier one. A default does too:
-// the query has no id, and its default replaces the id the path supplied.
-func TestDefectBindDefaultOverwrites(t *testing.T) {
-	type request struct {
-		ID int `param:"id" query:"id" default:"7"`
-	}
-	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
-			s.GET("/u/:id", func(c *celeris.Context) error {
-				var r request
-				if err := c.BindAll(&r); err != nil {
-					return err
-				}
-				return c.String(200, "%d", r.ID)
-			})
-		})
-		if got := harness.Do(t, addr, "GET", "/u/42"); got.Body != "7" {
-			t.Errorf("id = %q, was 7 at the pinned commit", got.Body)
-		}
-	})
-}
-
-// BindForm ignores a form body that does not parse: no error, and the fields
-// keep their defaults.
-func TestDefectBindFormIgnoresBadBody(t *testing.T) {
-	type request struct {
-		Name string `form:"name" default:"anon"`
-	}
-	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
-			s.POST("/", func(c *celeris.Context) error {
-				var r request
-				err := c.BindForm(&r)
-				return c.String(200, "%s %v", r.Name, err)
-			})
-		})
-		for contentType, body := range map[string]string{
-			"application/x-www-form-urlencoded": "name=%zz",
-			"multipart/form-data; boundary=b":   "garbage",
-		} {
-			res, err := http.Post("http://"+addr+"/", contentType, strings.NewReader(body))
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, _ := io.ReadAll(res.Body)
-			_ = res.Body.Close()
-			if string(got) != "anon <nil>" {
-				t.Errorf("%s: %q, was \"anon <nil>\" at the pinned commit", contentType, got)
-			}
-		}
-	})
-}
-
-// ---- Looks like a defect: session ----
-
-// A session is stored as JSON, so an int comes back as a float64 on the next
-// request, and GetInt returns 0 for it. A counter written with GetInt never
-// passes 1.
-func TestDefectSessionGetIntAfterStore(t *testing.T) {
-	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
-			s.Use(session.New())
-			s.GET("/", func(c *celeris.Context) error {
-				se := session.FromContext(c)
-				n := se.GetInt("n") + 1
-				se.Set("n", n)
-				return c.String(200, "%d", n)
-			})
-		})
-		first := harness.Do(t, addr, "GET", "/")
-		cookie, _, _ := strings.Cut(first.Header.Get("set-cookie"), ";")
-		second := harness.Do(t, addr, "GET", "/", "Cookie: "+cookie)
-		if first.Body != "1" || second.Body != "1" {
-			t.Errorf("visits %q then %q, was 1 then 1 at the pinned commit", first.Body, second.Body)
-		}
-	})
-}
-
-// slowStore delays Set, as a store across a network does.
-type slowStore struct{ store.KV }
-
-func (s slowStore) Set(ctx context.Context, key string, value []byte, ttl time.Duration) error {
-	time.Sleep(400 * time.Millisecond)
-	return s.KV.Set(ctx, key, value, ttl)
-}
-
-// The session is saved after the handler returns. On Std the response has gone
-// to the client by then, so its next request can miss the session. Config's
-// WriteBehind comment says the write completes before the response is sent.
-func TestDefectSessionSavedAfterResponse(t *testing.T) {
-	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		mw := session.New(session.Config{Store: slowStore{session.NewMemoryStore()}})
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
-			s.Use(mw)
-			s.GET("/", func(c *celeris.Context) error {
-				se := session.FromContext(c)
-				seen := se.GetString("seen") + "."
-				se.Set("seen", seen)
-				return c.String(200, "%s", seen)
-			})
-		})
-		first := harness.Do(t, addr, "GET", "/")
-		cookie, _, _ := strings.Cut(first.Header.Get("set-cookie"), ";")
-		want := ".."
-		if e == celeris.Std {
-			want = "."
-		}
-		if got := harness.Do(t, addr, "GET", "/", "Cookie: "+cookie); got.Body != want {
-			t.Errorf("the next request sees %q, saw %q at the pinned commit", got.Body, want)
 		}
 	})
 }

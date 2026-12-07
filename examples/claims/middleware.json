@@ -1,10 +1,10 @@
 [
  {
-  "text": "A middleware is a `HandlerFunc` that calls `c.Next()` to run the rest of the chain and then finishes its own work. The packages under `middleware/` are constructors that return one.",
-  "pin": {
-   "file": "middleware/doc.go",
-   "line": "// compress.New). Install them at one of two points:"
-  }
+  "text": "A middleware is a `HandlerFunc` that runs before the handler. It calls `c.Next()` to run the rest of the chain, or returns without it to stop the chain.",
+  "tests": [
+   "middlewareorder.TestOrder",
+   "middlewareorder.TestStopsTheChain"
+  ]
  },
  {
   "text": "A request runs the middleware of `Pre`, the middleware of the server, the middleware of the group and the middleware of the route, and then the handler. This example puts a `tag` at each of the four places, and `tag` records when it is entered and when it is left:",
@@ -13,25 +13,7 @@
   ]
  },
  {
-  "text": "A request to `/api/ping` is entered in the order `pre`, `server`, `group`, `route`, and then the handler runs. The middleware are left in the reverse order. `Pre` is already left when the server middleware starts, because routing comes after `Pre`.",
-  "tests": [
-   "middlewareorder.TestOrder"
-  ]
- },
- {
-  "text": "| `Server.Pre` | Every request, before the route is looked up. |",
-  "tests": [
-   "middlewareorder.TestOrder"
-  ]
- },
- {
-  "text": "| `Server.Use` | Every matched route, outermost first. |",
-  "tests": [
-   "middlewareorder.TestOrder"
-  ]
- },
- {
-  "text": "| `Group.Use` | The routes of the group. |",
+  "text": "A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `route in`, the handler, `route out`, `group out` and `server out`, in that order. `Pre` is left before the server middleware starts, because routing comes after `Pre`.",
   "tests": [
    "middlewareorder.TestOrder"
   ]
@@ -43,14 +25,14 @@
   ]
  },
  {
-  "text": "A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.",
+  "text": "`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`, as [Routing helpers](/docs/middleware-routing-helpers) shows. Everything else goes in `Use`, on a group or on a route. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.",
   "pin": {
    "file": "middleware/doc.go",
-   "line": "//     writes a response MUST return without calling c.Next(); routing is"
+   "line": "//     (proxy, redirect, rewrite, methodoverride). Pre-routing middleware that"
   }
  },
  {
-  "text": "A middleware ends the chain when it returns without calling `Next`. It can answer the request first, or return an error, which goes to the error handler:",
+  "text": "A middleware ends the chain when it returns without calling `Next`. It can answer the request first, or return an error, which goes to [the error handler](/docs/error-handling):",
   "tests": [
    "middlewareorder.TestStopsTheChain",
    "middlewareorder.TestErrorStopsTheChain"
@@ -95,11 +77,10 @@
   }
  },
  {
-  "text": "Each package has a `New` that returns a `celeris.HandlerFunc`, and most take one `Config`.",
-  "pin": {
-   "file": "middleware/doc.go",
-   "line": "// celeris.HandlerFunc (for example cors.New, jwt.New, ratelimit.New,"
-  }
+  "text": "Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`. This example uses [`middleware/requestid`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/requestid) and [`middleware/cors`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/cors), under `github.com/goceleris/celeris/`:",
+  "tests": [
+   "middlewareorder.TestInstall"
+  ]
  },
  {
   "text": "`New` checks the `Config` and panics on one it cannot use, so a mistake shows at startup.",
@@ -108,7 +89,7 @@
   ]
  },
  {
-  "text": "Many packages take a `Skip` function and a `SkipPaths` list to leave requests out, and `SkipPaths` is matched exactly.",
+  "text": "Many packages take `Skip`, a `func(c *celeris.Context) bool`, and `SkipPaths`, a list of paths, to leave requests out. `SkipPaths` is matched exactly, and the tables on the pages that follow leave both out.",
   "pin": {
    "file": "middleware/pprof/config.go",
    "line": "// SkipPaths lists full paths to bypass entirely (exact match)."
@@ -119,13 +100,6 @@
   "pin": {
    "file": "middleware/compress/go.mod",
    "line": "module github.com/goceleris/celeris/middleware/compress"
-  }
- },
- {
-  "text": "`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`. The rest go in `Use`, on a group or on a route.",
-  "pin": {
-   "file": "middleware/doc.go",
-   "line": "//     (proxy, redirect, rewrite, methodoverride). Pre-routing middleware that"
   }
  },
  {
@@ -157,17 +131,17 @@
   }
  },
  {
-  "text": "| `circuitbreaker` | A circuit breaker. | [Traffic control](/docs/middleware-traffic) |",
+  "text": "| `circuitbreaker` | Opens when the error rate of a downstream rises, and rejects with 503. | [Traffic control](/docs/middleware-traffic) |",
   "pin": {
    "file": "middleware/circuitbreaker/doc.go",
-   "line": "// Package circuitbreaker provides circuit breaker middleware for celeris."
+   "line": "// machine: Closed (normal), Open (rejecting all requests with 503), and"
   }
  },
  {
-  "text": "| `compress` | Compresses responses. | [Content middleware](/docs/middleware-content) |",
+  "text": "| `compress` | Compresses responses in the encoding the client accepts. | [Content middleware](/docs/middleware-content) |",
   "pin": {
    "file": "middleware/compress/doc.go",
-   "line": "// Package compress provides transparent response compression middleware"
+   "line": "// It negotiates an encoding from the Accept-Encoding request header and"
   }
  },
  {
@@ -234,10 +208,10 @@
   }
  },
  {
-  "text": "| `methodoverride` | Overrides the method of a request. | [Routing helpers](/docs/middleware-routing-helpers) |",
+  "text": "| `methodoverride` | Lets a `POST` stand for `PUT`, `PATCH` or `DELETE`. | [Routing helpers](/docs/middleware-routing-helpers) |",
   "pin": {
    "file": "middleware/methodoverride/doc.go",
-   "line": "// Package methodoverride provides HTTP method override middleware for celeris."
+   "line": "// clients tunnel PUT, PATCH, DELETE, and other methods through a POST request"
   }
  },
  {

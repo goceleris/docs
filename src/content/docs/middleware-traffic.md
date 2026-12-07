@@ -35,8 +35,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `Shards` | `int` | The number of lock shards. |
 | `CleanupInterval` | `time.Duration` | How often expired buckets are removed. |
 | `CleanupContext` | `context.Context` | Stops the cleanup goroutines when it is cancelled. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Circuit breakers
@@ -59,8 +57,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `OnStateChange` | function | Called when the breaker changes state. |
 | `ErrorHandler` | function | Writes the response while the breaker is open. |
 | `CountUnmatched` | `bool` | Counts, and refuses, requests that no route matched. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Timeouts
@@ -79,8 +75,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `ErrorHandler` | function | Writes the response when the deadline passes. 503 by default. |
 | `TimeoutErrors` | `[]error` | Errors that count as a timeout even before the deadline. |
 | `Preemptive` | `bool` | Runs the handler on a goroutine of its own and discards its response at the deadline. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Load shedding
@@ -108,8 +102,6 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `EnableReap` | `bool` | Runs `runtime.GC` on entering the Reap stage. |
 | `ReapAggressiveness` | `int` | 1 or more runs that collection once. |
 | `StopContext` | `context.Context` | Stops the sampling goroutine when it is cancelled. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Body limits
@@ -129,24 +121,22 @@ The engine reads the body before the middleware runs, so a cap above [`MaxReques
 | `MaxBytes` | `int64` | The largest body in bytes. 4 MiB by default. |
 | `ContentLengthRequired` | `bool` | Answers 411 to a request without a `Content-Length`. |
 | `ErrorHandler` | function | Writes the response for a body that is too large. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Request coalescing
 
-[`middleware/singleflight`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/singleflight) lets one of several identical concurrent requests run the handler, and gives the others a copy of its response. They carry `x-singleflight: HIT`. Mark the route `Async` on a native engine, as here, so that the requests can wait for the leader while it works:
+[`middleware/singleflight`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/singleflight) lets one of several identical concurrent requests run the handler, and gives the others a copy of its response. They carry `x-singleflight: HIT`. This route gives a slow report to every caller at once:
 
 ```go file=traffic/traffic.go region=singleflight
 ```
+
+Put `.Async()` on a route that uses `singleflight`. A follower waits for the leader, and on a native engine a route without `.Async()` waits on the event loop, which serves no other connection meanwhile. With `.Async()`, eight followers of a leader that took 600 ms all got its response, and requests to other routes were answered at once.
 
 <!-- table: singleflight -->
 
 | Field | Type | What it does |
 |---|---|---|
 | `KeyFunc` | function | Chooses which requests are the same. The method, the path, the sorted query and a few headers by default. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Idempotency keys
@@ -156,7 +146,7 @@ The engine reads the body before the middleware runs, so a cap above [`MaxReques
 ```go file=traffic/traffic.go region=idempotency
 ```
 
-Mark the route `Async` on a native engine, so that a duplicate can arrive while the first request runs.
+A handler that blocks, as a write to a database does, needs an `Async` route on a native engine, as [Blocking handlers](/docs/core-concepts#blocking-handlers) explains. On an inline route a duplicate that lands on the event loop of the first request waits for it, and gets its stored response instead of 409.
 
 <!-- table: idempotency -->
 
@@ -172,6 +162,4 @@ Mark the route `Async` on a native engine, so that a duplicate can arrive while 
 | `BodyHash` | `bool` | Compares the body of a retry with the first, and answers 422 when they differ. |
 | `MaxBodyBytes` | `int` | The most bytes that are hashed and stored. |
 | `CleanupContext` | `context.Context` | Stops the cleanup of the in-memory store when it is cancelled. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->

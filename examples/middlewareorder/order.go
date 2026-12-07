@@ -1,7 +1,25 @@
 // Package middlewareorder holds the example of the middleware overview page.
 package middlewareorder
 
-import "github.com/goceleris/celeris"
+import (
+	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/middleware/cors"
+	"github.com/goceleris/celeris/middleware/requestid"
+)
+
+// docs:start install
+
+func install(s *celeris.Server) {
+	s.Use(requestid.New()) // the defaults
+	s.Use(cors.New(cors.Config{
+		AllowOrigins: []string{"https://app.example"},
+	})) // a Config
+}
+
+// docs:end install
+
+// Install is install, for the tests.
+var Install = install
 
 // docs:start order
 
@@ -49,7 +67,7 @@ func tenant(c *celeris.Context) error {
 }
 
 func items(c *celeris.Context) error {
-	name, ok := c.GetString("tenant") // ok is false when nothing was set
+	name, ok := c.GetString("tenant")
 	if !ok || name == "" {
 		return celeris.NewHTTPError(400, "tenant missing")
 	}

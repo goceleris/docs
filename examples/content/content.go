@@ -33,7 +33,8 @@ func validated(s *celeris.Server) {
 // docs:start cache
 
 func cached(s *celeris.Server) {
-	s.GET("/rates", cache.New(cache.Config{TTL: time.Minute}), rates)
+	r := s.GET("/rates", cache.New(cache.Config{TTL: time.Minute}), rates)
+	r.Async() // misses wait for one run of rates, off the event loop
 }
 
 // docs:end cache

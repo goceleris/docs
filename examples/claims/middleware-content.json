@@ -49,20 +49,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/compress/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/compress/config.go",
-   "line": "// SkipPaths lists paths to skip from compression (exact match)."
-  }
- },
- {
   "text": "| `Strong` | `bool` | Sends strong tags instead of weak ones. |",
   "pin": {
    "file": "middleware/etag/config.go",
@@ -74,20 +60,6 @@
   "pin": {
    "file": "middleware/etag/config.go",
    "line": "// HashFunc computes a custom ETag from the response body."
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/etag/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/etag/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
   }
  },
  {
@@ -182,20 +154,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/cache/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain"
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/cache/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `MarshalOptions` | `proto.MarshalOptions` | The options for writing messages. |",
   "pin": {
    "file": "middleware/protobuf/config.go",
@@ -280,20 +238,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/swagger/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/swagger/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match on c.Path())."
-  }
- },
- {
   "text": "This one compresses a response of 512 bytes or more for a client that accepts gzip, brotli or zstd:",
   "tests": [
    "content.TestCompress"
@@ -336,6 +280,25 @@
   "text": "serves a viewer for your OpenAPI specification at its base path, and the specification itself at `/spec` beside it. The base path without its slash redirects to the one with it:",
   "tests": [
    "content.TestSwagger"
+  ]
+ },
+ {
+  "text": "Concurrent misses on one key wait for a single run of the handler, unless `DisableSingleflight` is set.",
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// By default concurrent requests that miss on the same key coalesce: one"
+  }
+ },
+ {
+  "text": "So put `.Async()` on the route, as here: on a native engine a route without it waits on the event loop, which serves no other connection meanwhile.",
+  "tests": [
+   "behaviour.TestCoalescingInlineHoldsLoops"
+  ]
+ },
+ {
+  "text": "With `.Async()`, eight misses that came during a 600 ms run all took its response, and other requests were answered at once.",
+  "tests": [
+   "behaviour.TestCoalescingAsync"
   ]
  }
 ]

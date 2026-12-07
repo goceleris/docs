@@ -36,16 +36,12 @@
    {
     "name": "ExcludedContentTypes",
     "text": "The content type prefixes that are never compressed."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "etag",
@@ -64,16 +60,12 @@
    {
     "name": "HashFunc",
     "text": "Computes the tag from the body."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "cache",
@@ -136,16 +128,12 @@
    {
     "name": "SetTimeout",
     "text": "How long to wait for the store to save a response."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "protobuf",
@@ -169,7 +157,11 @@
     "name": "KeepUnknownFields",
     "text": "Lets `UnmarshalOptions.DiscardUnknown` decide what happens to fields the message does not define."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "swagger",
@@ -216,15 +208,11 @@
    {
     "name": "CDN",
     "text": "Loads the viewer's files from jsDelivr instead of the copy in the package."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  }
 ]

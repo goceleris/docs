@@ -19,7 +19,7 @@ Behind a proxy, the peer is the proxy. [`middleware/proxy`](https://pkg.go.dev/g
 ```go file=routinghelpers/helpers.go region=proxy
 ```
 
-`Config.TrustedProxies` on the server sets the client address alone. The middleware also sets `Scheme` and `Host`. Without either, `ClientIP` returns the address of the peer. [Deployment](/docs/deployment#the-proxy) shows how the address is read from `X-Forwarded-For`.
+The server's own `Config.TrustedProxies` trusts the headers for the client address alone. This middleware also sets `Scheme` and `Host`, so use it when you need more than the address. Without either, `ClientIP` returns the address of the peer. [Deployment](/docs/deployment#the-proxy) shows how the address is read from `X-Forwarded-For`.
 
 <!-- table: proxy -->
 
@@ -29,15 +29,18 @@ Behind a proxy, the peer is the proxy. [`middleware/proxy`](https://pkg.go.dev/g
 | `TrustedHeaders` | `[]string` | The headers that carry the client address. `x-forwarded-for` and `x-real-ip` by default. |
 | `DisableForwardedProto` | `bool` | Ignores `X-Forwarded-Proto`. |
 | `DisableForwardedHost` | `bool` | Ignores `X-Forwarded-Host`. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Redirects
 
-[`middleware/redirect`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/redirect) has one constructor for each common rule. The redirect keeps the path and the query. The status is 301 unless you set `Code`, and 308 keeps the method of the request:
+[`middleware/redirect`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/redirect) has one constructor for each common rule. The redirect keeps the path and the query. A 308 keeps the method of the request:
 
 ```go file=routinghelpers/helpers.go region=redirect
+```
+
+Behind a proxy that ends TLS, the server sees plain HTTP, so `HTTPSRedirect` redirects every request. Install `proxy` before it, and the redirect sees the scheme in `X-Forwarded-Proto`:
+
+```go file=routinghelpers/helpers.go region=tls
 ```
 
 <!-- table: redirects -->
@@ -55,18 +58,18 @@ Behind a proxy, the peer is the proxy. [`middleware/proxy`](https://pkg.go.dev/g
 | `RemoveTrailingSlashRewrite` | Removes the trailing slash in place, without a redirect. |
 <!-- end table -->
 
+Every constructor takes the same `Config`:
+
 <!-- table: redirect -->
 
 | Field | Type | What it does |
 |---|---|---|
 | `Code` | `int` | The redirect status code, 301 by default. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Rewrites
 
-[`middleware/rewrite`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/rewrite) matches the path against regular expressions. The first rule that matches changes the path before routing, or redirects when a redirect status is set:
+[`middleware/rewrite`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/rewrite) matches the path against regular expressions. The first rule that matches changes the path before routing, or redirects when a redirect status is set. The query string is kept, and the first example on this page uses a rule.
 
 <!-- table: rewrite -->
 
@@ -74,8 +77,6 @@ Behind a proxy, the peer is the proxy. [`middleware/proxy`](https://pkg.go.dev/g
 |---|---|---|
 | `Rules` | `[]Rule` | The rules, tried in order. The first match wins. |
 | `RedirectCode` | `int` | 0 rewrites the path in place. A redirect status, 301, 302, 303, 307 or 308, redirects instead. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 Each rule has these fields:
@@ -98,7 +99,7 @@ An HTML form can only send `GET` and `POST`. [`middleware/methodoverride`](https
 ```go file=routinghelpers/helpers.go region=override
 ```
 
-A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELETE` header, is routed as a `DELETE`. A method outside the targets is ignored.
+A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELETE` header, is routed as a `DELETE`. A request that names a method outside the targets stays a `POST`.
 
 <!-- table: methodoverride -->
 
@@ -107,8 +108,6 @@ A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELET
 | `AllowedMethods` | `[]string` | The methods that may be overridden. `POST` by default. |
 | `TargetMethods` | `[]string` | The methods a request may be overridden to. `PUT`, `DELETE` and `PATCH` by default. |
 | `Getter` | function | Reads the override from the request. The `_method` form field, then the `X-HTTP-Method-Override` header, by default. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->
 
 ## Health checks
@@ -118,7 +117,7 @@ A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELET
 ```go file=routinghelpers/helpers.go region=probes
 ```
 
-A path left empty keeps its default, so a configuration that sets only a checker answers on all three paths.
+A path left empty keeps its default, so a configuration that sets only a checker answers on all three paths. A checker that is not set says yes. A checker that takes longer than `CheckerTimeout` makes the probe answer 503.
 
 <!-- table: healthcheck -->
 
@@ -134,6 +133,4 @@ A path left empty keeps its default, so a configuration that sets only a checker
 | `DisableReady` | `bool` | Turns the readiness probe off. |
 | `DisableStart` | `bool` | Turns the startup probe off. |
 | `CheckerTimeout` | `time.Duration` | How long a checker may take, 5 seconds by default. |
-| `Skip` | function | Leaves out the requests it returns true for. |
-| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |
 <!-- end table -->

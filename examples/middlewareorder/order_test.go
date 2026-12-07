@@ -95,3 +95,15 @@ func TestPassingData(t *testing.T) {
 		t.Errorf("%d", got.Status)
 	}
 }
+
+// "A package's New takes no argument for its defaults, or one Config."
+func TestInstall(t *testing.T) {
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		ex.Install(s)
+		s.GET("/", func(c *celeris.Context) error { return c.String(200, "ok") })
+	})
+	got := harness.Do(t, addr, "GET", "/", "origin: https://app.example")
+	if got.Status != 200 || got.Header.Get("access-control-allow-origin") != "https://app.example" || got.Header.Get("x-request-id") == "" {
+		t.Errorf("%d %v", got.Status, got.Header)
+	}
+}

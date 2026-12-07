@@ -80,16 +80,12 @@
    {
     "name": "DisableHSTS",
     "text": "Does not send `Strict-Transport-Security`."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "cors",
@@ -144,16 +140,12 @@
    {
     "name": "MaxAge",
     "text": "How long a browser may cache a preflight, in seconds."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "csrf",
@@ -232,15 +224,11 @@
    {
     "name": "ErrorHandler",
     "text": "Writes the response for a failed check."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  }
 ]

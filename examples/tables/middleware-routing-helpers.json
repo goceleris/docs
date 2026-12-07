@@ -24,16 +24,12 @@
    {
     "name": "DisableForwardedHost",
     "text": "Ignores `X-Forwarded-Host`."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "redirects",
@@ -95,16 +91,12 @@
    {
     "name": "Code",
     "text": "The redirect status code, 301 by default."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "rewrite",
@@ -123,16 +115,12 @@
    {
     "name": "RedirectCode",
     "text": "0 rewrites the path in place. A redirect status, 301, 302, 303, 307 or 308, redirects instead."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "rule",
@@ -164,7 +152,11 @@
     "name": "RedirectCode",
     "text": "Overrides the `RedirectCode` of the middleware for this rule."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "methodoverride",
@@ -187,16 +179,12 @@
    {
     "name": "Getter",
     "text": "Reads the override from the request. The `_method` form field, then the `X-HTTP-Method-Override` header, by default."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "healthcheck",
@@ -247,15 +235,11 @@
    {
     "name": "CheckerTimeout",
     "text": "How long a checker may take, 5 seconds by default."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  }
 ]

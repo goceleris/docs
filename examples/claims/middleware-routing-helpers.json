@@ -18,7 +18,7 @@
   ]
  },
  {
-  "text": "`Config.TrustedProxies` on the server sets the client address alone. The middleware also sets `Scheme` and `Host`. Without either, `ClientIP` returns the address of the peer.",
+  "text": "The server's own `Config.TrustedProxies` trusts the headers for the client address alone. This middleware also sets `Scheme` and `Host`, so use it when you need more than the address. Without either, `ClientIP` returns the address of the peer.",
   "tests": [
    "routinghelpers.TestProxyMiddleware",
    "deployment.TestClientIPWithoutProxies"
@@ -42,7 +42,7 @@
   }
  },
  {
-  "text": "The redirect keeps the path and the query. The status is 301 unless you set `Code`, and 308 keeps the method of the request:",
+  "text": "The redirect keeps the path and the query. A 308 keeps the method of the request:",
   "tests": [
    "routinghelpers.TestRedirects"
   ],
@@ -61,67 +61,64 @@
   "text": "| `WWWRedirect` | Redirects a host without `www` to the one with it. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[WWWRedirect] \u2014 redirects non-www to www"
+   "line": "[WWWRedirect] — redirects non-www to www"
   }
  },
  {
   "text": "| `NonWWWRedirect` | Redirects a `www` host to the one without it. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[NonWWWRedirect] \u2014 redirects www to non-www"
+   "line": "[NonWWWRedirect] — redirects www to non-www"
   }
  },
  {
   "text": "| `HTTPSWWWRedirect` | Redirects to HTTPS and `www` in one step. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[HTTPSWWWRedirect] \u2014 redirects to HTTPS + www in one hop"
+   "line": "[HTTPSWWWRedirect] — redirects to HTTPS + www in one hop"
   }
  },
  {
   "text": "| `HTTPSNonWWWRedirect` | Redirects to HTTPS and no `www` in one step. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[HTTPSNonWWWRedirect] \u2014 redirects to HTTPS + non-www in one hop"
+   "line": "[HTTPSNonWWWRedirect] — redirects to HTTPS + non-www in one hop"
   }
  },
  {
   "text": "| `TrailingSlashRedirect` | Redirects a path to the same path with a trailing slash. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[TrailingSlashRedirect] \u2014 adds a trailing slash when missing"
+   "line": "[TrailingSlashRedirect] — adds a trailing slash when missing"
   }
  },
  {
   "text": "| `RemoveTrailingSlashRedirect` | Redirects a path to the same path without its trailing slash. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[RemoveTrailingSlashRedirect] \u2014 strips a trailing slash"
+   "line": "[RemoveTrailingSlashRedirect] — strips a trailing slash"
   }
  },
  {
   "text": "| `TrailingSlashRewrite` | Adds the trailing slash in place, without a redirect. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[TrailingSlashRewrite] \u2014 adds a trailing slash in-place (no redirect)"
+   "line": "[TrailingSlashRewrite] — adds a trailing slash in-place (no redirect)"
   }
  },
  {
   "text": "| `RemoveTrailingSlashRewrite` | Removes the trailing slash in place, without a redirect. |",
   "pin": {
    "file": "middleware/redirect/doc.go",
-   "line": "[RemoveTrailingSlashRewrite] \u2014 strips a trailing slash in-place (no redirect)"
+   "line": "[RemoveTrailingSlashRewrite] — strips a trailing slash in-place (no redirect)"
   }
  },
  {
-  "text": "The first rule that matches changes the path before routing, or redirects when a redirect status is set:",
+  "text": "The first rule that matches changes the path before routing, or redirects when a redirect status is set. The query string is kept, and the first example on this page uses a rule.",
   "tests": [
-   "routinghelpers.TestPreRewritesBeforeRouting"
-  ],
-  "pin": {
-   "file": "middleware/rewrite/doc.go",
-   "line": "// substitution ($1, $2, ...). Rules are evaluated in order and the first"
-  }
+   "routinghelpers.TestPreRewritesBeforeRouting",
+   "routinghelpers.TestRewriteKeepsQuery"
+  ]
  },
  {
   "text": "| `Replacement` | `string` | The new path. `$1`, `$2` and so on insert the captured groups. |",
@@ -143,7 +140,7 @@
   ]
  },
  {
-  "text": "A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELETE` header, is routed as a `DELETE`. A method outside the targets is ignored.",
+  "text": "A `POST` with `_method=DELETE` in its form, or an `X-HTTP-Method-Override: DELETE` header, is routed as a `DELETE`. A request that names a method outside the targets stays a `POST`.",
   "tests": [
    "routinghelpers.TestMethodOverride"
   ]
@@ -189,38 +186,10 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/proxy/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/proxy/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
-  }
- },
- {
   "text": "| `Code` | `int` | The redirect status code, 301 by default. |",
   "pin": {
    "file": "middleware/redirect/config.go",
    "line": "// Code is the HTTP redirect status code. Must be 301, 302, 303, 307, or 308."
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/redirect/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/redirect/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
   }
  },
  {
@@ -235,20 +204,6 @@
   "pin": {
    "file": "middleware/rewrite/config.go",
    "line": "// RedirectCode controls the rewrite behavior:"
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/rewrite/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/rewrite/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match)."
   }
  },
  {
@@ -284,20 +239,6 @@
   "pin": {
    "file": "middleware/methodoverride/config.go",
    "line": "// TargetMethods lists the HTTP methods that can be used as override targets."
-  }
- },
- {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/methodoverride/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/methodoverride/config.go",
-   "line": "// SkipPaths lists paths to skip (exact match on c.Path())."
   }
  },
  {
@@ -364,20 +305,6 @@
   }
  },
  {
-  "text": "| `Skip` | function | Leaves out the requests it returns true for. |",
-  "pin": {
-   "file": "middleware/healthcheck/config.go",
-   "line": "// Skip defines a function to skip this middleware for certain requests."
-  }
- },
- {
-  "text": "| `SkipPaths` | `[]string` | Leaves out these paths, matched exactly. |",
-  "pin": {
-   "file": "middleware/healthcheck/config.go",
-   "line": "// SkipPaths is a list of request paths to exclude from healthcheck"
-  }
- },
- {
   "text": "| `Getter` | function | Reads the override from the request. The `_method` form field, then the `X-HTTP-Method-Override` header, by default. |",
   "tests": [
    "routinghelpers.TestMethodOverride"
@@ -385,6 +312,33 @@
   "pin": {
    "file": "middleware/methodoverride/doc.go",
    "line": "// The default getter checks form field [DefaultFormField] (\"_method\") first,"
+  }
+ },
+ {
+  "text": "Behind a proxy that ends TLS, the server sees plain HTTP, so `HTTPSRedirect` redirects every request. Install `proxy` before it, and the redirect sees the scheme in `X-Forwarded-Proto`:",
+  "tests": [
+   "routinghelpers.TestRedirectBehindProxy"
+  ]
+ },
+ {
+  "text": "A checker that is not set says yes.",
+  "pin": {
+   "file": "middleware/healthcheck/config.go",
+   "line": "// Default: always true."
+  }
+ },
+ {
+  "text": "A checker that takes longer than `CheckerTimeout` makes the probe answer 503.",
+  "pin": {
+   "file": "middleware/healthcheck/config.go",
+   "line": "// the probe returns 503 unavailable."
+  }
+ },
+ {
+  "text": "Every constructor takes the same `Config`:",
+  "pin": {
+   "file": "middleware/redirect/redirect.go",
+   "line": "func HTTPSRedirect(config ...Config) celeris.HandlerFunc {"
   }
  }
 ]

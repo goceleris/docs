@@ -52,6 +52,16 @@ func behindProxy(s *celeris.Server) {
 
 // docs:end proxy
 
+// docs:start tls
+
+func terminated(s *celeris.Server, proxies []string) {
+	// proxy first, so that the redirect sees the scheme the proxy sent
+	s.Pre(proxy.New(proxy.Config{TrustedProxies: proxies}))
+	s.Pre(redirect.HTTPSRedirect())
+}
+
+// docs:end tls
+
 // docs:start probes
 
 func probes(s *celeris.Server, ready func() bool) {
@@ -69,4 +79,5 @@ var (
 	Forms       = forms
 	BehindProxy = behindProxy
 	Probes      = probes
+	Terminated  = terminated
 )

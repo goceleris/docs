@@ -68,16 +68,12 @@
    {
     "name": "CleanupContext",
     "text": "Stops the cleanup goroutines when it is cancelled."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "circuitbreaker",
@@ -124,16 +120,12 @@
    {
     "name": "CountUnmatched",
     "text": "Counts, and refuses, requests that no route matched."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "timeout",
@@ -164,16 +156,12 @@
    {
     "name": "Preemptive",
     "text": "Runs the handler on a goroutine of its own and discards its response at the deadline."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "bodylimit",
@@ -200,16 +188,12 @@
    {
     "name": "ErrorHandler",
     "text": "Writes the response for a body that is too large."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "singleflight",
@@ -224,16 +208,12 @@
    {
     "name": "KeyFunc",
     "text": "Chooses which requests are the same. The method, the path, the sorted query and a few headers by default."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "idempotency",
@@ -284,16 +264,12 @@
    {
     "name": "CleanupContext",
     "text": "Stops the cleanup of the in-memory store when it is cancelled."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  },
  {
   "id": "overload",
@@ -372,15 +348,11 @@
    {
     "name": "StopContext",
     "text": "Stops the sampling goroutine when it is cancelled."
-   },
-   {
-    "name": "Skip",
-    "text": "Leaves out the requests it returns true for."
-   },
-   {
-    "name": "SkipPaths",
-    "text": "Leaves out these paths, matched exactly."
    }
-  ]
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
  }
 ]
