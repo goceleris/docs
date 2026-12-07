@@ -148,7 +148,7 @@ func TestSessions(t *testing.T) {
 	})
 }
 
-// "RS256 with typed claims, an issuer and an audience: another issuer or another key is refused."
+// "RS256 with typed claims, an issuer and an audience: the right token reaches the handler, another issuer or another key is refused."
 func TestTyped(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -162,7 +162,10 @@ func TestTyped(t *testing.T) {
 		}
 		return tok
 	}
-	// The right token is refused today: behaviour.TestDefectJWTIssuerWithClaimsStruct.
+	good := jwt.MapClaims{"sub": "ada", "role": "admin", "iss": "https://auth.example", "aud": "api", "exp": jwt.NewNumericDate(time.Now().Add(time.Hour))}
+	if got := harness.Do(t, addr, "GET", "/role", "authorization: Bearer "+sign(good)); got.Status != 200 || got.Body != "ada admin" {
+		t.Errorf("the right token: %d %q", got.Status, got.Body)
+	}
 	wrong := jwt.MapClaims{"sub": "ada", "iss": "https://other.example", "aud": "api"}
 	if got := harness.Do(t, addr, "GET", "/role", "authorization: Bearer "+sign(wrong)); got.Status != 401 {
 		t.Errorf("another issuer: %d", got.Status)
@@ -214,3 +217,24 @@ func TestValidatorErrorAndPrecedence(t *testing.T) {
 		}
 	}
 }
+
+// "With one of these options, a claims type without jwt.RegisteredClaims makes
+// jwt.New panic at start-up."
+func TestClaimsWithoutRegisteredPanics(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("jwt.New did not panic")
+		}
+	}()
+	jwt.New(jwt.Config{
+		SigningKey:    secret,
+		ClaimsFactory: func() jwt.Claims { return &bareClaims{} },
+		ParseOptions:  []jwt.ParserOption{jwt.WithIssuer("https://auth.example")},
+	})
+}
+
+type bareClaims struct {
+	Role string `json:"role"`
+}
+
+func (bareClaims) Valid() error { return nil }

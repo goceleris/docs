@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/goceleris/celeris"
+	"github.com/goceleris/celeris/middleware/jwt"
 	"github.com/goceleris/celeris/middleware/session"
 	"github.com/goceleris/celeris/middleware/store"
 	"github.com/goceleris/docs/examples/harness"
@@ -126,4 +127,54 @@ func TestSessionSavedBeforeResponse(t *testing.T) {
 			t.Errorf("the next request sees %q, want \"..\"", got.Body)
 		}
 	})
+}
+
+// ---- Fixed in the library: jwt checks on a claims struct (celeris#1580) ----
+
+// WithIssuer and WithAudience work for a claims struct that embeds
+// jwt.RegisteredClaims, by value or by pointer: the right issuer passes,
+// another or none is refused.
+func TestJWTIssuerWithClaimsStruct(t *testing.T) {
+	type byValue struct {
+		jwt.RegisteredClaims
+		Role string `json:"role"`
+	}
+	type byPointer struct {
+		*jwt.RegisteredClaims
+		Role string `json:"role"`
+	}
+	secret := []byte("a secret of more than thirty-two bytes")
+	for name, factory := range map[string]func() jwt.Claims{
+		"value":   func() jwt.Claims { return &byValue{} },
+		"pointer": func() jwt.Claims { return &byPointer{} },
+	} {
+		addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+			s.Use(jwt.New(jwt.Config{
+				SigningKey:    secret,
+				ClaimsFactory: factory,
+				ParseOptions: []jwt.ParserOption{
+					jwt.WithIssuer("https://auth.example"),
+					jwt.WithAudience("api"),
+				},
+			}))
+			s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
+		})
+		for _, tc := range []struct {
+			claims jwt.MapClaims
+			want   int
+		}{
+			{jwt.MapClaims{"iss": "https://auth.example", "aud": "api"}, 204},
+			{jwt.MapClaims{"iss": "https://other.example", "aud": "api"}, 401},
+			{jwt.MapClaims{"iss": "https://auth.example", "aud": "other"}, 401},
+			{jwt.MapClaims{"sub": "ada"}, 401},
+		} {
+			tok, err := jwt.SignToken(jwt.SigningMethodHS256, tc.claims, secret)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := harness.Do(t, addr, "GET", "/", "authorization: Bearer "+tok); got.Status != tc.want {
+				t.Errorf("%s %v: %d, want %d", name, tc.claims, got.Status, tc.want)
+			}
+		}
+	}
 }

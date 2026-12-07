@@ -81,12 +81,12 @@ A token without `exp` does not expire and is accepted, so set `exp` when you iss
 ```go file=auth/auth.go region=issue
 ```
 
-For claims of your own type, give `ClaimsFactory` a function that returns a new value, such as a struct that embeds `jwt.RegisteredClaims`. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`. This route takes RS256 tokens, signed with a private key and checked with its public key:
+For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims`. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`. This route takes RS256 tokens, signed with a private key and checked with its public key:
 
 ```go file=auth/auth.go region=typed
 ```
 
-A token from `https://auth.example` for `api` reaches the handler, which reads `Subject` and `Role`. A token from another issuer or signed with another key is refused.
+A token from `https://auth.example` for `api` reaches the handler, which reads `Subject` and `Role`. A token from another issuer or signed with another key is refused. With one of these options, a claims type that does not embed `jwt.RegisteredClaims` makes `jwt.New` panic at start-up.
 
 Keys that rotate come from a JWKS endpoint. Set `JWKSURL` and the middleware fetches the keys, picks one by the `kid` of the token and fetches them again every `JWKSRefresh`.
 

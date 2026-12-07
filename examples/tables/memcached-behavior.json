@@ -146,6 +146,11 @@
     "id": "flags-cas",
     "name": "`Flags` of an item another client stored",
     "text": "the number that client set"
+   },
+   {
+    "id": "add",
+    "name": "`Add` of a key that is already stored",
+    "text": "`ErrNotStored`, and the stored value stays"
    }
   ]
  }

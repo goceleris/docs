@@ -100,6 +100,7 @@ A time to live is a `time.Duration`. A value of 0 or less means no expiry, and a
 | `CAS` with an old token | `ErrCASConflict` |
 | `Flags` of an item this client stored | 0, since the client cannot set flags |
 | `Flags` of an item another client stored | the number that client set |
+| `Add` of a key that is already stored | `ErrNotStored`, and the stored value stays |
 <!-- end table -->
 
 [Compare-and-swap](/docs/memcached#compare-and-swap) shows the read, change and write loop.

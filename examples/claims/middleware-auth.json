@@ -621,18 +621,18 @@
   ]
  },
  {
-  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value, such as a struct that embeds `jwt.RegisteredClaims`. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
+  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims`. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
   "tests": [
-   "auth.TestTyped"
-  ],
-  "contradicted_by": "behaviour.TestDefectJWTIssuerWithClaimsStruct"
+   "auth.TestTyped",
+   "behaviour.TestJWTIssuerWithClaimsStruct"
+  ]
  },
  {
   "text": "A token from `https://auth.example` for `api` reaches the handler, which reads `Subject` and `Role`.",
   "tests": [
-   "auth.TestTyped"
-  ],
-  "contradicted_by": "behaviour.TestDefectJWTIssuerWithClaimsStruct"
+   "auth.TestTyped",
+   "behaviour.TestJWTIssuerWithClaimsStruct"
+  ]
  },
  {
   "text": "A token from another issuer or signed with another key is refused.",
@@ -666,5 +666,11 @@
    "file": "middleware/session/config.go",
    "line": "// ErrorHandler is called when a store operation fails. If nil, the error"
   }
+ },
+ {
+  "text": "With one of these options, a claims type that does not embed `jwt.RegisteredClaims` makes `jwt.New` panic at start-up.",
+  "tests": [
+   "auth.TestClaimsWithoutRegisteredPanics"
+  ]
  }
 ]
