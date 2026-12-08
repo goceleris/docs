@@ -54,6 +54,22 @@ func Guarded(s *celeris.Server) {
 
 // docs:end connect
 
+// Greeted sends a first event from OnConnect, before Handler runs.
+// docs:start greet
+func Greeted(s *celeris.Server, news *sse.Broker) {
+	s.GET("/live", sse.New(sse.Config{
+		OnConnect: func(c *celeris.Context, client *sse.Client) error {
+			return client.SendData("hello") // sent after the headers
+		},
+		Handler: func(client *sse.Client) {
+			defer news.Subscribe(client)()
+			<-client.Context().Done()
+		},
+	})).Async()
+}
+
+// docs:end greet
+
 // News fans one event out to every subscriber.
 // docs:start broker
 func News(s *celeris.Server) (publish func(string), broker *sse.Broker) {

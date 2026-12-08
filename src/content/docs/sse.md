@@ -57,7 +57,7 @@ An `Event` has these fields:
 | `MaxQueueDepth` | none | Queues up to this many events for each client. At 0 there is no queue. |
 | `OnSlowClient` | `ClientPolicyDrop` | Decides what happens when the queue is full. |
 | `ReplayStore` | none | Records events and replays them to a client that reconnects. |
-| `OnConnect` | none | Runs before the stream starts and can reject the client. |
+| `OnConnect` | none | Runs before the stream starts. It can reject the client, send to it or subscribe it. |
 | `OnDisconnect` | none | Runs after the stream ends. |
 | `Skip` | none | Passes the requests it returns `true` for to the next handler. |
 | `SkipPaths` | none | Passes these exact paths to the next handler. |
@@ -71,6 +71,19 @@ The response has `Content-Type: text/event-stream`, `Cache-Control: no-cache` an
 
 ```go file=sse/events.go region=connect
 ```
+
+## Sending before the stream starts
+
+`OnConnect` can also send to the client, or subscribe it to a `Broker`. Nothing reaches the connection before the response headers, which are written after `OnConnect` returns. What the client was given follows them, after the events replayed for a reconnecting browser:
+
+```go file=sse/events.go region=greet
+```
+
+Until the headers are written, the client counts as one that reads nothing, and nothing waits. A blocking `Send` holds up to 4 MiB and then returns `celeris.ErrWaitBeforeDetach`. With `MaxQueueDepth` the queue fills and `OnSlowClient` runs, but `ClientPolicyBlock` returns `celeris.ErrWaitBeforeDetach` instead of waiting.
+
+A `Broker` subscriber's queue fills the same way, and `OnSlowSubscriber` runs. `SendComment` holds up to 64 MiB, and the comment past that returns `celeris.ErrStreamRefused` and ends the stream.
+
+If `OnConnect` rejects the client, what it was given is dropped and the error is the response. A `HEAD` request drops it too.
 
 ## Many clients
 

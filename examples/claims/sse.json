@@ -162,5 +162,66 @@
    "file": "middleware/sse/doc.go",
    "line": "//     has no block policy, and [Broker.Publish] does not wait for a drain or a"
   }
+ },
+ {
+  "text": "`OnConnect` can also send to the client, or subscribe it to a `Broker`.",
+  "tests": [
+   "sse.TestGreeted"
+  ],
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t// The Client can be written to from OnConnect, and subscribed to a [Broker]"
+  }
+ },
+ {
+  "text": "Nothing reaches the connection before the response headers, which are written after `OnConnect` returns.",
+  "tests": [
+   "sse.TestGreeted"
+  ]
+ },
+ {
+  "text": "What the client was given follows them, after the events replayed for a reconnecting browser:",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t// retry line and the events replayed for Last-Event-ID, then what direct"
+  }
+ },
+ {
+  "text": "Until the headers are written, the client counts as one that reads nothing, and nothing waits. A blocking `Send` holds up to 4 MiB and then returns `celeris.ErrWaitBeforeDetach`.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "With `MaxQueueDepth` the queue fills and `OnSlowClient` runs, but `ClientPolicyBlock` returns `celeris.ErrWaitBeforeDetach` instead of waiting.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "A `Broker` subscriber's queue fills the same way, and `OnSlowSubscriber` runs.",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t//   - a [Broker]'s events: the subscriber's drain waits for the start, so"
+  }
+ },
+ {
+  "text": "`SendComment` holds up to 64 MiB, and the comment past that returns `celeris.ErrStreamRefused` and ends the stream.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "If `OnConnect` rejects the client, what it was given is dropped and the error is the response.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "A `HEAD` request drops it too.",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t// Handler does not run). A HEAD response has no body: what was held is"
+  }
  }
 ]

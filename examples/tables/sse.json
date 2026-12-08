@@ -123,7 +123,7 @@
       },
       {
         "name": "OnConnect",
-        "text": "Runs before the stream starts and can reject the client."
+        "text": "Runs before the stream starts. It can reject the client, send to it or subscribe it."
       },
       {
         "name": "OnDisconnect",
