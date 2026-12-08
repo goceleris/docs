@@ -93,5 +93,64 @@
    "file": "middleware/sse/config.go",
    "line": "// ClientPolicyClose cancels the client's context, causing the\n\t// handler goroutine to exit. Send returns [ErrClientClosed]."
   }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with 64 MiB unsent is cut.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     producer writes is cut at 64 MiB unsent. A Send made before the stream"
+  }
+ },
+ {
+  "text": "`Send` without a queue paces itself: while more than 4 MiB are unsent, it waits until the client has read them down to 1 MiB. So a slow client gets every event, as here:",
+  "tests": [
+   "sse.TestPacedSlowClient"
+  ],
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     waits, before it takes an event, while more than 4 MiB of the response"
+  }
+ },
+ {
+  "text": "With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     MaxQueueDepth and OnSlowClient set the drain goroutine waits the same"
+  }
+ },
+ {
+  "text": "Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     producer writes is cut at 64 MiB unsent. A Send made before the stream"
+  }
+ },
+ {
+  "text": "A `Broker` never waits: a subscriber that falls 64 MiB behind is cut and removed.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     [Broker.Publish] never waits for a subscriber."
+  }
+ },
+ {
+  "text": "A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     when [Client.Context] is done (the client left, the handler returned,"
+  }
+ },
+ {
+  "text": "Nothing waits on an event loop.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     thread (a handler the engine runs inline, on another route) nothing"
+  }
+ },
+ {
+  "text": "On `Std` the write itself waits for the client, and the middleware does not pace.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//   - std: a write blocks in the kernel until the client has read, so"
+  }
  }
 ]

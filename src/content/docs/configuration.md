@@ -132,7 +132,9 @@ The largest header block, applied by the `Std` engine only. The native engines c
 
 Type `int`.
 
-The most connections the server keeps open at once, across all its loops. At the limit a new connection waits in the accept queue of the kernel. Zero means no limit.
+The most connections the server keeps open at once, across all its loops and, on the adaptive engine, both of its engines. At the limit a new connection waits in the accept queue of the kernel. Zero means no limit.
+
+An HTTP connection counts once, however many requests it carries, and a WebSocket or SSE connection for its whole life. With the limit close to the open connections and connections opening and closing all the time, new-connection throughput on io_uring is about 5 % lower.
 
 ### `MaxConcurrentStreams`
 

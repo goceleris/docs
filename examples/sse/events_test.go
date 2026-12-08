@@ -268,3 +268,32 @@ func TestSend(t *testing.T) {
 		}
 	})
 }
+
+// "Send without a queue paces itself, so a slow client gets every event (96 MiB)."
+func TestPacedSlowClient(t *testing.T) {
+	const n = 96
+	event := strings.Repeat("x", 1<<20-8)
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { events.Feed(s, event, n) })
+		res, err := h1().Get("http://" + addr + "/feed")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		r := bufio.NewReaderSize(res.Body, 64<<10)
+		got := 0
+		for {
+			line, err := r.ReadString('\n')
+			if strings.HasPrefix(line, "data: ") {
+				got++
+			}
+			if err != nil || got == n {
+				break
+			}
+			time.Sleep(30 * time.Millisecond) // a slow reader: about 3 s for all of it
+		}
+		if got != n {
+			t.Errorf("%d of %d events", got, n)
+		}
+	})
+}

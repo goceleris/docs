@@ -92,3 +92,19 @@ func Resume(s *celeris.Server, updates func(context.Context) <-chan string) {
 }
 
 // docs:end replay
+
+// Feed sends n events of size bytes to a client that may read slowly.
+// docs:start paced
+func Feed(s *celeris.Server, event string, n int) {
+	s.GET("/feed", sse.New(sse.Config{
+		Handler: func(client *sse.Client) {
+			for range n {
+				if client.SendData(event) != nil {
+					return // the client left, or the stream ended
+				}
+			}
+		},
+	})).Async()
+}
+
+// docs:end paced

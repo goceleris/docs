@@ -129,5 +129,18 @@
    "file": "server.go",
    "line": "// In both cases, the caller must not Accept on or close the supplied"
   }
+ },
+ {
+  "text": "`ResumeAccept` returns before the workers listen again, so a connection made at that moment can be refused.",
+  "pin": {
+   "file": "server.go",
+   "line": "// It wakes the engine's workers and returns; each worker binds its listen"
+  }
+ },
+ {
+  "text": "A client that retries gets through.",
+  "tests": [
+   "shutdown.TestPauseAccept"
+  ]
  }
 ]

@@ -34,6 +34,8 @@ A running server can also be stopped from any goroutine:
 ```go file=shutdown/shutdown.go region=pause
 ```
 
+`ResumeAccept` returns before the workers listen again, so a connection made at that moment can be refused. A client that retries gets through.
+
 A connection made during the pause is not served. A client that connected before the pause and has not sent its request yet is still served. To allow for it, `PauseAccept` blocks for about 1.5 seconds on the native engines. [`DisableDeferAccept`](/docs/configuration#disabledeferaccept) removes that wait.
 
 The `Std` engine cannot pause, and returns `ErrAcceptControlNotSupported`.

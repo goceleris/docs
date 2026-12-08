@@ -200,6 +200,18 @@ func TestPauseAccept(t *testing.T) {
 		if err != nil || !reloaded {
 			t.Fatalf("Rotate: %v", err)
 		}
+		// ResumeAccept returns before the workers listen again: retry briefly.
+		for i := 0; ; i++ {
+			c, err := net.DialTimeout("tcp", addr, time.Second)
+			if err == nil {
+				_ = c.Close()
+				break
+			}
+			if i == 50 {
+				t.Fatalf("not listening 1 s after ResumeAccept: %v", err)
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
 		if got := harness.Do(t, addr, "GET", "/"); got.Status != 204 {
 			t.Errorf("after ResumeAccept: %d", got.Status)
 		}

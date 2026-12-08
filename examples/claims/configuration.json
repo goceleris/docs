@@ -256,10 +256,14 @@
   }
  },
  {
-  "text": "The most connections the server keeps open at once, across all its loops.",
+  "text": "The most connections the server keeps open at once, across all its loops and, on the adaptive engine, both of its engines.",
   "tests": [
    "behaviour.TestMaxConnsIsEnforced"
-  ]
+  ],
+  "pin": {
+   "file": "config.go",
+   "line": "\t// once, across all of its loops and, on the adaptive engine, across both of"
+  }
  },
  {
   "text": "At the limit a new connection waits in the accept queue of the kernel.",
@@ -463,7 +467,7 @@
   "text": "It must be fast, because on the native engines it runs on the event loop.",
   "pin": {
    "file": "config.go",
-   "line": "Must be fast \u2014 blocks the event loop"
+   "line": "Must be fast — blocks the event loop"
   }
  },
  {
@@ -477,6 +481,20 @@
   "pin": {
    "file": "config.go",
    "line": "The same contract as [Config.OnConnect]"
+  }
+ },
+ {
+  "text": "An HTTP connection counts once, however many requests it carries, and a WebSocket or SSE connection for its whole life.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// An HTTP/1 or HTTP/2 connection counts once, however many requests or"
+  }
+ },
+ {
+  "text": "With the limit close to the open connections and connections opening and closing all the time, new-connection throughput on io_uring is about 5 % lower.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// With MaxConns set close to the number of open connections and connections"
   }
  }
 ]

@@ -105,5 +105,14 @@ The store records what a client's `Send` sends and gives each event its ID, repl
 
 `MaxQueueDepth` puts a queue in front of each client, and `OnSlowClient` decides what happens when it is full: `ClientPolicyDrop` drops the event, `ClientPolicyClose` ends the stream and `ClientPolicyBlock` waits.
 
+On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with 64 MiB unsent is cut. `Send` without a queue paces itself: while more than 4 MiB are unsent, it waits until the client has read them down to 1 MiB. So a slow client gets every event, as here:
+
+```go file=sse/events.go region=paced
+```
+
+With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB. A `Broker` never waits: a subscriber that falls 64 MiB behind is cut and removed.
+
+A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down. Nothing waits on an event loop. On `Std` the write itself waits for the client, and the middleware does not pace.
+
 A client that stays connected and reads nothing is not noticed until the kernel's send buffer for its connection is full. `WriteTimeout` then ends the stream. For a stream with few events that can take hours, so return from `Handler` after a maximum age.
 

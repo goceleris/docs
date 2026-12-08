@@ -188,9 +188,9 @@ try {
 			"test linux",
 			"docker",
 			[
-				"run", "--rm", "--security-opt", "seccomp=unconfined", "--network", services.network,
+				"run", "--rm", "--memory", "3g", "--cpus", "4", "--security-opt", "seccomp=unconfined", "--network", services.network,
 				...Object.entries(services.container).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
-				"-v", `${ROOT}:/repo:ro`, "-v", `${modcache}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", ...goTest,
+				"-v", `${ROOT}:/repo:ro`, "-v", `${modcache}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", ...goTest.map((a) => (a === "-p=1" ? "-p=4" : a)),
 			],
 			true,
 		);
@@ -209,7 +209,7 @@ try {
 		test(
 			`container ${name}`,
 			"docker",
-			["run", "--rm", ...flags, "-e", `DOCS_CONTAINER=${name}`, "-v", `${ROOT}:/repo:ro`, "-v", `${mod}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", "test", "-count=1", "-json", "./container/"],
+			["run", "--rm", "--memory", "3g", ...(name === "cpus" ? [] : ["--cpus", "4"]), ...flags, "-e", `DOCS_CONTAINER=${name}`, "-v", `${ROOT}:/repo:ro`, "-v", `${mod}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", "test", "-count=1", "-json", "./container/"],
 			true,
 		);
 	}
