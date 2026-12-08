@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"net/netip"
 	"time"
 
 	"github.com/goceleris/celeris/driver/postgres"
@@ -70,17 +71,34 @@ func readTags(
 
 // docs:start cast
 
-func readAddress(
+func readLocation(
 	ctx context.Context, pool *postgres.Pool, id int,
 ) (string, error) {
-	var address string // address is an inet column
+	var location string // location is a point column
 	err := pool.QueryRow(ctx,
-		"SELECT address::text FROM orders WHERE id = $1", id,
-	).Scan(&address)
-	return address, err
+		"SELECT location::text FROM orders WHERE id = $1", id,
+	).Scan(&location)
+	return location, err
 }
 
 // docs:end cast
+
+// docs:start network
+
+func readAddress(
+	ctx context.Context, pool *postgres.Pool, id int,
+) (netip.Addr, error) {
+	var text string // address is an inet column: "10.0.0.7"
+	err := pool.QueryRow(ctx,
+		"SELECT address FROM orders WHERE id = $1", id,
+	).Scan(&text)
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	return netip.ParseAddr(text)
+}
+
+// docs:end network
 
 // docs:start args
 
@@ -88,13 +106,15 @@ func addOrder(
 	ctx context.Context, pool *postgres.Pool, id int, total string,
 ) error {
 	_, err := pool.ExecContext(ctx,
-		`INSERT INTO orders (id, total, created, tags, address, note)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
+		`INSERT INTO orders
+		 (id, total, created, tags, address, location, note)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		id,
 		total,         // numeric, from its decimal text
 		time.Now(),    // timestamptz
 		"{new,paid}",  // text[], as a PostgreSQL array literal
 		"10.0.0.7/32", // inet, from its text form
+		"(2,3)",       // point
 		nil,           // NULL
 	)
 	return err
@@ -104,9 +124,10 @@ func addOrder(
 
 // The functions above, for the tests.
 var (
-	ReadOrder   = readOrder
-	ReadNote    = readNote
-	ReadTags    = readTags
-	ReadAddress = readAddress
-	AddOrder    = addOrder
+	ReadOrder    = readOrder
+	ReadNote     = readNote
+	ReadTags     = readTags
+	ReadAddress  = readAddress
+	ReadLocation = readLocation
+	AddOrder     = addOrder
 )

@@ -28,11 +28,12 @@ The table gives the type in `any` and the other destinations that work:
 | `int8` | `int64` | `*int64`, `*int`, `*string` |
 | `float4` | `float64` | `*float32`, `*float64` |
 | `float8` | `float64` | `*float64` |
-| `numeric`, `uuid` | `string` | `*string` |
+| `numeric`, `uuid`, `time`, `timetz`, `interval`, `inet`, `cidr`, `macaddr`, `macaddr8` | `string` | `*string` |
 | `text`, `varchar(n)` | `string` | `*string`, `*[]byte` |
 | `char(n)`, `name`, `json`, an `enum` | `[]byte` | `*string`, `*[]byte` |
 | `bytea` | `[]byte` | `*[]byte` |
 | `date`, `timestamp`, `timestamptz` | `time.Time` | `*time.Time` |
+| `oid` | `int64` | `*string` |
 <!-- end table -->
 
 A `jsonb` column reads into a `string` as JSON text, and into `any` as the same text in a `[]byte`. A `char(n)` value keeps its padding spaces. Dates and timestamps come back in UTC.
@@ -48,9 +49,26 @@ Both work through `database/sql` too, and a NULL `bytea` leaves a `[]byte` nil.
 
 A `numeric` scans into `*float64` through `database/sql` and is an error on `Pool`.
 
-On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data, where `database/sql` gives the text. So the table leaves `*[]byte` out for those types. Read the value through a typed destination or a `string`, and an array through `any`.
+On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb`, array, time or network column then gives binary data, where `database/sql` gives the text. So the table leaves `*[]byte` out for those types. Read the value through a typed destination or a `string`, and an array through `any`.
 
-A built-in type without a decoder, such as `time`, `interval`, `inet` or `oid`, comes back as the server's text in a `*string`, a `*[]byte` and an `any`. A query with arguments is cached by default, and the cached query asks for text.
+A built-in type without a decoder, such as `point` or `money`, comes back as the server's text in a `*string`, a `*[]byte` and an `any`. A query with arguments is cached by default, and the cached query asks for text.
+
+## Time, interval and network types
+
+`time`, `timetz`, `interval`, `inet`, `cidr`, `macaddr`, `macaddr8` and `oid` read as the text PostgreSQL prints for them. A `*string` gets that text through both APIs, and `any` holds it as a `string`, or an `oid` as an `int64`.
+
+A query without arguments gives the same value as a query with them. A `sql.Scanner` of your own on `Pool` gets that value too, not the bytes the server sent.
+
+These types do not read into a Go time or duration. Scan them into a `string`, and parse an address from it:
+
+```go file=postgrestypes/types.go region=network
+```
+
+An `inet` prints without `/32` or `/128`, as PostgreSQL's output does, so a host address parses with `netip.ParseAddr`. Use `netip.ParsePrefix` when the text has a `/`.
+
+Through `database/sql`, a `*net.HardwareAddr`, `*net.IP` or `*netip.Addr` destination is an error. Scan a `macaddr` into a `string` and parse it with `net.ParseMAC`.
+
+An `interval` read on a query with arguments is in the `postgres` style, whatever the session's `IntervalStyle`. On a query without arguments it is the server's own text, which follows `IntervalStyle`. So under `IntervalStyle=iso_8601`, `'1 day 2 hours'::interval` reads `1 day 02:00:00` with arguments and `P1DT2H` without. Under the default style the two are the same.
 
 ## Arrays
 
@@ -71,7 +89,7 @@ A query without arguments gives the PostgreSQL literal instead, such as `{1,NULL
 
 <!-- table: undecoded -->
 
-The driver has no decoder for `time`, `timetz`, `interval`, `numeric[]`, `date[]`, `timestamptz[]`, `inet`, `cidr`, `macaddr`, `oid` and an array of an `enum`.
+The driver has no decoder for `numeric[]`, `date[]`, `timestamptz[]` and an array of an `enum`.
 
 <!-- end table -->
 

@@ -180,11 +180,12 @@
   ]
  },
  {
-  "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb` or array column then gives binary data, where `database/sql` gives the text.",
+  "text": "On `Pool`, a `*[]byte` gets the bytes as the server sent them. On a query with arguments, an integer, `numeric`, `uuid`, `jsonb`, array, time or network column then gives binary data, where `database/sql` gives the text.",
   "tests": [
    "postgrestypes.TestPoolBytesAreTheWireBytes",
    "postgrestypes.TestJSONB",
-   "drivermatrix.TestMatrix"
+   "drivermatrix.TestMatrix",
+   "postgrestypes.TestDecodedToText"
   ]
  },
  {
@@ -240,9 +241,62 @@
   ]
  },
  {
-  "text": "A built-in type without a decoder, such as `time`, `interval`, `inet` or `oid`, comes back as the server's text in a `*string`, a `*[]byte` and an `any`. A query with arguments is cached by default, and the cached query asks for text.",
+  "text": "A built-in type without a decoder, such as `point` or `money`, comes back as the server's text in a `*string`, a `*[]byte` and an `any`. A query with arguments is cached by default, and the cached query asks for text.",
   "tests": [
    "postgrestypes.TestNoDecoderCached"
+  ]
+ },
+ {
+  "text": "`time`, `timetz`, `interval`, `inet`, `cidr`, `macaddr`, `macaddr8` and `oid` read as the text PostgreSQL prints for them. A `*string` gets that text through both APIs, and `any` holds it as a `string`, or an `oid` as an `int64`.",
+  "tests": [
+   "postgrestypes.TestDecodedToText"
+  ]
+ },
+ {
+  "text": "A query without arguments gives the same value as a query with them. A `sql.Scanner` of your own on `Pool` gets that value too, not the bytes the server sent.",
+  "tests": [
+   "postgrestypes.TestDecodedToText"
+  ]
+ },
+ {
+  "text": "These types do not read into a Go time or duration. Scan them into a `string`, and parse an address from it:",
+  "tests": [
+   "postgrestypes.TestExamples"
+  ],
+  "pin": {
+   "file": "driver/postgres/doc_limits.go",
+   "line": "// is not decoded to a Go time or duration: scan it into a string, or cast it"
+  }
+ },
+ {
+  "text": "An `inet` prints without `/32` or `/128`, as PostgreSQL's output does, so a host address parses with `netip.ParseAddr`.",
+  "tests": [
+   "postgrestypes.TestDecodedToText",
+   "postgrestypes.TestExamples"
+  ]
+ },
+ {
+  "text": "Use `netip.ParsePrefix` when the text has a `/`.",
+  "tests": [
+   "postgrestypes.TestMACThroughDatabaseSQL"
+  ]
+ },
+ {
+  "text": "Through `database/sql`, a `*net.HardwareAddr`, `*net.IP` or `*netip.Addr` destination is an error. Scan a `macaddr` into a `string` and parse it with `net.ParseMAC`.",
+  "tests": [
+   "postgrestypes.TestMACThroughDatabaseSQL"
+  ]
+ },
+ {
+  "text": "An `interval` read on a query with arguments is in the `postgres` style, whatever the session's `IntervalStyle`. On a query without arguments it is the server's own text, which follows `IntervalStyle`.",
+  "tests": [
+   "postgrestypes.TestIntervalStyle"
+  ]
+ },
+ {
+  "text": "So under `IntervalStyle=iso_8601`, `'1 day 2 hours'::interval` reads `1 day 02:00:00` with arguments and `P1DT2H` without. Under the default style the two are the same.",
+  "tests": [
+   "postgrestypes.TestIntervalStyle"
   ]
  }
 ]

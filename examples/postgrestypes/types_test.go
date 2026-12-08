@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
+	"net"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -98,7 +100,7 @@ func TestExamples(t *testing.T) {
 	for _, q := range []string{
 		"DROP TABLE IF EXISTS orders",
 		`CREATE TABLE orders (id int PRIMARY KEY, total numeric, created timestamptz,
-			tags text[], address inet, note text)`,
+			tags text[], address inet, location point, note text)`,
 	} {
 		if _, err := pool.ExecContext(ctx, q); err != nil {
 			t.Fatal(err)
@@ -118,8 +120,11 @@ func TestExamples(t *testing.T) {
 	if err != nil || note != nil || !created.Valid {
 		t.Errorf("note %v, created %+v, %v", note, created, err)
 	}
-	if address, err := ex.ReadAddress(ctx, pool, 1); err != nil || address != "10.0.0.7/32" {
-		t.Errorf("address %q, %v", address, err)
+	if address, err := ex.ReadAddress(ctx, pool, 1); err != nil || address != netip.MustParseAddr("10.0.0.7") {
+		t.Errorf("address %v, %v", address, err)
+	}
+	if location, err := ex.ReadLocation(ctx, pool, 1); err != nil || location != "(2,3)" {
+		t.Errorf("location %q, %v", location, err)
 	}
 }
 
@@ -178,10 +183,10 @@ func TestPoolBytesAreTheWireBytes(t *testing.T) {
 // "A type without a decoder comes back as the server's text on a query with
 // arguments, because such a query is cached by default."
 func TestNoDecoderCached(t *testing.T) {
-	const column = "'10.0.0.1/24'::inet"
+	const column = "'(1,2)'::point"
 	for _, dest := range []func() any{str, bytes, anyv} {
 		for api, r := range scan(t, column, true, dest) {
-			if r.err != nil || !strings.Contains(r.text(), "10.0.0.1/24") {
+			if r.err != nil || !strings.Contains(r.text(), "(1,2)") {
 				t.Errorf("%s: %q, %v: want the text", api, r.text(), r.err)
 			}
 		}
@@ -191,10 +196,10 @@ func TestNoDecoderCached(t *testing.T) {
 // The table of what a column without a decoder gives with
 // auto_cache_statements=false, with query arguments and without.
 func TestNoDecoder(t *testing.T) {
-	const column = "'10.0.0.1/24'::inet"
+	const column = "'(1,2)'::point"
 	const uncached = "auto_cache_statements=false"
 	for api, r := range scanWith(t, uncached, column, false, str) {
-		if r.err != nil || r.text() != "10.0.0.1/24" {
+		if r.err != nil || r.text() != "(1,2)" {
 			t.Errorf("%s without arguments: %q, %v", api, r.text(), r.err)
 		}
 	}
@@ -202,12 +207,12 @@ func TestNoDecoder(t *testing.T) {
 	if r := got["pool"]; r.err == nil || !strings.Contains(r.err.Error(), "::text") {
 		t.Errorf("pool into a string: %q, %v", r.text(), r.err)
 	}
-	if r := got["sql"]; r.err != nil || r.text() == "10.0.0.1/24" || r.text() == "" {
+	if r := got["sql"]; r.err != nil || r.text() == "(1,2)" || r.text() == "" {
 		t.Errorf("database/sql into a string: %q, %v", r.text(), r.err)
 	}
 	for _, dest := range []func() any{bytes, anyv} {
 		for api, r := range scanWith(t, uncached, column, true, dest) {
-			if r.err != nil || strings.Contains(r.text(), "10.0.0.1") {
+			if r.err != nil || strings.Contains(r.text(), "(1,2)") {
 				t.Errorf("%s: %q, %v: want the binary form", api, r.text(), r.err)
 			}
 		}
@@ -354,5 +359,143 @@ func TestPoolTellsNullApart(t *testing.T) {
 				t.Errorf("database/sql %s: %v %v", value, pointer, err)
 			}
 		}
+	}
+}
+
+// scanner is a sql.Scanner of one's own; it keeps what the driver hands it.
+type scanner struct{ got any }
+
+func (s *scanner) Scan(v any) error { s.got = v; return nil }
+
+// "time, timetz, interval, inet, cidr, macaddr, macaddr8 and oid read as the
+// text PostgreSQL prints": a *string gets the text through both APIs, any
+// holds a string (an int64 for an oid), with arguments and without, and a
+// Scanner of one's own on Pool gets the same value. On Pool a *[]byte keeps
+// the wire bytes on a query with arguments.
+func TestDecodedToText(t *testing.T) {
+	pool, db := open(t) // one of each: a pool per case runs the server out of connections
+	scan := func(expression string, withArgument bool, dest func() any) map[string]result {
+		query, args := "SELECT "+expression, []any(nil)
+		if withArgument {
+			query, args = query+" WHERE $1::int = 1", []any{1}
+		}
+		out := map[string]result{}
+		d := dest()
+		err := pool.QueryRow(ctx, query, args...).Scan(d)
+		out["pool"] = result{d, err}
+		d = dest()
+		err = db.QueryRowContext(ctx, query, args...).Scan(d)
+		out["sql"] = result{d, err}
+		return out
+	}
+	for _, c := range []struct{ expression, text string }{
+		{"'04:05:06'::time", "04:05:06"},
+		{"'04:05:06+02'::timetz", "04:05:06+02"},
+		{"'1 day 2 hours'::interval", "1 day 02:00:00"},
+		{"'10.0.0.7/32'::inet", "10.0.0.7"},
+		{"'10.0.0.0/24'::cidr", "10.0.0.0/24"},
+		{"'08:00:2b:01:02:03'::macaddr", "08:00:2b:01:02:03"},
+		{"'08:00:2b:01:02:03:04:05'::macaddr8", "08:00:2b:01:02:03:04:05"},
+		{"42::oid", "42"},
+	} {
+		var want any = c.text
+		if c.text == "42" {
+			want = int64(42)
+		}
+		for _, withArgument := range []bool{true, false} {
+			for api, r := range scan(c.expression, withArgument, str) {
+				if r.err != nil || r.text() != c.text {
+					t.Errorf("%s %s args=%v into a string: %q, %v", c.expression, api, withArgument, r.text(), r.err)
+				}
+			}
+			for api, r := range scan(c.expression, withArgument, anyv) {
+				if r.err != nil || *r.dest.(*any) != want {
+					t.Errorf("%s %s args=%v into any: %s, %v", c.expression, api, withArgument, r.text(), r.err)
+				}
+			}
+			r := scan(c.expression, withArgument, func() any { return new(scanner) })["pool"]
+			if r.err != nil || r.dest.(*scanner).got != want {
+				t.Errorf("%s pool args=%v into a Scanner: %#v, %v", c.expression, withArgument, r.dest.(*scanner).got, r.err)
+			}
+		}
+		if c.text != "42" {
+			r := scan(c.expression, true, bytes)["pool"]
+			if r.err != nil || r.text() == c.text {
+				t.Errorf("%s pool into []byte: %q, %v: want the wire bytes", c.expression, r.text(), r.err)
+			}
+		}
+	}
+}
+
+// "An interval read on a query with arguments is in the postgres style,
+// whatever the session's IntervalStyle. On a query without arguments it is
+// the server's own text, which follows IntervalStyle."
+func TestIntervalStyle(t *testing.T) {
+	dsn := harness.Service(t, "DOCS_POSTGRES")
+	pool, err := postgres.Open(dsn, postgres.WithMaxOpen(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = pool.Close() })
+	db, err := sql.Open("celeris-postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	db.SetMaxOpenConns(1)
+	for _, style := range []struct{ name, without string }{
+		{"iso_8601", "P1DT2H"},
+		{"postgres", "1 day 02:00:00"},
+	} {
+		if _, err := pool.ExecContext(ctx, "SET IntervalStyle = "+style.name); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.ExecContext(ctx, "SET IntervalStyle = "+style.name); err != nil {
+			t.Fatal(err)
+		}
+		for _, withArgument := range []bool{true, false} {
+			query, args := "SELECT '1 day 2 hours'::interval", []any(nil)
+			want := style.without
+			if withArgument {
+				query, args, want = query+" WHERE $1::int = 1", []any{1}, "1 day 02:00:00"
+			}
+			var a, b string
+			errA := pool.QueryRow(ctx, query, args...).Scan(&a)
+			errB := db.QueryRowContext(ctx, query, args...).Scan(&b)
+			if errA != nil || errB != nil || a != want || b != want {
+				t.Errorf("%s args=%v: pool %q %v, database/sql %q %v, want %q", style.name, withArgument, a, errA, b, errB, want)
+			}
+		}
+	}
+}
+
+// "Through database/sql, scan a macaddr into a string and parse it with
+// net.ParseMAC: a *net.HardwareAddr, a *net.IP or a *netip.Addr is an error."
+func TestMACThroughDatabaseSQL(t *testing.T) {
+	_, db := open(t)
+	for _, withArgument := range []bool{true, false} {
+		query, args := "SELECT '08:00:2b:01:02:03'::macaddr", []any(nil)
+		if withArgument {
+			query, args = query+" WHERE $1::int = 1", []any{1}
+		}
+		var s string
+		if err := db.QueryRowContext(ctx, query, args...).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		if hw, err := net.ParseMAC(s); err != nil || hw.String() != "08:00:2b:01:02:03" {
+			t.Errorf("args=%v: %v %v", withArgument, hw, err)
+		}
+		for _, dest := range []any{new(net.HardwareAddr), new(net.IP), new(netip.Addr)} {
+			if err := db.QueryRowContext(ctx, query, args...).Scan(dest); err == nil {
+				t.Errorf("args=%v: %T took the column", withArgument, dest)
+			}
+		}
+	}
+	var s string
+	if err := db.QueryRowContext(ctx, "SELECT '10.0.0.0/24'::inet WHERE $1::int = 1", 1).Scan(&s); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := netip.ParsePrefix(s); err != nil || p.String() != "10.0.0.0/24" {
+		t.Errorf("inet with a mask: %q %v %v", s, p, err)
 	}
 }

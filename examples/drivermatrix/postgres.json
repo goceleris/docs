@@ -1,5 +1,5 @@
 {
-  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional aba9b4a20f6e",
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional 73af5ce1e6a3",
   "command": "go test -count=1 -tags 'postgres pgrtbugs' -run '^(TestDocsDump|TestRoundTripTypes|TestRoundTripArgs)$' -json ./test/conformance/postgres/",
   "sections": [
     {
@@ -219,79 +219,27 @@
         {
           "id": "time",
           "label": "time",
-          "returns": "`[]byte` (text form)",
-          "works": [],
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
           "null": [
             "*sql.NullString"
-          ],
-          "fails": [
-            {
-              "dest": "any",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3P",
-              "scope": [
-                "pool/nocache"
-              ]
-            },
-            {
-              "dest": "*[]byte",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            }
           ]
         },
         {
           "id": "timetz",
           "label": "timetz",
-          "returns": "`[]byte` (text form)",
-          "works": [],
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
           "null": [
             "*sql.NullString"
-          ],
-          "fails": [
-            {
-              "dest": "any",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3P",
-              "scope": [
-                "pool/nocache"
-              ]
-            },
-            {
-              "dest": "*[]byte",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            }
           ]
         },
         {
@@ -333,40 +281,14 @@
         {
           "id": "interval",
           "label": "interval",
-          "returns": "`[]byte` (text form)",
-          "works": [],
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
           "null": [
             "*sql.NullString"
-          ],
-          "fails": [
-            {
-              "dest": "any",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3P",
-              "scope": [
-                "pool/nocache"
-              ]
-            },
-            {
-              "dest": "*[]byte",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            }
           ]
         },
         {
@@ -882,157 +804,66 @@
         {
           "id": "inet",
           "label": "inet",
-          "returns": "`[]byte` (text form)",
-          "works": [],
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
           "null": [
             "*sql.NullString"
-          ],
-          "fails": [
-            {
-              "dest": "any",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3P",
-              "scope": [
-                "pool/nocache"
-              ]
-            },
-            {
-              "dest": "*[]byte",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            }
           ]
         },
         {
           "id": "cidr",
           "label": "cidr",
-          "returns": "`[]byte` (text form)",
-          "works": [],
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
           "null": [
             "*sql.NullString"
-          ],
-          "fails": [
-            {
-              "dest": "any",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3P",
-              "scope": [
-                "pool/nocache"
-              ]
-            },
-            {
-              "dest": "*[]byte",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            }
           ]
         },
         {
           "id": "macaddr",
           "label": "macaddr",
-          "returns": "`[]byte` (text form)",
-          "works": [],
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
           "null": [
             "*sql.NullString"
+          ]
+        },
+        {
+          "id": "macaddr8",
+          "label": "macaddr8",
+          "returns": "`string`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
           ],
-          "fails": [
-            {
-              "dest": "any",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3P",
-              "scope": [
-                "pool/nocache"
-              ]
-            },
-            {
-              "dest": "*[]byte",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            }
+          "null": [
+            "*sql.NullString"
           ]
         },
         {
           "id": "oid",
           "label": "oid",
-          "returns": "`[]byte` (text form)",
-          "works": [],
+          "returns": "`int64`",
+          "works": [
+            "any",
+            "*string",
+            "*[]byte"
+          ],
           "null": [
             "*sql.NullString"
-          ],
-          "fails": [
-            {
-              "dest": "any",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            },
-            {
-              "dest": "*string",
-              "gap": "B3P",
-              "scope": [
-                "pool/nocache"
-              ]
-            },
-            {
-              "dest": "*[]byte",
-              "gap": "B3",
-              "scope": [
-                "sql/nocache"
-              ]
-            }
           ]
         },
         {
