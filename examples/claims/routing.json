@@ -240,5 +240,12 @@
   "tests": [
    "routing.TestMorePanics"
   ]
+ },
+ {
+  "text": "A `GET` route that streams from a goroutine after `Detach` must check `c.Method() == \"HEAD\"` and return after `WriteHeader`, because a `HEAD` response ends at its headers.",
+  "pin": {
+   "file": "server.go",
+   "line": "// c.Method() == \"HEAD\" and return after WriteHeader, as the SSE middleware"
+  }
  }
 ]

@@ -320,3 +320,41 @@ func TestLateWriteEnded(t *testing.T) {
 		t.Logf("%s: the late write returned %v", e, err)
 	})
 }
+
+// "Before Detach nothing is sent, so on the Linux engines over HTTP/1.1 a stream
+// that writes more than 64 MiB without Detach is refused at the mark."
+func TestOverCapWithoutDetach(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		result := make(chan error, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				chunk := make([]byte, 1<<20)
+				var err error
+				for range 70 {
+					if _, err = sw.Write(chunk); err != nil {
+						break
+					}
+				}
+				result <- err
+				return nil
+			})
+		})
+		go func() {
+			if res, err := http.Get("http://" + addr + "/"); err == nil {
+				_, _ = io.Copy(io.Discard, res.Body)
+				_ = res.Body.Close()
+			}
+		}()
+		err := <-result
+		if e == celeris.Std {
+			if err != nil {
+				t.Errorf("std: %v", err)
+			}
+			return
+		}
+		if !errors.Is(err, celeris.ErrStreamRefused) {
+			t.Errorf("a 70 MiB stream without Detach: %v", err)
+		}
+	})
+}

@@ -196,5 +196,11 @@
    "file": "context_response.go",
    "line": "// On epoll, io_uring and Adaptive over HTTP/1, start the goroutines that write"
   }
+ },
+ {
+  "text": "Before `Detach` nothing is sent, so a stream that writes 64 MiB without `Detach` is refused there: `Write` returns `ErrStreamRefused` and the connection closes.",
+  "tests": [
+   "streaming.TestOverCapWithoutDetach"
+  ]
  }
 ]

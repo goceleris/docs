@@ -53,6 +53,8 @@ On the Linux engines `Write` queues the bytes and returns, so a handler can prod
 
 With the wait, a client that reads slowly gets all 96 MiB, on every engine. On `Std` the write itself waits for the kernel, so `Unsent` is 0 and `WaitDrain` returns at once.
 
+Before `Detach` nothing is sent, so a stream that writes 64 MiB without `Detach` is refused there: `Write` returns `ErrStreamRefused` and the connection closes.
+
 `WaitDrain` waits only on a goroutine. Called before `Detach` on a Linux engine, it returns `ErrWaitBeforeDetach` at once, and on an event loop `ErrWaitOnLoop`. A wait ends when the client has caught up, when the connection ends or when the context is done. A client that takes nothing for `WriteTimeout`, 60 seconds by default, is disconnected, which ends the wait too.
 
 ## Sending an io.Reader

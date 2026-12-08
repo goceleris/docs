@@ -118,7 +118,7 @@ Middleware added with `Server.Use` runs for unmatched requests. Group and route 
 
 ## HEAD and OPTIONS are answered for you
 
-A `HEAD` request runs the `GET` route and gets the headers without the body. An `OPTIONS` request gets 200 and an `Allow` header that lists the path's methods. A route you register for either method is used instead.
+A `HEAD` request runs the `GET` route and gets the headers without the body. An `OPTIONS` request gets 200 and an `Allow` header that lists the path's methods. A route you register for either method is used instead. A `GET` route that streams from a goroutine after `Detach` must check `c.Method() == "HEAD"` and return after `WriteHeader`, because a `HEAD` response ends at its headers.
 
 Two fields turn the automatic answers off, and the request then gets 405:
 

@@ -93,6 +93,8 @@ Type `time.Duration`. Default `60s`.
 
 Bounds writing the response. A detached stream, such as server-sent events, is not cut by it as a whole.
 
+A response that closes the connection is cut once the client has taken nothing for `WriteTimeout`, or 5 seconds when that is longer on io_uring. A client that reads steadily, however slowly, is not cut, and holds its connection for as long as it reads. A shorter value frees such connections sooner, and cuts slow clients on poor links.
+
 ### `IdleTimeout`
 
 Type `time.Duration`. Default `600s`.

@@ -496,5 +496,19 @@
    "file": "config.go",
    "line": "\t// With MaxConns set close to the number of open connections and connections"
   }
+ },
+ {
+  "text": "A response that closes the connection is cut once the client has taken nothing for `WriteTimeout`, or 5 seconds when that is longer on io_uring.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// once the client has taken no byte for WriteTimeout (epoll) or"
+  }
+ },
+ {
+  "text": "A client that reads steadily, however slowly, is not cut, and holds its connection for as long as it reads.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// is not cut, and holds the connection and the unsent response for as long"
+  }
  }
 ]
