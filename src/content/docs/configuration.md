@@ -91,9 +91,9 @@ Bounds reading the request line and the headers, so a client that sends them a b
 
 Type `time.Duration`. Default `60s`.
 
-Bounds writing the response. A detached stream, such as server-sent events, is not cut by it as a whole.
+On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that keeps reading is not cut by it.
 
-A response that closes the connection is cut once the client has taken nothing for `WriteTimeout`, or 5 seconds when that is longer on io_uring. A client that reads steadily, however slowly, is not cut, and holds its connection for as long as it reads. A shorter value frees such connections sooner, and cuts slow clients on poor links.
+[Write timeouts](#write-timeouts) has the details. A detached stream, such as server-sent events, is not cut by it as a whole.
 
 ### `IdleTimeout`
 
@@ -107,6 +107,16 @@ Type `time.Duration`. Default `30s`.
 
 The one deadline for draining the requests in flight and then running the `OnShutdown` hooks, after the context given to `StartWithContext` is cancelled. [Graceful shutdown](/docs/graceful-shutdown) has the sequence.
 <!-- end table -->
+
+### Write timeouts
+
+On epoll a client must also take at least 64 KiB of a response in each `WriteTimeout`, about 1 KiB a second at the default 60 seconds. A client that takes less is closed at the end of that window, and one that keeps the pace is never cut, however long the response takes.
+
+io_uring has no such rate. It counts `WriteTimeout` from the last read, the start of a send or a completed send. A client that pauses for a whole `WriteTimeout` loses its connection on both. Use 2 seconds or more for clients that pause, and 5 seconds on io_uring for slow links.
+
+A connection that closes with bytes still unsent, after `Connection: close` or a bad request, is cut once its client has taken nothing for a while. That is `WriteTimeout` on epoll, and the longer of 5 seconds and `WriteTimeout` on io_uring. With `WriteTimeout` at `-1` it is 5 seconds on both.
+
+Taking a byte means that the client's kernel acknowledged it, not that the application read it. A client that stops reading first fills its kernel's receive buffer, and the clock runs once the server holds bytes that kernel will not take.
 
 ## Limits
 

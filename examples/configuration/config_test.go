@@ -2,6 +2,7 @@ package configuration_test
 
 import (
 	"net"
+	"net/http"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -105,6 +106,43 @@ func TestConnectionCallbacks(t *testing.T) {
 		// Start connects once itself, to see that the server is listening.
 		if opened.Load() < 3 || closed.Load() != opened.Load() {
 			t.Errorf("opened %d, closed %d", opened.Load(), closed.Load())
+		}
+	})
+}
+
+// "On Std WriteTimeout bounds the whole response; on the Linux engines it is how
+// long a client may take nothing, so a long download to a client that keeps
+// reading is not cut."
+func TestWriteTimeoutByEngine(t *testing.T) {
+	body := make([]byte, 8<<20)
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e, WriteTimeout: time.Second}, func(s *celeris.Server) {
+			s.GET("/big", func(c *celeris.Context) error { return c.Blob(200, "application/octet-stream", body) })
+		})
+		res, err := http.Get("http://" + addr + "/big")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		buf := make([]byte, 256<<10)
+		got := 0
+		for {
+			n, err := res.Body.Read(buf)
+			got += n
+			if err != nil {
+				break
+			}
+			time.Sleep(100 * time.Millisecond) // about 2.5 MiB a second: 3 s in all
+		}
+		t.Logf("%s: %d of %d bytes", e, got, len(body))
+		if e == celeris.Std {
+			if got == len(body) {
+				t.Error("std: the whole response arrived after its WriteTimeout")
+			}
+			return
+		}
+		if got != len(body) {
+			t.Errorf("%s: %d of %d bytes", e, got, len(body))
 		}
 	})
 }

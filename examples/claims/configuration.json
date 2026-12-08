@@ -174,17 +174,17 @@
   }
  },
  {
-  "text": "Bounds writing the response.",
+  "text": "A detached stream, such as server-sent events, is not cut by it as a whole.",
   "pin": {
    "file": "config.go",
-   "line": "WriteTimeout is the max duration for writing the response"
+   "line": "\t// is not cut at ReadTimeout or WriteTimeout as a whole on any engine, so"
   }
  },
  {
   "text": "A detached stream, such as server-sent events, is not cut by it as a whole.",
   "pin": {
    "file": "config.go",
-   "line": "is not cut at ReadTimeout or WriteTimeout as a whole on any engine"
+   "line": "\t// is not cut at ReadTimeout or WriteTimeout as a whole on any engine, so"
   }
  },
  {
@@ -498,20 +498,6 @@
   }
  },
  {
-  "text": "A response that closes the connection is cut once the client has taken nothing for `WriteTimeout`, or 5 seconds when that is longer on io_uring.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// once the client has taken no byte for WriteTimeout (epoll) or"
-  }
- },
- {
-  "text": "A client that reads steadily, however slowly, is not cut, and holds its connection for as long as it reads.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// is not cut, and holds the connection and the unsent response for as long"
-  }
- },
- {
   "text": "The Linux engines advertise it and do not hold clients to it.",
   "pin": {
    "file": "config.go",
@@ -523,6 +509,68 @@
   "pin": {
    "file": "config.go",
    "line": "\t// The std engine applies the field only from 65535 up: a smaller value is"
+  }
+ },
+ {
+  "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that keeps reading is not cut by it.",
+  "tests": [
+   "configuration.TestWriteTimeoutByEngine"
+  ]
+ },
+ {
+  "text": "On epoll a client must also take at least 64 KiB of a response in each `WriteTimeout`, about 1 KiB a second at the default 60 seconds.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// in the last one (a floor of 64 KiB per WriteTimeout: 64 KiB/s at 1s,"
+  }
+ },
+ {
+  "text": "A client that takes less is closed at the end of that window, and one that keeps the pace is never cut, however long the response takes.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// whole response: raise it or set -1 for such routes. On the epoll engine"
+  }
+ },
+ {
+  "text": "io_uring has no such rate. It counts `WriteTimeout` from the last read, the start of a send or a completed send.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// io_uring is unchanged: it has no rate, and measures WriteTimeout from"
+  }
+ },
+ {
+  "text": "A client that pauses for a whole `WriteTimeout` loses its connection on both. Use 2 seconds or more for clients that pause, and 5 seconds on io_uring for slow links.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// WriteTimeout); use 2s or more for clients that pause, 5s for io_uring on slow"
+  }
+ },
+ {
+  "text": "A connection that closes with bytes still unsent, after `Connection: close` or a bad request, is cut once its client has taken nothing for a while. That is `WriteTimeout` on epoll, and the longer of 5 seconds and `WriteTimeout` on io_uring.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// once the client has taken no byte for WriteTimeout (epoll) or"
+  }
+ },
+ {
+  "text": "With `WriteTimeout` at `-1` it is 5 seconds on both.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// max(5s, WriteTimeout) (io_uring), and for 5 s on either when WriteTimeout"
+  }
+ },
+ {
+  "text": "Taking a byte means that the client's kernel acknowledged it, not that the application read it.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// response, or bytes the client acknowledged (tcp_info, sampled about every"
+  }
+ },
+ {
+  "text": "A client that stops reading first fills its kernel's receive buffer, and the clock runs once the server holds bytes that kernel will not take.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// takes is not queued, so a client that reads nothing is first noticed"
   }
  }
 ]

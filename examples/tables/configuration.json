@@ -84,7 +84,7 @@
    },
    {
     "name": "WriteTimeout",
-    "text": "Bounds writing the response. A detached stream, such as server-sent events, is not cut by it as a whole.\n\nA response that closes the connection is cut once the client has taken nothing for `WriteTimeout`, or 5 seconds when that is longer on io_uring. A client that reads steadily, however slowly, is not cut, and holds its connection for as long as it reads. A shorter value frees such connections sooner, and cuts slow clients on poor links.",
+    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that keeps reading is not cut by it.\n\n[Write timeouts](#write-timeouts) has the details. A detached stream, such as server-sent events, is not cut by it as a whole.",
     "default": "60s",
     "pin": {
      "file": "internal/resource/config.go",
