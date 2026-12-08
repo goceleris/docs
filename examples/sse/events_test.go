@@ -297,3 +297,62 @@ func TestPacedSlowClient(t *testing.T) {
 		}
 	})
 }
+
+// "A Broker subscriber's queue waits for a slow client and then drops, so the
+// subscriber is not cut at 64 MiB: an event published once the client has
+// caught up still arrives."
+func TestBrokerSlowSubscriber(t *testing.T) {
+	event := strings.Repeat("x", 1<<20-8)
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		broker := sse.NewBroker(sse.BrokerConfig{})
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/e", sse.New(sse.Config{Handler: func(c *sse.Client) {
+				defer broker.Subscribe(c)()
+				<-c.Context().Done()
+			}})).Async()
+		})
+		res, err := h1().Get("http://" + addr + "/e")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		for i := 0; broker.SubscriberCount() == 0; i++ {
+			if i == 100 {
+				t.Fatal("no subscriber")
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		for range 96 {
+			broker.Publish(sse.Event{Data: event})
+		}
+		last := make(chan bool, 1)
+		go func() {
+			r := bufio.NewReaderSize(res.Body, 64<<10)
+			for {
+				line, err := r.ReadString('\n')
+				if line == "data: last\n" {
+					last <- true
+					return
+				}
+				if err != nil {
+					last <- false
+					return
+				}
+				if strings.HasPrefix(line, "data: x") {
+					time.Sleep(30 * time.Millisecond) // a slow reader
+				}
+			}
+		}()
+		time.Sleep(4 * time.Second) // the client catches up with what was kept
+		broker.Publish(sse.Event{Data: "last"})
+		select {
+		case ok := <-last:
+			if !ok {
+				t.Errorf("the stream ended before the last event; dropped %d", broker.DroppedEvents())
+			}
+		case <-time.After(20 * time.Second):
+			t.Errorf("no last event; dropped %d", broker.DroppedEvents())
+		}
+		t.Logf("%s: dropped %d", e, broker.DroppedEvents())
+	})
+}

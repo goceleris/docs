@@ -126,13 +126,6 @@
   }
  },
  {
-  "text": "A `Broker` never waits: a subscriber that falls 64 MiB behind is cut and removed.",
-  "pin": {
-   "file": "middleware/sse/doc.go",
-   "line": "//     [Broker.Publish] never waits for a subscriber."
-  }
- },
- {
   "text": "A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down.",
   "pin": {
    "file": "middleware/sse/doc.go",
@@ -151,6 +144,23 @@
   "pin": {
    "file": "middleware/sse/doc.go",
    "line": "//   - std: a write blocks in the kernel until the client has read, so"
+  }
+ },
+ {
+  "text": "A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs, dropping events by default.",
+  "tests": [
+   "sse.TestBrokerSlowSubscriber"
+  ],
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     then fills and the [BrokerConfig.OnSlowSubscriber] policy runs"
+  }
+ },
+ {
+  "text": "`Publish` does not wait for a slow client.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     has no block policy, and [Broker.Publish] does not wait for a drain or a"
   }
  }
 ]

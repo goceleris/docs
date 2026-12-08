@@ -110,7 +110,7 @@ On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with
 ```go file=sse/events.go region=paced
 ```
 
-With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB. A `Broker` never waits: a subscriber that falls 64 MiB behind is cut and removed.
+With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB. A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs, dropping events by default. `Publish` does not wait for a slow client.
 
 A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down. Nothing waits on an event loop. On `Std` the write itself waits for the client, and the middleware does not pace.
 
