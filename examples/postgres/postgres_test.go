@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -256,7 +257,9 @@ func limited(t *testing.T, opts ...postgres.Option) *postgres.Pool {
 }
 
 // "A call that the server refuses for too many connections waits for a pooled
-// connection, as at the cap, while the pool holds one."
+// connection, as at the cap, while the pool holds one." Fails in about one round
+// of seven while celeris#1637 is open: two first calls on an empty pool can both
+// get the server's refusal when it has room for one.
 func TestWaitAtServerLimit(t *testing.T) {
 	pool := limited(t, postgres.WithMaxOpen(4))
 	errs := make(chan error, 2)
@@ -322,5 +325,46 @@ func TestClosedWhileWaiting(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("the waiting call did not return")
+	}
+}
+
+// "The pool never holds more connections than WithMaxOpen: at the cap a call
+// waits for one."
+func TestPoolHoldsItsCap(t *testing.T) {
+	pool, err := postgres.Open(harness.Service(t, "DOCS_POSTGRES"), postgres.WithMaxOpen(2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var most atomic.Int64
+	done := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-done:
+				return
+			default:
+			}
+			if n := int64(pool.Stats().Open); n > most.Load() {
+				most.Store(n)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}()
+	errs := make(chan error, 20)
+	for range 20 {
+		go func() {
+			var n int
+			errs <- pool.QueryRow(ctx, "SELECT 1 FROM pg_sleep(0.05)").Scan(&n)
+		}()
+	}
+	for range 20 {
+		if err := <-errs; err != nil {
+			t.Error(err)
+		}
+	}
+	close(done)
+	if most.Load() > 2 {
+		t.Errorf("%d connections open with a cap of 2", most.Load())
 	}
 }

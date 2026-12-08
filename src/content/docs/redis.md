@@ -57,8 +57,8 @@ A context deadline ends a command that waits for the server, and one client serv
 | `WithPassword` | Authenticates with `AUTH`. |
 | `WithUsername` | The ACL user for `AUTH`, on Redis 6 and later. |
 | `WithDB` | The database number `SELECT` would pick. |
-| `WithPoolSize` | Caps the command connections. |
-| `WithMaxIdlePerWorker` | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. |
+| `WithPoolSize` | Caps the command connections, which the pool never goes past: at the cap a call waits for one. |
+| `WithMaxIdlePerWorker` | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |
 | `WithMaxLifetime` | Retires a connection that has reached this age. |
 | `WithMaxIdleTime` | Closes a connection unused for this long. |
 | `WithHealthCheckInterval` | How often idle connections are checked. 30s unless set, and 0 turns it off. |

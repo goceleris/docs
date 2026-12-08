@@ -92,5 +92,19 @@
   "tests": [
    "redis.TestFirstProgram"
   ]
+ },
+ {
+  "text": "| `WithPoolSize` | Caps the command connections, which the pool never goes past: at the cap a call waits for one. |",
+  "pin": {
+   "file": "driver/internal/async/pool.go",
+   "line": "// slot that finds no idle connection dials only while fewer than MaxOpen"
+  }
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "pin": {
+   "file": "driver/redis/options.go",
+   "line": "\t// larger of ceil(PoolSize, or its default, / the number of workers) and 2."
+  }
  }
 ]

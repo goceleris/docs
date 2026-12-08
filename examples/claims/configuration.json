@@ -572,5 +572,36 @@
    "file": "config.go",
    "line": "\t// takes is not queued, so a client that reads nothing is first noticed"
   }
+ },
+ {
+  "text": "Shares `Addr` with other servers on purpose, on Linux only. Without it a server refuses to start on an address that already has a listener, with an error that matches `ErrAddrInUse`.",
+  "tests": [
+   "configuration.TestAddrInUse"
+  ],
+  "pin": {
+   "file": "config.go",
+   "line": "\t// ([ErrAddrInUse], on every engine); with ReusePort set the epoll,"
+  }
+ },
+ {
+  "text": "Connections a stopped server left in TIME_WAIT do not count.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// TIME_WAIT do not: a server restarted at once on its port starts. Set"
+  }
+ },
+ {
+  "text": "On the Linux engines only the process that joins needs it, and on `Std` every process on the address.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// (celeris#1591; see [Server.Shutdown]). On the native engines only the"
+  }
+ },
+ {
+  "text": "On macOS, Windows and FreeBSD a server with it set fails to start.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// Linux only. On macOS, Windows and FreeBSD a server with ReusePort set"
+  }
  }
 ]

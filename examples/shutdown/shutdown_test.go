@@ -465,3 +465,62 @@ func TestStartWithoutInheritance(t *testing.T) {
 	cancel()
 	<-done
 }
+
+// "On the Linux engines a new process started on the same address with
+// ReusePort takes over without a refused connection when the old one stops."
+func TestNativeRestartWithReusePort(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("ReusePort is Linux only")
+	}
+	for _, e := range []celeris.EngineType{celeris.Epoll, celeris.IOUring, celeris.Adaptive} {
+		t.Run(e.String(), func(t *testing.T) {
+			addr := freeAddr(t)
+			oldCtx, stopOld := context.WithCancel(context.Background())
+			old := celeris.New(celeris.Config{Engine: e, Addr: addr})
+			old.GET("/", func(c *celeris.Context) error { return c.String(200, "old") })
+			oldDone := make(chan error, 1)
+			go func() { oldDone <- old.StartWithContext(oldCtx) }()
+			up(t, addr)
+			var refused, served atomic.Int64
+			stop := make(chan struct{})
+			hammered := make(chan struct{})
+			go func() {
+				defer close(hammered)
+				client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}, Timeout: 2 * time.Second}
+				for {
+					select {
+					case <-stop:
+						return
+					default:
+					}
+					if res, err := client.Get("http://" + addr + "/"); err != nil {
+						if strings.Contains(err.Error(), "refused") {
+							refused.Add(1)
+						}
+					} else {
+						_ = res.Body.Close()
+						served.Add(1)
+					}
+				}
+			}()
+			newCtx, stopNew := context.WithCancel(context.Background())
+			defer stopNew()
+			newDone := make(chan error, 1)
+			go func() { newDone <- shutdown.Successor(newCtx, addr) }()
+			time.Sleep(500 * time.Millisecond)
+			select {
+			case err := <-newDone:
+				t.Fatalf("the new process did not start: %v", err)
+			default:
+			}
+			stopOld()
+			<-oldDone
+			time.Sleep(500 * time.Millisecond)
+			close(stop)
+			<-hammered
+			if refused.Load() != 0 {
+				t.Errorf("%d connections refused, %d served", refused.Load(), served.Load())
+			}
+		})
+	}
+}

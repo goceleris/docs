@@ -121,8 +121,8 @@ A write or a `Commit` that returns a connection error may have been applied. Bef
 
 | Option | Default | What it does |
 |---|---|---|
-| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server. |
-| `WithMaxIdlePerWorker` | the cap ÷ workers | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. |
+| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |
+| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |
 | `WithMaxLifetime` | `30m` | Retires a connection that has reached this age. |
 | `WithMaxIdleTime` | `5m` | Closes a connection unused for this long. |
 | `WithHealthCheck` | `30s` | How often idle connections are checked in the background. 0 means the default, and a negative value turns the check off. |

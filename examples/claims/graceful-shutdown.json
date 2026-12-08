@@ -99,12 +99,6 @@
   ]
  },
  {
-  "text": "The old process starts its successor with a copy of the socket as descriptor 3, and names that number in an environment variable.",
-  "tests": [
-   "shutdown.TestHandOff"
-  ]
- },
- {
   "text": "The new process calls `InheritListener` with the name of the variable, which returns the listener, or nil when the variable is not set.",
   "tests": [
    "shutdown.TestHandOff",
@@ -142,5 +136,44 @@
   "tests": [
    "shutdown.TestPauseAccept"
   ]
+ },
+ {
+  "text": "On the Linux engines the server first answers the connections already waiting on its listener, with `Connection: close`, and takes none past `MaxConns`.",
+  "pin": {
+   "file": "server.go",
+   "line": "// On epoll, io_uring and adaptive, each listener empties its accept queue once"
+  }
+ },
+ {
+  "text": "On the Linux engines, start the new process on the same address with `Config.ReusePort`, and stop the old one once the new one answers:",
+  "tests": [
+   "shutdown.TestNativeRestartWithReusePort"
+  ]
+ },
+ {
+  "text": "New connections are not refused across the switch.",
+  "tests": [
+   "shutdown.TestNativeRestartWithReusePort"
+  ]
+ },
+ {
+  "text": "A request already on its way on a kept-alive connection when the old process closes it gets no answer.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// its way on a kept-alive connection when the old process closes it gets"
+  }
+ },
+ {
+  "text": "On `Std`, the old process hands its listening socket to the new one. It starts its successor with a copy of the socket as descriptor 3, and names that number in an environment variable.",
+  "tests": [
+   "shutdown.TestHandOff"
+  ]
+ },
+ {
+  "text": "The Linux engines cannot serve a socket that is still open in the old process, and refuse the hand-off with an error that names `ReusePort`.",
+  "pin": {
+   "file": "server.go",
+   "line": "// kept, or one [net.TCPListener.File] made) cannot be served by the native"
+  }
  }
 ]

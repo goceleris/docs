@@ -69,6 +69,14 @@ Turns off `TCP_DEFER_ACCEPT` on the listen sockets of the epoll and io_uring eng
 Type `[]string`.
 
 The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts. When it is empty, `ClientIP` returns the address of the peer. [Client address and proxies](/docs/middleware-routing-helpers#client-address-and-proxies) has the rules.
+
+### `ReusePort`
+
+Type `bool`.
+
+Shares `Addr` with other servers on purpose, on Linux only. Without it a server refuses to start on an address that already has a listener, with an error that matches `ErrAddrInUse`. Connections a stopped server left in TIME_WAIT do not count.
+
+On the Linux engines only the process that joins needs it, and on `Std` every process on the address. On macOS, Windows and FreeBSD a server with it set fails to start. [Restart without refusing connections](/docs/graceful-shutdown#restart-without-refusing-connections) uses it.
 <!-- end table -->
 
 ## Timeouts

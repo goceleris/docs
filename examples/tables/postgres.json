@@ -55,7 +55,7 @@
   "rows": [
    {
     "name": "WithMaxOpen",
-    "text": "Caps the connections to the server.",
+    "text": "Caps the connections to the server, which the pool never goes past: at the cap a call waits for one.",
     "default": "4 × `GOMAXPROCS`",
     "pin": {
      "file": "driver/postgres/pool.go",
@@ -64,11 +64,11 @@
    },
    {
     "name": "WithMaxIdlePerWorker",
-    "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`.",
-    "default": "the cap ÷ workers",
+    "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds.",
+    "default": "the cap ÷ workers, rounded up, and at least 2",
     "pin": {
      "file": "driver/postgres/pool.go",
-     "line": "// WithMaxIdlePerWorker."
+     "line": "// of ceil(MaxOpen, or its default, / the number of workers) and 2."
     }
    },
    {

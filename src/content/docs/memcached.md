@@ -77,8 +77,8 @@ A write that returns a connection error may have been applied. Before you repeat
 | Option | Default | What it does |
 |---|---|---|
 | `WithProtocol` | the text protocol | `ProtocolBinary` switches to the binary protocol. |
-| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server. |
-| `WithMaxIdlePerWorker` | the cap ÷ workers | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. |
+| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |
+| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |
 | `WithTimeout` | `3s` | Bounds one operation on an open connection, waiting for the reply included. |
 | `WithDialTimeout` | `5s` | Bounds a new connection: the TCP connect, and the handshake of the binary protocol. |
 | `WithMaxLifetime` | `30m` | Retires a connection that has reached this age. |

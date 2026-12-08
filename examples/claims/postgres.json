@@ -194,5 +194,22 @@
    "file": "driver/postgres/pool.go",
    "line": "// option is not given) means the default of 30 s; a negative value disables the"
   }
+ },
+ {
+  "text": "| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |",
+  "pin": {
+   "file": "driver/internal/async/pool.go",
+   "line": "// slot that finds no idle connection dials only while fewer than MaxOpen"
+  },
+  "tests": [
+   "postgres.TestPoolHoldsItsCap"
+  ]
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// of ceil(MaxOpen, or its default, / the number of workers) and 2."
+  }
  }
 ]

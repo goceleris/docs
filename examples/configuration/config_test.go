@@ -1,6 +1,8 @@
 package configuration_test
 
 import (
+	"context"
+	"errors"
 	"net"
 	"net/http"
 	"strings"
@@ -143,6 +145,31 @@ func TestWriteTimeoutByEngine(t *testing.T) {
 		}
 		if got != len(body) {
 			t.Errorf("%s: %d of %d bytes", e, got, len(body))
+		}
+	})
+}
+
+// "A server refuses to start on an address that already has a listener, with an
+// error that matches ErrAddrInUse, on every engine."
+func TestAddrInUse(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer ln.Close()
+		s := celeris.New(celeris.Config{Engine: e, Addr: ln.Addr().String()})
+		s.GET("/", ok)
+		done := make(chan error, 1)
+		go func() { done <- s.Start() }()
+		select {
+		case err := <-done:
+			if !errors.Is(err, celeris.ErrAddrInUse) {
+				t.Errorf("%v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Error("the server started on an address in use")
+			_ = s.Shutdown(context.Background())
 		}
 	})
 }

@@ -18,7 +18,7 @@ The server closes the idle connections and answers a request already in progress
 
 When that deadline passes, `StartWithContext` returns even if a request is still running, and the handler is not stopped.
 
-While the server drains, a new connection is not answered, so a probe fails. [Deployment](/docs/deployment#stopping) shows how to fail readiness first, so that a load balancer stops sending before the drain begins.
+On the Linux engines the server first answers the connections already waiting on its listener, with `Connection: close`, and takes none past `MaxConns`. While the server drains, a new connection is not answered, so a probe fails. [Deployment](/docs/deployment#stopping) shows how to fail readiness first, so that a load balancer stops sending before the drain begins.
 
 A running server can also be stopped from any goroutine:
 
@@ -42,9 +42,16 @@ The `Std` engine cannot pause, and returns `ErrAcceptControlNotSupported`.
 
 ## Restart without refusing connections
 
-A process manager can restart the program on the same host without refusing connections, because the new process takes over the listening socket of the old one. Kubernetes rolling updates do not need it.
+A process manager can restart the program on the same host without refusing new connections. Kubernetes rolling updates do not need it. How depends on the engine.
 
-The old process starts its successor with a copy of the socket as descriptor 3, and names that number in an environment variable. The name is yours:
+On the Linux engines, start the new process on the same address with `Config.ReusePort`, and stop the old one once the new one answers:
+
+```go file=shutdown/shutdown.go region=successor
+```
+
+New connections are not refused across the switch. A request already on its way on a kept-alive connection when the old process closes it gets no answer. The client sends it again, as with any HTTP/1.1 server.
+
+On `Std`, the old process hands its listening socket to the new one. It starts its successor with a copy of the socket as descriptor 3, and names that number in an environment variable. The name is yours:
 
 ```go file=shutdown/shutdown.go region=handoff
 ```
@@ -54,4 +61,4 @@ The new process calls `InheritListener` with the name of the variable, which ret
 ```go file=shutdown/shutdown.go region=inherit
 ```
 
-Leave `Config.Addr` empty, because an address that differs from the listener's is a configuration error. Do not accept on or close the listener yourself.
+Leave `Config.Addr` empty, because an address that differs from the listener's is a configuration error. Do not accept on or close the listener yourself. The Linux engines cannot serve a socket that is still open in the old process, and refuse the hand-off with an error that names `ReusePort`.

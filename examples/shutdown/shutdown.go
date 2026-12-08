@@ -95,13 +95,26 @@ func start(ctx context.Context, s *celeris.Server, addr string) error {
 
 // docs:end inherit
 
+// docs:start successor
+
+// successor is the new process of a restart on the Linux engines: it starts
+// on the address the old process still serves, which then stops.
+func successor(ctx context.Context, addr string) error {
+	s := celeris.New(celeris.Config{Addr: addr, ReusePort: true})
+	s.GET("/", func(c *celeris.Context) error { return c.String(200, "new") })
+	return s.StartWithContext(ctx)
+}
+
+// docs:end successor
+
 // The functions above, for the tests.
 var (
-	Serve    = serve
-	Stop     = stop
-	Rotate   = rotate
-	Listener = listener
-	Run      = run
-	HandOff  = handOff
-	Start    = start
+	Serve     = serve
+	Stop      = stop
+	Rotate    = rotate
+	Listener  = listener
+	Run       = run
+	HandOff   = handOff
+	Start     = start
+	Successor = successor
 )
