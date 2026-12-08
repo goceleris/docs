@@ -171,7 +171,7 @@
    },
    {
     "name": "InitialWindowSize",
-    "text": "The initial HTTP/2 flow-control window of a stream, in bytes.",
+    "text": "The initial HTTP/2 flow-control window of a stream, in bytes. The Linux engines advertise it and do not hold clients to it. `Std` raises a value below 65535 to 65535 and keeps net/http's window for the connection.",
     "default": "1 MiB",
     "pin": {
      "file": "internal/resource/config.go",

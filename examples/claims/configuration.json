@@ -510,5 +510,19 @@
    "file": "config.go",
    "line": "\t// is not cut, and holds the connection and the unsent response for as long"
   }
+ },
+ {
+  "text": "The Linux engines advertise it and do not hold clients to it.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// advertise the configured value and do not enforce it against clients."
+  }
+ },
+ {
+  "text": "`Std` raises a value below 65535 to 65535 and keeps net/http's window for the connection.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// The std engine applies the field only from 65535 up: a smaller value is"
+  }
  }
 ]

@@ -154,7 +154,7 @@ The largest HTTP/2 frame payload, from 16384 to 16777215 bytes.
 
 Type `uint32`. Default `1 MiB`.
 
-The initial HTTP/2 flow-control window of a stream, in bytes.
+The initial HTTP/2 flow-control window of a stream, in bytes. The Linux engines advertise it and do not hold clients to it. `Std` raises a value below 65535 to 65535 and keeps net/http's window for the connection.
 <!-- end table -->
 
 ## Connections and sockets
