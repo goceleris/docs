@@ -242,16 +242,18 @@ func TestProtocolRestricts(t *testing.T) {
 
 // The curl line the page shows.
 func TestChainCurl(t *testing.T) {
-	data, err := os.ReadFile("curl.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	command, want, _ := strings.Cut(strings.TrimSuffix(string(data), "\n"), "\n")
-	header := strings.Split(command, "'")[1]
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, concepts.Chain)
-	if got := harness.Do(t, addr, "GET", "/", header); got.Body != want {
-		t.Errorf("%d %q, the page shows %q", got.Status, got.Body, want)
-	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		data, err := os.ReadFile("curl.txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		command, want, _ := strings.Cut(strings.TrimSuffix(string(data), "\n"), "\n")
+		header := strings.Split(command, "'")[1]
+		addr := harness.Start(t, celeris.Config{Engine: e}, concepts.Chain)
+		if got := harness.Do(t, addr, "GET", "/", header); got.Body != want {
+			t.Errorf("%d %q, the page shows %q", got.Status, got.Body, want)
+		}
+	})
 }
 
 // "After Detach, the writes can go on from a goroutine once the handler has returned."

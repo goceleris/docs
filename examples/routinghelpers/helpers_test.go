@@ -104,26 +104,28 @@ func TestProxyMiddleware(t *testing.T) {
 // "The probes answer 200 with {"status":"ok"}, 503 with {"status":"unavailable"}, and
 // HEAD has no body."
 func TestProbes(t *testing.T) {
-	ready := true
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		ex.Probes(s, func() bool { return ready })
-		s.GET("/livez-not-here", func(c *celeris.Context) error { return c.NoContent(204) })
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		ready := true
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			ex.Probes(s, func() bool { return ready })
+			s.GET("/livez-not-here", func(c *celeris.Context) error { return c.NoContent(204) })
+		})
+		got := harness.Do(t, addr, "GET", "/readyz")
+		if got.Status != 200 || strings.TrimSpace(got.Body) != `{"status":"ok"}` {
+			t.Errorf("ready: %d %q", got.Status, got.Body)
+		}
+		ready = false
+		got = harness.Do(t, addr, "GET", "/readyz")
+		if got.Status != 503 || strings.TrimSpace(got.Body) != `{"status":"unavailable"}` {
+			t.Errorf("not ready: %d %q", got.Status, got.Body)
+		}
+		if head := harness.Do(t, addr, "HEAD", "/readyz"); head.Status != 503 || head.Body != "" {
+			t.Errorf("HEAD: %d %q", head.Status, head.Body)
+		}
+		if got := harness.Do(t, addr, "GET", "/livez"); got.Status != 200 {
+			t.Errorf("live while not ready: %d", got.Status)
+		}
 	})
-	got := harness.Do(t, addr, "GET", "/readyz")
-	if got.Status != 200 || strings.TrimSpace(got.Body) != `{"status":"ok"}` {
-		t.Errorf("ready: %d %q", got.Status, got.Body)
-	}
-	ready = false
-	got = harness.Do(t, addr, "GET", "/readyz")
-	if got.Status != 503 || strings.TrimSpace(got.Body) != `{"status":"unavailable"}` {
-		t.Errorf("not ready: %d %q", got.Status, got.Body)
-	}
-	if head := harness.Do(t, addr, "HEAD", "/readyz"); head.Status != 503 || head.Body != "" {
-		t.Errorf("HEAD: %d %q", head.Status, head.Body)
-	}
-	if got := harness.Do(t, addr, "GET", "/livez"); got.Status != 200 {
-		t.Errorf("live while not ready: %d", got.Status)
-	}
 }
 
 // "Behind a proxy that ends TLS, install proxy first, and HTTPSRedirect sees the scheme
@@ -152,25 +154,29 @@ func TestRedirectBehindProxy(t *testing.T) {
 
 // "A rewrite keeps the query string."
 func TestRewriteKeepsQuery(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		ex.Normalise(s)
-		s.GET("/api/v2/x", func(c *celeris.Context) error { return c.String(200, "%s %s", c.Path(), c.Query("a")) })
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			ex.Normalise(s)
+			s.GET("/api/v2/x", func(c *celeris.Context) error { return c.String(200, "%s %s", c.Path(), c.Query("a")) })
+		})
+		if got := harness.Do(t, addr, "GET", "/api/v1/x?a=1"); got.Body != "/api/v2/x 1" {
+			t.Errorf("%q", got.Body)
+		}
 	})
-	if got := harness.Do(t, addr, "GET", "/api/v1/x?a=1"); got.Body != "/api/v2/x 1" {
-		t.Errorf("%q", got.Body)
-	}
 }
 
 // "A rule with a RedirectCode redirects, and Methods limits it to those methods."
 func TestRewriteRule(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		ex.Moved(s)
-		s.POST("/blog/:id", func(c *celeris.Context) error { return c.String(200, "old %s", c.Param("id")) })
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			ex.Moved(s)
+			s.POST("/blog/:id", func(c *celeris.Context) error { return c.String(200, "old %s", c.Param("id")) })
+		})
+		if got := harness.Do(t, addr, "GET", "/blog/7"); got.Status != 301 || got.Header.Get("Location") != "http://example.test/posts/7" {
+			t.Errorf("GET: %d %q", got.Status, got.Header.Get("Location"))
+		}
+		if got := harness.Do(t, addr, "POST", "/blog/7"); got.Status != 200 || got.Body != "old 7" {
+			t.Errorf("POST: %d %q", got.Status, got.Body)
+		}
 	})
-	if got := harness.Do(t, addr, "GET", "/blog/7"); got.Status != 301 || got.Header.Get("Location") != "http://example.test/posts/7" {
-		t.Errorf("GET: %d %q", got.Status, got.Header.Get("Location"))
-	}
-	if got := harness.Do(t, addr, "POST", "/blog/7"); got.Status != 200 || got.Body != "old 7" {
-		t.Errorf("POST: %d %q", got.Status, got.Body)
-	}
 }

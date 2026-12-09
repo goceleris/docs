@@ -66,100 +66,106 @@ func TestBindAll(t *testing.T) {
 
 // "errors.As finds the BindError, with the key and the value."
 func TestBindError(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, ex.Explain)
-	if code, body := send(t, addr, "GET", "/items?limit=ten", "", ""); code != 400 || body != `{"field":"limit","value":"ten"}` {
-		t.Errorf("%d %s", code, body)
-	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, ex.Explain)
+		if code, body := send(t, addr, "GET", "/items?limit=ten", "", ""); code != 400 || body != `{"field":"limit","value":"ten"}` {
+			t.Errorf("%d %s", code, body)
+		}
+	})
 }
 
 // "The validator's error is the answer; a valid body passes."
 func TestValidate(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, ex.Register)
-	if code, _ := send(t, addr, "POST", "/signup", "application/json", `{"email":"nope"}`); code != 422 {
-		t.Errorf("invalid: %d", code)
-	}
-	if code, _ := send(t, addr, "POST", "/signup", "application/json", `{"email":"a@b.c"}`); code != 204 {
-		t.Errorf("valid: %d", code)
-	}
-	celeris.SetValidator(nil)
-	if code, _ := send(t, addr, "POST", "/signup", "application/json", `{"email":"a@b.c"}`); code != 500 {
-		t.Errorf("no validator: %d", code)
-	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, ex.Register)
+		if code, _ := send(t, addr, "POST", "/signup", "application/json", `{"email":"nope"}`); code != 422 {
+			t.Errorf("invalid: %d", code)
+		}
+		if code, _ := send(t, addr, "POST", "/signup", "application/json", `{"email":"a@b.c"}`); code != 204 {
+			t.Errorf("valid: %d", code)
+		}
+		celeris.SetValidator(nil)
+		if code, _ := send(t, addr, "POST", "/signup", "application/json", `{"email":"a@b.c"}`); code != 500 {
+			t.Errorf("no validator: %d", code)
+		}
+	})
 }
 
 // The page's table of statuses, row by row.
 func TestStatusTable(t *testing.T) {
-	rows := pagetable.Read(t, "../../src/content/docs/binding-and-validation.md", "Request", "Status")
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std, MaxRequestBodySize: 64}, func(s *celeris.Server) {
-		s.POST("/b", func(c *celeris.Context) error {
-			var in struct {
-				N    int    `query:"n" form:"n"`
-				Name string `json:"name"`
-			}
-			if c.Query("form") != "" {
-				if err := c.BindForm(&in); err != nil {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		rows := pagetable.Read(t, "../../src/content/docs/binding-and-validation.md", "Request", "Status")
+		addr := harness.Start(t, celeris.Config{Engine: e, MaxRequestBodySize: 64}, func(s *celeris.Server) {
+			s.POST("/b", func(c *celeris.Context) error {
+				var in struct {
+					N    int    `query:"n" form:"n"`
+					Name string `json:"name"`
+				}
+				if c.Query("form") != "" {
+					if err := c.BindForm(&in); err != nil {
+						return err
+					}
+				} else if c.Query("all") != "" {
+					if err := c.BindAll(&in); err != nil {
+						return err
+					}
+				} else if err := c.Bind(&in); err != nil {
 					return err
 				}
-			} else if c.Query("all") != "" {
-				if err := c.BindAll(&in); err != nil {
-					return err
+				return c.NoContent(204)
+			})
+			s.POST("/bad", func(c *celeris.Context) error {
+				var in struct {
+					C chan int `query:"c"`
+					D int      `query:"d" default:"x"`
 				}
-			} else if err := c.Bind(&in); err != nil {
-				return err
-			}
-			return c.NoContent(204)
+				return c.BindQuery(&in)
+			})
 		})
-		s.POST("/bad", func(c *celeris.Context) error {
-			var in struct {
-				C chan int `query:"c"`
-				D int      `query:"d" default:"x"`
+		cases := map[string]func() int{
+			"A value that does not convert, such as `n=abc` for an `int`": func() int {
+				c, _ := send(t, addr, "POST", "/b?all=1&n=abc", "", "")
+				return c
+			},
+			"A query string that does not decode, such as `n=%zz`": func() int {
+				c, _ := send(t, addr, "POST", "/b?all=1&n=%zz", "", "")
+				return c
+			},
+			"A form body that does not parse": func() int {
+				c, _ := send(t, addr, "POST", "/b?form=1", "application/x-www-form-urlencoded", "n=%zz")
+				return c
+			},
+			"A JSON or XML body that does not decode": func() int {
+				c, _ := send(t, addr, "POST", "/b", "application/json", "{")
+				return c
+			},
+			"An empty body, to `Bind`": func() int {
+				c, _ := send(t, addr, "POST", "/b", "application/json", "")
+				return c
+			},
+			"A body over `MaxRequestBodySize`": func() int {
+				c, _ := send(t, addr, "POST", "/b", "application/json", `{"name":"`+strings.Repeat("x", 100)+`"}`)
+				return c
+			},
+			"A field type the binders cannot fill, or a `default` that does not convert": func() int {
+				c, _ := send(t, addr, "POST", "/bad?c=1", "", "")
+				return c
+			},
+		}
+		if len(rows) != len(cases) {
+			t.Errorf("%d rows, %d cases", len(rows), len(cases))
+		}
+		for _, row := range rows {
+			f, ok := cases[row[0]]
+			if !ok {
+				t.Errorf("no case for %q", row[0])
+				continue
 			}
-			return c.BindQuery(&in)
-		})
+			if got := f(); row[1] != strconv.Itoa(got) {
+				t.Errorf("%s: %d, the page says %s", row[0], got, row[1])
+			}
+		}
 	})
-	cases := map[string]func() int{
-		"A value that does not convert, such as `n=abc` for an `int`": func() int {
-			c, _ := send(t, addr, "POST", "/b?all=1&n=abc", "", "")
-			return c
-		},
-		"A query string that does not decode, such as `n=%zz`": func() int {
-			c, _ := send(t, addr, "POST", "/b?all=1&n=%zz", "", "")
-			return c
-		},
-		"A form body that does not parse": func() int {
-			c, _ := send(t, addr, "POST", "/b?form=1", "application/x-www-form-urlencoded", "n=%zz")
-			return c
-		},
-		"A JSON or XML body that does not decode": func() int {
-			c, _ := send(t, addr, "POST", "/b", "application/json", "{")
-			return c
-		},
-		"An empty body, to `Bind`": func() int {
-			c, _ := send(t, addr, "POST", "/b", "application/json", "")
-			return c
-		},
-		"A body over `MaxRequestBodySize`": func() int {
-			c, _ := send(t, addr, "POST", "/b", "application/json", `{"name":"`+strings.Repeat("x", 100)+`"}`)
-			return c
-		},
-		"A field type the binders cannot fill, or a `default` that does not convert": func() int {
-			c, _ := send(t, addr, "POST", "/bad?c=1", "", "")
-			return c
-		},
-	}
-	if len(rows) != len(cases) {
-		t.Errorf("%d rows, %d cases", len(rows), len(cases))
-	}
-	for _, row := range rows {
-		f, ok := cases[row[0]]
-		if !ok {
-			t.Errorf("no case for %q", row[0])
-			continue
-		}
-		if got := f(); row[1] != strconv.Itoa(got) {
-			t.Errorf("%s: %d, the page says %s", row[0], got, row[1])
-		}
-	}
 }
 
 func itoa(n int) string {

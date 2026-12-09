@@ -80,17 +80,19 @@ func TestSetHeaderLeavesOneValue(t *testing.T) {
 
 // "SetCookie sends the attributes; DeleteCookie sends Max-Age=0 for the same path."
 func TestCookies(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, ex.Theme)
-	set := harness.Do(t, addr, "POST", "/theme").Header.Get("set-cookie")
-	for _, want := range []string{"theme=dark", "Path=/", "Max-Age=2592000", "Secure", "HttpOnly", "SameSite=Lax"} {
-		if !strings.Contains(set, want) {
-			t.Errorf("set-cookie %q has no %q", set, want)
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, ex.Theme)
+		set := harness.Do(t, addr, "POST", "/theme").Header.Get("set-cookie")
+		for _, want := range []string{"theme=dark", "Path=/", "Max-Age=2592000", "Secure", "HttpOnly", "SameSite=Lax"} {
+			if !strings.Contains(set, want) {
+				t.Errorf("set-cookie %q has no %q", set, want)
+			}
 		}
-	}
-	del := harness.Do(t, addr, "DELETE", "/theme").Header.Get("set-cookie")
-	if !strings.Contains(del, "theme=") || !strings.Contains(del, "Max-Age=0") || !strings.Contains(del, "Path=/") {
-		t.Errorf("delete %q", del)
-	}
+		del := harness.Do(t, addr, "DELETE", "/theme").Header.Get("set-cookie")
+		if !strings.Contains(del, "theme=") || !strings.Contains(del, "Max-Age=0") || !strings.Contains(del, "Path=/") {
+			t.Errorf("delete %q", del)
+		}
+	})
 }
 
 // "Respond picks JSON, XML or text from Accept and names Accept in Vary; Negotiate
@@ -120,21 +122,23 @@ func TestNegotiation(t *testing.T) {
 
 // "Redirect sends Location with a 3xx; another code is ErrInvalidRedirectCode."
 func TestRedirect(t *testing.T) {
-	var bad error
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		ex.Moved(s)
-		s.GET("/bad", func(c *celeris.Context) error {
-			bad = c.Redirect(200, "/x")
-			return c.NoContent(204)
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		var bad error
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			ex.Moved(s)
+			s.GET("/bad", func(c *celeris.Context) error {
+				bad = c.Redirect(200, "/x")
+				return c.NoContent(204)
+			})
 		})
+		if got := harness.Do(t, addr, "GET", "/old"); got.Status != 308 || got.Header.Get("location") != "/new" {
+			t.Errorf("%d %q", got.Status, got.Header.Get("location"))
+		}
+		harness.Do(t, addr, "GET", "/bad")
+		if !errors.Is(bad, celeris.ErrInvalidRedirectCode) {
+			t.Errorf("%v", bad)
+		}
 	})
-	if got := harness.Do(t, addr, "GET", "/old"); got.Status != 308 || got.Header.Get("location") != "/new" {
-		t.Errorf("%d %q", got.Status, got.Header.Get("location"))
-	}
-	harness.Do(t, addr, "GET", "/bad")
-	if !errors.Is(bad, celeris.ErrInvalidRedirectCode) {
-		t.Errorf("%v", bad)
-	}
 }
 
 // "Status sets the status the Status methods use."
@@ -150,22 +154,24 @@ func TestStatusChain(t *testing.T) {
 // "String formats, HTML is not escaped, XML encodes, Blob sends the bytes, and
 // Status(201).StatusJSON answers 201."
 func TestWriters(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Writers(s, []byte("\x89PNG")) })
-	if got := harness.Do(t, addr, "GET", "/hello?name=Ada"); got.Body != "hello, Ada" || !strings.HasPrefix(got.Header.Get("content-type"), "text/plain") {
-		t.Errorf("string: %q %q", got.Body, got.Header.Get("content-type"))
-	}
-	if got := harness.Do(t, addr, "GET", "/page"); got.Body != "<h1>Hello</h1>" || !strings.HasPrefix(got.Header.Get("content-type"), "text/html") {
-		t.Errorf("html: %q %q", got.Body, got.Header.Get("content-type"))
-	}
-	if got := harness.Do(t, addr, "GET", "/user.xml"); !strings.Contains(got.Body, "<name>Ada</name>") || !strings.HasPrefix(got.Header.Get("content-type"), "application/xml") {
-		t.Errorf("xml: %q %q", got.Body, got.Header.Get("content-type"))
-	}
-	if got := harness.Do(t, addr, "GET", "/logo.png"); got.Body != "\x89PNG" || got.Header.Get("content-type") != "image/png" {
-		t.Errorf("blob: %q %q", got.Body, got.Header.Get("content-type"))
-	}
-	if got := harness.Do(t, addr, "POST", "/users"); got.Status != 201 || got.Body != `{"id":8,"name":"Bo"}` {
-		t.Errorf("status: %d %q", got.Status, got.Body)
-	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { ex.Writers(s, []byte("\x89PNG")) })
+		if got := harness.Do(t, addr, "GET", "/hello?name=Ada"); got.Body != "hello, Ada" || !strings.HasPrefix(got.Header.Get("content-type"), "text/plain") {
+			t.Errorf("string: %q %q", got.Body, got.Header.Get("content-type"))
+		}
+		if got := harness.Do(t, addr, "GET", "/page"); got.Body != "<h1>Hello</h1>" || !strings.HasPrefix(got.Header.Get("content-type"), "text/html") {
+			t.Errorf("html: %q %q", got.Body, got.Header.Get("content-type"))
+		}
+		if got := harness.Do(t, addr, "GET", "/user.xml"); !strings.Contains(got.Body, "<name>Ada</name>") || !strings.HasPrefix(got.Header.Get("content-type"), "application/xml") {
+			t.Errorf("xml: %q %q", got.Body, got.Header.Get("content-type"))
+		}
+		if got := harness.Do(t, addr, "GET", "/logo.png"); got.Body != "\x89PNG" || got.Header.Get("content-type") != "image/png" {
+			t.Errorf("blob: %q %q", got.Body, got.Header.Get("content-type"))
+		}
+		if got := harness.Do(t, addr, "POST", "/users"); got.Status != 201 || got.Body != `{"id":8,"name":"Bo"}` {
+			t.Errorf("status: %d %q", got.Status, got.Body)
+		}
+	})
 }
 
 // "A header set after the body method is not sent."

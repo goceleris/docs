@@ -15,16 +15,18 @@ func quick(c *celeris.Context) error { return c.NoContent(204) }
 
 // "pprof answers the loopback and refuses everyone else."
 func TestPprofAccess(t *testing.T) {
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) { ex.Profiled(s) })
-	if got := harness.Do(t, addr, "GET", "/debug/pprof/cmdline"); got.Status != 200 {
-		t.Errorf("from the loopback: %d", got.Status)
-	}
-	closed := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		s.Use(pprof.New(pprof.Config{AuthFunc: func(*celeris.Context) bool { return false }}))
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { ex.Profiled(s) })
+		if got := harness.Do(t, addr, "GET", "/debug/pprof/cmdline"); got.Status != 200 {
+			t.Errorf("from the loopback: %d", got.Status)
+		}
+		closed := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.Use(pprof.New(pprof.Config{AuthFunc: func(*celeris.Context) bool { return false }}))
+		})
+		if got := harness.Do(t, closed, "GET", "/debug/pprof/cmdline"); got.Status != 403 {
+			t.Errorf("AuthFunc false: %d", got.Status)
+		}
 	})
-	if got := harness.Do(t, closed, "GET", "/debug/pprof/cmdline"); got.Status != 403 {
-		t.Errorf("AuthFunc false: %d", got.Status)
-	}
 }
 
 // "A profile through Use holds the event loop that read the request on the native
