@@ -122,5 +122,12 @@
   "tests": [
    "testing.TestGreet"
   ]
+ },
+ {
+  "text": "Give the server its address in `Config.Addr`, not a listener of your own. On the Linux engines a listener's port is bound again at the start, and another test can take it in between.",
+  "tests": [
+   "shutdown.TestNativeClosesTheListener",
+   "shutdown.TestNativePortTakenAtTheHandOver"
+  ]
  }
 ]

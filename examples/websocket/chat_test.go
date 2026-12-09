@@ -213,8 +213,7 @@ func TestReadLimit(t *testing.T) {
 func TestGCPercent(t *testing.T) {
 	read := func() int { v := debug.SetGCPercent(100); debug.SetGCPercent(v); return v }
 	before := read()
-	cfg := chat.Tune()
-	cfg.Engine = celeris.Std
+	cfg := chat.Tune() // as printed: the default engine
 	t.Run("running", func(t *testing.T) {
 		harness.Start(t, cfg, func(*celeris.Server) {})
 		if got := read(); got != 400 {

@@ -176,7 +176,11 @@ func shutdownWaits(t *testing.T, engine celeris.EngineType, async bool) {
 	returned := make(chan error, 1)
 	go func() { returned <- s.StartWithContext(ctx) }()
 	for s.Addr() == nil {
-		time.Sleep(5 * time.Millisecond)
+		select {
+		case err := <-returned:
+			t.Fatalf("the server did not start: %v", err)
+		case <-time.After(5 * time.Millisecond):
+		}
 	}
 	time.Sleep(100 * time.Millisecond)
 	got := make(chan string, 1)

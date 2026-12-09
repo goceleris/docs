@@ -32,10 +32,24 @@ func TestProduction(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- deployment.Production(ctx, addr, []string{"127.0.0.0/8"}, time.Second) }()
-	for range 500 {
+	// The example takes an address, so the test cannot ask the server for it:
+	// it waits for an answer only this server gives (/whoami), and a start that
+	// fails ends the test with its error before any request is checked.
+	for i := 0; ; i++ {
+		select {
+		case err := <-done:
+			t.Fatalf("the server did not start: %v", err)
+		default:
+		}
 		if c, err := net.DialTimeout("tcp", addr, time.Second); err == nil {
 			_ = c.Close()
-			break
+			got := harness.Do(t, addr, "GET", "/whoami")
+			if got.Status == 200 && got.Body == "ip=127.0.0.1 host=example.test" {
+				break
+			}
+		}
+		if i == 500 {
+			t.Fatal("no answer from the example's server in 5s")
 		}
 		time.Sleep(10 * time.Millisecond)
 	}

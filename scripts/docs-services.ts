@@ -1,5 +1,7 @@
 // Starts the servers the data pages are tested against, in Docker: Redis
-// (single, a three-node cluster and a sentinel), PostgreSQL and two memcached.
+// (single, a three-node cluster and a sentinel), PostgreSQL and two memcached
+// servers in one container: seven containers, so that the check, with its
+// test container, stays within eight.
 // "bun scripts/docs-services.ts" starts them, prints the environment the tests
 // read, and waits for Ctrl-C.
 import { spawnSync } from "node:child_process";
@@ -39,18 +41,19 @@ export function startServices(): Services {
 	};
 
 	try {
-		const run = (name: string, image: string, port: number, command: string[] = [], env: string[] = []) => {
+		const run = (name: string, image: string, port: number | number[], command: string[] = [], env: string[] = []) => {
 			const full = `${prefix}-${name}`;
 			containers.push(full);
-			docker("run", "-d", "--name", full, "--network", prefix, "-p", `127.0.0.1::${port}`, ...env.flatMap((e) => ["-e", e]), image, ...command);
+			const ports = [port].flat().flatMap((p) => ["-p", `127.0.0.1::${p}`]);
+			docker("run", "-d", "--name", full, "--network", prefix, ...ports, ...env.flatMap((e) => ["-e", e]), image, ...command);
 			return full;
 		};
 		const answers = (name: string, ...command: string[]) => () => spawnSync("docker", ["exec", name, ...command]).status === 0;
 
 		const redis = run("redis", IMAGES.redis, 6379);
 		const postgres = run("postgres", IMAGES.postgres, 5432, [], ["POSTGRES_PASSWORD=docs", "POSTGRES_DB=docs"]);
-		const mc1 = run("memcached-1", IMAGES.memcached, 11211);
-		const mc2 = run("memcached-2", IMAGES.memcached, 11211);
+		// Two memcached servers, on 11211 and 11212 of one container.
+		const mc = run("memcached", IMAGES.memcached, [11211, 11212], ["sh", "-c", "memcached -p 11211 & exec memcached -p 11212"]);
 		const nodes = [1, 2, 3].map((i) => run(`cluster-${i}`, IMAGES.redis, 6379, ["redis-server", "--cluster-enabled", "yes"]));
 
 		until("redis", answers(redis, "redis-cli", "ping"));
@@ -75,8 +78,8 @@ export function startServices(): Services {
 		const direct = {
 			DOCS_REDIS: `${ip(redis)}:6379`,
 			DOCS_POSTGRES: dsn(`${ip(postgres)}:5432`),
-			DOCS_MEMCACHED: `${ip(mc1)}:11211`,
-			DOCS_MEMCACHED2: `${ip(mc2)}:11211`,
+			DOCS_MEMCACHED: `${ip(mc)}:11211`,
+			DOCS_MEMCACHED2: `${ip(mc)}:11212`,
 			DOCS_REDIS_CLUSTER: nodes.map((n) => `${ip(n)}:6379`).join(","),
 			DOCS_REDIS_SENTINEL: `${ip(sentinel)}:26379`,
 		};
@@ -84,8 +87,8 @@ export function startServices(): Services {
 		const viaPorts = {
 			DOCS_REDIS: published(redis, 6379),
 			DOCS_POSTGRES: dsn(published(postgres, 5432)),
-			DOCS_MEMCACHED: published(mc1, 11211),
-			DOCS_MEMCACHED2: published(mc2, 11211),
+			DOCS_MEMCACHED: published(mc, 11211),
+			DOCS_MEMCACHED2: published(mc, 11212),
 		};
 		return { host: process.platform === "linux" ? direct : viaPorts, container: direct, network: prefix, stop };
 	} catch (e) {

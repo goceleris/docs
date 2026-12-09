@@ -18,7 +18,7 @@ try {
 	status = spawnSync(
 		"docker",
 		[
-			"run", "--rm", "--memory", "3g", "--cpus", "4", "--security-opt", "seccomp=unconfined", "--network", services.network,
+			"run", "--rm", "--name", `docscheck-${process.pid}-matrix`, "--memory", "3g", "--cpus", "4", "--security-opt", "seccomp=unconfined", "--network", services.network,
 			...Object.entries(services.container).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
 			"-e", "MATRIX_OUT=/repo/examples/drivermatrix",
 			"-v", `${ROOT}:/repo`, "-v", `${modcache}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`,

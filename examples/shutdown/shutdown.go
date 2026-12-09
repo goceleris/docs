@@ -15,22 +15,22 @@ import (
 
 // docs:start signal
 
-func serve(ctx context.Context, addr string, closeDB func()) error {
+func newServer(addr string, closeDB func()) *celeris.Server {
 	s := celeris.New(celeris.Config{
 		Addr:            addr,
 		ShutdownTimeout: 15 * time.Second,
 	})
 	s.GET("/", func(c *celeris.Context) error { return c.String(200, "hello") })
 	s.OnShutdown(func(ctx context.Context) { closeDB() })
-	return s.StartWithContext(ctx) // returns when the shutdown is done
+	return s
 }
 
-func run(addr string, closeDB func()) error {
+func run(s *celeris.Server) error {
 	ctx, stop := signal.NotifyContext(
 		context.Background(), os.Interrupt, syscall.SIGTERM,
 	)
 	defer stop()
-	return serve(ctx, addr, closeDB)
+	return s.StartWithContext(ctx) // returns when the shutdown is done
 }
 
 // docs:end signal
@@ -85,11 +85,17 @@ func listener(envVar, addr string) (net.Listener, error) {
 	return net.Listen("tcp", addr) // a first start
 }
 
-func start(ctx context.Context, s *celeris.Server, addr string) error {
+func start(
+	ctx context.Context, addr string, routes func(*celeris.Server),
+) error {
 	ln, err := listener("LISTEN_FD", addr)
 	if err != nil {
 		return err
 	}
+	// The hand-off works on Std only: the Linux engines refuse a socket
+	// that is still open in the old process.
+	s := celeris.New(celeris.Config{Engine: celeris.Std})
+	routes(s)
 	return s.StartWithListenerAndContext(ctx, ln)
 }
 
@@ -109,7 +115,7 @@ func successor(ctx context.Context, addr string) error {
 
 // The functions above, for the tests.
 var (
-	Serve     = serve
+	NewServer = newServer
 	Stop      = stop
 	Rotate    = rotate
 	Listener  = listener

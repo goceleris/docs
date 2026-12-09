@@ -59,3 +59,5 @@ To test routing, the engine and the middleware order together, start a server on
 
 ```go file=testing/testing_test.go region=server
 ```
+
+Give the server its address in `Config.Addr`, not a listener of your own. On the Linux engines a listener's port is bound again at the start, and another test can take it in between.

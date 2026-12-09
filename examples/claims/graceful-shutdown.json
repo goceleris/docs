@@ -1,6 +1,6 @@
 [
  {
-  "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. This server closes its database when it stops, and `main` calls `run`:",
+  "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. This server closes its database when it stops, and `main` passes it to `run`:",
   "tests": [
    "shutdown.TestSignalContext",
    "shutdown.TestRunStopsOnSIGTERM"
@@ -106,7 +106,7 @@
   ]
  },
  {
-  "text": "`start` falls back to a listener of its own, which is what the first start needs, and gives either one to `StartWithListenerAndContext`:",
+  "text": "`start` falls back to a listener of its own, which is what the first start needs, and gives either one to a `Std` server:",
   "tests": [
    "shutdown.TestStartWithoutInheritance"
   ]
@@ -170,10 +170,29 @@
   ]
  },
  {
-  "text": "The Linux engines cannot serve a socket that is still open in the old process, and refuse the hand-off with an error that names `ReusePort`.",
+  "text": "The Linux engines cannot serve a socket that is still open in another process, as with systemd socket activation or a descriptor from a parent. There the start fails with `ErrAddrInUse`.",
   "pin": {
    "file": "server.go",
    "line": "// kept, or one [net.TCPListener.File] made) cannot be served by the native"
+  },
+  "tests": [
+   "shutdown.TestSharedSocketOnStdOnly"
+  ]
+ },
+ {
+  "text": "On the Linux engines, `StartWithListener` closes the listener it is given and binds its address again.",
+  "tests": [
+   "shutdown.TestNativeClosesTheListener"
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "// extracted from ln and the listener is closed so the engine workers can"
   }
+ },
+ {
+  "text": "If another socket takes the port in that moment, the start fails with `ErrAddrInUse`.",
+  "tests": [
+   "shutdown.TestNativePortTakenAtTheHandOver"
+  ]
  }
 ]

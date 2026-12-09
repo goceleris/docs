@@ -5,7 +5,7 @@ group: Operations
 order: 2
 ---
 
-Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. This server closes its database when it stops, and `main` calls `run`:
+Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. This server closes its database when it stops, and `main` passes it to `run`:
 
 ```go file=shutdown/shutdown.go region=signal
 ```
@@ -56,9 +56,13 @@ On `Std`, the old process hands its listening socket to the new one. It starts i
 ```go file=shutdown/shutdown.go region=handoff
 ```
 
-The new process calls `InheritListener` with the name of the variable, which returns the listener, or nil when the variable is not set. `start` falls back to a listener of its own, which is what the first start needs, and gives either one to `StartWithListenerAndContext`:
+The new process calls `InheritListener` with the name of the variable, which returns the listener, or nil when the variable is not set. `start` falls back to a listener of its own, which is what the first start needs, and gives either one to a `Std` server:
 
 ```go file=shutdown/shutdown.go region=inherit
 ```
 
-Leave `Config.Addr` empty, because an address that differs from the listener's is a configuration error. Do not accept on or close the listener yourself. The Linux engines cannot serve a socket that is still open in the old process, and refuse the hand-off with an error that names `ReusePort`.
+Leave `Config.Addr` empty, because an address that differs from the listener's is a configuration error. Do not accept on or close the listener yourself. The Linux engines cannot serve a socket that is still open in another process, as with systemd socket activation or a descriptor from a parent. There the start fails with `ErrAddrInUse`.
+
+## Known limits
+
+On the Linux engines, `StartWithListener` closes the listener it is given and binds its address again. If another socket takes the port in that moment, the start fails with `ErrAddrInUse`. Tracked in [celeris#1657](https://github.com/goceleris/celeris/issues/1657).

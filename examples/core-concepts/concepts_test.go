@@ -132,7 +132,11 @@ func TestLifecycle(t *testing.T) {
 		returned := make(chan error, 1)
 		go func() { returned <- s.StartWithContext(ctx) }()
 		for s.Addr() == nil {
-			time.Sleep(5 * time.Millisecond)
+			select {
+			case err := <-returned:
+				t.Fatalf("the server did not start: %v", err)
+			case <-time.After(5 * time.Millisecond):
+			}
 		}
 		time.Sleep(50 * time.Millisecond)
 		if err := s.Start(); !errors.Is(err, celeris.ErrAlreadyStarted) {

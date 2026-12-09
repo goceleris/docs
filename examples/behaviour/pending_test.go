@@ -29,14 +29,8 @@ func TestDefectShutdownTimeoutNative(t *testing.T) {
 	}
 	for _, e := range []celeris.EngineType{celeris.Epoll, celeris.IOUring, celeris.Adaptive} {
 		t.Run(e.String(), func(t *testing.T) {
-			l, err := net.Listen("tcp", "127.0.0.1:0")
-			if err != nil {
-				t.Fatal(err)
-			}
-			addr := l.Addr().String()
-			_ = l.Close()
 			ctx, cancel := context.WithCancel(context.Background())
-			s := celeris.New(celeris.Config{Engine: e, Addr: addr, ShutdownTimeout: 500 * time.Millisecond})
+			s := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0", ShutdownTimeout: 500 * time.Millisecond})
 			started := make(chan struct{})
 			var finished atomic.Bool
 			s.GET("/hang", func(c *celeris.Context) error {
@@ -57,10 +51,17 @@ func TestDefectShutdownTimeoutNative(t *testing.T) {
 			})
 			done := make(chan error, 1)
 			go func() { done <- s.StartWithContext(ctx) }()
-			for range 500 {
-				if c, err := net.DialTimeout("tcp", addr, time.Second); err == nil {
-					_ = c.Close()
-					break
+			var addr string // the server's own port; a failed start ends the test
+			for i := 0; addr == ""; i++ {
+				select {
+				case err := <-done:
+					t.Fatalf("the server did not start: %v", err)
+				default:
+				}
+				if a := s.Addr(); a != nil {
+					addr = a.String()
+				} else if i == 500 {
+					t.Fatal("no listener after 5s")
 				}
 				time.Sleep(10 * time.Millisecond)
 			}

@@ -68,7 +68,11 @@ func TestServer(t *testing.T) {
 	t.Cleanup(func() { stop(); <-done })
 
 	for s.Addr() == nil { // the listener is bound once Addr is not nil
-		time.Sleep(5 * time.Millisecond)
+		select {
+		case err := <-done:
+			t.Fatal(err) // the server did not start
+		case <-time.After(5 * time.Millisecond):
+		}
 	}
 	res, err := http.Get("http://" + s.Addr().String() + "/hello/ada")
 	if err != nil {

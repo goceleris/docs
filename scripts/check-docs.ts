@@ -77,7 +77,7 @@ if (replaced) {
 
 step(
 	"style",
-	pages.flatMap((p) => [...lintPage(p.raw, { history: p.name === "upgrading", issues: p.name === "known-limits" || (["memcached-behavior", "postgres-types", "redis-replies"].includes(p.name) && "limits") }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)).concat(
+	pages.flatMap((p) => [...lintPage(p.raw, { history: p.name === "upgrading", issues: p.name === "known-limits" || (["graceful-shutdown", "memcached-behavior", "postgres-types", "redis-replies"].includes(p.name) && "limits") }), ...handWrittenOptionTables(p.markdown)].map((f) => `${p.name}.md:${f.line} ${f.rule}: ${f.text}`)).concat(
 		readdirSync(join(ROOT, "src/snippets")).flatMap((f) => lintPage(`---\ndescription: A snippet.\n---\n\n${expandSnippets(`\`a/name\` {{${f.replace(/\.txt$/, "")}}}`)}\n`).filter((x) => !x.rule.startsWith("opening: the first code block")).map((x) => `snippets/${f}: ${x.rule}: ${x.text}`)),
 	),
 	"no findings",
@@ -188,33 +188,35 @@ try {
 			"test linux",
 			"docker",
 			[
-				"run", "--rm", "--memory", "3g", "--cpus", "4", "--security-opt", "seccomp=unconfined", "--network", services.network,
+				"run", "--rm", "--name", `docscheck-${process.pid}-test`, "--memory", "3g", "--cpus", "4", "--security-opt", "seccomp=unconfined", "--network", services.network,
 				...Object.entries(services.container).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
 				"-v", `${ROOT}:/repo:ro`, "-v", `${modcache}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", ...goTest.map((a) => (a === "-p=1" ? "-p=4" : a)),
 			],
 			true,
 		);
 	}
-	// The settings of a container decide what io_uring and GOMAXPROCS do, so the
-	// tests of examples/container run in one container for each setting.
-	const mod = run("go", ["env", "GOMODCACHE"]).out.trim();
-	const unconfined = ["--security-opt", "seccomp=unconfined"];
-	for (const [name, flags] of [
-		["default", []],
-		["unconfined", unconfined],
-		["memlock", [...unconfined, "--ulimit", "memlock=65536:65536"]],
-		["unlimited", [...unconfined, "--ulimit", "memlock=-1:-1"]],
-		["cpus", [...unconfined, "--cpus=2"]],
-	] as [string, string[]][]) {
-		test(
-			`container ${name}`,
-			"docker",
-			["run", "--rm", "--memory", "3g", ...(name === "cpus" ? [] : ["--cpus", "4"]), ...flags, "-e", `DOCS_CONTAINER=${name}`, "-v", `${ROOT}:/repo:ro`, "-v", `${mod}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", "test", "-count=1", "-json", "./container/"],
-			true,
-		);
-	}
 } finally {
 	services.stop();
+}
+
+// The settings of a container decide what io_uring and GOMAXPROCS do, so the
+// tests of examples/container run in one container for each setting, one at a
+// time and after the services have stopped.
+const mod = run("go", ["env", "GOMODCACHE"]).out.trim();
+const unconfined = ["--security-opt", "seccomp=unconfined"];
+for (const [name, flags] of [
+	["default", []],
+	["unconfined", unconfined],
+	["memlock", [...unconfined, "--ulimit", "memlock=65536:65536"]],
+	["unlimited", [...unconfined, "--ulimit", "memlock=-1:-1"]],
+	["cpus", [...unconfined, "--cpus=2"]],
+] as [string, string[]][]) {
+	test(
+		`container ${name}`,
+		"docker",
+		["run", "--rm", "--name", `docscheck-${process.pid}-mode-${name}`, "--memory", "3g", ...(name === "cpus" ? [] : ["--cpus", "4"]), ...flags, "-e", `DOCS_CONTAINER=${name}`, "-v", `${ROOT}:/repo:ro`, "-v", `${mod}:/go/pkg/mod`, "-w", "/repo/examples", `golang:${goVersion}`, "go", "test", "-count=1", "-json", "./container/"],
+		true,
+	);
 }
 
 // The deployment page's files, run: the image, nginx, the systemd unit.

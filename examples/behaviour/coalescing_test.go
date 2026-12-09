@@ -104,6 +104,18 @@ func TestCoalescingInlineHoldsLoops(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
 				got := coalesce(t, e, mw(), false)
+				// A follower on the leader's loop runs its own handler after the
+				// leader, so nine runs mean that all eight followers reached that
+				// loop and the other held none (one draw in 256 of the kernel's
+				// spread). Such a draw says nothing of a loop that holds a
+				// follower: draw again.
+				for try := 1; e != celeris.Std && got.runs == 9 && try < 4; try++ {
+					t.Logf("no follower on the second loop; again")
+					got = coalesce(t, e, mw(), false)
+				}
+				if e != celeris.Std && got.runs == 9 {
+					t.Fatal("four draws, and in each no follower reached the second loop")
+				}
 				if e == celeris.Std {
 					if got.runs != 1 || got.fast < 22 {
 						t.Errorf("std: handler runs %d (want 1), fast %d of 24", got.runs, got.fast)

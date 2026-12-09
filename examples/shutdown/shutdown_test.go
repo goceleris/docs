@@ -3,14 +3,18 @@ package shutdown_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -19,39 +23,38 @@ import (
 	"github.com/goceleris/docs/examples/shutdown"
 )
 
-// freeAddr is an address nothing listens on now.
-func freeAddr(t *testing.T) string {
-	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := l.Addr().String()
-	_ = l.Close()
-	return addr
-}
-
-func up(t *testing.T, addr string) {
+// own waits until s, started in a goroutine that sends its return to done,
+// is listening, and returns its address. A start that fails ends the test at
+// once with the error, so no request goes to another server.
+func own(t *testing.T, s *celeris.Server, done <-chan error) string {
 	t.Helper()
 	for range 500 {
-		if c, err := net.DialTimeout("tcp", addr, time.Second); err == nil {
-			_ = c.Close()
-			return
+		select {
+		case err := <-done:
+			t.Fatalf("the server did not start: %v", err)
+		default:
+		}
+		if a := s.Addr(); a != nil {
+			if c, err := net.DialTimeout("tcp", a.String(), time.Second); err == nil {
+				_ = c.Close()
+				return a.String()
+			}
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("%s is not listening", addr)
+	t.Fatal("the server is not listening after 5s")
+	return ""
 }
 
 // "The server finishes the requests in flight, runs the OnShutdown hooks, and
 // StartWithContext returns."
 func TestSignalContext(t *testing.T) {
-	addr := freeAddr(t)
-	ctx, cancel := context.WithCancel(context.Background())
 	var closed atomic.Bool
+	s := shutdown.NewServer("127.0.0.1:0", func() { closed.Store(true) })
+	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- shutdown.Serve(ctx, addr, func() { closed.Store(true) }) }()
-	up(t, addr)
+	go func() { done <- s.StartWithContext(ctx) }()
+	addr := own(t, s, done)
 	if got := harness.Do(t, addr, "GET", "/"); got.Status != 200 {
 		t.Fatal(got.Status)
 	}
@@ -59,10 +62,10 @@ func TestSignalContext(t *testing.T) {
 	select {
 	case err := <-done:
 		if err != nil || !closed.Load() {
-			t.Errorf("Serve returned %v, hook ran = %v", err, closed.Load())
+			t.Errorf("StartWithContext returned %v, hook ran = %v", err, closed.Load())
 		}
 	case <-time.After(20 * time.Second):
-		t.Fatal("Serve did not return")
+		t.Fatal("StartWithContext did not return")
 	}
 	if c, err := net.DialTimeout("tcp", addr, time.Second); err == nil {
 		_ = c.Close()
@@ -77,7 +80,7 @@ func TestDrainAndHooks(t *testing.T) {
 		var order []string
 		var deadline time.Time
 		ctx, cancel := context.WithCancel(context.Background())
-		s := celeris.New(celeris.Config{Engine: e, Addr: freeAddr(t), ShutdownTimeout: 7 * time.Second})
+		s := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0", ShutdownTimeout: 7 * time.Second})
 		started := make(chan struct{})
 		s.GET("/fast", func(c *celeris.Context) error { return c.String(200, "ok") })
 		s.GET("/slow", func(c *celeris.Context) error {
@@ -89,15 +92,7 @@ func TestDrainAndHooks(t *testing.T) {
 		s.OnShutdown(func(ctx context.Context) { order = append(order, "second") })
 		done := make(chan error, 1)
 		go func() { done <- s.StartWithContext(ctx) }()
-		var addr string
-		for range 500 {
-			if a := s.Addr(); a != nil {
-				addr = a.String()
-				break
-			}
-			time.Sleep(10 * time.Millisecond)
-		}
-		up(t, addr)
+		addr := own(t, s, done)
 		// An idle keep-alive connection: one answered request, then silence.
 		idle, err := net.Dial("tcp", addr)
 		if err != nil {
@@ -272,8 +267,7 @@ func TestListenerAndAddr(t *testing.T) {
 	s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
 	done := make(chan error, 1)
 	go func() { done <- s.StartWithListenerAndContext(ctx, ln) }()
-	up(t, ln.Addr().String())
-	if got := harness.Do(t, ln.Addr().String(), "GET", "/"); got.Status != 204 {
+	if got := harness.Do(t, own(t, s, done), "GET", "/"); got.Status != 204 {
 		t.Errorf("%d", got.Status)
 	}
 	cancel()
@@ -309,7 +303,7 @@ func TestPauseWait(t *testing.T) {
 // native engines wait for the request: see behaviour.TestDefectShutdownTimeoutNative.
 func TestDeadlineReturnsWithRequestsRunning(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	s := celeris.New(celeris.Config{Engine: celeris.Std, Addr: freeAddr(t), ShutdownTimeout: 500 * time.Millisecond})
+	s := celeris.New(celeris.Config{Engine: celeris.Std, Addr: "127.0.0.1:0", ShutdownTimeout: 500 * time.Millisecond})
 	started := make(chan struct{})
 	var finished atomic.Bool
 	s.GET("/hang", func(c *celeris.Context) error {
@@ -320,15 +314,7 @@ func TestDeadlineReturnsWithRequestsRunning(t *testing.T) {
 	})
 	done := make(chan error, 1)
 	go func() { done <- s.StartWithContext(ctx) }()
-	var addr string
-	for range 500 {
-		if a := s.Addr(); a != nil {
-			addr = a.String()
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	up(t, addr)
+	addr := own(t, s, done)
 	go func() {
 		client := &http.Client{Timeout: 10 * time.Second}
 		if res, err := client.Get("http://" + addr + "/hang"); err == nil {
@@ -353,7 +339,7 @@ func TestNoAnswerWhileDraining(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		s := celeris.New(celeris.Config{Engine: e, Addr: freeAddr(t), ShutdownTimeout: 5 * time.Second})
+		s := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0", ShutdownTimeout: 5 * time.Second})
 		started := make(chan struct{})
 		s.GET("/hold", func(c *celeris.Context) error {
 			close(started)
@@ -363,15 +349,7 @@ func TestNoAnswerWhileDraining(t *testing.T) {
 		s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
 		done := make(chan error, 1)
 		go func() { done <- s.StartWithContext(ctx) }()
-		var addr string
-		for range 500 {
-			if a := s.Addr(); a != nil {
-				addr = a.String()
-				break
-			}
-			time.Sleep(10 * time.Millisecond)
-		}
-		up(t, addr)
+		addr := own(t, s, done)
 		go func() {
 			if res, err := http.Get("http://" + addr + "/hold"); err == nil {
 				res.Body.Close()
@@ -415,15 +393,17 @@ func TestShutdownRunsHooks(t *testing.T) {
 	})
 }
 
-// "The child inherits the listening socket through ExtraFiles and the variable."
+// "The child inherits the listening socket through ExtraFiles and the
+// variable": the child runs the page's start, on the Std engine it prints, and
+// answers on the parent's socket.
 func TestHandOff(t *testing.T) {
 	if out, fd := os.Getenv("DOCS_OUT"), os.Getenv("LISTEN_FD"); out != "" && fd != "" {
-		ln, err := shutdown.Listener("LISTEN_FD", "127.0.0.1:0")
-		if err != nil || ln == nil {
-			_ = os.WriteFile(out, []byte("no listener"), 0o600)
-			os.Exit(1)
-		}
-		_ = os.WriteFile(out, []byte("inherited "+ln.Addr().String()), 0o600)
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+		defer stop()
+		err := shutdown.Start(ctx, "", func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error { return c.String(200, "child") })
+		})
+		_ = os.WriteFile(out, []byte(fmt.Sprint("returned ", err)), 0o600)
 		os.Exit(0)
 	}
 	if runtime.GOOS == "windows" {
@@ -440,25 +420,53 @@ func TestHandOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The parent does not accept, so only the child can answer on ln.
+	client := &http.Client{Timeout: 2 * time.Second}
+	var body string
+	for range 100 {
+		if res, err := client.Get("http://" + ln.Addr().String() + "/"); err == nil {
+			b, _ := io.ReadAll(res.Body)
+			_ = res.Body.Close()
+			body = string(b)
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if body != "child" {
+		t.Errorf("the parent's socket answered %q, want the child's answer", body)
+	}
+	_ = cmd.Process.Signal(syscall.SIGTERM)
 	if err := cmd.Wait(); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := os.ReadFile(out)
-	if string(got) != "inherited "+ln.Addr().String() {
-		t.Errorf("the child wrote %q, the parent listens on %s", got, ln.Addr())
+	if got, _ := os.ReadFile(out); string(got) != "returned <nil>" {
+		t.Errorf("the child's start %s", got)
 	}
 }
 
-// "A first start, with the variable unset, listens on the address and serves."
+// "A first start, with the variable unset, listens on the address and serves",
+// on the Std engine the example prints.
 func TestStartWithoutInheritance(t *testing.T) {
 	t.Setenv("LISTEN_FD", "")
-	addr := freeAddr(t)
 	ctx, cancel := context.WithCancel(context.Background())
-	s := celeris.New(celeris.Config{Engine: celeris.Std})
-	s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
+	servers := make(chan *celeris.Server, 1)
 	done := make(chan error, 1)
-	go func() { done <- shutdown.Start(ctx, s, addr) }()
-	up(t, addr)
+	go func() {
+		done <- shutdown.Start(ctx, "127.0.0.1:0", func(s *celeris.Server) {
+			s.GET("/", func(c *celeris.Context) error { return c.NoContent(204) })
+			servers <- s
+		})
+	}()
+	var s *celeris.Server
+	select {
+	case s = <-servers:
+	case err := <-done:
+		t.Fatalf("start: %v", err)
+	}
+	addr := own(t, s, done)
+	if info := s.EngineInfo(); info == nil || info.Type != celeris.Std {
+		t.Errorf("engine %v, want std", info)
+	}
 	if got := harness.Do(t, addr, "GET", "/"); got.Status != 204 {
 		t.Errorf("%d", got.Status)
 	}
@@ -468,20 +476,25 @@ func TestStartWithoutInheritance(t *testing.T) {
 
 // "On the Linux engines a new process started on the same address with
 // ReusePort takes over without a refused connection when the old one stops."
+// The successor runs as printed (the default engine); the old server runs on
+// each Linux engine, on a port of its own, and answers with a token that no
+// other server gives, so the test sees that the successor joined it.
 func TestNativeRestartWithReusePort(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("ReusePort is Linux only")
 	}
 	for _, e := range []celeris.EngineType{celeris.Epoll, celeris.IOUring, celeris.Adaptive} {
 		t.Run(e.String(), func(t *testing.T) {
-			addr := freeAddr(t)
+			token := fmt.Sprintf("old %d %s", os.Getpid(), t.Name())
 			oldCtx, stopOld := context.WithCancel(context.Background())
-			old := celeris.New(celeris.Config{Engine: e, Addr: addr})
-			old.GET("/", func(c *celeris.Context) error { return c.String(200, "old") })
+			defer stopOld()
+			old := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0"})
+			old.GET("/", func(c *celeris.Context) error { return c.String(200, "%s", token) })
 			oldDone := make(chan error, 1)
 			go func() { oldDone <- old.StartWithContext(oldCtx) }()
-			up(t, addr)
-			var refused, served atomic.Int64
+			addr := own(t, old, oldDone)
+
+			var refused, fromOld, fromNew, foreign atomic.Int64
 			stop := make(chan struct{})
 			hammered := make(chan struct{})
 			go func() {
@@ -493,13 +506,22 @@ func TestNativeRestartWithReusePort(t *testing.T) {
 						return
 					default:
 					}
-					if res, err := client.Get("http://" + addr + "/"); err != nil {
+					res, err := client.Get("http://" + addr + "/")
+					if err != nil {
 						if strings.Contains(err.Error(), "refused") {
 							refused.Add(1)
 						}
-					} else {
-						_ = res.Body.Close()
-						served.Add(1)
+						continue
+					}
+					body, _ := io.ReadAll(res.Body)
+					_ = res.Body.Close()
+					switch string(body) {
+					case token:
+						fromOld.Add(1)
+					case "new":
+						fromNew.Add(1)
+					default:
+						foreign.Add(1)
 					}
 				}
 			}()
@@ -507,19 +529,30 @@ func TestNativeRestartWithReusePort(t *testing.T) {
 			defer stopNew()
 			newDone := make(chan error, 1)
 			go func() { newDone <- shutdown.Successor(newCtx, addr) }()
-			time.Sleep(500 * time.Millisecond)
-			select {
-			case err := <-newDone:
-				t.Fatalf("the new process did not start: %v", err)
-			default:
+			// The successor has joined once it answers, while the old one still does.
+			for i := 0; fromNew.Load() == 0; i++ {
+				select {
+				case err := <-newDone:
+					t.Fatalf("the new process did not start: %v", err)
+				default:
+				}
+				if i == 500 {
+					t.Fatal("the new process did not answer in 5s")
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			if fromOld.Load() == 0 {
+				t.Fatal("no answer from the old server of this test")
 			}
 			stopOld()
-			<-oldDone
+			if err := <-oldDone; err != nil {
+				t.Errorf("the old server returned %v", err)
+			}
 			time.Sleep(500 * time.Millisecond)
 			close(stop)
 			<-hammered
-			if refused.Load() != 0 {
-				t.Errorf("%d connections refused, %d served", refused.Load(), served.Load())
+			if refused.Load() != 0 || foreign.Load() != 0 {
+				t.Errorf("%d connections refused, %d foreign answers; %d from the old server, %d from the new", refused.Load(), foreign.Load(), fromOld.Load(), fromNew.Load())
 			}
 		})
 	}
