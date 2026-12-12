@@ -1,6 +1,7 @@
 package shutdown_test
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -331,6 +332,75 @@ func TestDeadlineReturnsWithRequestsRunning(t *testing.T) {
 		time.Sleep(2500 * time.Millisecond)
 		if !finished.Load() {
 			t.Error("the handler was stopped")
+		}
+	})
+}
+
+// "On the epoll, io_uring and adaptive engines, a response still being sent when
+// the ShutdownTimeout ends is cut off: the client receives a short body." and
+// "On the std engine, Start returns at the ShutdownTimeout and a response still
+// being sent finishes in the background." A 16 MiB response goes to a client that
+// reads slowly, and the server is stopped with a 100 ms timeout once it started.
+func TestResponseBeingSentAtTheDeadline(t *testing.T) {
+	const size = 16 << 20
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		s := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0", ShutdownTimeout: 100 * time.Millisecond})
+		payload := make([]byte, size)
+		s.GET("/big", func(c *celeris.Context) error { return c.Blob(200, "application/octet-stream", payload) })
+		done := make(chan error, 1)
+		go func() { done <- s.StartWithContext(ctx) }()
+		addr := own(t, s, done)
+
+		conn, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		_ = conn.(*net.TCPConn).SetReadBuffer(64 << 10)
+		_ = conn.SetDeadline(time.Now().Add(60 * time.Second))
+		if _, err := io.WriteString(conn, "GET /big HTTP/1.1\r\nHost: x\r\n\r\n"); err != nil {
+			t.Fatal(err)
+		}
+		res, err := http.ReadResponse(bufio.NewReaderSize(conn, 4<<10), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+
+		var got int
+		var readErr error
+		var returned time.Duration
+		var stopped time.Time
+		chunk := make([]byte, 32<<10)
+		for readErr == nil {
+			n, err := res.Body.Read(chunk)
+			got += n
+			readErr = err
+			if stopped.IsZero() {
+				stopped = time.Now()
+				cancel()
+				go func() {
+					<-done
+					returned = time.Since(stopped)
+					done <- nil
+				}()
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		<-done
+		if returned > 2*time.Second {
+			t.Errorf("Start returned %v after the stop, want about 100ms", returned)
+		}
+		if e == celeris.Std {
+			if got != size || readErr != io.EOF {
+				t.Errorf("std: %d of %d bytes, %v: the response should finish", got, size, readErr)
+			}
+			return
+		}
+		if got >= size || !errors.Is(readErr, io.ErrUnexpectedEOF) {
+			t.Errorf("%v: %d of %d bytes, %v: the body should be short", e, got, size, readErr)
 		}
 	})
 }

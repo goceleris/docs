@@ -39,6 +39,18 @@
     ]
   },
   {
+    "text": "On the `epoll`, `io_uring` and `adaptive` engines, a response still being sent when the `ShutdownTimeout` ends is cut off: the client receives a short body.",
+    "tests": [
+      "shutdown.TestResponseBeingSentAtTheDeadline"
+    ]
+  },
+  {
+    "text": "On the `Std` engine, `Start` returns at the `ShutdownTimeout` and a response still being sent finishes in the background.",
+    "tests": [
+      "shutdown.TestResponseBeingSentAtTheDeadline"
+    ]
+  },
+  {
     "text": "While the server drains, a new connection is not answered, so a probe fails.",
     "tests": [
       "shutdown.TestNoAnswerWhileDraining"

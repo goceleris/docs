@@ -360,7 +360,7 @@
     ]
   },
   {
-    "text": "Middleware added with `Server.Use` runs for every request, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too.",
+    "text": "Middleware added with `Server.Use` runs for every request that reaches the router, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too.",
     "tests": [
       "routing.TestUnmatched",
       "upgrading.TestUseSeesEveryRequest"

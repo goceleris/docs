@@ -69,7 +69,7 @@
   }
  },
  {
-  "text": "In v1.6.0, middleware added with `Server.Use` runs for every request, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too. A `pprof`, `debug` or `metrics` endpoint mounted that way answers without a route, so check who may reach it.",
+  "text": "In v1.6.0, middleware added with `Server.Use` runs for every request that reaches the router, including one that matches no route. That is a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too. A `pprof`, `debug` or `metrics` endpoint mounted that way answers without a route, so check who may reach it.",
   "tests": [
    "upgrading.TestUseSeesEveryRequest",
    "routing.TestUnmatched"

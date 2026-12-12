@@ -25,7 +25,7 @@ A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `rou
 
 `proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`, as [Routing helpers](/docs/middleware-routing-helpers) shows. Everything else goes in `Use`, on a group or on a route. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.
 
-Middleware added with `Server.Use` runs for every request, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too.
+Middleware added with `Server.Use` runs for every request that reaches the router, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too.
 
 ## Stopping the chain
 

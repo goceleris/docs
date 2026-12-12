@@ -18,6 +18,8 @@ The server closes the idle connections and answers a request already in progress
 
 When that deadline passes, `StartWithContext` returns even if a request is still running, and the handler is not stopped.
 
+On the `epoll`, `io_uring` and `adaptive` engines, a response still being sent when the `ShutdownTimeout` ends is cut off: the client receives a short body. On the `Std` engine, `Start` returns at the `ShutdownTimeout` and a response still being sent finishes in the background.
+
 On the Linux engines the server first answers the connections already waiting on its listener, with `Connection: close`, and takes none past `MaxConns`. While the server drains, a new connection is not answered, so a probe fails. [Deployment](/docs/deployment#stopping) shows how to fail readiness first, so that a load balancer stops sending before the drain begins.
 
 A running server can also be stopped from any goroutine:

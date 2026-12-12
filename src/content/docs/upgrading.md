@@ -29,7 +29,7 @@ Several choices changed. This configuration asks for what v1.5 did, and you can 
 
 Four more changes need a look at your code:
 
-- In v1.6.0, middleware added with `Server.Use` runs for every request, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too. A `pprof`, `debug` or `metrics` endpoint mounted that way answers without a route, so check who may reach it.
+- In v1.6.0, middleware added with `Server.Use` runs for every request that reaches the router, including one that matches no route. That is a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too. A `pprof`, `debug` or `metrics` endpoint mounted that way answers without a route, so check who may reach it.
 - Once a handler has written the response and returned, the handlers after it do not run. Call `c.Next()` before you write if a later one must.
 - `MaxConns` now limits the open connections of the server. v1.5 accepted it and ignored it, so check any value you set.
 - `Start` fails with `ErrAddrInUse` when something else listens on the address. To share a port on purpose, set [`ReusePort`](/docs/configuration#reuseport).
