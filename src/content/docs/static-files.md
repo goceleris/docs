@@ -45,7 +45,9 @@ The [API reference](https://pkg.go.dev/github.com/goceleris/celeris/middleware/s
 | `SkipPaths` | none | Skips the middleware for these exact paths. |
 <!-- end table -->
 
-`New` panics without `Root` or `FS`, and on a `Root` that is the whole filesystem unless `AllowFilesystemRoot` is set.
+`New` panics without `Root` or `FS`, and on a `Root` that is the whole filesystem unless `AllowFilesystemRoot` is set. The file and its validators are opened and checked beneath the `Root`, so a link or a directory swap cannot serve or describe a file outside it.
+
+On Linux, prefer relative links inside the `Root`: an absolute link takes a slower path on every request.
 
 ## Embedded files
 

@@ -1,368 +1,369 @@
 [
- {
-  "text": "A middleware is a `HandlerFunc` that runs before the handler. It calls `c.Next()` to run the rest of the chain, or returns without it to stop the chain.",
-  "tests": [
-   "middlewareorder.TestOrder",
-   "middlewareorder.TestStopsTheChain"
-  ]
- },
- {
-  "text": "A request runs the middleware of `Pre`, the middleware of the server, the middleware of the group and the middleware of the route, and then the handler. This example puts a `tag` at each of the four places, and `tag` records when it is entered and when it is left:",
-  "tests": [
-   "middlewareorder.TestOrder"
-  ]
- },
- {
-  "text": "A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `route in`, the handler, `route out`, `group out` and `server out`, in that order. `Pre` is left before the server middleware starts, because routing comes after `Pre`.",
-  "tests": [
-   "middlewareorder.TestOrder"
-  ]
- },
- {
-  "text": "| The handlers before the last one of a route | That route alone. |",
-  "tests": [
-   "middlewareorder.TestOrder"
-  ]
- },
- {
-  "text": "`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`, as [Routing helpers](/docs/middleware-routing-helpers) shows. Everything else goes in `Use`, on a group or on a route. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.",
-  "pin": {
-   "file": "middleware/doc.go",
-   "line": "//     (proxy, redirect, rewrite, methodoverride). Pre-routing middleware that"
+  {
+    "text": "A middleware is a `HandlerFunc` that runs before the handler. It calls `c.Next()` to run the rest of the chain, or returns without it to stop the chain.",
+    "tests": [
+      "middlewareorder.TestOrder",
+      "middlewareorder.TestStopsTheChain"
+    ]
+  },
+  {
+    "text": "A request runs the middleware of `Pre`, the middleware of the server, the middleware of the group and the middleware of the route, and then the handler. This example puts a `tag` at each of the four places, and `tag` records when it is entered and when it is left:",
+    "tests": [
+      "middlewareorder.TestOrder"
+    ]
+  },
+  {
+    "text": "A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `route in`, the handler, `route out`, `group out` and `server out`, in that order. `Pre` is left before the server middleware starts, because routing comes after `Pre`.",
+    "tests": [
+      "middlewareorder.TestOrder"
+    ]
+  },
+  {
+    "text": "| The handlers before the last one of a route | That route alone. |",
+    "tests": [
+      "middlewareorder.TestOrder"
+    ]
+  },
+  {
+    "text": "`proxy`, `redirect`, `rewrite` and `methodoverride` run before routing, so install them with `Pre`, as [Routing helpers](/docs/middleware-routing-helpers) shows. Everything else goes in `Use`, on a group or on a route. A `Pre` middleware that answers the request must return without calling `Next`, and routing is then skipped.",
+    "pin": {
+      "file": "middleware/doc.go",
+      "line": "//     (proxy, redirect, rewrite, methodoverride). Pre-routing middleware that"
+    }
+  },
+  {
+    "text": "A middleware ends the chain when it returns without calling `Next`. It can answer the request first, or return an error, which goes to [the error handler](/docs/error-handling):",
+    "tests": [
+      "middlewareorder.TestStopsTheChain",
+      "middlewareorder.TestErrorStopsTheChain"
+    ]
+  },
+  {
+    "text": "Without the `x-key` header, this one answers 401 and the handler does not run.",
+    "tests": [
+      "middlewareorder.TestErrorStopsTheChain"
+    ]
+  },
+  {
+    "text": "A handler that answers the request and returns also ends the chain. The handlers after it do not run, and `Next` returns nil to the middleware above it.",
+    "pin": {
+      "file": "middleware/doc.go",
+      "line": "// the chain: the handlers after it, a route included, do not run, and Next"
+    }
+  },
+  {
+    "text": "`Server.Use` panics when a route is already registered, because a chain is composed when its route is registered. Put every `Use` before the first route.",
+    "tests": [
+      "middlewareorder.TestUseAfterRoutesPanics"
+    ]
+  },
+  {
+    "text": "A middleware can keep a value for the handlers after it. `SetString` stores a string, and `GetString` returns the string and whether it was ever set:",
+    "tests": [
+      "middlewareorder.TestPassingData"
+    ]
+  },
+  {
+    "text": "A request without `x-tenant` makes `tenant` store an empty string, and `items` answers 400 for it.",
+    "tests": [
+      "middlewareorder.TestPassingData"
+    ]
+  },
+  {
+    "text": "`Set` and `Get` do the same for a value of any type, and `Get` returns an `any` that you convert yourself.",
+    "pin": {
+      "file": "context.go",
+      "line": "func (c *Context) Get(key string) (any, bool) {"
+    }
+  },
+  {
+    "text": "Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`.",
+    "tests": [
+      "middlewareorder.TestInstall"
+    ]
+  },
+  {
+    "text": "`New` checks the `Config` and panics on one it cannot use, so a mistake shows at startup.",
+    "tests": [
+      "middlewareorder.TestBadConfigPanicsInNew"
+    ]
+  },
+  {
+    "text": "Many packages take `Skip`, a `func(c *celeris.Context) bool`, and `SkipPaths`, a list of paths, to leave requests out. `SkipPaths` is matched exactly, and the tables on the pages that follow leave both out.",
+    "pin": {
+      "file": "middleware/pprof/config.go",
+      "line": "// SkipPaths lists full paths to bypass entirely (exact match)."
+    }
+  },
+  {
+    "text": "Four packages are modules of their own, because they bring large dependencies. They are `compress`, `metrics`, `otel` and `protobuf`, and each needs its own `go get github.com/goceleris/celeris/middleware/<name>`. The other packages are in the module of celeris.",
+    "pin": {
+      "file": "middleware/compress/go.mod",
+      "line": "module github.com/goceleris/celeris/middleware/compress"
+    }
+  },
+  {
+    "text": "| `adapters` | Runs `net/http` middleware and handlers in a celeris chain. | [Net/http interop](/docs/net-http-interop) |",
+    "pin": {
+      "file": "middleware/adapters/doc.go",
+      "line": "// Package adapters bridges stdlib net/http middleware and handlers into celeris handler chains."
+    }
+  },
+  {
+    "text": "| `basicauth` | HTTP Basic authentication. | [Authentication](/docs/middleware-auth) |",
+    "pin": {
+      "file": "middleware/basicauth/doc.go",
+      "line": "// Package basicauth provides HTTP Basic Authentication middleware for"
+    }
+  },
+  {
+    "text": "| `bodylimit` | Limits the size of a request body. | [Traffic control](/docs/middleware-traffic) |",
+    "pin": {
+      "file": "middleware/bodylimit/doc.go",
+      "line": "// Package bodylimit provides request body size limiting middleware for"
+    }
+  },
+  {
+    "text": "| `cache` | Caches responses, in a store you can replace. | [Content middleware](/docs/middleware-content) |",
+    "pin": {
+      "file": "middleware/cache/doc.go",
+      "line": "// Package cache provides a pluggable HTTP response cache middleware."
+    }
+  },
+  {
+    "text": "| `circuitbreaker` | Opens when the error rate of a downstream rises, and rejects with 503. | [Traffic control](/docs/middleware-traffic) |",
+    "pin": {
+      "file": "middleware/circuitbreaker/doc.go",
+      "line": "// machine: Closed (normal), Open (rejecting all requests with 503), and"
+    }
+  },
+  {
+    "text": "| `compress` | Compresses responses in the encoding the client accepts. | [Content middleware](/docs/middleware-content) |",
+    "pin": {
+      "file": "middleware/compress/doc.go",
+      "line": "// It negotiates an encoding from the Accept-Encoding request header and"
+    }
+  },
+  {
+    "text": "| `cors` | Cross-origin resource sharing. | [Security middleware](/docs/middleware-security) |",
+    "pin": {
+      "file": "middleware/cors/doc.go",
+      "line": "// Package cors provides Cross-Origin Resource Sharing (CORS) middleware"
+    }
+  },
+  {
+    "text": "| `csrf` | Protection against cross-site request forgery. | [Security middleware](/docs/middleware-security) |",
+    "pin": {
+      "file": "middleware/csrf/doc.go",
+      "line": "// Package csrf provides Cross-Site Request Forgery protection middleware"
+    }
+  },
+  {
+    "text": "| `debug` | Endpoints that describe the running server. | [Observability](/docs/observability#profiling-and-debug-endpoints) |",
+    "pin": {
+      "file": "middleware/debug/doc.go",
+      "line": "// Package debug provides a debug/introspection middleware for celeris."
+    }
+  },
+  {
+    "text": "| `etag` | Makes ETags and answers conditional requests. | [Content middleware](/docs/middleware-content) |",
+    "pin": {
+      "file": "middleware/etag/doc.go",
+      "line": "// Package etag provides ETag generation and conditional-response middleware"
+    }
+  },
+  {
+    "text": "| `healthcheck` | Health probes in the style of Kubernetes. | [Routing helpers](/docs/middleware-routing-helpers#health-checks) |",
+    "pin": {
+      "file": "middleware/healthcheck/doc.go",
+      "line": "// Package healthcheck provides Kubernetes-style health probe middleware"
+    }
+  },
+  {
+    "text": "| `idempotency` | The `Idempotency-Key` request pattern. | [Traffic control](/docs/middleware-traffic) |",
+    "pin": {
+      "file": "middleware/idempotency/doc.go",
+      "line": "// Package idempotency implements the HTTP Idempotency-Key request pattern for Celeris."
+    }
+  },
+  {
+    "text": "| `jwt` | JSON Web Token authentication. | [Authentication](/docs/middleware-auth) |",
+    "pin": {
+      "file": "middleware/jwt/doc.go",
+      "line": "// Package jwt provides JSON Web Token authentication middleware for celeris."
+    }
+  },
+  {
+    "text": "| `keyauth` | API key authentication. | [Authentication](/docs/middleware-auth) |",
+    "pin": {
+      "file": "middleware/keyauth/doc.go",
+      "line": "// Package keyauth provides API key authentication middleware for celeris."
+    }
+  },
+  {
+    "text": "| `logger` | Logs each request. | [Observability](/docs/observability) |",
+    "pin": {
+      "file": "middleware/logger/doc.go",
+      "line": "// Package logger provides HTTP request logging middleware for celeris."
+    }
+  },
+  {
+    "text": "| `methodoverride` | Lets a `POST` stand for `PUT`, `PATCH` or `DELETE`. | [Routing helpers](/docs/middleware-routing-helpers) |",
+    "pin": {
+      "file": "middleware/methodoverride/doc.go",
+      "line": "// clients tunnel PUT, PATCH, DELETE, and other methods through a POST request"
+    }
+  },
+  {
+    "text": "| `metrics` | Prometheus metrics. | [Observability](/docs/observability) |",
+    "pin": {
+      "file": "middleware/metrics/doc.go",
+      "line": "// Package metrics provides Prometheus metrics middleware for celeris."
+    }
+  },
+  {
+    "text": "| `otel` | OpenTelemetry tracing and metrics. | [Observability](/docs/observability) |",
+    "pin": {
+      "file": "middleware/otel/doc.go",
+      "line": "// Package otel provides OpenTelemetry tracing and metrics middleware"
+    }
+  },
+  {
+    "text": "| `overload` | Degrades in stages as the CPU load rises. | [Traffic control](/docs/middleware-traffic) |",
+    "pin": {
+      "file": "middleware/overload/doc.go",
+      "line": "// Package overload is a 5-stage CPU degradation ladder driven by"
+    }
+  },
+  {
+    "text": "| `pprof` | The Go profiles. | [Observability](/docs/observability#profiling-and-debug-endpoints) |",
+    "pin": {
+      "file": "middleware/pprof/doc.go",
+      "line": "// Package pprof provides a middleware that exposes Go runtime profiling data"
+    }
+  },
+  {
+    "text": "| `protobuf` | Protocol Buffers for request and response bodies. | [Content middleware](/docs/middleware-content) |",
+    "pin": {
+      "file": "middleware/protobuf/doc.go",
+      "line": "// Package protobuf provides Protocol Buffers serialization for celeris."
+    }
+  },
+  {
+    "text": "| `proxy` | Reads the client address, scheme and host from trusted proxies. | [Routing helpers](/docs/middleware-routing-helpers#client-address-and-proxies) |",
+    "pin": {
+      "file": "middleware/proxy/doc.go",
+      "line": "// Package proxy extracts the real client IP, scheme, and host from trusted"
+    }
+  },
+  {
+    "text": "| `ratelimit` | Token-bucket and sliding-window rate limiting. | [Traffic control](/docs/middleware-traffic) |",
+    "pin": {
+      "file": "middleware/ratelimit/doc.go",
+      "line": "// Package ratelimit provides token-bucket and sliding-window rate limiting"
+    }
+  },
+  {
+    "text": "| `recovery` | Recovers from panics. | [Error handling](/docs/error-handling) |",
+    "pin": {
+      "file": "middleware/recovery/doc.go",
+      "line": "// Package recovery provides panic recovery middleware for celeris."
+    }
+  },
+  {
+    "text": "| `redirect` | Redirects for the common URL changes. | [Routing helpers](/docs/middleware-routing-helpers) |",
+    "pin": {
+      "file": "middleware/redirect/doc.go",
+      "line": "// Package redirect provides HTTP redirect middleware for common URL"
+    }
+  },
+  {
+    "text": "| `requestid` | Gives each request an ID. | [Observability](/docs/observability) |",
+    "pin": {
+      "file": "middleware/requestid/doc.go",
+      "line": "// Package requestid provides request ID middleware for celeris."
+    }
+  },
+  {
+    "text": "| `rewrite` | Rewrites the URL before routing. | [Routing helpers](/docs/middleware-routing-helpers) |",
+    "pin": {
+      "file": "middleware/rewrite/doc.go",
+      "line": "// Package rewrite provides pre-routing URL rewrite middleware for celeris,"
+    }
+  },
+  {
+    "text": "| `secure` | OWASP security headers. | [Security middleware](/docs/middleware-security) |",
+    "pin": {
+      "file": "middleware/secure/doc.go",
+      "line": "// Package secure provides OWASP security headers middleware for celeris."
+    }
+  },
+  {
+    "text": "| `session` | Server-side sessions. | [Authentication](/docs/middleware-auth) |",
+    "pin": {
+      "file": "middleware/session/doc.go",
+      "line": "// Package session provides server-side session management middleware for"
+    }
+  },
+  {
+    "text": "| `singleflight` | Coalesces identical requests that are in flight. | [Traffic control](/docs/middleware-traffic) |",
+    "pin": {
+      "file": "middleware/singleflight/doc.go",
+      "line": "// Package singleflight provides request-coalescing middleware for celeris."
+    }
+  },
+  {
+    "text": "| `sse` | Server-Sent Events. | [Server-Sent Events](/docs/sse) |",
+    "pin": {
+      "file": "middleware/sse/doc.go",
+      "line": "// Package sse provides Server-Sent Events (SSE) middleware for celeris."
+    }
+  },
+  {
+    "text": "| `static` | Serves static files. | [Static files](/docs/static-files) |",
+    "pin": {
+      "file": "middleware/static/doc.go",
+      "line": "// Package static serves static files from the OS filesystem or an [fs.FS]."
+    }
+  },
+  {
+    "text": "| `swagger` | Shows an OpenAPI specification. | [Content middleware](/docs/middleware-content) |",
+    "pin": {
+      "file": "middleware/swagger/doc.go",
+      "line": "// Package swagger provides OpenAPI specification viewer middleware for celeris."
+    }
+  },
+  {
+    "text": "| `timeout` | Limits how long a request may run. | [Traffic control](/docs/middleware-traffic) |",
+    "pin": {
+      "file": "middleware/timeout/doc.go",
+      "line": "// Package timeout provides request timeout middleware for celeris."
+    }
+  },
+  {
+    "text": "| `websocket` | WebSocket connections. | [WebSocket](/docs/websocket) |",
+    "pin": {
+      "file": "middleware/websocket/doc.go",
+      "line": "// Package websocket provides a zero-dependency native WebSocket middleware"
+    }
+  },
+  {
+    "text": "It installs one with its defaults and one with a `Config`:",
+    "tests": [
+      "middlewareorder.TestInstall"
+    ]
+  },
+  {
+    "text": "So the `Next` of a `Pre` middleware runs only the rest of `Pre`, and it cannot see the handler's error or the response.",
+    "tests": [
+      "middlewareorder.TestOrder"
+    ]
+  },
+  {
+    "text": "Middleware added with `Server.Use` runs for every request, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too.",
+    "tests": [
+      "routing.TestUnmatched",
+      "upgrading.TestUseSeesEveryRequest"
+    ]
   }
- },
- {
-  "text": "A middleware ends the chain when it returns without calling `Next`. It can answer the request first, or return an error, which goes to [the error handler](/docs/error-handling):",
-  "tests": [
-   "middlewareorder.TestStopsTheChain",
-   "middlewareorder.TestErrorStopsTheChain"
-  ]
- },
- {
-  "text": "Without the `x-key` header, this one answers 401 and the handler does not run.",
-  "tests": [
-   "middlewareorder.TestErrorStopsTheChain"
-  ]
- },
- {
-  "text": "A handler that answers the request and returns also ends the chain. The handlers after it do not run, and `Next` returns nil to the middleware above it.",
-  "pin": {
-   "file": "middleware/doc.go",
-   "line": "// the chain: the handlers after it, a route included, do not run, and Next"
-  }
- },
- {
-  "text": "`Server.Use` panics when a route is already registered, because a chain is composed when its route is registered. Put every `Use` before the first route.",
-  "tests": [
-   "middlewareorder.TestUseAfterRoutesPanics"
-  ]
- },
- {
-  "text": "A middleware can keep a value for the handlers after it. `SetString` stores a string, and `GetString` returns the string and whether it was ever set:",
-  "tests": [
-   "middlewareorder.TestPassingData"
-  ]
- },
- {
-  "text": "A request without `x-tenant` makes `tenant` store an empty string, and `items` answers 400 for it.",
-  "tests": [
-   "middlewareorder.TestPassingData"
-  ]
- },
- {
-  "text": "`Set` and `Get` do the same for a value of any type, and `Get` returns an `any` that you convert yourself.",
-  "pin": {
-   "file": "context.go",
-   "line": "func (c *Context) Get(key string) (any, bool) {"
-  }
- },
- {
-  "text": "Each package has a `New` that returns a `celeris.HandlerFunc`. Call it with no argument for the defaults, or with one `Config`.",
-  "tests": [
-   "middlewareorder.TestInstall"
-  ]
- },
- {
-  "text": "`New` checks the `Config` and panics on one it cannot use, so a mistake shows at startup.",
-  "tests": [
-   "middlewareorder.TestBadConfigPanicsInNew"
-  ]
- },
- {
-  "text": "Many packages take `Skip`, a `func(c *celeris.Context) bool`, and `SkipPaths`, a list of paths, to leave requests out. `SkipPaths` is matched exactly, and the tables on the pages that follow leave both out.",
-  "pin": {
-   "file": "middleware/pprof/config.go",
-   "line": "// SkipPaths lists full paths to bypass entirely (exact match)."
-  }
- },
- {
-  "text": "Four packages are modules of their own, because they bring large dependencies. They are `compress`, `metrics`, `otel` and `protobuf`, and each needs its own `go get github.com/goceleris/celeris/middleware/<name>`. The other packages are in the module of celeris.",
-  "pin": {
-   "file": "middleware/compress/go.mod",
-   "line": "module github.com/goceleris/celeris/middleware/compress"
-  }
- },
- {
-  "text": "| `adapters` | Runs `net/http` middleware and handlers in a celeris chain. | [Net/http interop](/docs/net-http-interop) |",
-  "pin": {
-   "file": "middleware/adapters/doc.go",
-   "line": "// Package adapters bridges stdlib net/http middleware and handlers into celeris handler chains."
-  }
- },
- {
-  "text": "| `basicauth` | HTTP Basic authentication. | [Authentication](/docs/middleware-auth) |",
-  "pin": {
-   "file": "middleware/basicauth/doc.go",
-   "line": "// Package basicauth provides HTTP Basic Authentication middleware for"
-  }
- },
- {
-  "text": "| `bodylimit` | Limits the size of a request body. | [Traffic control](/docs/middleware-traffic) |",
-  "pin": {
-   "file": "middleware/bodylimit/doc.go",
-   "line": "// Package bodylimit provides request body size limiting middleware for"
-  }
- },
- {
-  "text": "| `cache` | Caches responses, in a store you can replace. | [Content middleware](/docs/middleware-content) |",
-  "pin": {
-   "file": "middleware/cache/doc.go",
-   "line": "// Package cache provides a pluggable HTTP response cache middleware."
-  }
- },
- {
-  "text": "| `circuitbreaker` | Opens when the error rate of a downstream rises, and rejects with 503. | [Traffic control](/docs/middleware-traffic) |",
-  "pin": {
-   "file": "middleware/circuitbreaker/doc.go",
-   "line": "// machine: Closed (normal), Open (rejecting all requests with 503), and"
-  }
- },
- {
-  "text": "| `compress` | Compresses responses in the encoding the client accepts. | [Content middleware](/docs/middleware-content) |",
-  "pin": {
-   "file": "middleware/compress/doc.go",
-   "line": "// It negotiates an encoding from the Accept-Encoding request header and"
-  }
- },
- {
-  "text": "| `cors` | Cross-origin resource sharing. | [Security middleware](/docs/middleware-security) |",
-  "pin": {
-   "file": "middleware/cors/doc.go",
-   "line": "// Package cors provides Cross-Origin Resource Sharing (CORS) middleware"
-  }
- },
- {
-  "text": "| `csrf` | Protection against cross-site request forgery. | [Security middleware](/docs/middleware-security) |",
-  "pin": {
-   "file": "middleware/csrf/doc.go",
-   "line": "// Package csrf provides Cross-Site Request Forgery protection middleware"
-  }
- },
- {
-  "text": "| `debug` | Endpoints that describe the running server. | [Observability](/docs/observability#profiling-and-debug-endpoints) |",
-  "pin": {
-   "file": "middleware/debug/doc.go",
-   "line": "// Package debug provides a debug/introspection middleware for celeris."
-  }
- },
- {
-  "text": "| `etag` | Makes ETags and answers conditional requests. | [Content middleware](/docs/middleware-content) |",
-  "pin": {
-   "file": "middleware/etag/doc.go",
-   "line": "// Package etag provides ETag generation and conditional-response middleware"
-  }
- },
- {
-  "text": "| `healthcheck` | Health probes in the style of Kubernetes. | [Routing helpers](/docs/middleware-routing-helpers#health-checks) |",
-  "pin": {
-   "file": "middleware/healthcheck/doc.go",
-   "line": "// Package healthcheck provides Kubernetes-style health probe middleware"
-  }
- },
- {
-  "text": "| `idempotency` | The `Idempotency-Key` request pattern. | [Traffic control](/docs/middleware-traffic) |",
-  "pin": {
-   "file": "middleware/idempotency/doc.go",
-   "line": "// Package idempotency implements the HTTP Idempotency-Key request pattern for Celeris."
-  }
- },
- {
-  "text": "| `jwt` | JSON Web Token authentication. | [Authentication](/docs/middleware-auth) |",
-  "pin": {
-   "file": "middleware/jwt/doc.go",
-   "line": "// Package jwt provides JSON Web Token authentication middleware for celeris."
-  }
- },
- {
-  "text": "| `keyauth` | API key authentication. | [Authentication](/docs/middleware-auth) |",
-  "pin": {
-   "file": "middleware/keyauth/doc.go",
-   "line": "// Package keyauth provides API key authentication middleware for celeris."
-  }
- },
- {
-  "text": "| `logger` | Logs each request. | [Observability](/docs/observability) |",
-  "pin": {
-   "file": "middleware/logger/doc.go",
-   "line": "// Package logger provides HTTP request logging middleware for celeris."
-  }
- },
- {
-  "text": "| `methodoverride` | Lets a `POST` stand for `PUT`, `PATCH` or `DELETE`. | [Routing helpers](/docs/middleware-routing-helpers) |",
-  "pin": {
-   "file": "middleware/methodoverride/doc.go",
-   "line": "// clients tunnel PUT, PATCH, DELETE, and other methods through a POST request"
-  }
- },
- {
-  "text": "| `metrics` | Prometheus metrics. | [Observability](/docs/observability) |",
-  "pin": {
-   "file": "middleware/metrics/doc.go",
-   "line": "// Package metrics provides Prometheus metrics middleware for celeris."
-  }
- },
- {
-  "text": "| `otel` | OpenTelemetry tracing and metrics. | [Observability](/docs/observability) |",
-  "pin": {
-   "file": "middleware/otel/doc.go",
-   "line": "// Package otel provides OpenTelemetry tracing and metrics middleware"
-  }
- },
- {
-  "text": "| `overload` | Degrades in stages as the CPU load rises. | [Traffic control](/docs/middleware-traffic) |",
-  "pin": {
-   "file": "middleware/overload/doc.go",
-   "line": "// Package overload is a 5-stage CPU degradation ladder driven by"
-  }
- },
- {
-  "text": "| `pprof` | The Go profiles. | [Observability](/docs/observability#profiling-and-debug-endpoints) |",
-  "pin": {
-   "file": "middleware/pprof/doc.go",
-   "line": "// Package pprof provides a middleware that exposes Go runtime profiling data"
-  }
- },
- {
-  "text": "| `protobuf` | Protocol Buffers for request and response bodies. | [Content middleware](/docs/middleware-content) |",
-  "pin": {
-   "file": "middleware/protobuf/doc.go",
-   "line": "// Package protobuf provides Protocol Buffers serialization for celeris."
-  }
- },
- {
-  "text": "| `proxy` | Reads the client address, scheme and host from trusted proxies. | [Routing helpers](/docs/middleware-routing-helpers#client-address-and-proxies) |",
-  "pin": {
-   "file": "middleware/proxy/doc.go",
-   "line": "// Package proxy extracts the real client IP, scheme, and host from trusted"
-  }
- },
- {
-  "text": "| `ratelimit` | Token-bucket and sliding-window rate limiting. | [Traffic control](/docs/middleware-traffic) |",
-  "pin": {
-   "file": "middleware/ratelimit/doc.go",
-   "line": "// Package ratelimit provides token-bucket and sliding-window rate limiting"
-  }
- },
- {
-  "text": "| `recovery` | Recovers from panics. | [Error handling](/docs/error-handling) |",
-  "pin": {
-   "file": "middleware/recovery/doc.go",
-   "line": "// Package recovery provides panic recovery middleware for celeris."
-  }
- },
- {
-  "text": "| `redirect` | Redirects for the common URL changes. | [Routing helpers](/docs/middleware-routing-helpers) |",
-  "pin": {
-   "file": "middleware/redirect/doc.go",
-   "line": "// Package redirect provides HTTP redirect middleware for common URL"
-  }
- },
- {
-  "text": "| `requestid` | Gives each request an ID. | [Observability](/docs/observability) |",
-  "pin": {
-   "file": "middleware/requestid/doc.go",
-   "line": "// Package requestid provides request ID middleware for celeris."
-  }
- },
- {
-  "text": "| `rewrite` | Rewrites the URL before routing. | [Routing helpers](/docs/middleware-routing-helpers) |",
-  "pin": {
-   "file": "middleware/rewrite/doc.go",
-   "line": "// Package rewrite provides pre-routing URL rewrite middleware for celeris,"
-  }
- },
- {
-  "text": "| `secure` | OWASP security headers. | [Security middleware](/docs/middleware-security) |",
-  "pin": {
-   "file": "middleware/secure/doc.go",
-   "line": "// Package secure provides OWASP security headers middleware for celeris."
-  }
- },
- {
-  "text": "| `session` | Server-side sessions. | [Authentication](/docs/middleware-auth) |",
-  "pin": {
-   "file": "middleware/session/doc.go",
-   "line": "// Package session provides server-side session management middleware for"
-  }
- },
- {
-  "text": "| `singleflight` | Coalesces identical requests that are in flight. | [Traffic control](/docs/middleware-traffic) |",
-  "pin": {
-   "file": "middleware/singleflight/doc.go",
-   "line": "// Package singleflight provides request-coalescing middleware for celeris."
-  }
- },
- {
-  "text": "| `sse` | Server-Sent Events. | [Server-Sent Events](/docs/sse) |",
-  "pin": {
-   "file": "middleware/sse/doc.go",
-   "line": "// Package sse provides Server-Sent Events (SSE) middleware for celeris."
-  }
- },
- {
-  "text": "| `static` | Serves static files. | [Static files](/docs/static-files) |",
-  "pin": {
-   "file": "middleware/static/doc.go",
-   "line": "// Package static serves static files from the OS filesystem or an [fs.FS]."
-  }
- },
- {
-  "text": "| `swagger` | Shows an OpenAPI specification. | [Content middleware](/docs/middleware-content) |",
-  "pin": {
-   "file": "middleware/swagger/doc.go",
-   "line": "// Package swagger provides OpenAPI specification viewer middleware for celeris."
-  }
- },
- {
-  "text": "| `timeout` | Limits how long a request may run. | [Traffic control](/docs/middleware-traffic) |",
-  "pin": {
-   "file": "middleware/timeout/doc.go",
-   "line": "// Package timeout provides request timeout middleware for celeris."
-  }
- },
- {
-  "text": "| `websocket` | WebSocket connections. | [WebSocket](/docs/websocket) |",
-  "pin": {
-   "file": "middleware/websocket/doc.go",
-   "line": "// Package websocket provides a zero-dependency native WebSocket middleware"
-  }
- },
- {
-  "text": "It installs one with its defaults and one with a `Config`:",
-  "tests": [
-   "middlewareorder.TestInstall"
-  ]
- },
- {
-  "text": "So the `Next` of a `Pre` middleware runs only the rest of `Pre`, and it cannot see the handler's error or the response.",
-  "tests": [
-   "middlewareorder.TestOrder"
-  ]
- },
- {
-  "text": "A request that matches no route runs the server middleware, and then the 404 or 405 answer.",
-  "tests": [
-   "routing.TestUnmatched"
-  ]
- }
 ]

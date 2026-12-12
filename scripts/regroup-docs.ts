@@ -37,6 +37,8 @@ const IA: Record<string, [string, number]> = {
   "net-http-interop": ["Data & Integration", 2],
   // Reference
   configuration: ["Reference", 1],
+  "known-limits": ["Reference", 4],
+  upgrading: ["Getting Started", 4],
   engines: ["Reference", 2],
   "context-api-reference": ["Reference", 3],
   // Operations

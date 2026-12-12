@@ -299,39 +299,40 @@ func TestPauseWait(t *testing.T) {
 }
 
 // "When the deadline passes, StartWithContext returns even if a request is still
-// running, and the handler is not stopped." This is what the Std engine does. The
-// native engines wait for the request: see behaviour.TestDefectShutdownTimeoutNative.
+// running, and the handler is not stopped."
 func TestDeadlineReturnsWithRequestsRunning(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	s := celeris.New(celeris.Config{Engine: celeris.Std, Addr: "127.0.0.1:0", ShutdownTimeout: 500 * time.Millisecond})
-	started := make(chan struct{})
-	var finished atomic.Bool
-	s.GET("/hang", func(c *celeris.Context) error {
-		close(started)
-		time.Sleep(2 * time.Second)
-		finished.Store(true)
-		return c.String(200, "late")
-	})
-	done := make(chan error, 1)
-	go func() { done <- s.StartWithContext(ctx) }()
-	addr := own(t, s, done)
-	go func() {
-		client := &http.Client{Timeout: 10 * time.Second}
-		if res, err := client.Get("http://" + addr + "/hang"); err == nil {
-			res.Body.Close()
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		ctx, cancel := context.WithCancel(context.Background())
+		s := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0", ShutdownTimeout: 500 * time.Millisecond})
+		started := make(chan struct{})
+		var finished atomic.Bool
+		s.GET("/hang", func(c *celeris.Context) error {
+			close(started)
+			time.Sleep(2 * time.Second)
+			finished.Store(true)
+			return c.String(200, "late")
+		})
+		done := make(chan error, 1)
+		go func() { done <- s.StartWithContext(ctx) }()
+		addr := own(t, s, done)
+		go func() {
+			client := &http.Client{Timeout: 10 * time.Second}
+			if res, err := client.Get("http://" + addr + "/hang"); err == nil {
+				res.Body.Close()
+			}
+		}()
+		<-started
+		cancel()
+		begin := time.Now()
+		err := <-done
+		if took := time.Since(begin); err != nil || took < 300*time.Millisecond || took > 1500*time.Millisecond {
+			t.Errorf("StartWithContext returned %v after %v, want nil at about 500ms", err, took)
 		}
-	}()
-	<-started
-	cancel()
-	begin := time.Now()
-	err := <-done
-	if took := time.Since(begin); err != nil || took < 300*time.Millisecond || took > 1500*time.Millisecond {
-		t.Errorf("StartWithContext returned %v after %v, want nil at about 500ms", err, took)
-	}
-	time.Sleep(2500 * time.Millisecond)
-	if !finished.Load() {
-		t.Error("the handler was stopped")
-	}
+		time.Sleep(2500 * time.Millisecond)
+		if !finished.Load() {
+			t.Error("the handler was stopped")
+		}
+	})
 }
 
 // "While the server drains, a new connection is not answered, so a probe fails."

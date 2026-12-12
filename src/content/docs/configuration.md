@@ -282,7 +282,7 @@ Called with the address of the peer when a connection is accepted. It must be fa
 
 Type function.
 
-Called with the address of the peer when a connection closes. It has the same contract as `OnConnect`.
+Called with the address of the peer when a connection closes. It has the same contract as `OnConnect`. `OnDisconnect` can run after `Start` has returned, for a connection abandoned at the `ShutdownTimeout`, as the driver `onClose` callbacks already do.
 <!-- end table -->
 
 ## Watching connections

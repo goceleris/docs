@@ -1,0 +1,420 @@
+[
+  {
+    "text": "The server reuses a `Context` for a later request.",
+    "tests": [
+      "knownlimits.TestKeptContextIsTheNextRequests"
+    ],
+    "pin": {
+      "file": "context.go",
+      "line": "// A Context is obtained from the pool and must not be retained after the handler returns."
+    }
+  },
+  {
+    "text": "A goroutine that keeps one after its handler returned can read that other request and write to it.",
+    "tests": [
+      "knownlimits.TestKeptContextIsTheNextRequests"
+    ],
+    "pin": {
+      "file": "context.go",
+      "line": "// Cache on H1 streams for per-connection reuse (keep-alive)."
+    }
+  },
+  {
+    "text": "Copy what you need before the handler returns:",
+    "tests": [
+      "core-concepts.TestBackgroundCopies"
+    ]
+  },
+  {
+    "text": "To keep writing the response, call [`Detach`](/docs/core-concepts#the-contexts-lifetime) first.",
+    "tests": [
+      "core-concepts.TestDetachThenWrite"
+    ]
+  },
+  {
+    "text": "The server has no TLS settings.",
+    "tests": [
+      "deployment.TestNoTLS"
+    ]
+  },
+  {
+    "text": "For HTTPS, put a [proxy](/docs/deployment#the-proxy) in front of it, or give a TLS listener to a `Std` server:",
+    "tests": [
+      "knownlimits.TestHTTPSOnStd"
+    ]
+  },
+  {
+    "text": "The Linux engines take only the `*net.TCPListener` that `net.Listen` returns for TCP. They refuse a TLS listener, or any wrapper of one, before the server starts, with an error that names its type, and they close it.",
+    "tests": [
+      "knownlimits.TestTLSListenerRefusedOnLinuxEngines"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "serve the raw TCP socket only, and accept only a *[net.TCPListener], the"
+    }
+  },
+  {
+    "text": "`io_uring` needs Linux 5.19 or later, and `Adaptive` runs on `epoll` below that.",
+    "pin": {
+      "file": "internal/engine/iouring/engine.go",
+      "line": "fromFloor := profile.KernelMajor > 5 || (profile.KernelMajor == 5 && profile.KernelMinor >= 19)"
+    }
+  },
+  {
+    "text": "`epoll` needs Linux 5.10 or later.",
+    "pin": {
+      "file": "README.md",
+      "line": "5.10+ for epoll and adaptive, which runs on epoll below 5.19"
+    }
+  },
+  {
+    "text": "On other systems only `Std` starts.",
+    "pin": {
+      "file": "engine_other.go",
+      "line": "return nil, fmt.Errorf(\"engine %v requires Linux\", cfg.Engine)"
+    }
+  },
+  {
+    "text": "The module does not build for 32-bit Linux on `386` or `arm`.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "Interval: unix.Timespec{Sec: 0, Nsec: int64(sweepFloor)},"
+    }
+  },
+  {
+    "text": "`Workers: 1` is refused at start.",
+    "tests": [
+      "cpu-pinning.TestOneWorkerRefused"
+    ]
+  },
+  {
+    "text": "Leave `Workers` unset, which gives at least 2, or write `max(2, runtime.GOMAXPROCS(0))`.",
+    "pin": {
+      "file": "internal/resource/resource.go",
+      "line": "res.Workers = clamp(res.Workers, MinWorkers, 0)"
+    }
+  },
+  {
+    "text": "On `io_uring`, `Hijack` returns an error on every route once one route is `Async` or `AsyncHandlers` is set.",
+    "tests": [
+      "knownlimits.TestHijackRefusedOnIOUring"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "cfg.AsyncHandlers = true"
+    }
+  },
+  {
+    "text": "This includes `Adaptive` while it runs on `io_uring`.",
+    "pin": {
+      "file": "internal/engine/iouring/worker.go",
+      "line": "return nil, errors.New(\"celeris: Hijack is not supported on the io_uring engine with \" +"
+    }
+  },
+  {
+    "text": "Busy polling of accepted sockets is off by default.",
+    "pin": {
+      "file": "config.go",
+      "line": "native engines (epoll, io_uring, adaptive) accept. Default 0: off."
+    }
+  },
+  {
+    "text": "[`SocketBusyPoll`](/docs/configuration#socketbusypoll) turns it on for the Linux engines.",
+    "pin": {
+      "file": "config.go",
+      "line": "SocketBusyPoll time.Duration"
+    }
+  },
+  {
+    "text": "On `epoll`, `io_uring` and `adaptive`, a listener given to `StartWithListener` is closed and the engine binds the address itself.",
+    "tests": [
+      "shutdown.TestNativeClosesTheListener"
+    ]
+  },
+  {
+    "text": "If another socket takes the port in that moment, the start fails with `ErrAddrInUse`.",
+    "tests": [
+      "shutdown.TestNativePortTakenAtTheHandOver"
+    ]
+  },
+  {
+    "text": "A server started on `Config.Addr` has no such moment.",
+    "pin": {
+      "file": "internal/engine/epoll/engine.go",
+      "line": "if e.cfg.Listener != nil"
+    }
+  },
+  {
+    "text": "A listener shared with another process needs the `Std` engine.",
+    "tests": [
+      "shutdown.TestSharedSocketOnStdOnly"
+    ]
+  },
+  {
+    "text": "A streamed response is cut once 64 MiB of it wait unsent.",
+    "tests": [
+      "streaming.TestOverCapWithoutDetach"
+    ],
+    "pin": {
+      "file": "errors.go",
+      "line": "// the engine's 64 MiB limit, so the response is cut and the connection is"
+    }
+  },
+  {
+    "text": "`Client.Send` without a queue and a `Broker` subscriber wait for a slow client, as [Slow clients](/docs/sse#slow-clients) shows.",
+    "tests": [
+      "sse.TestPacedSlowClient",
+      "sse.TestBrokerSlowSubscriber"
+    ]
+  },
+  {
+    "text": "`SendComment`, `WritePreparedEvent` and WebSocket writes do not wait.",
+    "tests": [
+      "websocket.TestRefusedWrite"
+    ],
+    "pin": {
+      "file": "middleware/sse/prepared.go",
+      "line": "// client on those engines: the bytes are queued for the connection whatever is"
+    }
+  },
+  {
+    "text": "With a `StreamWriter`, [pace the writes yourself](/docs/streaming#a-client-slower-than-the-stream).",
+    "tests": [
+      "streaming.TestWaitDrainKeepsSlowClient"
+    ]
+  },
+  {
+    "text": "When `epoll` cuts a detached stream, the bytes still queued are lost.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "// truly-detached one, whose middleware owns its close, are closed at once."
+    }
+  },
+  {
+    "text": "A client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
+    "pin": {
+      "file": "config.go",
+      "line": "// maximum of net.ipv4.tcp_wmem (4 MiB by default); [Config.SocketSendBuf]"
+    }
+  },
+  {
+    "text": "The connection closes about `WriteTimeout` later.",
+    "pin": {
+      "file": "config.go",
+      "line": "// and 5/4 of WriteTimeout after the peer last took a byte (its progress"
+    }
+  },
+  {
+    "text": "[`SocketSendBuf`](/docs/configuration#socketsendbuf) makes the buffer smaller.",
+    "pin": {
+      "file": "config.go",
+      "line": "// stream whose client reads nothing stays open: the engine starts queueing"
+    }
+  },
+  {
+    "text": "An SSE route must be `Async`, or the request gets a 500.",
+    "tests": [
+      "sse.TestHTTP2WithoutAsync"
+    ]
+  },
+  {
+    "text": "A stream loop of your own holds the event loop until it returns, unless its route is `Async`.",
+    "pin": {
+      "file": "loop_stream_guard.go",
+      "line": "// the stream ends, and when the processor runs it inline that is the event loop"
+    }
+  },
+  {
+    "text": "A `StreamWriter` on a route that is not `Async` holds the whole response in memory, with no limit.",
+    "pin": {
+      "file": "context_response.go",
+      "line": "//\tHTTP/2, route not Async          bytes buffered for the       ErrWaitOnLoop at once"
+    }
+  },
+  {
+    "text": "A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy.",
+    "pin": {
+      "file": "config.go",
+      "line": "// buffer it pins, lives for up to 8 WriteTimeouts (5, with the default window)"
+    }
+  },
+  {
+    "text": "A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy.",
+    "pin": {
+      "file": "config.go",
+      "line": "// held for as long: up to 17 windows in all (13 for the default window), against 8"
+    }
+  },
+  {
+    "text": "On `io_uring`, a few deadlines are met about a second late, or two on a paused worker.",
+    "pin": {
+      "file": "config.go",
+      "line": "// ReadHeaderTimeout off, up to about 2 s on a paused or standby worker, which"
+    }
+  },
+  {
+    "text": "Among them are a WebSocket's idle deadline and those of a connection inside an `Async` handler.",
+    "pin": {
+      "file": "config.go",
+      "line": "// connection inside an async handler, an HTTP/2 deadline set from a pool"
+    }
+  },
+  {
+    "text": "When a client accepts no encoding that `compress` offers, a handler that sets `Vary` drops `Accept-Encoding` from it.",
+    "tests": [
+      "knownlimits.TestVaryReplaced"
+    ]
+  },
+  {
+    "text": "The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/memcached) clients are in beta, and so is [WebSocket](/docs/websocket).",
+    "pin": {
+      "file": "driver/postgres/doc.go",
+      "line": "// The PostgreSQL driver is in beta: it is tested and usable, and its API or"
+    }
+  },
+  {
+    "text": "None of them supports TLS.",
+    "tests": [
+      "postgres.TestTLSRefused",
+      "redis.TestNoTLS"
+    ],
+    "pin": {
+      "file": "driver/memcached/doc.go",
+      "line": "// TLS, SASL authentication, and server-side compression are not supported;"
+    }
+  },
+  {
+    "text": "PostgreSQL refuses `sslmode=require` and stricter, Redis refuses a `rediss://` address, and memcached has no authentication either.",
+    "tests": [
+      "postgres.TestTLSRefused",
+      "redis.TestNoTLS"
+    ],
+    "pin": {
+      "file": "driver/memcached/doc.go",
+      "line": "// TLS, SASL authentication, and server-side compression are not supported;"
+    }
+  },
+  {
+    "text": "An error from a write does not prove that the write did not happen.",
+    "pin": {
+      "file": "driver/postgres/doc.go",
+      "line": "// An error from a write does not prove that the write was not applied. This"
+    }
+  },
+  {
+    "text": "Do not repeat an `INSERT`, a `Commit` or an `Incr` blindly.",
+    "pin": {
+      "file": "driver/memcached/doc.go",
+      "line": "// An error from a write does not prove that the write was not applied: a"
+    }
+  },
+  {
+    "text": "On Linux, a Redis write of 4 MiB or more can fail.",
+    "tests": [
+      "redisreplies.TestLargeWrites"
+    ]
+  },
+  {
+    "text": "A memcached client without `WithEngine`, or on a server with `Async` routes, can hand out an idle connection that the server has closed.",
+    "pin": {
+      "file": "driver/memcached/client.go",
+      "line": "if cfg.Engine == nil || eventloop.IsAsyncServer(cfg.Engine) {"
+    }
+  },
+  {
+    "text": "That call fails and is not retried.",
+    "pin": {
+      "file": "driver/internal/async/pool.go",
+      "line": "// popIdle removes the most recently released conn on worker w, skipping any"
+    }
+  },
+  {
+    "text": "`Pool` scans a NULL into a plain `*int64`, `*string` or `*bool` as the zero value, with no error.",
+    "tests": [
+      "postgrestypes.TestNullIntoPlainDestination"
+    ]
+  },
+  {
+    "text": "[Scan into a type that can hold NULL](/docs/postgres-types#reading-columns).",
+    "tests": [
+      "postgrestypes.TestPoolTellsNullApart"
+    ]
+  },
+  {
+    "text": "On a query with arguments, an extension or user-defined type such as `hstore` arrives in binary, and no option asks for text.",
+    "pin": {
+      "file": "driver/postgres/doc_limits.go",
+      "line": "// Extension and user-defined types (PostGIS geometry and geography, hstore,"
+    }
+  },
+  {
+    "text": "Cast it in the query with `::text`.",
+    "pin": {
+      "file": "driver/postgres/conn.go",
+      "line": "// is not listed (an enum, a composite, a user-defined or extension type) stays"
+    }
+  },
+  {
+    "text": "Notifications cannot be received.",
+    "pin": {
+      "file": "driver/postgres/errors.go",
+      "line": "// no API to receive a notification on any path: a NotificationResponse is read and"
+    }
+  },
+  {
+    "text": "A direct connection refuses `LISTEN`, and a connection on the event loop accepts it and drops what arrives.",
+    "pin": {
+      "file": "driver/postgres/errors.go",
+      "line": "// dropped. On the event loop a LISTEN is accepted and its notifications are"
+    }
+  },
+  {
+    "text": "On a direct connection, a call whose deadline passes does not return at once.",
+    "pin": {
+      "file": "driver/postgres/cancel.go",
+      "line": "var cancelDrainTimeout = 30 * time.Second"
+    }
+  },
+  {
+    "text": "The driver takes up to 1 second to cancel the statement and up to 30 to read the rest of its reply.",
+    "pin": {
+      "file": "driver/postgres/cancel.go",
+      "line": "var cancelExchangeTimeout = time.Second"
+    }
+  },
+  {
+    "text": "On the event loop, calls made right after the server closed a connection can fail with `file descriptor not registered`.",
+    "pin": {
+      "file": "internal/engine/provider.go",
+      "line": "var ErrUnknownFD = errors.New(\"celeris/engine: file descriptor not registered\")"
+    }
+  },
+  {
+    "text": "Behind a pooler that does not track prepared statements, named statements pile up on the server.",
+    "pin": {
+      "file": "driver/postgres/conn.go",
+      "line": "// client connections without tracking prepared statements (PgBouncer in"
+    }
+  },
+  {
+    "text": "Add `auto_cache_statements=false` to the connection string.",
+    "pin": {
+      "file": "driver/postgres/conn.go",
+      "line": "opt out with the DSN parameter `auto_cache_statements=false`"
+    }
+  },
+  {
+    "text": "PostgreSQL accepts `sslmode=prefer` and `allow`, but connects in cleartext and prints a warning.",
+    "pin": {
+      "file": "driver/postgres/dsn.go",
+      "line": "case \"prefer\", \"allow\":"
+    }
+  },
+  {
+    "text": "The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/memcached) clients are in beta, and so is [WebSocket](/docs/websocket).",
+    "pin": {
+      "file": "middleware/websocket/doc.go",
+      "line": "// WebSocket (middleware/websocket, including the Hub) is in beta: it is"
+    }
+  }
+]

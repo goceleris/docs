@@ -1,607 +1,614 @@
 [
- {
-  "text": "`celeris.New` takes one struct, `celeris.Config`, and an empty one listens on `:8080` with the engine of the platform.",
-  "tests": [
-   "configuration.TestZeroAndExample",
-   "getting-started.TestDefaultEngine"
-  ]
- },
- {
-  "text": "This sets three fields and leaves the rest at their defaults:",
-  "tests": [
-   "configuration.TestZeroAndExample"
-  ]
- },
- {
-  "text": "A field left at zero keeps its default.",
-  "tests": [
-   "configuration.TestBodyLimit",
-   "configuration.TestZeroAndExample"
-  ]
- },
- {
-  "text": "For a timeout or a size, `-1` means no limit.",
-  "tests": [
-   "configuration.TestBodyLimit"
-  ]
- },
- {
-  "text": "A value below `-1` is refused: `Start` returns a configuration error such as `config validation: readTimeout must be >= -1, got -5s`.",
-  "tests": [
-   "behaviour.TestNegativeValuesAreRefused"
-  ]
- },
- {
-  "text": "`Workers` below 2 and a negative `MaxConns`, `BufferSize` or socket buffer are refused too.",
-  "tests": [
-   "behaviour.TestNegativeValuesAreRefused"
-  ]
- },
- {
-  "text": "`OnConnect` and `OnDisconnect` take the address of the peer:",
-  "tests": [
-   "configuration.TestConnectionCallbacks"
-  ]
- },
- {
-  "text": "The TCP address to listen on.",
-  "pin": {
-   "file": "config.go",
-   "line": "Addr is the TCP address to listen on"
+  {
+    "text": "`celeris.New` takes one struct, `celeris.Config`, and an empty one listens on `:8080` with the engine of the platform.",
+    "tests": [
+      "configuration.TestZeroAndExample",
+      "getting-started.TestDefaultEngine"
+    ]
+  },
+  {
+    "text": "This sets three fields and leaves the rest at their defaults:",
+    "tests": [
+      "configuration.TestZeroAndExample"
+    ]
+  },
+  {
+    "text": "A field left at zero keeps its default.",
+    "tests": [
+      "configuration.TestBodyLimit",
+      "configuration.TestZeroAndExample"
+    ]
+  },
+  {
+    "text": "For a timeout or a size, `-1` means no limit.",
+    "tests": [
+      "configuration.TestBodyLimit"
+    ]
+  },
+  {
+    "text": "A value below `-1` is refused: `Start` returns a configuration error such as `config validation: readTimeout must be >= -1, got -5s`.",
+    "tests": [
+      "behaviour.TestNegativeValuesAreRefused"
+    ]
+  },
+  {
+    "text": "`Workers` below 2 and a negative `MaxConns`, `BufferSize` or socket buffer are refused too.",
+    "tests": [
+      "behaviour.TestNegativeValuesAreRefused"
+    ]
+  },
+  {
+    "text": "`OnConnect` and `OnDisconnect` take the address of the peer:",
+    "tests": [
+      "configuration.TestConnectionCallbacks"
+    ]
+  },
+  {
+    "text": "The TCP address to listen on.",
+    "pin": {
+      "file": "config.go",
+      "line": "Addr is the TCP address to listen on"
+    }
+  },
+  {
+    "text": "Port 0 asks for a free port, which `Server.Addr` reports once the server runs.",
+    "tests": [
+      "configuration.TestPortZero"
+    ]
+  },
+  {
+    "text": "`HTTP1`, `H2C` or `Auto`.",
+    "pin": {
+      "file": "config.go",
+      "line": "Protocol is the HTTP protocol version"
+    }
+  },
+  {
+    "text": "`Auto` detects HTTP/1.1 or cleartext HTTP/2 on each connection.",
+    "pin": {
+      "file": "config.go",
+      "line": "auto-detect H1/H2"
+    }
+  },
+  {
+    "text": "`Adaptive`, `IOUring`, `Epoll` or `Std`.",
+    "pin": {
+      "file": "config.go",
+      "line": "Engine is the I/O engine (default Adaptive on Linux, Std elsewhere)."
+    }
+  },
+  {
+    "text": "The number of event loops on the native engines.",
+    "pin": {
+      "file": "config.go",
+      "line": "Workers is the number of I/O worker goroutines"
+    }
+  },
+  {
+    "text": "A value you set must be at least 2.",
+    "tests": [
+      "behaviour.TestNegativeValuesAreRefused"
+    ]
+  },
+  {
+    "text": "Chooses the engine `Adaptive` starts on.",
+    "pin": {
+      "file": "config.go",
+      "line": "It only affects the Adaptive engine's start-engine choice"
+    }
+  },
+  {
+    "text": "`WorkloadHighConcurrency` starts it on io_uring when the kernel allows, and the zero value starts it on epoll.",
+    "pin": {
+      "file": "config.go",
+      "line": "the zero value starts on epoll; WorkloadHighConcurrency starts on io_uring"
+    }
+  },
+  {
+    "text": "A `*bool` that decides whether `Upgrade: h2c` on an HTTP/1.1 request is honoured.",
+    "pin": {
+      "file": "config.go",
+      "line": "EnableH2Upgrade controls whether the server honors RFC 7540"
+    }
+  },
+  {
+    "text": "Unset, it is on for `Auto` and off for `HTTP1` and `H2C`.",
+    "pin": {
+      "file": "config.go",
+      "line": "nil (default): inferred from Protocol"
+    }
+  },
+  {
+    "text": "Turns off `TCP_DEFER_ACCEPT` on the listen sockets of the epoll and io_uring engines.",
+    "pin": {
+      "file": "config.go",
+      "line": "DisableDeferAccept turns TCP_DEFER_ACCEPT off"
+    }
+  },
+  {
+    "text": "A pause of accepting then closes them at once, where it otherwise lingers for about 1.5 seconds.",
+    "pin": {
+      "file": "config.go",
+      "line": "Set this field for a pause that closes the listen sockets at"
+    }
+  },
+  {
+    "text": "The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts.",
+    "pin": {
+      "file": "config.go",
+      "line": "TrustedProxies is a list of trusted proxy CIDR ranges"
+    }
+  },
+  {
+    "text": "When it is empty, `ClientIP` returns the address of the peer.",
+    "pin": {
+      "file": "config.go",
+      "line": "When empty (the default), ClientIP() does not trust forwarding headers"
+    }
+  },
+  {
+    "text": "Bounds reading the whole request.",
+    "pin": {
+      "file": "config.go",
+      "line": "ReadTimeout is the max duration for reading the entire request"
+    }
+  },
+  {
+    "text": "`-1` means no timeout.",
+    "pin": {
+      "file": "config.go",
+      "line": "ReadTimeout is the max duration for reading the entire request"
+    }
+  },
+  {
+    "text": "Bounds reading the request line and the headers, so a client that sends them a byte at a time is cut off.",
+    "tests": [
+      "getting-started.TestSlowHeadersAreCutOff"
+    ]
+  },
+  {
+    "text": "`-1` turns it off.",
+    "pin": {
+      "file": "config.go",
+      "line": "the default (10s); -1 disables. A value below -1 is refused when the"
+    }
+  },
+  {
+    "text": "A detached stream, such as server-sent events, is not cut by it as a whole.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// is not cut at ReadTimeout or WriteTimeout as a whole on any engine, so"
+    }
+  },
+  {
+    "text": "A detached stream, such as server-sent events, is not cut by it as a whole.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// is not cut at ReadTimeout or WriteTimeout as a whole on any engine, so"
+    }
+  },
+  {
+    "text": "How long a keep-alive connection may be idle.",
+    "pin": {
+      "file": "config.go",
+      "line": "IdleTimeout is the max duration a keep-alive connection may be idle"
+    }
+  },
+  {
+    "text": "The one deadline for draining the requests in flight and then running the `OnShutdown` hooks, after the context given to `StartWithContext` is cancelled.",
+    "pin": {
+      "file": "config.go",
+      "line": "(default 30s): one deadline for the drain of in-flight requests and then"
+    }
+  },
+  {
+    "text": "The largest request body in bytes, for every protocol.",
+    "pin": {
+      "file": "config.go",
+      "line": "MaxRequestBodySize is the maximum allowed request body size in bytes"
+    }
+  },
+  {
+    "text": "A larger body is refused before your handler runs, with 413 on HTTP/1.1.",
+    "tests": [
+      "configuration.TestBodyLimit"
+    ]
+  },
+  {
+    "text": "`-1` removes the limit.",
+    "tests": [
+      "configuration.TestBodyLimit"
+    ]
+  },
+  {
+    "text": "The engine holds a body in memory, so the limit times the requests in flight is what clients can make the server hold.",
+    "pin": {
+      "file": "config.go",
+      "line": "the limit times the number of requests in flight is what clients can"
+    }
+  },
+  {
+    "text": "The memory limit for parsing a multipart form.",
+    "pin": {
+      "file": "config.go",
+      "line": "MaxFormSize is the maximum memory used for multipart form parsing"
+    }
+  },
+  {
+    "text": "It is also bounded by `MaxRequestBodySize`.",
+    "pin": {
+      "file": "config.go",
+      "line": "the engine has already accepted, so it is also bounded by"
+    }
+  },
+  {
+    "text": "The largest header block, applied by the `Std` engine only.",
+    "pin": {
+      "file": "config.go",
+      "line": "Only the std engine applies it"
+    }
+  },
+  {
+    "text": "The native engines cap an HTTP/1 request head at 64 KiB.",
+    "pin": {
+      "file": "config.go",
+      "line": "HTTP/1 request head at a fixed 64 KiB, and they refuse an HTTP/2 request"
+    }
+  },
+  {
+    "text": "The most connections the server keeps open at once, across all its loops and, on the adaptive engine, both of its engines.",
+    "tests": [
+      "behaviour.TestMaxConnsIsEnforced"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "\t// once, across all of its loops and, on the adaptive engine, across both of"
+    }
+  },
+  {
+    "text": "At the limit a new connection waits in the accept queue of the kernel.",
+    "pin": {
+      "file": "config.go",
+      "line": "What a client sees at the limit: the connection waits in the kernel's"
+    }
+  },
+  {
+    "text": "Zero means no limit.",
+    "pin": {
+      "file": "config.go",
+      "line": "0, the default, is no limit"
+    }
+  },
+  {
+    "text": "The most simultaneous HTTP/2 streams on one connection.",
+    "pin": {
+      "file": "config.go",
+      "line": "MaxConcurrentStreams limits simultaneous H2 streams per connection"
+    }
+  },
+  {
+    "text": "The largest HTTP/2 frame payload, from 16384 to 16777215 bytes.",
+    "pin": {
+      "file": "config.go",
+      "line": "range 16384-16777215"
+    }
+  },
+  {
+    "text": "The initial HTTP/2 flow-control window of a stream, in bytes.",
+    "pin": {
+      "file": "config.go",
+      "line": "InitialWindowSize is the H2 initial stream window size"
+    }
+  },
+  {
+    "text": "Gives every request its own connection.",
+    "pin": {
+      "file": "config.go",
+      "line": "each request gets its own connection"
+    }
+  },
+  {
+    "text": "The size of the I/O buffer of each connection, in bytes.",
+    "pin": {
+      "file": "config.go",
+      "line": "BufferSize is the per-connection I/O buffer size in bytes"
+    }
+  },
+  {
+    "text": "Zero is the engine's default.",
+    "pin": {
+      "file": "config.go",
+      "line": "(0 = engine default;"
+    }
+  },
+  {
+    "text": "Sets `SO_RCVBUF` on the connections the server accepts.",
+    "pin": {
+      "file": "config.go",
+      "line": "SocketRecvBuf sets SO_RCVBUF for accepted connections"
+    }
+  },
+  {
+    "text": "Zero is the default of the operating system, and the `Std` engine ignores it.",
+    "pin": {
+      "file": "config.go",
+      "line": "SocketRecvBuf sets SO_RCVBUF for accepted connections (0 = OS default; a"
+    }
+  },
+  {
+    "text": "Sets `SO_SNDBUF` on the connections the server accepts.",
+    "pin": {
+      "file": "config.go",
+      "line": "SocketSendBuf sets SO_SNDBUF for accepted connections"
+    }
+  },
+  {
+    "text": "Zero is the default of the operating system, where the buffer grows on its own.",
+    "pin": {
+      "file": "config.go",
+      "line": "with 0 the buffer grows on its own"
+    }
+  },
+  {
+    "text": "Turns on `SO_BUSY_POLL` on the connections the native engines accept.",
+    "pin": {
+      "file": "config.go",
+      "line": "SocketBusyPoll turns on SO_BUSY_POLL"
+    }
+  },
+  {
+    "text": "It is off by default, and any positive value behaves alike.",
+    "pin": {
+      "file": "config.go",
+      "line": "behaves alike, 1 microsecond or 50 or 1 millisecond"
+    }
+  },
+  {
+    "text": "A soft heap limit, set with `debug.SetMemoryLimit` when the server starts.",
+    "pin": {
+      "file": "config.go",
+      "line": "MemoryLimitBytes is an OPTIONAL soft heap ceiling"
+    }
+  },
+  {
+    "text": "Zero leaves the process alone, and the limit is not put back when the server stops.",
+    "pin": {
+      "file": "config.go",
+      "line": "this limit is NOT put back when the server stops"
+    }
+  },
+  {
+    "text": "A garbage-collector target, set with `debug.SetGCPercent` when the server starts, and it wins over `GOGC`.",
+    "pin": {
+      "file": "config.go",
+      "line": "control; that is the default. A value above 0 is applied at Start,"
+    }
+  },
+  {
+    "text": "Zero leaves the process alone, and a negative value is refused.",
+    "pin": {
+      "file": "config.go",
+      "line": "validation, because it would switch the collector off."
+    }
+  },
+  {
+    "text": "Runs every handler on a goroutine of its own, off the event loop.",
+    "pin": {
+      "file": "config.go",
+      "line": "AsyncHandlers dispatches HTTP handlers to spawned goroutines"
+    }
+  },
+  {
+    "text": "Turns off the built-in metrics collector, and `Server.Collector` returns nil.",
+    "pin": {
+      "file": "config.go",
+      "line": "[Server.Collector] returns nil and per-request metric recording is skipped."
+    }
+  },
+  {
+    "text": "Stops the router answering `HEAD` with the `GET` route.",
+    "tests": [
+      "configuration.TestDisableAuto"
+    ]
+  },
+  {
+    "text": "Such a request gets 405 instead.",
+    "tests": [
+      "configuration.TestDisableAuto"
+    ]
+  },
+  {
+    "text": "Stops the router answering `OPTIONS` for a path that has routes.",
+    "tests": [
+      "configuration.TestDisableAuto"
+    ]
+  },
+  {
+    "text": "Such a request gets 405 instead.",
+    "tests": [
+      "configuration.TestDisableAuto"
+    ]
+  },
+  {
+    "text": "The `*slog.Logger` the server writes to.",
+    "pin": {
+      "file": "config.go",
+      "line": "Logger is the structured logger"
+    }
+  },
+  {
+    "text": "Called for an HTTP/1 request that carries `Expect: 100-continue`.",
+    "pin": {
+      "file": "config.go",
+      "line": "OnExpectContinue is called when an H1 request contains"
+    }
+  },
+  {
+    "text": "Return `false` and the server answers 417 without reading the body.",
+    "pin": {
+      "file": "config.go",
+      "line": "If the callback returns false, the server responds with 417 Expectation Failed"
+    }
+  },
+  {
+    "text": "Without it the server always sends `100 Continue`.",
+    "pin": {
+      "file": "config.go",
+      "line": "If nil, the server always sends 100 Continue"
+    }
+  },
+  {
+    "text": "Called with the address of the peer when a connection is accepted.",
+    "tests": [
+      "configuration.TestConnectionCallbacks"
+    ]
+  },
+  {
+    "text": "It must be fast, because on the native engines it runs on the event loop.",
+    "pin": {
+      "file": "config.go",
+      "line": "Must be fast — blocks the event loop"
+    }
+  },
+  {
+    "text": "Called with the address of the peer when a connection closes.",
+    "tests": [
+      "configuration.TestConnectionCallbacks"
+    ]
+  },
+  {
+    "text": "It has the same contract as `OnConnect`.",
+    "pin": {
+      "file": "config.go",
+      "line": "The same contract as [Config.OnConnect]"
+    }
+  },
+  {
+    "text": "`OnDisconnect` can run after `Start` has returned, for a connection abandoned at the `ShutdownTimeout`, as the driver `onClose` callbacks already do.",
+    "pin": {
+      "file": "config.go",
+      "line": "OnDisconnect can run after Start has returned, for a connection abandoned"
+    }
+  },
+  {
+    "text": "An HTTP connection counts once, however many requests it carries, and a WebSocket or SSE connection for its whole life.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// An HTTP/1 or HTTP/2 connection counts once, however many requests or"
+    }
+  },
+  {
+    "text": "With the limit close to the open connections and connections opening and closing all the time, new-connection throughput on io_uring is about 5 % lower.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// With MaxConns set close to the number of open connections and connections"
+    }
+  },
+  {
+    "text": "The Linux engines advertise it and do not hold clients to it.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// advertise the configured value and do not enforce it against clients."
+    }
+  },
+  {
+    "text": "`Std` raises a value below 65535 to 65535 and keeps net/http's window for the connection.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// The std engine applies the field only from 65535 up: a smaller value is"
+    }
+  },
+  {
+    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that keeps reading is not cut by it.",
+    "tests": [
+      "configuration.TestWriteTimeoutByEngine"
+    ]
+  },
+  {
+    "text": "On epoll a client must also take at least 64 KiB of a response in each `WriteTimeout`, about 1 KiB a second at the default 60 seconds.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// in the last one (a floor of 64 KiB per WriteTimeout: 64 KiB/s at 1s,"
+    }
+  },
+  {
+    "text": "A client that takes less is closed at the end of that window, and one that keeps the pace is never cut, however long the response takes.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// whole response: raise it or set -1 for such routes. On the epoll engine"
+    }
+  },
+  {
+    "text": "io_uring has no such rate. It counts `WriteTimeout` from the last read, the start of a send or a completed send.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// io_uring is unchanged: it has no rate, and measures WriteTimeout from"
+    }
+  },
+  {
+    "text": "A client that pauses for a whole `WriteTimeout` loses its connection on both. Use 2 seconds or more for clients that pause, and 5 seconds on io_uring for slow links.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// WriteTimeout); use 2s or more for clients that pause, 5s for io_uring on slow"
+    }
+  },
+  {
+    "text": "A connection that closes with bytes still unsent, after `Connection: close` or a bad request, is cut once its client has taken nothing for a while. That is `WriteTimeout` on epoll, and the longer of 5 seconds and `WriteTimeout` on io_uring.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// once the client has taken no byte for WriteTimeout (epoll) or"
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1` it is 5 seconds on both.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// max(5s, WriteTimeout) (io_uring), and for 5 s on either when WriteTimeout"
+    }
+  },
+  {
+    "text": "Taking a byte means that the client's kernel acknowledged it, not that the application read it.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// response, or bytes the client acknowledged (tcp_info, sampled about every"
+    }
+  },
+  {
+    "text": "A client that stops reading first fills its kernel's receive buffer, and the clock runs once the server holds bytes that kernel will not take.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// takes is not queued, so a client that reads nothing is first noticed"
+    }
+  },
+  {
+    "text": "Shares `Addr` with other servers on purpose, on Linux only. Without it a server refuses to start on an address that already has a listener, with an error that matches `ErrAddrInUse`.",
+    "tests": [
+      "configuration.TestAddrInUse"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "\t// ([ErrAddrInUse], on every engine); with ReusePort set the epoll,"
+    }
+  },
+  {
+    "text": "Connections a stopped server left in TIME_WAIT do not count.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// TIME_WAIT do not: a server restarted at once on its port starts. Set"
+    }
+  },
+  {
+    "text": "On the Linux engines only the process that joins needs it, and on `Std` every process on the address.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// (celeris#1591; see [Server.Shutdown]). On the native engines only the"
+    }
+  },
+  {
+    "text": "On macOS, Windows and FreeBSD a server with it set fails to start.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// Linux only. On macOS, Windows and FreeBSD a server with ReusePort set"
+    }
   }
- },
- {
-  "text": "Port 0 asks for a free port, which `Server.Addr` reports once the server runs.",
-  "tests": [
-   "configuration.TestPortZero"
-  ]
- },
- {
-  "text": "`HTTP1`, `H2C` or `Auto`.",
-  "pin": {
-   "file": "config.go",
-   "line": "Protocol is the HTTP protocol version"
-  }
- },
- {
-  "text": "`Auto` detects HTTP/1.1 or cleartext HTTP/2 on each connection.",
-  "pin": {
-   "file": "config.go",
-   "line": "auto-detect H1/H2"
-  }
- },
- {
-  "text": "`Adaptive`, `IOUring`, `Epoll` or `Std`.",
-  "pin": {
-   "file": "config.go",
-   "line": "Engine is the I/O engine (default Adaptive on Linux, Std elsewhere)."
-  }
- },
- {
-  "text": "The number of event loops on the native engines.",
-  "pin": {
-   "file": "config.go",
-   "line": "Workers is the number of I/O worker goroutines"
-  }
- },
- {
-  "text": "A value you set must be at least 2.",
-  "tests": [
-   "behaviour.TestNegativeValuesAreRefused"
-  ]
- },
- {
-  "text": "Chooses the engine `Adaptive` starts on.",
-  "pin": {
-   "file": "config.go",
-   "line": "It only affects the Adaptive engine's start-engine choice"
-  }
- },
- {
-  "text": "`WorkloadHighConcurrency` starts it on io_uring when the kernel allows, and the zero value starts it on epoll.",
-  "pin": {
-   "file": "config.go",
-   "line": "the zero value starts on epoll; WorkloadHighConcurrency starts on io_uring"
-  }
- },
- {
-  "text": "A `*bool` that decides whether `Upgrade: h2c` on an HTTP/1.1 request is honoured.",
-  "pin": {
-   "file": "config.go",
-   "line": "EnableH2Upgrade controls whether the server honors RFC 7540"
-  }
- },
- {
-  "text": "Unset, it is on for `Auto` and off for `HTTP1` and `H2C`.",
-  "pin": {
-   "file": "config.go",
-   "line": "nil (default): inferred from Protocol"
-  }
- },
- {
-  "text": "Turns off `TCP_DEFER_ACCEPT` on the listen sockets of the epoll and io_uring engines.",
-  "pin": {
-   "file": "config.go",
-   "line": "DisableDeferAccept turns TCP_DEFER_ACCEPT off"
-  }
- },
- {
-  "text": "A pause of accepting then closes them at once, where it otherwise lingers for about 1.5 seconds.",
-  "pin": {
-   "file": "config.go",
-   "line": "Set this field for a pause that closes the listen sockets at"
-  }
- },
- {
-  "text": "The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts.",
-  "pin": {
-   "file": "config.go",
-   "line": "TrustedProxies is a list of trusted proxy CIDR ranges"
-  }
- },
- {
-  "text": "When it is empty, `ClientIP` returns the address of the peer.",
-  "pin": {
-   "file": "config.go",
-   "line": "When empty (the default), ClientIP() does not trust forwarding headers"
-  }
- },
- {
-  "text": "Bounds reading the whole request.",
-  "pin": {
-   "file": "config.go",
-   "line": "ReadTimeout is the max duration for reading the entire request"
-  }
- },
- {
-  "text": "`-1` means no timeout.",
-  "pin": {
-   "file": "config.go",
-   "line": "ReadTimeout is the max duration for reading the entire request"
-  }
- },
- {
-  "text": "Bounds reading the request line and the headers, so a client that sends them a byte at a time is cut off.",
-  "tests": [
-   "getting-started.TestSlowHeadersAreCutOff"
-  ]
- },
- {
-  "text": "`-1` turns it off.",
-  "pin": {
-   "file": "config.go",
-   "line": "the default (10s); -1 disables. A value below -1 is refused when the"
-  }
- },
- {
-  "text": "A detached stream, such as server-sent events, is not cut by it as a whole.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// is not cut at ReadTimeout or WriteTimeout as a whole on any engine, so"
-  }
- },
- {
-  "text": "A detached stream, such as server-sent events, is not cut by it as a whole.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// is not cut at ReadTimeout or WriteTimeout as a whole on any engine, so"
-  }
- },
- {
-  "text": "How long a keep-alive connection may be idle.",
-  "pin": {
-   "file": "config.go",
-   "line": "IdleTimeout is the max duration a keep-alive connection may be idle"
-  }
- },
- {
-  "text": "The one deadline for draining the requests in flight and then running the `OnShutdown` hooks, after the context given to `StartWithContext` is cancelled.",
-  "pin": {
-   "file": "config.go",
-   "line": "(default 30s): one deadline for the drain of in-flight requests and then"
-  }
- },
- {
-  "text": "The largest request body in bytes, for every protocol.",
-  "pin": {
-   "file": "config.go",
-   "line": "MaxRequestBodySize is the maximum allowed request body size in bytes"
-  }
- },
- {
-  "text": "A larger body is refused before your handler runs, with 413 on HTTP/1.1.",
-  "tests": [
-   "configuration.TestBodyLimit"
-  ]
- },
- {
-  "text": "`-1` removes the limit.",
-  "tests": [
-   "configuration.TestBodyLimit"
-  ]
- },
- {
-  "text": "The engine holds a body in memory, so the limit times the requests in flight is what clients can make the server hold.",
-  "pin": {
-   "file": "config.go",
-   "line": "the limit times the number of requests in flight is what clients can"
-  }
- },
- {
-  "text": "The memory limit for parsing a multipart form.",
-  "pin": {
-   "file": "config.go",
-   "line": "MaxFormSize is the maximum memory used for multipart form parsing"
-  }
- },
- {
-  "text": "It is also bounded by `MaxRequestBodySize`.",
-  "pin": {
-   "file": "config.go",
-   "line": "the engine has already accepted, so it is also bounded by"
-  }
- },
- {
-  "text": "The largest header block, applied by the `Std` engine only.",
-  "pin": {
-   "file": "config.go",
-   "line": "Only the std engine applies it"
-  }
- },
- {
-  "text": "The native engines cap an HTTP/1 request head at 64 KiB.",
-  "pin": {
-   "file": "config.go",
-   "line": "HTTP/1 request head at a fixed 64 KiB, and they refuse an HTTP/2 request"
-  }
- },
- {
-  "text": "The most connections the server keeps open at once, across all its loops and, on the adaptive engine, both of its engines.",
-  "tests": [
-   "behaviour.TestMaxConnsIsEnforced"
-  ],
-  "pin": {
-   "file": "config.go",
-   "line": "\t// once, across all of its loops and, on the adaptive engine, across both of"
-  }
- },
- {
-  "text": "At the limit a new connection waits in the accept queue of the kernel.",
-  "pin": {
-   "file": "config.go",
-   "line": "What a client sees at the limit: the connection waits in the kernel's"
-  }
- },
- {
-  "text": "Zero means no limit.",
-  "pin": {
-   "file": "config.go",
-   "line": "0, the default, is no limit"
-  }
- },
- {
-  "text": "The most simultaneous HTTP/2 streams on one connection.",
-  "pin": {
-   "file": "config.go",
-   "line": "MaxConcurrentStreams limits simultaneous H2 streams per connection"
-  }
- },
- {
-  "text": "The largest HTTP/2 frame payload, from 16384 to 16777215 bytes.",
-  "pin": {
-   "file": "config.go",
-   "line": "range 16384-16777215"
-  }
- },
- {
-  "text": "The initial HTTP/2 flow-control window of a stream, in bytes.",
-  "pin": {
-   "file": "config.go",
-   "line": "InitialWindowSize is the H2 initial stream window size"
-  }
- },
- {
-  "text": "Gives every request its own connection.",
-  "pin": {
-   "file": "config.go",
-   "line": "each request gets its own connection"
-  }
- },
- {
-  "text": "The size of the I/O buffer of each connection, in bytes.",
-  "pin": {
-   "file": "config.go",
-   "line": "BufferSize is the per-connection I/O buffer size in bytes"
-  }
- },
- {
-  "text": "Zero is the engine's default.",
-  "pin": {
-   "file": "config.go",
-   "line": "(0 = engine default;"
-  }
- },
- {
-  "text": "Sets `SO_RCVBUF` on the connections the server accepts.",
-  "pin": {
-   "file": "config.go",
-   "line": "SocketRecvBuf sets SO_RCVBUF for accepted connections"
-  }
- },
- {
-  "text": "Zero is the default of the operating system, and the `Std` engine ignores it.",
-  "pin": {
-   "file": "config.go",
-   "line": "SocketRecvBuf sets SO_RCVBUF for accepted connections (0 = OS default; a"
-  }
- },
- {
-  "text": "Sets `SO_SNDBUF` on the connections the server accepts.",
-  "pin": {
-   "file": "config.go",
-   "line": "SocketSendBuf sets SO_SNDBUF for accepted connections"
-  }
- },
- {
-  "text": "Zero is the default of the operating system, where the buffer grows on its own.",
-  "pin": {
-   "file": "config.go",
-   "line": "with 0 the buffer grows on its own"
-  }
- },
- {
-  "text": "Turns on `SO_BUSY_POLL` on the connections the native engines accept.",
-  "pin": {
-   "file": "config.go",
-   "line": "SocketBusyPoll turns on SO_BUSY_POLL"
-  }
- },
- {
-  "text": "It is off by default, and any positive value behaves alike.",
-  "pin": {
-   "file": "config.go",
-   "line": "behaves alike, 1 microsecond or 50 or 1 millisecond"
-  }
- },
- {
-  "text": "A soft heap limit, set with `debug.SetMemoryLimit` when the server starts.",
-  "pin": {
-   "file": "config.go",
-   "line": "MemoryLimitBytes is an OPTIONAL soft heap ceiling"
-  }
- },
- {
-  "text": "Zero leaves the process alone, and the limit is not put back when the server stops.",
-  "pin": {
-   "file": "config.go",
-   "line": "this limit is NOT put back when the server stops"
-  }
- },
- {
-  "text": "A garbage-collector target, set with `debug.SetGCPercent` when the server starts, and it wins over `GOGC`.",
-  "pin": {
-   "file": "config.go",
-   "line": "control; that is the default. A value above 0 is applied at Start,"
-  }
- },
- {
-  "text": "Zero leaves the process alone, and a negative value is refused.",
-  "pin": {
-   "file": "config.go",
-   "line": "validation, because it would switch the collector off."
-  }
- },
- {
-  "text": "Runs every handler on a goroutine of its own, off the event loop.",
-  "pin": {
-   "file": "config.go",
-   "line": "AsyncHandlers dispatches HTTP handlers to spawned goroutines"
-  }
- },
- {
-  "text": "Turns off the built-in metrics collector, and `Server.Collector` returns nil.",
-  "pin": {
-   "file": "config.go",
-   "line": "[Server.Collector] returns nil and per-request metric recording is skipped."
-  }
- },
- {
-  "text": "Stops the router answering `HEAD` with the `GET` route.",
-  "tests": [
-   "configuration.TestDisableAuto"
-  ]
- },
- {
-  "text": "Such a request gets 405 instead.",
-  "tests": [
-   "configuration.TestDisableAuto"
-  ]
- },
- {
-  "text": "Stops the router answering `OPTIONS` for a path that has routes.",
-  "tests": [
-   "configuration.TestDisableAuto"
-  ]
- },
- {
-  "text": "Such a request gets 405 instead.",
-  "tests": [
-   "configuration.TestDisableAuto"
-  ]
- },
- {
-  "text": "The `*slog.Logger` the server writes to.",
-  "pin": {
-   "file": "config.go",
-   "line": "Logger is the structured logger"
-  }
- },
- {
-  "text": "Called for an HTTP/1 request that carries `Expect: 100-continue`.",
-  "pin": {
-   "file": "config.go",
-   "line": "OnExpectContinue is called when an H1 request contains"
-  }
- },
- {
-  "text": "Return `false` and the server answers 417 without reading the body.",
-  "pin": {
-   "file": "config.go",
-   "line": "If the callback returns false, the server responds with 417 Expectation Failed"
-  }
- },
- {
-  "text": "Without it the server always sends `100 Continue`.",
-  "pin": {
-   "file": "config.go",
-   "line": "If nil, the server always sends 100 Continue"
-  }
- },
- {
-  "text": "Called with the address of the peer when a connection is accepted.",
-  "tests": [
-   "configuration.TestConnectionCallbacks"
-  ]
- },
- {
-  "text": "It must be fast, because on the native engines it runs on the event loop.",
-  "pin": {
-   "file": "config.go",
-   "line": "Must be fast — blocks the event loop"
-  }
- },
- {
-  "text": "Called with the address of the peer when a connection closes.",
-  "tests": [
-   "configuration.TestConnectionCallbacks"
-  ]
- },
- {
-  "text": "It has the same contract as `OnConnect`.",
-  "pin": {
-   "file": "config.go",
-   "line": "The same contract as [Config.OnConnect]"
-  }
- },
- {
-  "text": "An HTTP connection counts once, however many requests it carries, and a WebSocket or SSE connection for its whole life.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// An HTTP/1 or HTTP/2 connection counts once, however many requests or"
-  }
- },
- {
-  "text": "With the limit close to the open connections and connections opening and closing all the time, new-connection throughput on io_uring is about 5 % lower.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// With MaxConns set close to the number of open connections and connections"
-  }
- },
- {
-  "text": "The Linux engines advertise it and do not hold clients to it.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// advertise the configured value and do not enforce it against clients."
-  }
- },
- {
-  "text": "`Std` raises a value below 65535 to 65535 and keeps net/http's window for the connection.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// The std engine applies the field only from 65535 up: a smaller value is"
-  }
- },
- {
-  "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that keeps reading is not cut by it.",
-  "tests": [
-   "configuration.TestWriteTimeoutByEngine"
-  ]
- },
- {
-  "text": "On epoll a client must also take at least 64 KiB of a response in each `WriteTimeout`, about 1 KiB a second at the default 60 seconds.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// in the last one (a floor of 64 KiB per WriteTimeout: 64 KiB/s at 1s,"
-  }
- },
- {
-  "text": "A client that takes less is closed at the end of that window, and one that keeps the pace is never cut, however long the response takes.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// whole response: raise it or set -1 for such routes. On the epoll engine"
-  }
- },
- {
-  "text": "io_uring has no such rate. It counts `WriteTimeout` from the last read, the start of a send or a completed send.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// io_uring is unchanged: it has no rate, and measures WriteTimeout from"
-  }
- },
- {
-  "text": "A client that pauses for a whole `WriteTimeout` loses its connection on both. Use 2 seconds or more for clients that pause, and 5 seconds on io_uring for slow links.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// WriteTimeout); use 2s or more for clients that pause, 5s for io_uring on slow"
-  }
- },
- {
-  "text": "A connection that closes with bytes still unsent, after `Connection: close` or a bad request, is cut once its client has taken nothing for a while. That is `WriteTimeout` on epoll, and the longer of 5 seconds and `WriteTimeout` on io_uring.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// once the client has taken no byte for WriteTimeout (epoll) or"
-  }
- },
- {
-  "text": "With `WriteTimeout` at `-1` it is 5 seconds on both.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// max(5s, WriteTimeout) (io_uring), and for 5 s on either when WriteTimeout"
-  }
- },
- {
-  "text": "Taking a byte means that the client's kernel acknowledged it, not that the application read it.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// response, or bytes the client acknowledged (tcp_info, sampled about every"
-  }
- },
- {
-  "text": "A client that stops reading first fills its kernel's receive buffer, and the clock runs once the server holds bytes that kernel will not take.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// takes is not queued, so a client that reads nothing is first noticed"
-  }
- },
- {
-  "text": "Shares `Addr` with other servers on purpose, on Linux only. Without it a server refuses to start on an address that already has a listener, with an error that matches `ErrAddrInUse`.",
-  "tests": [
-   "configuration.TestAddrInUse"
-  ],
-  "pin": {
-   "file": "config.go",
-   "line": "\t// ([ErrAddrInUse], on every engine); with ReusePort set the epoll,"
-  }
- },
- {
-  "text": "Connections a stopped server left in TIME_WAIT do not count.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// TIME_WAIT do not: a server restarted at once on its port starts. Set"
-  }
- },
- {
-  "text": "On the Linux engines only the process that joins needs it, and on `Std` every process on the address.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// (celeris#1591; see [Server.Shutdown]). On the native engines only the"
-  }
- },
- {
-  "text": "On macOS, Windows and FreeBSD a server with it set fails to start.",
-  "pin": {
-   "file": "config.go",
-   "line": "\t// Linux only. On macOS, Windows and FreeBSD a server with ReusePort set"
-  }
- }
 ]
