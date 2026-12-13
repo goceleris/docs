@@ -433,14 +433,14 @@
     }
   },
   {
-    "text": "The slow runs on one worker add up to 10 ms within 100 ms.",
+    "text": "The slow runs on one worker add up to 10 ms within 100 ms, which is that worker's budget.",
     "pin": {
       "file": "router.go",
       "line": "unmatchedBudgetWindow = 100 * time.Millisecond"
     }
   },
   {
-    "text": "The slow runs on one worker add up to 10 ms within 100 ms.",
+    "text": "The slow runs on one worker add up to 10 ms within 100 ms, which is that worker's budget.",
     "pin": {
       "file": "router.go",
       "line": "unmatchedBudget       = 10 * time.Millisecond"

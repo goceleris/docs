@@ -33,7 +33,7 @@ The router times these requests. It moves the chain to the worker pool for a few
 
 - One run blocks for 10 ms or more.
 - 8 slow runs come in a row.
-- The slow runs on one worker add up to 10 ms within 100 ms.
+- The slow runs on one worker add up to 10 ms within 100 ms, which is that worker's budget.
 
 A chain that blocks less often than that stays inline.
 
