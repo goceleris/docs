@@ -1,5 +1,5 @@
 {
-  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional 55a2b3e5f157",
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional f17b4a7321e0",
   "command": "go test -count=1 -tags 'memcached mcrtbugs' -run '^(TestDocsDump|TestRoundTrip.*|TestGetsEmptyValue)$' -json ./test/conformance/memcached/",
   "sections": [
     {

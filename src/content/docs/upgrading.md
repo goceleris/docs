@@ -81,12 +81,14 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - `ToHandler` waits for a handler that called `Detach`: `ServeHTTP` returns once the function `Detach` gave you is called, and the `Context` is released only then. A function that is never called keeps `ServeHTTP` from returning.
 - A header that such a handler sets replaces the one a middleware had set. `Set-Cookie`, `Vary` and `Link` are among those that are added instead.
 - `AsyncHandlers` answers true on a server that has `Async` routes and no `Engine` set.
+- With `Config.AsyncHandlers` set or an `Async` route, a chain that blocks on unmatched requests no longer holds an engine worker for each of them. [Middleware](/docs/middleware) says when the router moves it. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/9403631703a6cfebb821fc7c18342d0a81fed260/docs/results/unmatched-adaptive-cost-v1.6.0.md)
 
 ## HTTP/2
 
 - On the Linux engines `ReadTimeout` applies to each request. A request that is not complete in time gets 408, so raise it for slow uploads.
 - A response whose client takes less than 64 KiB of what waits in one `WriteTimeout` is reset.
 - `EnableH2Upgrade` set to false now turns the upgrade off when `Protocol` is `Auto`.
+- On the native engines, an HTTP/2 response no longer carries `Connection`, `Keep-Alive`, `Proxy-Connection`, `Transfer-Encoding`, `Upgrade`, or `TE` with a value other than `trailers`. It carries no field that a `Connection` value names, in any letter case. A handler that set one used to produce a response that clients treat as malformed. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/9403631703a6cfebb821fc7c18342d0a81fed260/docs/results/unmatched-adaptive-cost-v1.6.0.md)
 - `Std` applies `InitialWindowSize`, and raises a value below 65,535 to that.
 
 ## Routing

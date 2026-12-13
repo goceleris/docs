@@ -2,9 +2,11 @@ package upgrading_test
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/docs/examples/harness"
@@ -145,5 +147,85 @@ func TestAutoOptionsAllow(t *testing.T) {
 		if got := harness.Do(t, off, "OPTIONS", "/ip").Status; got != 405 {
 			t.Errorf("with DisableAutoOPTIONS: %d, want 405", got)
 		}
+	})
+}
+
+// On the native engines, a handler that sets a connection-specific field gets a
+// response over HTTP/2 without it, in any letter case, and without a field a
+// Connection value names. Std leaves HTTP/2 to net/http, which drops fewer.
+func TestHTTP2ResponseDropsConnectionFields(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		if e == celeris.Std {
+			t.Skip("Std leaves HTTP/2 to net/http")
+		}
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/fields", func(c *celeris.Context) error {
+				c.SetHeader("Connection", "X-Hop")
+				c.SetHeader("X-Hop", "1")
+				c.SetHeader("Keep-Alive", "timeout=5")
+				c.SetHeader("Proxy-Connection", "keep-alive")
+				c.SetHeader("Upgrade", "websocket")
+				c.SetHeader("te", "gzip")
+				c.SetHeader("X-Kept", "yes")
+				return c.String(200, "ok")
+			})
+		})
+		res, err := harness.H2C().Get("http://" + addr + "/fields")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.ProtoMajor != 2 || res.StatusCode != 200 {
+			t.Fatalf("%s, status %d", res.Proto, res.StatusCode)
+		}
+		for _, name := range []string{"Connection", "Keep-Alive", "Proxy-Connection", "Upgrade", "Te", "X-Hop"} {
+			if got := res.Header.Values(name); len(got) != 0 {
+				t.Errorf("%s came back as %q", name, got)
+			}
+		}
+		if got := res.Header.Get("X-Kept"); got != "yes" {
+			t.Errorf("X-Kept = %q", got)
+		}
+	})
+}
+
+// With an Async route, a middleware that blocks on unmatched requests does not
+// stop a sync route: the router moves the chain to the worker pool. Two workers
+// is the least the engines take, and enough blocked requests keep both busy.
+func TestBlockingUnmatchedChainLeavesTheWorker(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		if e == celeris.Std {
+			t.Skip("Std has no worker to hold")
+		}
+		addr := harness.Start(t, celeris.Config{Engine: e, Workers: 2}, func(s *celeris.Server) {
+			s.Use(func(c *celeris.Context) error {
+				if strings.HasPrefix(c.Path(), "/nope") {
+					time.Sleep(150 * time.Millisecond)
+				}
+				return c.Next()
+			})
+			s.GET("/ping", func(c *celeris.Context) error { return c.String(200, "pong") })
+			s.GET("/slow", func(c *celeris.Context) error { return c.String(200, "slow") }).Async()
+		})
+		harness.Do(t, addr, "GET", "/nope") // the first run holds a worker and moves the chain
+		var wg sync.WaitGroup
+		for i := range 16 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				harness.Do(t, addr, "GET", "/nope"+strconv.Itoa(i))
+			}()
+		}
+		time.Sleep(50 * time.Millisecond)
+		for range 4 {
+			start := time.Now()
+			if got := harness.Do(t, addr, "GET", "/ping").Status; got != 200 {
+				t.Errorf("/ping: %d", got)
+			}
+			if took := time.Since(start); took > 100*time.Millisecond {
+				t.Errorf("/ping waited %v behind the unmatched chain", took)
+			}
+		}
+		wg.Wait()
 	})
 }

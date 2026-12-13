@@ -365,5 +365,134 @@
       "routing.TestUnmatched",
       "upgrading.TestUseSeesEveryRequest"
     ]
+  },
+  {
+    "text": "With `Config.AsyncHandlers` set, or with at least one `Async` route, a chain that blocks on unmatched requests does not hold an engine worker for each of them. That chain is a global middleware, or a `NotFound` or `MethodNotAllowed` handler.",
+    "tests": [
+      "upgrading.TestBlockingUnmatchedChainLeavesTheWorker"
+    ],
+    "pin": {
+      "file": "handler.go",
+      "line": "if rt := a.server.router; rt.unmatchedAdaptive && rt.adaptiveLearning(unmatchedAdaptiveKey) {"
+    }
+  },
+  {
+    "text": "With `Config.AsyncHandlers` set, or with at least one `Async` route, a chain that blocks on unmatched requests does not hold an engine worker for each of them. That chain is a global middleware, or a `NotFound` or `MethodNotAllowed` handler.",
+    "pin": {
+      "file": "config.go",
+      "line": "marked [Route.Async] / [Route.UsesDriver], it is dispatched like a route"
+    }
+  },
+  {
+    "text": "On HTTP/2 the budget is one for the whole server, not one per worker, because a stream does not carry a worker id. The `Std` engine shares one budget too. A blocking chain on one stream can move the unmatched requests of other streams to the worker pool.",
+    "pin": {
+      "file": "handler.go",
+      "line": "stream carries no worker id, so on HTTP/2 the budget is one"
+    }
+  },
+  {
+    "text": "On HTTP/2 the budget is one for the whole server, not one per worker, because a stream does not carry a worker id. The `Std` engine shares one budget too. A blocking chain on one stream can move the unmatched requests of other streams to the worker pool.",
+    "pin": {
+      "file": "config.go",
+      "line": "often than that is not caught. On HTTP/2 and on the std engine the"
+    }
+  },
+  {
+    "text": "On HTTP/2 the budget is one for the whole server, not one per worker, because a stream does not carry a worker id. The `Std` engine shares one budget too. A blocking chain on one stream can move the unmatched requests of other streams to the worker pool.",
+    "pin": {
+      "file": "handler.go",
+      "line": "while router.unmatchedAdaptive is learning; one key for all"
+    }
+  },
+  {
+    "text": "The router times these requests. It moves the chain to the worker pool for a few seconds when one of these happens:",
+    "pin": {
+      "file": "handler.go",
+      "line": "const adaptivePromoteTTL = 5 * time.Second"
+    }
+  },
+  {
+    "text": "The router times these requests. It moves the chain to the worker pool for a few seconds when one of these happens:",
+    "pin": {
+      "file": "config.go",
+      "line": "unlike a route's it never settles: every unmatched request is timed"
+    }
+  },
+  {
+    "text": "One run blocks for 10 ms or more.",
+    "pin": {
+      "file": "handler.go",
+      "line": "const unmatchedImmediateThreshold = 10 * time.Millisecond"
+    }
+  },
+  {
+    "text": "8 slow runs come in a row.",
+    "pin": {
+      "file": "handler.go",
+      "line": "const adaptivePromoteStreak = 8"
+    }
+  },
+  {
+    "text": "The slow runs on one worker add up to 10 ms within 100 ms.",
+    "pin": {
+      "file": "router.go",
+      "line": "unmatchedBudgetWindow = 100 * time.Millisecond"
+    }
+  },
+  {
+    "text": "The slow runs on one worker add up to 10 ms within 100 ms.",
+    "pin": {
+      "file": "router.go",
+      "line": "unmatchedBudget       = 10 * time.Millisecond"
+    }
+  },
+  {
+    "text": "A chain that blocks less often than that stays inline.",
+    "pin": {
+      "file": "config.go",
+      "line": "often than that is not caught. On HTTP/2 and on the std engine the"
+    }
+  },
+  {
+    "text": "Matched routes are not affected. On a server with `Config.AsyncHandlers` set or an `Async` route, every unmatched request that runs a global middleware or a `NotFound` or `MethodNotAllowed` handler is timed. That has a cost on those requests.",
+    "pin": {
+      "file": "handler.go",
+      "line": "if handlers == nil {"
+    }
+  },
+  {
+    "text": "Matched routes are not affected. On a server with `Config.AsyncHandlers` set or an `Async` route, every unmatched request that runs a global middleware or a `NotFound` or `MethodNotAllowed` handler is timed. That has a cost on those requests.",
+    "pin": {
+      "file": "handler.go",
+      "line": "s.router.unmatchedAdaptive = true"
+    }
+  },
+  {
+    "text": "Matched routes are not affected. On a server with `Config.AsyncHandlers` set or an `Async` route, every unmatched request that runs a global middleware or a `NotFound` or `MethodNotAllowed` handler is timed. That has a cost on those requests.",
+    "pin": {
+      "file": "config.go",
+      "line": "unlike a route's it never settles: every unmatched request is timed"
+    }
+  },
+  {
+    "text": "Matched routes are not affected. On a server with `Config.AsyncHandlers` set or an `Async` route, every unmatched request that runs a global middleware or a `NotFound` or `MethodNotAllowed` handler is timed. That has a cost on those requests.",
+    "pin": {
+      "file": "handler.go",
+      "line": "(len(s.middleware) > 0 || s.notFoundHandler != nil || s.methodNotAllowedHandler != nil) {"
+    }
+  },
+  {
+    "text": "A server with neither `Config.AsyncHandlers` nor an `Async` route does not time these requests. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/9403631703a6cfebb821fc7c18342d0a81fed260/docs/results/unmatched-adaptive-cost-v1.6.0.md)",
+    "pin": {
+      "file": "config.go",
+      "line": "route it always runs inline."
+    }
+  },
+  {
+    "text": "A server with neither `Config.AsyncHandlers` nor an `Async` route does not time these requests. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/9403631703a6cfebb821fc7c18342d0a81fed260/docs/results/unmatched-adaptive-cost-v1.6.0.md)",
+    "pin": {
+      "file": "handler.go",
+      "line": "if (s.router.defaultAsync || s.router.asyncRouteCount > 0) &&"
+    }
   }
 ]

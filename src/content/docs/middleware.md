@@ -27,6 +27,22 @@ A request to `/api/ping` runs `pre in`, `pre out`, `server in`, `group in`, `rou
 
 Middleware added with `Server.Use` runs for every request that reaches the router, including one that matches no route: a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too.
 
+With `Config.AsyncHandlers` set, or with at least one `Async` route, a chain that blocks on unmatched requests does not hold an engine worker for each of them. That chain is a global middleware, or a `NotFound` or `MethodNotAllowed` handler.
+
+The router times these requests. It moves the chain to the worker pool for a few seconds when one of these happens:
+
+- One run blocks for 10 ms or more.
+- 8 slow runs come in a row.
+- The slow runs on one worker add up to 10 ms within 100 ms.
+
+A chain that blocks less often than that stays inline.
+
+On HTTP/2 the budget is one for the whole server, not one per worker, because a stream does not carry a worker id. The `Std` engine shares one budget too. A blocking chain on one stream can move the unmatched requests of other streams to the worker pool.
+
+Matched routes are not affected. On a server with `Config.AsyncHandlers` set or an `Async` route, every unmatched request that runs a global middleware or a `NotFound` or `MethodNotAllowed` handler is timed. That has a cost on those requests.
+
+A server with neither `Config.AsyncHandlers` nor an `Async` route does not time these requests. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/9403631703a6cfebb821fc7c18342d0a81fed260/docs/results/unmatched-adaptive-cost-v1.6.0.md)
+
 ## Stopping the chain
 
 A middleware ends the chain when it returns without calling `Next`. It can answer the request first, or return an error, which goes to [the error handler](/docs/error-handling):
