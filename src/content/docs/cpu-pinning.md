@@ -31,6 +31,8 @@ A handler that runs on its loop runs on that CPU, and a program it starts inheri
 
 On arm64 hosts with two kinds of core, the loops stay off the little ones. A `Workers` above the number of big cores puts more than one loop on some of them.
 
+With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly. That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.
+
 With `Workers` unset, the engine may also leave a loop off a CPU that handles the network card's interrupts, and it logs which CPUs it chose. If an interrupt is handled on a CPU without a loop, the engine logs a warning. Moving the interrupt is a host setting:
 
 ```sh

@@ -41,7 +41,7 @@ On HTTP/2 the budget is one for the whole server, not one per worker, because a 
 
 Matched routes are not affected. On a server with `Config.AsyncHandlers` set or an `Async` route, every unmatched request that runs a global middleware or a `NotFound` or `MethodNotAllowed` handler is timed. That has a cost on those requests.
 
-A server with neither `Config.AsyncHandlers` nor an `Async` route does not time these requests. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/61525bd3a8d6bbfa52e650174cde754201ca0d12/docs/results/unmatched-adaptive-cost-v1.6.0.md)
+A server with neither `Config.AsyncHandlers` nor an `Async` route does not time these requests. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/d934d4f679ec24417d868c2debef93715cb75605/docs/results/unmatched-adaptive-cost-v1.6.0.md)
 
 ## Stopping the chain
 

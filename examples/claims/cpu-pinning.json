@@ -58,5 +58,54 @@
    "file": "config.go",
    "line": "\t// On such a host, once its loops have started, the engine also finds the CPUs\n\t// that service the interrupt vectors of the listener's NIC (the vectors that\n\t// carry traffic: at least 1000 interrupts and 5% of the NICs' since boot) and\n\t// logs one Warn when a serviced CPU of the allowed set runs no loop and is\n\t// either a little CPU or a big one while no vector found has a loop beside"
   }
+ },
+ {
+  "text": "With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly.",
+  "pin": {
+   "file": "config.go",
+   "line": "also shared among those loops in proportion to the capacity of each"
+  }
+ },
+ {
+  "text": "With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly.",
+  "pin": {
+   "file": "config.go",
+   "line": "loop's CPU, where the kernel alone would spread them evenly: a classic"
+  }
+ },
+ {
+  "text": "With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly.",
+  "pin": {
+   "file": "internal/engine/epoll/engine.go",
+   "line": "shared by the capacity of each loop's CPU (internal/capweight): from here"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "config.go",
+   "line": "exports no capacity, with a Workers you set, or with [Config.ReusePort]"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "cfg.DisableCapacityWeighting = true"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "internal/platform/cpuplan_capacity_linux.go",
+   "line": "not weigh: a host whose CPUs are alike (no CPU under half of the largest"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "internal/platform/cpuplan_capacity_linux.go",
+   "line": "one's capacity, see littleCapacityPercent), a Config.Workers set by the"
+  }
  }
 ]

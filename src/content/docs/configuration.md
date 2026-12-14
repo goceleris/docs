@@ -42,7 +42,7 @@ Type `EngineType`. Default: Adaptive on Linux, Std elsewhere.
 
 ### `Workers`
 
-Type `int`. Default `GOMAXPROCS`.
+Type `int`. Default: `GOMAXPROCS`, fewer on a big.LITTLE host or under an io_uring memlock cap, as [CPU pinning](/docs/cpu-pinning#how-many-loops) explains.
 
 The number of event loops on the native engines. A value you set must be at least 2.
 
