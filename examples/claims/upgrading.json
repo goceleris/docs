@@ -394,7 +394,7 @@
   }
  },
  {
-  "text": "With `Config.AsyncHandlers` set or an `Async` route, a chain that blocks on unmatched requests no longer holds an engine worker for each of them. [Middleware](/docs/middleware) says when the router moves it. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/9403631703a6cfebb821fc7c18342d0a81fed260/docs/results/unmatched-adaptive-cost-v1.6.0.md)",
+  "text": "With `Config.AsyncHandlers` set or an `Async` route, a chain that blocks on unmatched requests no longer holds an engine worker for each of them. [Middleware](/docs/middleware) says when the router moves it. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/61525bd3a8d6bbfa52e650174cde754201ca0d12/docs/results/unmatched-adaptive-cost-v1.6.0.md)",
   "tests": [
    "upgrading.TestBlockingUnmatchedChainLeavesTheWorker"
   ],
@@ -425,13 +425,23 @@
   }
  },
  {
-  "text": "On the native engines, an HTTP/2 response no longer carries `Connection`, `Keep-Alive`, `Proxy-Connection`, `Transfer-Encoding`, `Upgrade`, or `TE` with a value other than `trailers`. It carries no field that a `Connection` value names, in any letter case. A handler that set one used to produce a response that clients treat as malformed. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/9403631703a6cfebb821fc7c18342d0a81fed260/docs/results/unmatched-adaptive-cost-v1.6.0.md)",
+  "text": "An HTTP/2 response no longer carries `Connection`, `Keep-Alive`, `Proxy-Connection`, `Transfer-Encoding`, `Upgrade`, or `TE` with a value other than `trailers`. It carries no field that a `Connection` value names, in any letter case. A handler that set one used to produce a response that clients treat as malformed. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/61525bd3a8d6bbfa52e650174cde754201ca0d12/docs/results/unmatched-adaptive-cost-v1.6.0.md)",
   "tests": [
    "upgrading.TestHTTP2ResponseDropsConnectionFields"
   ],
   "pin": {
-   "file": "internal/conn/connfields.go",
+   "file": "internal/protocol/h2/stream/connfields.go",
    "line": "// which make a response malformed (a client resets the stream). \"te\" is allowed"
+  }
+ },
+ {
+  "text": "On `Std`, a handler's own `Connection: close` no longer starts a GOAWAY on HTTP/2.",
+  "tests": [
+   "upgrading.TestHandlerConnectionCloseKeepsTheHTTP2Connection"
+  ],
+  "pin": {
+   "file": "internal/engine/std/bridge.go",
+   "line": "// no longer ends the HTTP/2 connection. The callers use it for HTTP/2 only; an"
   }
  },
  {

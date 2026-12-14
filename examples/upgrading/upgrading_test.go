@@ -1,6 +1,10 @@
 package upgrading_test
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptrace"
 	"slices"
 	"strconv"
 	"strings"
@@ -150,14 +154,10 @@ func TestAutoOptionsAllow(t *testing.T) {
 	})
 }
 
-// On the native engines, a handler that sets a connection-specific field gets a
-// response over HTTP/2 without it, in any letter case, and without a field a
-// Connection value names. Std leaves HTTP/2 to net/http, which drops fewer.
+// A handler that sets a connection-specific field gets a response over HTTP/2
+// without it, in any letter case, and without a field a Connection value names.
 func TestHTTP2ResponseDropsConnectionFields(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		if e == celeris.Std {
-			t.Skip("Std leaves HTTP/2 to net/http")
-		}
 		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
 			s.GET("/fields", func(c *celeris.Context) error {
 				c.SetHeader("Connection", "X-Hop")
@@ -227,5 +227,39 @@ func TestBlockingUnmatchedChainLeavesTheWorker(t *testing.T) {
 			}
 		}
 		wg.Wait()
+	})
+}
+
+// A handler's own Connection: close over HTTP/2 does not end the connection: the
+// client reuses it for the next request. On Std it used to start a GOAWAY.
+func TestHandlerConnectionCloseKeepsTheHTTP2Connection(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/close", func(c *celeris.Context) error {
+				c.SetHeader("Connection", "close")
+				return c.String(200, "ok")
+			})
+		})
+		client := harness.H2C()
+		var reused []bool
+		for range 3 {
+			trace := &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) { reused = append(reused, i.Reused) }}
+			req, err := http.NewRequestWithContext(httptrace.WithClientTrace(context.Background(), trace), "GET", "http://"+addr+"/close", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.Copy(io.Discard, res.Body)
+			_ = res.Body.Close()
+			if res.ProtoMajor != 2 || res.StatusCode != 200 {
+				t.Fatalf("%s, status %d", res.Proto, res.StatusCode)
+			}
+		}
+		if len(reused) != 3 || reused[0] || !reused[1] || !reused[2] {
+			t.Errorf("connection reused per request: %v, want [false true true]", reused)
+		}
 	})
 }
