@@ -34,6 +34,9 @@ interface Claim {
 	text: string;
 	tests?: string[];
 	pin?: { file: string; line: string };
+	// A line of an earlier release of the library, for a sentence about what
+	// changed against it. The release is read from the module cache.
+	before?: { version: string; file: string; line: string };
 	// A test that shows a case where the sentence is false: a library defect.
 	// It must pass, so that fixing the defect forces the mark to be removed.
 	contradicted_by?: string;
@@ -238,7 +241,7 @@ for (const p of pages) {
 		total++;
 		const where = `${p.name}.md "${claim.text}"`;
 		if (!squeeze(p.markdown).includes(squeeze(claim.text))) broken.push(`${where}: the page no longer says this`);
-		if (!claim.tests?.length && !claim.pin) broken.push(`${where}: no test and no source line`);
+		if (!claim.tests?.length && !claim.pin && !claim.before) broken.push(`${where}: no test and no source line`);
 		for (const t of claim.tests ?? []) if (!passed.has(t)) broken.push(`${where}: ${t} did not pass on Linux`);
 		if (claim.contradicted_by) {
 			defects.push(`${where}\n  false in the case ${claim.contradicted_by} shows`);
@@ -247,6 +250,11 @@ for (const p of pages) {
 		if (claim.pin && moduleDir) {
 			const source = readFileSync(join(moduleDir, claim.pin.file), "utf8");
 			if (!source.includes(claim.pin.line)) broken.push(`${where}: ${claim.pin.file} no longer has "${claim.pin.line}"`);
+		}
+		if (claim.before) {
+			const dir = join(run("go", ["env", "GOMODCACHE"]).out.trim(), `github.com/goceleris/celeris@${claim.before.version}`);
+			if (!existsSync(dir)) broken.push(`${where}: ${claim.before.version} is not in the module cache (go mod download github.com/goceleris/celeris@${claim.before.version})`);
+			else if (!readFileSync(join(dir, claim.before.file), "utf8").includes(claim.before.line)) broken.push(`${where}: ${claim.before.version} ${claim.before.file} does not have "${claim.before.line}"`);
 		}
 	}
 }

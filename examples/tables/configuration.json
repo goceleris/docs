@@ -35,7 +35,7 @@
    {
     "name": "Workers",
     "text": "The number of event loops on the native engines. A value you set must be at least 2.",
-    "default": "`GOMAXPROCS`, fewer on a big.LITTLE host or under an io_uring memlock cap, as [CPU pinning](/docs/cpu-pinning#how-many-loops) explains",
+    "default": "`GOMAXPROCS`, lower on a host whose CPUs differ in speed, and on `io_uring` under the locked memory limit ([CPU pinning](/docs/cpu-pinning#how-many-loops))",
     "pin": {
      "file": "config.go",
      "line": "engines). Default: GOMAXPROCS, one loop per CPU: with Workers unset the"
