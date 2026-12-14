@@ -232,6 +232,21 @@ for (const name of deployed.passed) passed.add(name);
 const wrong = await checkPhone(ROOT, pages.map((p) => p.name));
 step("phone", wrong, `${pages.length} pages at 390 px: no sideways scroll, no clipped cell`);
 
+// The source of an earlier release of the library: the module cache has it, or
+// go mod download fetches it (a fresh CI runner has no cache).
+const releases = new Map<string, string>();
+function releaseDir(version: string): string {
+	if (!releases.has(version)) {
+		const r = run("go", ["mod", "download", "-json", `github.com/goceleris/celeris@${version}`]);
+		let dir = "";
+		try {
+			dir = (JSON.parse(r.out) as { Dir?: string }).Dir ?? "";
+		} catch {}
+		releases.set(version, dir && existsSync(dir) ? dir : "");
+	}
+	return releases.get(version)!;
+}
+
 const squeeze = (s: string) => s.replace(/\s+/g, " ");
 const broken: string[] = [];
 let total = 0;
@@ -252,8 +267,8 @@ for (const p of pages) {
 			if (!source.includes(claim.pin.line)) broken.push(`${where}: ${claim.pin.file} no longer has "${claim.pin.line}"`);
 		}
 		if (claim.before) {
-			const dir = join(run("go", ["env", "GOMODCACHE"]).out.trim(), `github.com/goceleris/celeris@${claim.before.version}`);
-			if (!existsSync(dir)) broken.push(`${where}: ${claim.before.version} is not in the module cache (go mod download github.com/goceleris/celeris@${claim.before.version})`);
+			const dir = releaseDir(claim.before.version);
+			if (!dir) broken.push(`${where}: ${claim.before.version} cannot be downloaded (go mod download github.com/goceleris/celeris@${claim.before.version})`);
 			else if (!readFileSync(join(dir, claim.before.file), "utf8").includes(claim.before.line)) broken.push(`${where}: ${claim.before.version} ${claim.before.file} does not have "${claim.before.line}"`);
 		}
 	}

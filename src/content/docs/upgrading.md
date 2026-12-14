@@ -81,7 +81,7 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - `ToHandler` waits for a handler that called `Detach`: `ServeHTTP` returns once the function `Detach` gave you is called, and the `Context` is released only then. A function that is never called keeps `ServeHTTP` from returning.
 - A header that such a handler sets replaces the one a middleware had set. `Set-Cookie`, `Vary` and `Link` are among those that are added instead.
 - `AsyncHandlers` answers true on a server that has `Async` routes and no `Engine` set.
-- On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.
+- On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.
 - With `Config.AsyncHandlers` set or an `Async` route, a chain that blocks on unmatched requests no longer holds an engine worker for each of them. [Middleware](/docs/middleware) says when the router moves it. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/d934d4f679ec24417d868c2debef93715cb75605/docs/results/unmatched-adaptive-cost-v1.6.0.md)
 
 ## HTTP/2

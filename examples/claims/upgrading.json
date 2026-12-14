@@ -394,35 +394,35 @@
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
   "pin": {
    "file": "config.go",
    "line": "native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer"
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
   "pin": {
    "file": "config.go",
    "line": "RLIMIT_MEMLOCK. The loops started are Metrics.Workers of"
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
   "pin": {
    "file": "config.go",
    "line": "cap. A Workers you set is honoured as asked (on a big.LITTLE host a"
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
   "pin": {
    "file": "driver/postgres/pool.go",
    "line": "// WithMaxOpen sets the total connection cap. Default: NumWorkers * 4."
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
   "before": {
    "version": "v1.5.11",
    "file": "config.go",
@@ -430,7 +430,7 @@
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
   "before": {
    "version": "v1.5.11",
    "file": "resource/preset.go",
@@ -438,7 +438,7 @@
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` is lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
   "before": {
    "version": "v1.5.11",
    "file": "driver/postgres/pool.go",
