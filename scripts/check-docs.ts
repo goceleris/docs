@@ -248,13 +248,20 @@ function releaseDir(version: string): string {
 }
 
 const squeeze = (s: string) => s.replace(/\s+/g, " ");
+// The landing page is not a docs page: it has its own claims file, checked here only.
+const landing = {
+	name: "landing",
+	file: "src/pages/index.astro",
+	list: JSON.parse(readFileSync(join(EXAMPLES, "landing", "claims.json"), "utf8")) as Claim[],
+	markdown: readFileSync(join(ROOT, "src/pages/index.astro"), "utf8"),
+};
 const broken: string[] = [];
 let total = 0;
 const defects: string[] = [];
-for (const p of pages) {
+for (const p of [...pages.map((q) => ({ ...q, file: `${q.name}.md` })), ...(only.length === 0 || only.includes("landing") ? [landing] : [])]) {
 	for (const claim of p.list) {
 		total++;
-		const where = `${p.name}.md "${claim.text}"`;
+		const where = `${p.file} "${claim.text}"`;
 		if (!squeeze(p.markdown).includes(squeeze(claim.text))) broken.push(`${where}: the page no longer says this`);
 		if (!claim.tests?.length && !claim.pin && !claim.before) broken.push(`${where}: no test and no source line`);
 		for (const t of claim.tests ?? []) if (!passed.has(t)) broken.push(`${where}: ${t} did not pass on Linux`);

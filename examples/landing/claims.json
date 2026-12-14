@@ -1,0 +1,16 @@
+[
+  {
+    "text": "tag: \"Linux 5.19+\",",
+    "pin": {
+      "file": "internal/engine/iouring/engine.go",
+      "line": "fromFloor := profile.KernelMajor > 5 || (profile.KernelMajor == 5 && profile.KernelMinor >= 19)"
+    }
+  },
+  {
+    "text": "tag: \"Linux 5.10+\",",
+    "pin": {
+      "file": "README.md",
+      "line": "| `Epoll` | Linux 5.10+ | Broad kernel support, proven stability |"
+    }
+  }
+]

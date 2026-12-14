@@ -53,7 +53,7 @@
   }
  },
  {
-  "text": "If an interrupt is handled on a CPU without a loop, the engine logs a warning.",
+  "text": "If an interrupt is handled on a little CPU, or on a big CPU while no busy vector has a loop beside it, the engine logs a warning.",
   "pin": {
    "file": "config.go",
    "line": "\t// On such a host, once its loops have started, the engine also finds the CPUs\n\t// that service the interrupt vectors of the listener's NIC (the vectors that\n\t// carry traffic: at least 1000 interrupts and 5% of the NICs' since boot) and\n\t// logs one Warn when a serviced CPU of the allowed set runs no loop and is\n\t// either a little CPU or a big one while no vector found has a loop beside"
