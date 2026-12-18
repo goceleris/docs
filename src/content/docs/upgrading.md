@@ -61,6 +61,7 @@ Each name on the left is gone or has changed.
 | `swagger.OAuth2Config.UsePKCE` | `DisablePKCE`, since PKCE is now on |
 | `AcquireTestContext` and the other test hooks of the root package | `celeristest.NewContext` and its `With` functions |
 | `postgres.ErrNoLastInsertId` | `postgres.ErrNoLastInsertID` |
+| `ReplayStore` of `sse.Config` | `ReplayStore` of `sse.BrokerConfig`, on the `Broker` the client subscribes to |
 | the reply types of the `redis/protocol` and `postgres/protocol` packages | `redis.Value`, `redis.KV`, `redis.Type`, `postgres.PGError` |
 
 The engine, adaptive, resource and protocol packages moved under `internal` and cannot be imported. Choose an engine with `Config.Engine`.
@@ -147,6 +148,7 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - A `Broker` subscriber that reads slowly now fills its queue, so its slow subscriber policy runs.
 - `Publish` does not wait for a slow client, but it can wait for your `OnSlowSubscriber` function.
 - What you send from `OnConnect` is held and written after the response headers.
+- A client's own `Send` is no longer recorded or replayed. The `Broker` records what it publishes.
 - A `websocket` connection allows one open `NextWriter` at a time. Close it before you ask for the next.
 - After the server drops a WebSocket client that is too far behind, the next write returns an error. It matches `websocket.ErrWriteClosed` with `errors.Is`.
 

@@ -57,7 +57,7 @@
   }
  },
  {
-  "text": "| `sse` | `ReplayStore` | None by default, or `NewKVReplayStore` over a `store.KV`. |",
+  "text": "| `sse` | `BrokerConfig.ReplayStore` | None by default, or `NewKVReplayStore` over a `store.KV`. |",
   "pin": {
    "file": "middleware/sse/replay_kv.go",
    "line": "func NewKVReplayStore(cfg KVReplayStoreConfig) (ReplayStore, error) {"

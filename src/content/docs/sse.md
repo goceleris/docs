@@ -39,7 +39,7 @@ An `Event` has these fields:
 
 | `sse.Event` field | Type | What it holds |
 |---|---|---|
-| `ID` | `string` | The event ID, which a browser sends back when it reconnects. A `ReplayStore` replaces it. |
+| `ID` | `string` | The event ID, which a browser sends back when it reconnects. A `Broker`'s `ReplayStore` replaces it. |
 | `Event` | `string` | The event type. A browser treats an empty one as `message`. |
 | `Data` | `string` | The payload. Each line of it is sent as a `data:` line. |
 | `Retry` | `int` | The reconnection delay, in milliseconds. |
@@ -56,7 +56,6 @@ An `Event` has these fields:
 | `RetryInterval` | none | Tells the browser how long to wait before it reconnects. An `int`, in milliseconds. |
 | `MaxQueueDepth` | none | Queues up to this many events for each client. At 0 there is no queue. |
 | `OnSlowClient` | `ClientPolicyDrop` | Decides what happens when the queue is full. |
-| `ReplayStore` | none | Records events and replays them to a client that reconnects. |
 | `OnConnect` | none | Runs before the stream starts. It can reject the client, send to it or subscribe it. |
 | `OnDisconnect` | none | Runs after the stream ends. |
 | `Skip` | none | Passes the requests it returns `true` for to the next handler. |
@@ -74,7 +73,7 @@ The response has `Content-Type: text/event-stream`, `Cache-Control: no-cache` an
 
 ## Sending before the stream starts
 
-`OnConnect` can also send to the client, or subscribe it to a `Broker`. Nothing reaches the connection before the response headers, which are written after `OnConnect` returns. What the client was given follows them, after the events replayed for a reconnecting browser:
+`OnConnect` can also send to the client, or subscribe it to a `Broker`. Nothing reaches the connection before the response headers, which are written after `OnConnect` returns. What the client was given follows them, ahead of the events a `Broker` replays to a reconnecting browser:
 
 ```go file=sse/events.go region=greet
 ```
@@ -99,18 +98,23 @@ A `Broker` sends each published event to every subscriber and does not wait for 
 | `SubscriberBuffer` | `64` | Queues up to this many events for each subscriber. |
 | `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it the event is dropped. |
 | `SlowSubscriberConcurrency` | four per CPU | Limits how many slow subscribers are handled at once. |
+| `ReplayStore` | none | Records published events and replays them to a client that reconnects. |
 <!-- end table -->
 
 ## Resuming
 
-A browser reconnects by itself and sends the last event ID it saw. With a `ReplayStore`, the middleware sends what came after that ID before `Handler` runs:
+A browser reconnects by itself and sends the last event ID it saw. A `Broker` with a `ReplayStore` sends a client that reconnects what it missed, and then the live events:
 
 ```go file=sse/events.go region=replay
 ```
 
-The store records what a client's `Send` sends and gives each event its ID, replacing any `ID` you set. Events published through a `Broker` are not recorded, so they cannot be replayed.
+`Publish` records each event and gives it the ID the store assigns, replacing any `ID` you set. Only the `Broker` is recorded. A client's own `Send` is not, and neither is `PublishPrepared`.
 
-> A store is one log for the whole route. A returning client gets what was sent to every client, so use one only for events that all of them may see.
+An ID the store does not know, such as one that has aged out, gives the client a fresh start with live events only.
+
+With the default `OnSlowSubscriber`, a live client too slow for the publishers loses the events dropped from its queue for good. Its next event moves its last ID past them. Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: the client reconnects from the event before the gap.
+
+> A store belongs to one `Broker`, which is one topic. A returning client gets what was published to every subscriber, so use one only for events that all of them may see.
 
 `NewRingBuffer` keeps events in memory. `NewKVReplayStore` keeps them in a [store](/docs/data-stores).
 

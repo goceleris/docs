@@ -56,17 +56,112 @@
   ]
  },
  {
-  "text": "With a `ReplayStore`, the middleware sends what came after that ID before `Handler` runs:",
+  "text": "A `Broker` with a `ReplayStore` sends a client that reconnects what it missed, and then the live events:",
   "tests": [
    "sse.TestReplay"
-  ]
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t//   - Subscribe, for a client with a non-empty [Client.LastEventID], catches\n\t//     the client up from the store, and then the client is live. The"
+  }
  },
  {
-  "text": "The store records what a client's `Send` sends and gives each event its ID, replacing any `ID` you set. Events published through a `Broker` are not recorded, so they cannot be replayed.",
+  "text": "`Publish` records each event and gives it the ID the store assigns, replacing any `ID` you set.",
   "tests": [
-   "sse.TestReplay",
-   "sse.TestBrokerIsNotStored"
-  ]
+   "sse.TestReplayIDReplacesEventID"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t//   - Publish records the event first. The id the store returns replaces\n\t//     Event.ID on the wire, and ids are assigned in delivery order: Publish"
+  }
+ },
+ {
+  "text": "Only the `Broker` is recorded.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log, and a client's Last-Event-ID is never answered with another client's"
+  }
+ },
+ {
+  "text": "A client's own `Send` is not, and neither is `PublishPrepared`.",
+  "tests": [
+   "sse.TestSendAndPublishPreparedAreNotRecorded"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t//   - [Broker.PublishPrepared] is not recorded: a PreparedEvent is bytes"
+  }
+ },
+ {
+  "text": "A client's own `Send` is not, and neither is `PublishPrepared`.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log, and a client's Last-Event-ID is never answered with another client's"
+  }
+ },
+ {
+  "text": "An ID the store does not know, such as one that has aged out, gives the client a fresh start with live events only.",
+  "tests": [
+   "sse.TestUnknownIDIsAFreshStart"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// it until then. An id the store does not know (ErrLastIDUnknown) is a fresh\n// start: the subscriber is registered live at once, with no replay. Any other"
+  }
+ },
+ {
+  "text": "With the default `OnSlowSubscriber`, a live client too slow for the publishers loses the events dropped from its queue for good.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Drop does not make the loss recoverable, though: with a\n\t// [BrokerConfig.ReplayStore] the next event the subscriber does\n\t// receive moves its Last-Event-ID past the one it missed, so a\n\t// reconnect replays from after the hole. [BrokerPolicyClose] is the\n\t// policy that loses nothing within the store's retention: the client's"
+  }
+ },
+ {
+  "text": "Its next event moves its last ID past them.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// receive moves its Last-Event-ID past the one it missed, so a\n\t// reconnect replays from after the hole. [BrokerPolicyClose] is the"
+  }
+ },
+ {
+  "text": "Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: the client reconnects from the event before the gap.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// reconnect replays from after the hole. [BrokerPolicyClose] is the\n\t// policy that loses nothing within the store's retention: the client's\n\t// last id is the one before the hole, and its reconnect replays the\n\t// rest. websocket.HubConfig.OnSlowConn defaults to Close instead — a"
+  }
+ },
+ {
+  "text": "A store belongs to one `Broker`, which is one topic.",
+  "pin": {
+   "file": "middleware/sse/replay.go",
+   "line": "// store belongs to one Broker, which is one topic."
+  }
+ },
+ {
+  "text": "A returning client gets what was published to every subscriber, so use one only for events that all of them may see.",
+  "tests": [
+   "sse.TestReplayIDReplacesEventID"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log, and a client's Last-Event-ID is never answered with another client's"
+  }
+ },
+ {
+  "text": "What the client was given follows them, ahead of the events a `Broker` replays to a reconnecting browser:",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t// retry line, what direct writes held, in the order given, then the queues\n\t// and the Brokers' replays. Nothing is written if the stream does not start"
+  }
  },
  {
   "text": "A client that stays connected and reads nothing is not noticed until the kernel's send buffer for its connection is full. `WriteTimeout` then ends the stream.",
@@ -74,12 +169,6 @@
    "file": "middleware/sse/doc.go",
    "line": "//     clock starts once the buffer is full, not when the client stops"
   }
- },
- {
-  "text": "A store is one log for the whole route. A returning client gets what was sent to every client",
-  "tests": [
-   "sse.TestReplayIsShared"
-  ]
  },
  {
   "text": "| `Send` |",
@@ -178,13 +267,6 @@
   "tests": [
    "sse.TestGreeted"
   ]
- },
- {
-  "text": "What the client was given follows them, after the events replayed for a reconnecting browser:",
-  "pin": {
-   "file": "middleware/sse/config.go",
-   "line": "\t// retry line and the events replayed for Last-Event-ID, then what direct"
-  }
  },
  {
   "text": "Until the headers are written, the client counts as one that reads nothing, and nothing waits. A blocking `Send` holds up to 4 MiB and then returns `celeris.ErrWaitBeforeDetach`.",

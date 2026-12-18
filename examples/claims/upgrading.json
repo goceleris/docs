@@ -257,6 +257,32 @@
   }
  },
  {
+  "text": "| `ReplayStore` of `sse.Config` | `ReplayStore` of `sse.BrokerConfig`, on the `Broker` the client subscribes to |",
+  "tests": [
+   "sse.TestReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// ReplayStore makes the Broker resumable: it records what [Broker.Publish]\n\t// publishes"
+  }
+ },
+ {
+  "text": "| `ReplayStore` of `sse.Config` | `ReplayStore` of `sse.BrokerConfig`, on the `Broker` the client subscribes to |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/config.go",
+   "line": "\t// ReplayStore persists events for Last-Event-ID resume. When nil"
+  }
+ },
+ {
+  "text": "| `ReplayStore` of `sse.Config` | `ReplayStore` of `sse.BrokerConfig`, on the `Broker` the client subscribes to |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/config.go",
+   "line": "\tReplayStore ReplayStore"
+  }
+ },
+ {
   "text": "| the reply types of the `redis/protocol` and `postgres/protocol` packages | `redis.Value`, `redis.KV`, `redis.Type`, `postgres.PGError` |",
   "pin": {
    "file": "driver/redis/names.go",
@@ -957,6 +983,24 @@
   "pin": {
    "file": "middleware/sse/sse.go",
    "line": "return celeris.ErrWaitBeforeDetach"
+  }
+ },
+ {
+  "text": "A client's own `Send` is no longer recorded or replayed. The `Broker` records what it publishes.",
+  "tests": [
+   "sse.TestSendAndPublishPreparedAreNotRecorded"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log"
+  }
+ },
+ {
+  "text": "A client's own `Send` is no longer recorded or replayed. The `Broker` records what it publishes.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/config.go",
+   "line": "\t//   - wraps Send so each call also Appends to the store, rewriting"
   }
  },
  {

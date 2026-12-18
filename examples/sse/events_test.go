@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -161,46 +161,191 @@ func TestBroker(t *testing.T) {
 	})
 }
 
-// A returning client gets the events after its Last-Event-ID.
+// A returning client gets the events after its Last-Event-ID, then the live ones.
 func TestReplay(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
-		items := func(context.Context) <-chan string {
-			ch := make(chan string, 3)
-			ch <- "item 0"
-			ch <- "item 1"
-			ch <- "item 2"
-			close(ch)
-			return ch
+		var publish func(string)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { publish = events.Resume(s) })
+		for i := range 3 {
+			publish(fmt.Sprintf("item %d", i))
 		}
-		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) { events.Resume(s, items) })
-		first := open(t, h1(), "http://"+addr+"/feed")
-		first.expect(t, "id: 1\ndata: item 0", "id: 2\ndata: item 1", "id: 3\ndata: item 2")
-		first.cancel()
 		again := open(t, h1(), "http://"+addr+"/feed", "Last-Event-ID", "1")
 		again.expect(t, "id: 2\ndata: item 1", "id: 3\ndata: item 2")
+		publish("item 3")
+		again.expect(t, "id: 4\ndata: item 3")
 	})
 }
 
-// "Events published through a Broker are not stored." The first event the
-// client's own Send stores gets id 1, although a Broker event went before it.
-func TestBrokerIsNotStored(t *testing.T) {
-	broker := sse.NewBroker(sse.BrokerConfig{})
-	ready, received := make(chan struct{}, 1), make(chan struct{})
+// "Publish records each event and gives it the ID the store assigns, replacing
+// any ID you set." "A store belongs to one Broker ... a returning client gets
+// what was published to every subscriber."
+func TestReplayIDReplacesEventID(t *testing.T) {
+	broker := sse.NewBroker(sse.BrokerConfig{ReplayStore: sse.NewRingBuffer(10)})
 	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		s.GET("/e", sse.New(sse.Config{ReplayStore: sse.NewRingBuffer(10), Handler: func(c *sse.Client) {
+		s.GET("/e", sse.New(sse.Config{Handler: func(c *sse.Client) {
 			defer broker.Subscribe(c)()
-			ready <- struct{}{}
-			<-received
+			<-c.Context().Done()
+		}})).Async()
+	})
+	broker.Publish(sse.Event{ID: "mine", Data: "a"})
+	broker.Publish(sse.Event{ID: "yours", Data: "b"})
+	open(t, h1(), "http://"+addr+"/e", "Last-Event-ID", "0").expect(t, "id: 1\ndata: a", "id: 2\ndata: b")
+}
+
+// "Only the Broker is recorded. A client's own Send is not, and neither is
+// PublishPrepared."
+func TestSendAndPublishPreparedAreNotRecorded(t *testing.T) {
+	broker := sse.NewBroker(sse.BrokerConfig{ReplayStore: sse.NewRingBuffer(10)})
+	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+		s.GET("/e", sse.New(sse.Config{Handler: func(c *sse.Client) {
+			defer broker.Subscribe(c)()
+			<-c.Context().Done()
+		}})).Async()
+		s.GET("/own", sse.New(sse.Config{Handler: func(c *sse.Client) {
+			defer broker.Subscribe(c)()
 			_ = c.SendData("direct")
 			<-c.Context().Done()
 		}})).Async()
 	})
-	s := open(t, h1(), "http://"+addr+"/e")
-	<-ready
-	broker.Publish(sse.Event{Data: "broadcast"})
-	s.expect(t, "data: broadcast")
-	close(received)
-	s.expect(t, "id: 1\ndata: direct")
+	broker.Publish(sse.Event{Data: "a"})
+	broker.PublishPrepared(sse.NewPreparedEvent(sse.Event{Data: "prepared"}))
+	broker.Publish(sse.Event{Data: "b"})
+	open(t, h1(), "http://"+addr+"/own").expect(t, "data: direct")
+	returning := open(t, h1(), "http://"+addr+"/e", "Last-Event-ID", "0")
+	broker.Publish(sse.Event{Data: "c"})
+	returning.expect(t, "id: 1\ndata: a", "id: 2\ndata: b", "id: 3\ndata: c")
+}
+
+// "An ID the store does not know, such as one that has aged out, gives the
+// client a fresh start with live events only."
+func TestUnknownIDIsAFreshStart(t *testing.T) {
+	for _, id := range []string{"1", "not-a-number"} {
+		broker := sse.NewBroker(sse.BrokerConfig{ReplayStore: sse.NewRingBuffer(2)})
+		addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+			s.GET("/e", sse.New(sse.Config{Handler: func(c *sse.Client) {
+				defer broker.Subscribe(c)()
+				<-c.Context().Done()
+			}})).Async()
+		})
+		for _, data := range []string{"a", "b", "c", "d"} {
+			broker.Publish(sse.Event{Data: data}) // the ring keeps the last two
+		}
+		returning := open(t, h1(), "http://"+addr+"/e", "Last-Event-ID", id)
+		time.Sleep(300 * time.Millisecond) // a replay, if there were one, would be written by now
+		broker.Publish(sse.Event{Data: "e"})
+		returning.expect(t, "id: 5\ndata: e")
+	}
+}
+
+// idReader reads the event IDs of a stream in the background.
+type idReader struct{ ch chan int }
+
+func readIDs(s *stream) *idReader {
+	r := &idReader{make(chan int, 4096)}
+	go func() {
+		defer close(r.ch)
+		for {
+			block, err := s.next()
+			if err != nil {
+				return
+			}
+			for line := range strings.SplitSeq(block, "\n") {
+				if v, ok := strings.CutPrefix(line, "id: "); ok {
+					n, _ := strconv.Atoi(v)
+					r.ch <- n
+				}
+			}
+		}
+	}()
+	return r
+}
+
+// drain returns the IDs that arrive until the stream is quiet for the given time.
+func (r *idReader) drain(quiet time.Duration) []int {
+	var ids []int
+	for {
+		select {
+		case n, ok := <-r.ch:
+			if !ok {
+				return ids
+			}
+			ids = append(ids, n)
+		case <-time.After(quiet):
+			return ids
+		}
+	}
+}
+
+func closeSlow(*sse.Client, *sse.PreparedEvent) sse.BrokerPolicy { return sse.BrokerPolicyClose }
+
+// "With the default OnSlowSubscriber, a live client too slow for the publishers
+// loses the events dropped from its queue for good." "Set OnSlowSubscriber:
+// BrokerPolicyClose to lose nothing the store still holds: the client reconnects
+// from the event before the gap."
+func TestSlowSubscriberAndReplay(t *testing.T) {
+	const total = 400
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		for _, tc := range []struct {
+			name     string
+			policy   func(*sse.Client, *sse.PreparedEvent) sse.BrokerPolicy
+			lossless bool
+		}{{"default", nil, false}, {"close", closeSlow, true}} {
+			t.Run(tc.name, func(t *testing.T) {
+				broker := sse.NewBroker(sse.BrokerConfig{ReplayStore: sse.NewRingBuffer(1000), SubscriberBuffer: 2, OnSlowSubscriber: tc.policy})
+				subscribed := make(chan struct{}, 1)
+				addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+					s.GET("/e", sse.New(sse.Config{Handler: func(c *sse.Client) {
+						defer broker.Subscribe(c)()
+						subscribed <- struct{}{}
+						<-c.Context().Done()
+					}})).Async()
+				})
+				stream := open(t, h1(), "http://"+addr+"/e")
+				select {
+				case <-subscribed:
+				case <-time.After(10 * time.Second):
+					t.Fatal("the client did not subscribe")
+				}
+				broker.Publish(sse.Event{Data: "first"}) // so that the client has an ID to resume from
+				block, err := stream.next()              // the client reads nothing more until the burst is over
+				if err != nil || !strings.HasPrefix(block, "id: 1\n") {
+					t.Fatalf("the first event: %q, %v", block, err)
+				}
+				big := strings.Repeat("x", 64<<10)
+				for range total {
+					broker.Publish(sse.Event{Data: big}) // the client reads nothing meanwhile
+				}
+				live := readIDs(stream)
+				got := append([]int{1}, live.drain(1500*time.Millisecond)...)
+				broker.Publish(sse.Event{Data: "after"}) // the next event the client can receive
+				got = append(got, live.drain(1500*time.Millisecond)...)
+				seen := map[int]bool{}
+				for _, id := range got {
+					seen[id] = true
+				}
+				last := got[len(got)-1]
+				again := open(t, h1(), "http://"+addr+"/e", "Last-Event-ID", strconv.Itoa(last))
+				for _, id := range readIDs(again).drain(1500 * time.Millisecond) {
+					seen[id] = true
+				}
+				lost := 0
+				for id := 1; id <= total+2; id++ {
+					if !seen[id] {
+						lost++
+					}
+				}
+				if tc.lossless && lost != 0 {
+					t.Errorf("Close lost %d events, the live client's last ID was %d", lost, last)
+				}
+				if tc.lossless && last >= total {
+					t.Errorf("Close did not cut the slow subscriber: its last ID was %d", last)
+				}
+				if !tc.lossless && (lost == 0 || last != total+2) {
+					t.Errorf("the default policy: %d events lost, last ID %d, want some lost and %d", lost, last, total+2)
+				}
+			})
+		}
+	})
 }
 
 // "Without Async, a stream over HTTP/2 on the Linux engines is refused."
@@ -221,20 +366,6 @@ func TestHTTP2WithoutAsync(t *testing.T) {
 			t.Errorf("HTTP/1.1: %d", h.res.StatusCode)
 		}
 	})
-}
-
-// A ReplayStore is one log for the route: a client that asks for it gets what
-// was sent to other clients.
-func TestReplayIsShared(t *testing.T) {
-	var n atomic.Int32
-	addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
-		s.GET("/e", sse.New(sse.Config{ReplayStore: sse.NewRingBuffer(10), Handler: func(c *sse.Client) {
-			_ = c.SendData(fmt.Sprintf("for client %d", n.Add(1)))
-		}}))
-	})
-	open(t, h1(), "http://"+addr+"/e").expect(t, "data: for client 1")
-	second := open(t, h1(), "http://"+addr+"/e", "Last-Event-ID", "0")
-	second.expect(t, "data: for client 1")
 }
 
 // "Send returns an error once the stream has ended, and may be called from

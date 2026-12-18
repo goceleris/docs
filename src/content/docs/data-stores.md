@@ -30,7 +30,7 @@ Two servers set up this way share one session and one limit. A client that sends
 | `ratelimit` | `Store` | The built-in limiter by default, or `ratelimit/redisstore` or `ratelimit/memcachedstore`. |
 | `cache` | `Store` | In memory by default, or any `store.KV`. |
 | `idempotency` | `Store` | In memory by default, or a `store.KV` that also has `SetNX`. |
-| `sse` | `ReplayStore` | None by default, or `NewKVReplayStore` over a `store.KV`. |
+| `sse` | `BrokerConfig.ReplayStore` | None by default, or `NewKVReplayStore` over a `store.KV`. |
 
 A Redis or memcached store needs the client of its driver, and a PostgreSQL store a `*postgres.Pool`. The driver pages say how to open them.
 

@@ -18,7 +18,7 @@ Call `Copy` before the handler returns to keep reading the request. Or copy what
 
 Neither build catches a string or byte slice read from the context earlier and kept. It points into a buffer the next request reuses, so copy it before returning, or use `Copy`.
 
-To keep writing the response, call [`Detach`](/docs/core-concepts#the-contexts-lifetime) first. Tracked in [celeris#1575](https://github.com/goceleris/celeris/issues/1575).
+To keep writing the response, call [`Detach`](/docs/core-concepts#the-contexts-lifetime) first.
 
 ## No TLS on the Linux engines
 

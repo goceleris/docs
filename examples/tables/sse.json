@@ -56,7 +56,7 @@
     "rows": [
       {
         "name": "ID",
-        "text": "The event ID, which a browser sends back when it reconnects. A `ReplayStore` replaces it."
+        "text": "The event ID, which a browser sends back when it reconnects. A `Broker`'s `ReplayStore` replaces it."
       },
       {
         "name": "Event",
@@ -118,10 +118,6 @@
         }
       },
       {
-        "name": "ReplayStore",
-        "text": "Records events and replays them to a client that reconnects."
-      },
-      {
         "name": "OnConnect",
         "text": "Runs before the stream starts. It can reject the client, send to it or subscribe it."
       },
@@ -170,6 +166,10 @@
           "file": "middleware/sse/broker.go",
           "line": "func DefaultBrokerSlowConcurrency() int { return runtime.GOMAXPROCS(0) * 4 }"
         }
+      },
+      {
+        "name": "ReplayStore",
+        "text": "Records published events and replays them to a client that reconnects."
       }
     ]
   }
