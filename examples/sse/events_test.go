@@ -280,8 +280,8 @@ func closeSlow(*sse.Client, *sse.PreparedEvent) sse.BrokerPolicy { return sse.Br
 
 // "With the default OnSlowSubscriber, a live client too slow for the publishers
 // loses the events dropped from its queue for good." "Set OnSlowSubscriber:
-// BrokerPolicyClose to lose nothing the store still holds: the client reconnects
-// from the event before the gap."
+// BrokerPolicyClose to lose nothing the store still holds: a client that has
+// received an event reconnects from the last one it got."
 func TestSlowSubscriberAndReplay(t *testing.T) {
 	const total = 400
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {

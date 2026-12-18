@@ -112,7 +112,7 @@ A browser reconnects by itself and sends the last event ID it saw. A `Broker` wi
 
 An ID the store does not know, such as one that has aged out, gives the client a fresh start with live events only.
 
-With the default `OnSlowSubscriber`, a live client too slow for the publishers loses the events dropped from its queue for good. Its next event moves its last ID past them. Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: the client reconnects from the event before the gap.
+With the default `OnSlowSubscriber`, a live client too slow for the publishers loses the events dropped from its queue for good. Its next event moves its last ID past them. Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: a client that has received an event reconnects from the last one it got.
 
 > A store belongs to one `Broker`, which is one topic. A returning client gets what was published to every subscriber, so use one only for events that all of them may see.
 

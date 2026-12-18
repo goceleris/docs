@@ -130,7 +130,7 @@
   }
  },
  {
-  "text": "Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: the client reconnects from the event before the gap.",
+  "text": "Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: a client that has received an event reconnects from the last one it got.",
   "tests": [
    "sse.TestSlowSubscriberAndReplay"
   ],
