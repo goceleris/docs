@@ -9,10 +9,14 @@ These are the limits a working program can meet. Each one says what happens, wha
 
 ## A context ends with its handler
 
-The server reuses a `Context` for a later request. A goroutine that keeps one after its handler returned can read that other request and write to it. Copy what you need before the handler returns:
+Outside a race or validation build the server reuses a `Context` for a later request. A goroutine that keeps one after its handler returned can read that other request and write to it. A race or validation build never reuses a `Context`, and panics when one kept past its handler is used.
+
+Call `Copy` before the handler returns to keep reading the request. Or copy what you need before it returns:
 
 ```go file=core-concepts/concepts.go region=background
 ```
+
+Neither build catches a string or byte slice read from the context earlier and kept. It points into a buffer the next request reuses, so copy it before returning, or use `Copy`.
 
 To keep writing the response, call [`Detach`](/docs/core-concepts#the-contexts-lifetime) first. Tracked in [celeris#1575](https://github.com/goceleris/celeris/issues/1575).
 

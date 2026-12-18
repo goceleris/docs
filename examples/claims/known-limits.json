@@ -1,12 +1,12 @@
 [
   {
-    "text": "The server reuses a `Context` for a later request.",
+    "text": "Outside a race or validation build the server reuses a `Context` for a later request.",
     "tests": [
       "knownlimits.TestKeptContextIsTheNextRequests"
     ],
     "pin": {
       "file": "context.go",
-      "line": "// A Context is obtained from the pool and must not be retained after the handler returns."
+      "line": "// Context is the request context passed to handlers. Outside a race or\n// validation build it is pooled via sync.Pool and reused for later requests,\n// so it must not be retained after the handler returns."
     }
   },
   {
@@ -20,10 +20,48 @@
     }
   },
   {
-    "text": "Copy what you need before the handler returns:",
+    "text": "A goroutine that keeps one after its handler returned can read that other request and write to it.",
+    "pin": {
+      "file": "context.go",
+      "line": "// called on it after its handler returned panics. In other builds the call is\n// not detected and can act on another request."
+    }
+  },
+  {
+    "text": "A race or validation build never reuses a `Context`, and panics when one kept past its handler is used.",
+    "pin": {
+      "file": "context.go",
+      "line": "// In a race or validation build, a Context is never reused, and any method\n// called on it after its handler returned panics."
+    }
+  },
+  {
+    "text": "Call `Copy` before the handler returns to keep reading the request.",
+    "tests": [
+      "core-concepts.TestCopyKeepsTheRequest"
+    ],
+    "pin": {
+      "file": "context.go",
+      "line": "// A Context is valid until its handler returns. To keep writing the response\n// after that, call [Context.Detach] before returning. To keep reading the\n// request, call [Context.Copy] before returning and use the copy."
+    }
+  },
+  {
+    "text": "Or copy what you need before it returns:",
     "tests": [
       "core-concepts.TestBackgroundCopies"
     ]
+  },
+  {
+    "text": "Neither build catches a string or byte slice read from the context earlier and kept.",
+    "pin": {
+      "file": "context.go",
+      "line": "// not detected and can act on another request. Neither build can detect a\n// string or byte slice read from the Context earlier and kept"
+    }
+  },
+  {
+    "text": "It points into a buffer the next request reuses, so copy it before returning, or use `Copy`.",
+    "pin": {
+      "file": "context.go",
+      "line": "// into buffers the next request reuses, so copy them before returning, or use\n// Copy()."
+    }
   },
   {
     "text": "To keep writing the response, call [`Detach`](/docs/core-concepts#the-contexts-lifetime) first.",

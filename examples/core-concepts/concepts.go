@@ -90,6 +90,19 @@ func Background(s *celeris.Server, audit func(name string, body []byte)) {
 
 // docs:end background
 
+// Keep reads the request after the handler has returned.
+// docs:start copy
+func Keep(s *celeris.Server, audit func(r *celeris.RequestCopy, body []byte)) {
+	s.POST("/users/:name", func(c *celeris.Context) error {
+		r := c.Copy()
+		body := c.BodyCopy() // a copy does not hold the body
+		go audit(r, body)
+		return c.NoContent(202)
+	})
+}
+
+// docs:end copy
+
 // Later writes after the handler has returned.
 // docs:start detach
 func Later(s *celeris.Server) {

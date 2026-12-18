@@ -54,9 +54,9 @@ Without the header the answer is 401 with an empty body.
 
 ## The context's lifetime
 
-A context is valid until its handler returns. To keep writing after that, call `Detach` first. To use request data later, copy it before returning.
+A context is valid until its handler returns. To keep writing after that, call `Detach` first. To keep reading the request, call `Copy` before returning and use the copy it gives you.
 
-The server reuses the context for a later request. A goroutine that holds the old one reaches that request, or panics.
+Outside a race or validation build, the server reuses the context for a later request, and a goroutine that holds the old one can reach that request. In a race or validation build a context is never reused, and any method called on it after its handler returned panics.
 
 > Parameters, headers, the path, the query and the body are valid only until the handler returns. On the Linux engines they point into the connection's read buffer, so a value you kept can later read as part of another request.
 
@@ -68,6 +68,11 @@ To write after the handler has returned, call `Detach`, and call the function it
 [Streaming](/docs/streaming) covers the writer in full. To use request data later, copy it first, with `strings.Clone` for a string and `BodyCopy` for the body:
 
 ```go file=core-concepts/concepts.go region=background
+```
+
+`c.Copy()` returns a read-only copy of the request: the method, path, route pattern, query, route parameters, headers, cookies, values stored with `c.Set`, and `c.Context()`. It does not hold the body, so use `BodyCopy` for that. A value stored with `c.Set` that is not a string is the one you stored, not a copy.
+
+```go file=core-concepts/concepts.go region=copy
 ```
 
 `c.Context()` returns the request's `context.Context`. Over HTTP/2 it is cancelled when the client gives up. Over HTTP/1.1 it is not, so bound slow work with `context.WithTimeout`.

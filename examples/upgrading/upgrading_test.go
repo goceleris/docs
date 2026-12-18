@@ -382,3 +382,46 @@ func TestFlushBeforeDetachReportsOnlyAnEarlierError(t *testing.T) {
 		}
 	})
 }
+
+// "A write to a StreamWriter after the handler returned without Detach returns
+// ErrStreamEnded and sends nothing, on every engine." It does not reach the next
+// response on the connection.
+func TestKeptStreamWriterIsRefused(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		kept := make(chan *celeris.StreamWriter, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/keep", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				if err := sw.WriteHeader(200, nil); err != nil {
+					return err
+				}
+				if _, err := sw.Write([]byte("first")); err != nil {
+					return err
+				}
+				kept <- sw
+				return nil
+			})
+			s.GET("/next", func(c *celeris.Context) error { return c.String(200, "next") })
+		})
+		client := &http.Client{Transport: &http.Transport{MaxConnsPerHost: 1}, Timeout: 5 * time.Second}
+		get := func(path string) string {
+			res, err := client.Get("http://" + addr + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = res.Body.Close() }()
+			b, _ := io.ReadAll(res.Body)
+			return string(b)
+		}
+		if body := get("/keep"); body != "first" {
+			t.Fatalf("the first response reads %q", body)
+		}
+		sw := <-kept
+		if _, err := sw.Write([]byte("late")); !errors.Is(err, celeris.ErrStreamEnded) {
+			t.Errorf("a write after the handler returned: %v, want ErrStreamEnded", err)
+		}
+		if body := get("/next"); body != "next" {
+			t.Errorf("the next response reads %q", body)
+		}
+	})
+}

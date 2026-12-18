@@ -350,13 +350,69 @@
   }
  },
  {
-  "text": "On `Std`, a write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded`.",
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
   "tests": [
-   "streaming.TestLateWriteEnded"
+   "upgrading.TestKeptStreamWriterIsRefused"
   ],
   "pin": {
+   "file": "context_response.go",
+   "line": "// A StreamWriter call made after its request has ended (its handler returned\n// without [Context.Detach]) returns an error and sends nothing, on every engine."
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "pin": {
    "file": "errors.go",
-   "line": "var ErrStreamEnded = stream.ErrStreamEnded"
+   "line": "// ErrStreamEnded is what a [StreamWriter] call returns when the response\n// belongs to a handler that has returned"
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write(chunk)\n\treturn nil\n}"
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "return nil // write() is synchronous"
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write([]byte(\"0\\r\\n\\r\\n\"))\n\treturn nil"
+  }
+ },
+ {
+  "text": "In a race or validation build, a `Context` is never reused, and a method called on one after its handler returned panics. v1.5.11 reused it in every build. `Context.Copy` keeps a read-only copy of the request for a goroutine that outlives the handler.",
+  "tests": [
+   "core-concepts.TestCopyKeepsTheRequest"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "// In a race or validation build, a Context is never reused, and any method\n// called on it after its handler returned panics."
+  }
+ },
+ {
+  "text": "In a race or validation build, a `Context` is never reused, and a method called on one after its handler returned panics. v1.5.11 reused it in every build. `Context.Copy` keeps a read-only copy of the request for a goroutine that outlives the handler.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// RequestCopy is a read-only copy of a request's values, made by\n// [Context.Copy] for a goroutine that keeps reading the request after the\n// handler returns."
+  }
+ },
+ {
+  "text": "In a race or validation build, a `Context` is never reused, and a method called on one after its handler returned panics. v1.5.11 reused it in every build. `Context.Copy` keeps a read-only copy of the request for a goroutine that outlives the handler.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context.go",
+   "line": "// Context is the request context passed to handlers. It is pooled via sync.Pool."
   }
  },
  {

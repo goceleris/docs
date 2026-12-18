@@ -110,6 +110,55 @@ func TestBackgroundCopies(t *testing.T) {
 	})
 }
 
+// "c.Copy() returns a read-only copy of the request", which keeps its values
+// after the connection has read another request.
+func TestCopyKeepsTheRequest(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		type record struct {
+			r    *celeris.RequestCopy
+			body []byte
+		}
+		got := make(chan record, 2)
+		stored := &struct{ n int }{7}
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.Use(func(c *celeris.Context) error {
+				c.Set("tenant", "acme")
+				c.Set("shared", stored)
+				return c.Next()
+			})
+			concepts.Keep(s, func(r *celeris.RequestCopy, body []byte) { got <- record{r, body} })
+		})
+		conn, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = conn.Close() }()
+		var records []record
+		for _, who := range []string{"alice", "mally"} {
+			req := "POST /users/" + who + "?q=" + who + " HTTP/1.1\r\nHost: x\r\nX-Id: id-" + who + "\r\nCookie: sid=" + who + "\r\nContent-Length: 5\r\n\r\n" + who
+			if _, err := io.WriteString(conn, req); err != nil {
+				t.Fatal(err)
+			}
+			records = append(records, <-got)
+			time.Sleep(50 * time.Millisecond)
+		}
+		r, body := records[0].r, records[0].body
+		sid, _ := r.Cookie("sid")
+		shared, _ := r.Get("shared")
+		tenant, _ := r.Get("tenant")
+		if r.Method() != "POST" || r.Path() != "/users/alice" || r.FullPath() != "/users/:name" || r.Query("q") != "alice" ||
+			r.Param("name") != "alice" || r.Header("X-Id") != "id-alice" || sid != "alice" || tenant != "acme" || r.Context() == nil {
+			t.Errorf("the first copy now reads %s %s %s q=%s name=%s x-id=%s sid=%s tenant=%v", r.Method(), r.Path(), r.FullPath(), r.Query("q"), r.Param("name"), r.Header("X-Id"), sid, tenant)
+		}
+		if shared != stored {
+			t.Error("a value stored with Set that is not a string is not the one the handler stored")
+		}
+		if string(body) != "alice" {
+			t.Errorf("the first body now reads %q", body)
+		}
+	})
+}
+
 func TestBlocking(t *testing.T) {
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
 		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {

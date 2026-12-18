@@ -30,6 +30,27 @@ func (r *recorded) Handle(_ context.Context, rec slog.Record) error {
 	r.mu.Unlock()
 	return nil
 }
+
+// last waits for the request's record: a client can have the response before
+// the handler chain has logged it (on Std the response is flushed as it is written).
+func (r *recorded) last(t *testing.T) map[string]string {
+	t.Helper()
+	for range 200 {
+		r.mu.Lock()
+		n := len(r.records)
+		var m map[string]string
+		if n > 0 {
+			m = r.records[n-1]
+		}
+		r.mu.Unlock()
+		if m != nil {
+			return m
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("the request was not logged")
+	return nil
+}
 func (r *recorded) WithAttrs([]slog.Attr) slog.Handler { return r }
 func (r *recorded) WithGroup(string) slog.Handler      { return r }
 
@@ -65,7 +86,7 @@ func TestLogs(t *testing.T) {
 			s.GET("/hello/:name", func(c *celeris.Context) error { return c.String(200, "hi") })
 		})
 		harness.Do(t, addr, "GET", "/hello/ada", "X-Request-Id: abc", "Authorization: Bearer secret", "User-Agent: probe")
-		got := rec.records[len(rec.records)-1]
+		got := rec.last(t)
 		for _, key := range []string{"method", "path", "status", "latency", "bytes", "client_ip", "request_id", "route"} {
 			if got[key] == "" {
 				t.Errorf("the entry has no %q: %v", key, got)

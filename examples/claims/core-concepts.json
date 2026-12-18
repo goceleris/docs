@@ -77,17 +77,31 @@
   ]
  },
  {
-  "text": "A context is valid until its handler returns. To keep writing after that, call `Detach` first. To use request data later, copy it before returning.",
+  "text": "A context is valid until its handler returns. To keep writing after that, call `Detach` first. To keep reading the request, call `Copy` before returning and use the copy it gives you.",
   "pin": {
-   "file": "context_response.go",
-   "line": "// After Detach, the Context will not be released when the handler returns."
+   "file": "context.go",
+   "line": "// A Context is valid until its handler returns. To keep writing the response\n// after that, call [Context.Detach] before returning. To keep reading the\n// request, call [Context.Copy] before returning and use the copy."
   }
  },
  {
-  "text": "The server reuses the context for a later request. A goroutine that holds the old one reaches that request, or panics.",
+  "text": "Outside a race or validation build, the server reuses the context for a later request, and a goroutine that holds the old one can reach that request. In a race or validation build a context is never reused, and any method called on it after its handler returned panics.",
   "pin": {
-   "file": "context_response.go",
-   "line": "// After Detach, the Context will not be released when the handler returns."
+   "file": "context.go",
+   "line": "// validation build it is pooled via sync.Pool and reused for later requests,\n// so it must not be retained after the handler returns."
+  }
+ },
+ {
+  "text": "Outside a race or validation build, the server reuses the context for a later request, and a goroutine that holds the old one can reach that request. In a race or validation build a context is never reused, and any method called on it after its handler returned panics.",
+  "pin": {
+   "file": "context.go",
+   "line": "// In a race or validation build, a Context is never reused, and any method\n// called on it after its handler returned panics."
+  }
+ },
+ {
+  "text": "Outside a race or validation build, the server reuses the context for a later request, and a goroutine that holds the old one can reach that request. In a race or validation build a context is never reused, and any method called on it after its handler returned panics.",
+  "pin": {
+   "file": "context.go",
+   "line": "// called on it after its handler returned panics. In other builds the call is\n// not detected and can act on another request."
   }
  },
  {
@@ -101,6 +115,30 @@
   "tests": [
    "core-concepts.TestBackgroundCopies"
   ]
+ },
+ {
+  "text": "`c.Copy()` returns a read-only copy of the request: the method, path, route pattern, query, route parameters, headers, cookies, values stored with `c.Set`, and `c.Context()`. It does not hold the body, so use `BodyCopy` for that. A value stored with `c.Set` that is not a string is the one you stored, not a copy.",
+  "tests": [
+   "core-concepts.TestCopyKeepsTheRequest"
+  ],
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// The copy holds the method, the path, the route pattern ([Context.FullPath]),"
+  }
+ },
+ {
+  "text": "`c.Copy()` returns a read-only copy of the request: the method, path, route pattern, query, route parameters, headers, cookies, values stored with `c.Set`, and `c.Context()`. It does not hold the body, so use `BodyCopy` for that. A value stored with `c.Set` that is not a string is the one you stored, not a copy.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// The copy does not hold the request body, so that an upload is not held"
+  }
+ },
+ {
+  "text": "`c.Copy()` returns a read-only copy of the request: the method, path, route pattern, query, route parameters, headers, cookies, values stored with `c.Set`, and `c.Context()`. It does not hold the body, so use `BodyCopy` for that. A value stored with `c.Set` that is not a string is the one you stored, not a copy.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "Any other value stored with Set is shared, not cloned"
+  }
  },
  {
   "text": "Over HTTP/2 it is cancelled when the client gives up.",
