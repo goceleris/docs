@@ -2,7 +2,9 @@ package upgrading_test
 
 import (
 	"context"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptrace"
 	"slices"
@@ -260,6 +262,123 @@ func TestHandlerConnectionCloseKeepsTheHTTP2Connection(t *testing.T) {
 		}
 		if len(reused) != 3 || reused[0] || !reused[1] || !reused[2] {
 			t.Errorf("connection reused per request: %v, want [false true true]", reused)
+		}
+	})
+}
+
+// leave requests path, reads the first bytes of the answer and closes the client side.
+func leave(t *testing.T, addr, path string) {
+	t.Helper()
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.WriteString(conn, "GET "+path+" HTTP/1.1\r\nHost: x\r\n\r\n")
+	_, _ = conn.Read(make([]byte, 128))
+	_ = conn.Close()
+}
+
+// "On epoll, io_uring and Adaptive over HTTP/1.1, Write and Close return an
+// error once the client has gone." After Detach, Flush reports it too.
+func TestWriteAndCloseReportAGoneClient(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		if e == celeris.Std {
+			t.Skip("the sentence is about the native engines")
+		}
+		type verdict struct{ write, flush, closed error }
+		out := make(chan verdict, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/gone", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				done := c.Detach()
+				go func() {
+					defer done()
+					var v verdict
+					defer func() { out <- v }()
+					if sw.WriteHeader(200, nil) != nil {
+						return
+					}
+					for range 100 {
+						if _, v.write = sw.Write([]byte("x\n")); v.write != nil {
+							break
+						}
+						time.Sleep(50 * time.Millisecond)
+					}
+					v.flush = sw.Flush()
+					v.closed = sw.Close()
+				}()
+				return nil
+			}).Async()
+		})
+		leave(t, addr, "/gone")
+		select {
+		case v := <-out:
+			if !errors.Is(v.write, net.ErrClosed) {
+				t.Errorf("Write after the client left: %v, want an error wrapping net.ErrClosed", v.write)
+			}
+			if v.flush == nil {
+				t.Error("Flush after Detach returned nil once the client had gone")
+			}
+			if !errors.Is(v.closed, net.ErrClosed) {
+				t.Errorf("Close after the client left: %v, want an error wrapping net.ErrClosed", v.closed)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("the stream did not notice that the client had gone")
+		}
+	})
+}
+
+// "Before Detach, Flush returns only an error that an earlier write returned."
+// An Async route runs off the engine's thread, so it can see the difference: the
+// Flush that follows the client leaving returns nil, and the next Write reports it.
+func TestFlushBeforeDetachReportsOnlyAnEarlierError(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		if e == celeris.Std {
+			t.Skip("the sentence is about the native engines")
+		}
+		type verdict struct{ flush, write error }
+		out := make(chan verdict, 1)
+		left := make(chan struct{})
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/early", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				if err := sw.WriteHeader(200, nil); err != nil {
+					return err
+				}
+				if _, err := sw.Write([]byte("x\n")); err != nil {
+					return err
+				}
+				select {
+				case <-left:
+				case <-time.After(5 * time.Second):
+				}
+				time.Sleep(500 * time.Millisecond)
+				var v verdict
+				v.flush = sw.Flush()
+				_, v.write = sw.Write([]byte("y\n"))
+				out <- v
+				return nil
+			}).Async()
+		})
+		conn, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = io.WriteString(conn, "GET /early HTTP/1.1\r\nHost: x\r\n\r\n")
+		_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		_, _ = conn.Read(make([]byte, 128))
+		_ = conn.Close()
+		close(left)
+		select {
+		case v := <-out:
+			if v.flush != nil {
+				t.Errorf("Flush before Detach, after the client left: %v, want nil", v.flush)
+			}
+			if !errors.Is(v.write, net.ErrClosed) {
+				t.Errorf("the next Write: %v, want an error wrapping net.ErrClosed", v.write)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("the handler did not finish")
 		}
 	})
 }

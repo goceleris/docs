@@ -64,6 +64,26 @@
   }
  },
  {
+  "text": "Before `Detach`, `Flush` returns only an error that an earlier write or `Close` returned.",
+  "tests": [
+   "upgrading.TestFlushBeforeDetachReportsOnlyAnEarlierError"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// wrapping [net.ErrClosed]. Before Detach, Flush returns only the error that an\n// earlier WriteHeader, Write or Close already returned"
+  }
+ },
+ {
+  "text": "After `Detach` it also reports a client that has gone.",
+  "tests": [
+   "upgrading.TestWriteAndCloseReportAGoneClient"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "After Detach, Flush reports it too."
+  }
+ },
+ {
   "text": "An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is.",
   "tests": [
    "streaming.TestErrorBeforeFirstWrite"
@@ -194,7 +214,7 @@
   "text": "On the Linux engines over HTTP/1.1, call `Detach` first and start the goroutines that write to the stream after it, as the route above does.",
   "pin": {
    "file": "context_response.go",
-   "line": "// On epoll, io_uring and Adaptive over HTTP/1, start the goroutines that write"
+   "line": "// On native engines (epoll, io_uring), the caller must call [Context.Detach]\n// before spawning a goroutine that uses the StreamWriter."
   }
  },
  {

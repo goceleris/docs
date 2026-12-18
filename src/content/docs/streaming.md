@@ -38,7 +38,7 @@ On `Std` and over HTTP/2 the stream ends with the handler, and a write after tha
 | `WaitDrain` | Waits until at most the given number of bytes are unsent. |
 <!-- end table -->
 
-On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing. Elsewhere `Flush` pushes what you wrote to the client.
+On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing. Before `Detach`, `Flush` returns only an error that an earlier write or `Close` returned. After `Detach` it also reports a client that has gone. Elsewhere `Flush` pushes what you wrote to the client.
 
 An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is. After that the response belongs to the stream.
 

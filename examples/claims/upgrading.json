@@ -360,6 +360,55 @@
   }
  },
  {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "tests": [
+   "upgrading.TestWriteAndCloseReportAGoneClient",
+   "upgrading.TestFlushBeforeDetachReportsOnlyAnEarlierError"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On those engines Write and Close report a connection the engine has torn\n// down, as net/http does"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// wrapping [net.ErrClosed]. Before Detach, Flush returns only the error that an\n// earlier WriteHeader, Write or Close already returned"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "engine, so a close made since that call is reported by the next Write or\n// Close."
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write(chunk)\n\treturn nil\n}"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "return nil // write() is synchronous"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write([]byte(\"0\\r\\n\\r\\n\"))\n\treturn nil"
+  }
+ },
+ {
   "text": "A handler run through `Adapt` sees the peer in `RemoteAddr`, which was empty, and a `Body` that is never nil.",
   "tests": [
    "interop.TestAdapt"

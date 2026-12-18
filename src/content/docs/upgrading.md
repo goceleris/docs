@@ -77,6 +77,7 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - Several `Cookie` lines arrive as one header, joined with `"; "`. Read cookies with `c.Cookie`.
 - `Scheme` returns `http` or `https` and nothing else a client sends. Behind a proxy that ends TLS, set it with the [proxy middleware](/docs/middleware-routing-helpers).
 - On `Std`, a write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded`.
+- On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.
 - A handler run through `Adapt` sees the peer in `RemoteAddr`, which was empty, and a `Body` that is never nil.
 - `ToHandler` waits for a handler that called `Detach`: `ServeHTTP` returns once the function `Detach` gave you is called, and the `Context` is released only then. A function that is never called keeps `ServeHTTP` from returning.
 - A header that such a handler sets replaces the one a middleware had set. `Set-Cookie`, `Vary` and `Link` are among those that are added instead.
