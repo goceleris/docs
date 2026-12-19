@@ -110,33 +110,43 @@
   }
  },
  {
-  "text": "With the default `OnSlowSubscriber`, a live client too slow for the publishers loses the events dropped from its queue for good.",
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` closes a subscriber that cannot keep up.",
   "tests": [
    "sse.TestSlowSubscriberAndReplay"
   ],
   "pin": {
    "file": "middleware/sse/broker.go",
-   "line": "\t// Drop does not make the loss recoverable, though: with a\n\t// [BrokerConfig.ReplayStore] the next event the subscriber does\n\t// receive moves its Last-Event-ID past the one it missed, so a\n\t// reconnect replays from after the hole. [BrokerPolicyClose] is the\n\t// policy that loses nothing within the store's retention: the client's"
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
   }
  },
  {
-  "text": "Its next event moves its last ID past them.",
+  "text": "A client that has received an event reconnects with its last ID and is caught up from the store, so it loses nothing the store still holds.",
   "tests": [
    "sse.TestSlowSubscriberAndReplay"
   ],
   "pin": {
    "file": "middleware/sse/broker.go",
-   "line": "\t// receive moves its Last-Event-ID past the one it missed, so a\n\t// reconnect replays from after the hole. [BrokerPolicyClose] is the"
+   "line": "\t// With a store, Close loses nothing within the store's retention for a\n\t// client that has received an event."
   }
  },
  {
-  "text": "Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: a client that has received an event reconnects from the last one it got.",
+  "text": "To keep Drop with a store, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
   "tests": [
    "sse.TestSlowSubscriberAndReplay"
   ],
   "pin": {
    "file": "middleware/sse/broker.go",
-   "line": "\t// reconnect replays from after the hole. [BrokerPolicyClose] is the\n\t// policy that loses nothing within the store's retention: the client's\n\t// last id is the one before the hole, and its reconnect replays the\n\t// rest. websocket.HubConfig.OnSlowConn defaults to Close instead — a"
+   "line": "\t// a reconnect replays from after the hole. To keep Drop on a Broker with a\n\t// store, set a callback that returns [BrokerPolicyDrop]."
+  }
+ },
+ {
+  "text": "Drop loses events: the next event a live client receives moves its last ID past the ones it missed, so no reconnect recovers them.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// celeris#1733). Drop does not make the loss recoverable: the next event the\n\t// subscriber does receive moves its Last-Event-ID past the one it missed, so"
   }
  },
  {
@@ -236,13 +246,47 @@
   }
  },
  {
-  "text": "A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs, dropping events by default.",
+  "text": "A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs.",
   "tests": [
    "sse.TestBrokerSlowSubscriber"
   ],
   "pin": {
    "file": "middleware/sse/doc.go",
    "line": "//     then fills and the [BrokerConfig.OnSlowSubscriber] policy runs"
+  }
+ },
+ {
+  "text": "The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
+  }
+ },
+ {
+  "text": "The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// store. A Broker without a store uses [BrokerPolicyDrop]: dropping one"
+  }
+ },
+ {
+  "text": "| `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it a `Broker` with a `ReplayStore` closes the client, and one without a store drops the event. |",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
+  }
+ },
+ {
+  "text": "| `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it a `Broker` with a `ReplayStore` closes the client, and one without a store drops the event. |",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// store. A Broker without a store uses [BrokerPolicyDrop]: dropping one"
   }
  },
  {

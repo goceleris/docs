@@ -277,11 +277,13 @@ func (r *idReader) drain(quiet time.Duration) []int {
 }
 
 func closeSlow(*sse.Client, *sse.PreparedEvent) sse.BrokerPolicy { return sse.BrokerPolicyClose }
+func dropSlow(*sse.Client, *sse.PreparedEvent) sse.BrokerPolicy  { return sse.BrokerPolicyDrop }
 
-// "With the default OnSlowSubscriber, a live client too slow for the publishers
-// loses the events dropped from its queue for good." "Set OnSlowSubscriber:
-// BrokerPolicyClose to lose nothing the store still holds: a client that has
-// received an event reconnects from the last one it got."
+// "A Broker with a ReplayStore and no OnSlowSubscriber closes a subscriber that
+// cannot keep up. A client that has received an event reconnects with its last
+// ID and is caught up from the store, so it loses nothing the store still
+// holds." "Drop loses events: the next event a live client receives moves its
+// last ID past the ones it missed, so no reconnect recovers them."
 func TestSlowSubscriberAndReplay(t *testing.T) {
 	const total = 400
 	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
@@ -289,7 +291,7 @@ func TestSlowSubscriberAndReplay(t *testing.T) {
 			name     string
 			policy   func(*sse.Client, *sse.PreparedEvent) sse.BrokerPolicy
 			lossless bool
-		}{{"default", nil, false}, {"close", closeSlow, true}} {
+		}{{"default", nil, true}, {"close", closeSlow, true}, {"drop", dropSlow, false}} {
 			t.Run(tc.name, func(t *testing.T) {
 				broker := sse.NewBroker(sse.BrokerConfig{ReplayStore: sse.NewRingBuffer(1000), SubscriberBuffer: 2, OnSlowSubscriber: tc.policy})
 				subscribed := make(chan struct{}, 1)
@@ -341,7 +343,7 @@ func TestSlowSubscriberAndReplay(t *testing.T) {
 					t.Errorf("Close did not cut the slow subscriber: its last ID was %d", last)
 				}
 				if !tc.lossless && (lost == 0 || last != total+2) {
-					t.Errorf("the default policy: %d events lost, last ID %d, want some lost and %d", lost, last, total+2)
+					t.Errorf("Drop: %d events lost, last ID %d, want some lost and %d", lost, last, total+2)
 				}
 			})
 		}

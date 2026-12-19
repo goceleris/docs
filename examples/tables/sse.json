@@ -156,7 +156,7 @@
       },
       {
         "name": "OnSlowSubscriber",
-        "text": "Decides what happens when a queue is full. Without it the event is dropped."
+        "text": "Decides what happens when a queue is full. Without it a `Broker` with a `ReplayStore` closes the client, and one without a store drops the event."
       },
       {
         "name": "SlowSubscriberConcurrency",

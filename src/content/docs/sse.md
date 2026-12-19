@@ -96,7 +96,7 @@ A `Broker` sends each published event to every subscriber and does not wait for 
 | `sse.BrokerConfig` field | Default | What it does |
 |---|---|---|
 | `SubscriberBuffer` | `64` | Queues up to this many events for each subscriber. |
-| `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it the event is dropped. |
+| `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it a `Broker` with a `ReplayStore` closes the client, and one without a store drops the event. |
 | `SlowSubscriberConcurrency` | four per CPU | Limits how many slow subscribers are handled at once. |
 | `ReplayStore` | none | Records published events and replays them to a client that reconnects. |
 <!-- end table -->
@@ -112,7 +112,9 @@ A browser reconnects by itself and sends the last event ID it saw. A `Broker` wi
 
 An ID the store does not know, such as one that has aged out, gives the client a fresh start with live events only.
 
-With the default `OnSlowSubscriber`, a live client too slow for the publishers loses the events dropped from its queue for good. Its next event moves its last ID past them. Set `OnSlowSubscriber: BrokerPolicyClose` to lose nothing the store still holds: a client that has received an event reconnects from the last one it got.
+A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` closes a subscriber that cannot keep up. A client that has received an event reconnects with its last ID and is caught up from the store, so it loses nothing the store still holds.
+
+To keep Drop with a store, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`. Drop loses events: the next event a live client receives moves its last ID past the ones it missed, so no reconnect recovers them.
 
 > A store belongs to one `Broker`, which is one topic. A returning client gets what was published to every subscriber, so use one only for events that all of them may see.
 
@@ -127,7 +129,9 @@ On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with
 ```go file=sse/events.go region=paced
 ```
 
-With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB. A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs, dropping events by default. `Publish` does not wait for a slow client.
+With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.
+
+A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs. The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one. `Publish` does not wait for a slow client.
 
 A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down. Nothing waits on an event loop. On `Std` the write itself waits for the client, and the middleware does not pace.
 
