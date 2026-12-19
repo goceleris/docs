@@ -52,7 +52,7 @@ These apply to the Linux engines:
 - When `epoll` cuts a detached stream, the bytes still queued are lost. Tracked in [celeris#1539](https://github.com/goceleris/celeris/issues/1539).
 - A client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB. The connection closes about `WriteTimeout` later. [`SocketSendBuf`](/docs/configuration#socketsendbuf) makes the buffer smaller. Tracked in [celeris#1512](https://github.com/goceleris/celeris/issues/1512).
 - `WriteTimeout` watches what the client's kernel acknowledges, not what the client reads. A client with a full receive buffer acknowledges nothing until enough of it is free. So a client that reads in small pieces can be cut like one that has stopped.
-- A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does. With `WriteTimeout` at `-1` there is no bound at all.
+- A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does. With `WriteTimeout` at `-1` there is no bound at all. Tracked in [celeris#1744](https://github.com/goceleris/celeris/issues/1744).
 
 ## HTTP/2
 

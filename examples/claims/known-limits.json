@@ -246,17 +246,21 @@
     "text": "The connection closes about `WriteTimeout` later.",
     "pin": {
       "file": "config.go",
-      "line": "// and 5/4 of WriteTimeout after the peer last took a byte (its progress"
+      "line": "// and 5/4 of WriteTimeout after the peer last acknowledged a byte (its progress"
     }
   },
   {
     "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
-    "tests": [
-      "knownlimits.TestSlowReaderHoldsADetachedStream"
-    ],
     "pin": {
       "file": "internal/engine/epoll/loop.go",
       "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+    }
+  },
+  {
+    "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
+    "pin": {
+      "file": "config.go",
+      "line": "The bound watches what the peer's TCP stack\n\t// acknowledges, not what the peer reads."
     }
   },
   {
@@ -269,15 +273,15 @@
   {
     "text": "A client with a full receive buffer acknowledges nothing until enough of it is free.",
     "pin": {
-      "file": "internal/engine/epoll/loop.go",
-      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+      "file": "config.go",
+      "line": "A peer whose receive buffer has filled acknowledges\n\t// nothing until it has read enough for its kernel to reopen its TCP receive\n\t// window"
     }
   },
   {
     "text": "So a client that reads in small pieces can be cut like one that has stopped.",
     "pin": {
-      "file": "internal/engine/epoll/loop.go",
-      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+      "file": "config.go",
+      "line": "window, so one that keeps reading in smaller pieces is closed like one\n\t// that has stopped."
     }
   },
   {
@@ -308,7 +312,7 @@
     "text": "With `WriteTimeout` at `-1` there is no bound at all.",
     "pin": {
       "file": "config.go",
-      "line": "described below); -1 sets no such bound."
+      "line": "described below. -1 sets no such\n\t// bound."
     }
   },
   {

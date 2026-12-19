@@ -587,7 +587,14 @@
     ],
     "pin": {
       "file": "config.go",
-      "line": "quarter of that bound), so a client that reads steadily, however slowly,\n\t// is not cut, and holds the connection and the unsent response for as long\n\t// as it does. Each byte taken restarts that clock: there is no absolute\n\t// limit on such a connection."
+      "line": "\t// quarter of that bound). Both signs follow the client's TCP stack, not what\n\t// the client reads. A client that reads as data arrives is not cut, and\n\t// holds the connection and the unsent response for as long as it does."
+    }
+  },
+  {
+    "text": "Each byte the client's kernel acknowledges restarts the clock. A client that reads as data arrives is never cut, and it holds the connection and the unsent response for as long as it does.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// restarts that clock: there is no absolute limit on such a connection."
     }
   },
   {
