@@ -194,6 +194,7 @@ Column types changed as well:
 - After a failed `Exec`, every command of the batch returns that error.
 - `DoString`, `DoInt` and `DoBool` read a double or a boolean as RESP2 sends it. `DoSlice` returns an error for a nested reply instead of an empty string.
 - A call on a closed Redis client returns an error that matches `redis.ErrClosed`.
+- A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.
 - An error of a closed memcached connection matches `memcached.ErrClosed`.
 - With the binary protocol, `Add` on a stored key and `Replace` on a missing one return `ErrNotStored`.
 

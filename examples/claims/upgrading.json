@@ -1275,6 +1275,35 @@
   }
  },
  {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "pin": {
+   "file": "driver/redis/cluster.go",
+   "line": "//   - Returned to the caller: any other error that is not a server reply, such\n//     as a connection closed or a timeout after the command was written. The\n//     primary may have applied the command, so running Incr, Decr or another"
+  }
+ },
+ {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "pin": {
+   "file": "driver/redis/cluster.go",
+   "line": "//     failing and the slot map is read again before the error is returned, so\n//     the next command goes to the primary that now owns the slot."
+  }
+ },
+ {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "pin": {
+   "file": "driver/redis/cluster.go",
+   "line": "//   - Run again on the primary that now owns the slot: a refusal before the\n//     write (a topology refresh closed the node's Client under the command)\n//     and a failed dial of a new connection to the node"
+  }
+ },
+ {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/redis/cluster.go",
+   "line": "\t\t\t// the node failing, force a synchronous refresh, and retry\n\t\t\t// on whichever primary now owns the slot."
+  }
+ },
+ {
   "text": "An error of a closed memcached connection matches `memcached.ErrClosed`.",
   "pin": {
    "file": "driver/memcached/conn.go",
