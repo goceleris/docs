@@ -892,14 +892,14 @@
   }
  },
  {
-  "text": "Install it on the handler's own goroutine, before `Detach`.",
+  "text": "Call `SetWSErrorHandler` on the route handler's own goroutine, before `Detach`.",
   "pin": {
    "file": "context_response.go",
    "line": "// Call it on the handler's own goroutine and before [Context.Detach], as the\n// middleware do."
   }
  },
  {
-  "text": "An error that arrives before it is installed is not reported.",
+  "text": "An error that arrives before that call is not reported.",
   "pin": {
    "file": "context_response.go",
    "line": "// handler is installed is not reported."

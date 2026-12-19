@@ -242,4 +242,4 @@ The middleware in `middleware/` use these hooks, and a handler does not need the
 
 The handler can be called more than once for one connection, so write it to tolerate a second call. The `Std` engine and HTTP/2 streams have no hook, and the handler is never called there. With async handlers, a request read on the handler's goroutine that ends in an error does not call it, and neither does a failed write of its response.
 
-Install it on the handler's own goroutine, before `Detach`. An error that arrives before it is installed is not reported.
+Call `SetWSErrorHandler` on the route handler's own goroutine, before `Detach`. An error that arrives before that call is not reported.
