@@ -595,7 +595,7 @@
    },
    {
     "name": "SetWSErrorHandler",
-    "text": "A function the engine calls on an I/O error of a detached connection."
+    "text": "A function the engine calls with the cause when an error ends the connection. On epoll and io_uring it is called for a receive error, the peer's EOF and a send error, whether or not the connection has detached."
    },
    {
     "name": "SetWSIdleDeadline",

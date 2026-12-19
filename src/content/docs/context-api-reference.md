@@ -236,6 +236,10 @@ The middleware in `middleware/` use these hooks, and a handler does not need the
 | [`WSRawWriteFn`](https://pkg.go.dev/github.com/goceleris/celeris#Context.WSRawWriteFn) | The engine's raw write function for WebSocket frames. |
 | [`WSReadPauser`](https://pkg.go.dev/github.com/goceleris/celeris#Context.WSReadPauser) | The engine's functions that pause and resume reading. |
 | [`SetWSDetachClose`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSDetachClose) | A function the engine calls when it closes a detached connection. |
-| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls on an I/O error of a detached connection. |
+| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls with the cause when an error ends the connection. On epoll and io_uring it is called for a receive error, the peer's EOF and a send error, whether or not the connection has detached. |
 | [`SetWSIdleDeadline`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSIdleDeadline) | When the engine closes an idle detached connection. |
 <!-- end table -->
+
+The handler can be called more than once for one connection, so write it to tolerate a second call. The `Std` engine and HTTP/2 streams have no hook, and the handler is never called there. With async handlers, a request read on the handler's goroutine that ends in an error does not call it, and neither does a failed write of its response.
+
+Install it on the handler's own goroutine, before `Detach`. An error that arrives before it is installed is not reported.

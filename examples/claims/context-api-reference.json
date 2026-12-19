@@ -812,11 +812,31 @@
   }
  },
  {
-  "text": "| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls on an I/O error of a detached connection. |",
+  "text": "| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls with the cause when an error ends the connection. On epoll and io_uring it is called for a receive error, the peer's EOF and a send error, whether or not the connection has detached. |",
   "pin": {
    "file": "context_response.go",
-   "line": "// SetWSErrorHandler installs a handler called by the engine when an I/O"
+   "line": "// SetWSErrorHandler installs a handler that the engine calls when an error\n// ends the connection."
   }
+ },
+ {
+  "text": "| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls with the cause when an error ends the connection. On epoll and io_uring it is called for a receive error, the peer's EOF and a send error, whether or not the connection has detached. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// The handler receives the cause."
+  }
+ },
+ {
+  "text": "| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls with the cause when an error ends the connection. On epoll and io_uring it is called for a receive error, the peer's EOF and a send error, whether or not the connection has detached. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On epoll and io_uring the handler is called for a receive error, the peer's\n// EOF and a send error. This holds whether or not the connection has called"
+  }
+ },
+ {
+  "text": "| [`SetWSErrorHandler`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSErrorHandler) | A function the engine calls with the cause when an error ends the connection. On epoll and io_uring it is called for a receive error, the peer's EOF and a send error, whether or not the connection has detached. |",
+  "tests": [
+   "contextref.TestErrorHandlerWithoutDetach"
+  ]
  },
  {
   "text": "| [`SetWSIdleDeadline`](https://pkg.go.dev/github.com/goceleris/celeris#Context.SetWSIdleDeadline) | When the engine closes an idle detached connection. |",
@@ -836,5 +856,53 @@
   "tests": [
    "contextref.TestProfile"
   ]
+ },
+ {
+  "text": "The handler can be called more than once for one connection, so write it to tolerate a second call.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// The handler can be called more than once for one connection."
+  }
+ },
+ {
+  "text": "The handler can be called more than once for one connection, so write it to tolerate a second call.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// second call does no harm."
+  }
+ },
+ {
+  "text": "The `Std` engine and HTTP/2 streams have no hook, and the handler is never called there.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// The std engine and HTTP/2 streams have no hook: this call does nothing there\n// and the handler is never called."
+  }
+ },
+ {
+  "text": "The `Std` engine and HTTP/2 streams have no hook, and the handler is never called there.",
+  "tests": [
+   "contextref.TestErrorHandlerWithoutDetach"
+  ]
+ },
+ {
+  "text": "With async handlers, a request read on the handler's goroutine that ends in an error does not call it, and neither does a failed write of its response.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// connection read, and that ends in an error, does not call it. Nor does a\n// failed write of that goroutine's response."
+  }
+ },
+ {
+  "text": "Install it on the handler's own goroutine, before `Detach`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Call it on the handler's own goroutine and before [Context.Detach], as the\n// middleware do."
+  }
+ },
+ {
+  "text": "An error that arrives before it is installed is not reported.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// handler is installed is not reported."
+  }
  }
 ]

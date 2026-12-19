@@ -105,7 +105,7 @@
     }
   },
   {
-    "text": "[Engines](/docs/engines#choosing-the-start-engine) says what the kernel must allow.",
+    "text": "[Engines](/docs/engines#choosing-the-start-engine) says when io_uring is used.",
     "pin": {
       "file": "internal/adaptive/engine.go",
       "line": "if !ioUringViable(p, cfg) {\n\t\treturn engine.Epoll\n\t}"

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -170,7 +171,31 @@ func TestAdaptiveNeedsMemlock(t *testing.T) {
 // them.
 func TestAdaptiveUsesIOUring(t *testing.T) {
 	mode(t, "unlimited")
+	// The kernel is the environment, not the claim. The source asks for 6.10, or
+	// for 6.1 with a fast tier that the server probes and does not log, so only
+	// the version is read here.
+	major, minor := kernel(t)
+	t.Logf("kernel %d.%d", major, minor)
+	if major < 6 || (major == 6 && minor < 10) {
+		t.Skipf("kernel %d.%d is older than 6.10, and the server does not log the features of 6.1 or later", major, minor)
+	}
 	if got := startsOn(t); got != "io_uring" {
 		t.Errorf("no locked-memory limit: Adaptive started on %s", got)
 	}
+}
+
+// kernel returns the major and minor version of the running kernel.
+func kernel(t *testing.T) (major, minor int) {
+	t.Helper()
+	b, err := os.ReadFile("/proc/sys/kernel/osrelease")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := strings.FieldsFunc(string(b), func(r rune) bool { return r < '0' || r > '9' })
+	if len(f) < 2 {
+		t.Fatalf("kernel release %q", b)
+	}
+	major, _ = strconv.Atoi(f[0])
+	minor, _ = strconv.Atoi(f[1])
+	return major, minor
 }
