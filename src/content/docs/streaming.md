@@ -19,7 +19,7 @@ order: 1
 
 Mark the route `Async`. Over HTTP/2 on the Linux engines the handler runs for as long as the stream, and without the mark it holds an event loop.
 
-`WriteTimeout` does not cut a detached stream that the client keeps reading.
+`WriteTimeout` does not cut a detached stream whose client reads as data arrives.
 
 A context is valid until its handler returns, so call `Detach` before it returns to keep writing, as the route above does. `Detach` copies the request values the context holds. It cannot copy a string you read before the call, or a value stored with `c.Set`. Clone those with `strings.Clone` before a goroutine uses them.
 

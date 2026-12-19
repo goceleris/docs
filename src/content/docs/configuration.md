@@ -99,7 +99,7 @@ Bounds reading the request line and the headers, so a client that sends them a b
 
 Type `time.Duration`. Default `60s`.
 
-On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that keeps reading is not cut by it.
+On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.
 
 [Write timeouts](#write-timeouts) has the details. A detached stream, such as server-sent events, is not cut by it as a whole.
 

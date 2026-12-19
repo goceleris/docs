@@ -533,10 +533,24 @@
     }
   },
   {
-    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that keeps reading is not cut by it.",
+    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
     "tests": [
       "configuration.TestWriteTimeoutByEngine"
     ]
+  },
+  {
+    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
+    "pin": {
+      "file": "config.go",
+      "line": "A peer that reads as data arrives\n\t// is not closed."
+    }
+  },
+  {
+    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
+    "pin": {
+      "file": "config.go",
+      "line": "A client that reads as data arrives is not cut, and\n\t// holds the connection"
+    }
   },
   {
     "text": "On epoll a client must also take at least 64 KiB of a response in each `WriteTimeout`, about 1 KiB a second at the default 60 seconds.",

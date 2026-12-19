@@ -44,10 +44,17 @@
   ]
  },
  {
-  "text": "`WriteTimeout` does not cut a detached stream that the client keeps reading.",
+  "text": "`WriteTimeout` does not cut a detached stream whose client reads as data arrives.",
   "tests": [
    "streaming.TestStreamArrivesAsItIsSent"
   ]
+ },
+ {
+  "text": "`WriteTimeout` does not cut a detached stream whose client reads as data arrives.",
+  "pin": {
+   "file": "config.go",
+   "line": "A peer that reads as data arrives\n\t// is not closed."
+  }
  },
  {
   "text": "It cannot copy a string you read before the call, or a value stored with `c.Set`.",
