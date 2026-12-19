@@ -130,6 +130,83 @@
   }
  },
  {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "Eight overflows in a row end a catch-up\n\t// that cannot go live. That happens when the client is slower than the\n\t// publishers."
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "When that many reads past the backlog have\n\t// been made and the subscriber is not live, the slow-subscriber policy runs"
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "except to a catch-up that cannot go live: 32 reads of the store past the"
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "func TestBrokerCatchUpBoundClosesAfterEightTailOverflows(t *testing.T) {"
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "func TestBrokerCatchUpCapCloses(t *testing.T) {"
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "With no callback the policy is Close: the client is closed\n\t// and reconnects from the last id it received."
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "go to the policy, which closes the client by default"
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "// closes the subscriber, with the default Close and with a callback that answers\n// Close."
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "// 32). Default Close and a callback that answers Close."
+  }
+ },
+ {
+  "text": "Give a `Broker` whose store answers in a time L a `SubscriberBuffer` of at least the publish rate times L.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "Give a Broker whose store\n\t// answers in a time L a SubscriberBuffer of at least the publish rate times L."
+  }
+ },
+ {
+  "text": "Do not call `Publish` or `PublishPrepared` from `OnSlowSubscriber`.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// The callback must not call [Broker.Publish] or [Broker.PublishPrepared]."
+  }
+ },
+ {
   "text": "To keep Drop with a store, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
   "tests": [
    "sse.TestSlowSubscriberAndReplay"

@@ -114,6 +114,8 @@ An ID the store does not know, such as one that has aged out, gives the client a
 
 A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` closes a subscriber that cannot keep up. A client that has received an event reconnects with its last ID and is caught up from the store, so it loses nothing the store still holds.
 
+With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy. That is Close by default, and the client reconnects from its last ID. Give a `Broker` whose store answers in a time L a `SubscriberBuffer` of at least the publish rate times L.
+
 To keep Drop with a store, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`. Drop loses events: the next event a live client receives moves its last ID past the ones it missed, so no reconnect recovers them.
 
 > A store belongs to one `Broker`, which is one topic. A returning client gets what was published to every subscriber, so use one only for events that all of them may see.
@@ -131,7 +133,7 @@ On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with
 
 With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.
 
-A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs. The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one. `Publish` does not wait for a slow client.
+A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs. The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one. `Publish` does not wait for a slow client. Do not call `Publish` or `PublishPrepared` from `OnSlowSubscriber`.
 
 A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down. Nothing waits on an event loop. On `Std` the write itself waits for the client, and the middleware does not pace.
 
