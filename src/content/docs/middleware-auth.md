@@ -81,7 +81,7 @@ A token without `exp` does not expire and is accepted, so set `exp` when you iss
 ```go file=auth/auth.go region=issue
 ```
 
-For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims`. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`. This route takes RS256 tokens, signed with a private key and checked with its public key:
+For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims` by value. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`. This route takes RS256 tokens, signed with a private key and checked with its public key:
 
 ```go file=auth/auth.go region=typed
 ```

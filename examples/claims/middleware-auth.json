@@ -621,11 +621,18 @@
   ]
  },
  {
-  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims`. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
+  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims` by value. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
   "tests": [
    "auth.TestTyped",
    "behaviour.TestJWTIssuerWithClaimsStruct"
   ]
+ },
+ {
+  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims` by value. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
+  "pin": {
+   "file": "middleware/jwt/doc.go",
+   "line": "// A token that carries no registered claims meets the claims type's Valid\n// first. Without [WithIssuer], [WithAudience] or [WithSubject], an own Valid\n// decides, and the Valid promoted from [RegisteredClaims] accepts the token\n// when the struct embeds [RegisteredClaims] by value but refuses it with a 401"
+  }
  },
  {
   "text": "A token from `https://auth.example` for `api` reaches the handler, which reads `Subject` and `Role`.",
