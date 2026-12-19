@@ -34,7 +34,7 @@
    },
    {
     "name": "Workers",
-    "text": "The number of event loops on the native engines. A value you set must be at least 2.",
+    "text": "The number of event loops on the native engines. A value you set must be at least 2. On a host with big and little cores the default is at most one loop for each core that is not little.",
     "default": "`GOMAXPROCS`, lower on a host whose CPUs differ in speed, and on `io_uring` under the locked memory limit ([CPU pinning](/docs/cpu-pinning#how-many-loops))",
     "pin": {
      "file": "config.go",

@@ -91,6 +91,13 @@
     ]
   },
   {
+    "text": "On a host with big and little cores the default is at most one loop for each core that is not little.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// is not little, min(GOMAXPROCS, non-little CPUs): 8 loops on a 12-CPU host\n\t// with 4 little CPUs, which is fewer than GOMAXPROCS."
+    }
+  },
+  {
     "text": "Chooses the engine `Adaptive` starts on.",
     "pin": {
       "file": "config.go",
@@ -571,6 +578,16 @@
     "pin": {
       "file": "config.go",
       "line": "\t// max(5s, WriteTimeout) (io_uring), and for 5 s on either when WriteTimeout"
+    }
+  },
+  {
+    "text": "Each byte the client's kernel acknowledges restarts the clock. A client that reads as data arrives is never cut, and it holds the connection and the unsent response for as long as it does.",
+    "tests": [
+      "configuration.TestClosingResponseRestartsTheClock"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "quarter of that bound), so a client that reads steadily, however slowly,\n\t// is not cut, and holds the connection and the unsent response for as long\n\t// as it does. Each byte taken restarts that clock: there is no absolute\n\t// limit on such a connection."
     }
   },
   {

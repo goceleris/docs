@@ -44,7 +44,7 @@ Type `EngineType`. Default: Adaptive on Linux, Std elsewhere.
 
 Type `int`. Default: `GOMAXPROCS`, lower on a host whose CPUs differ in speed, and on `io_uring` under the locked memory limit ([CPU pinning](/docs/cpu-pinning#how-many-loops)).
 
-The number of event loops on the native engines. A value you set must be at least 2.
+The number of event loops on the native engines. A value you set must be at least 2. On a host with big and little cores the default is at most one loop for each core that is not little.
 
 ### `WorkloadHint`
 
@@ -123,6 +123,8 @@ On epoll a client must also take at least 64 KiB of a response in each `WriteTim
 io_uring has no such rate. It counts `WriteTimeout` from the last read, the start of a send or a completed send. A client that pauses for a whole `WriteTimeout` loses its connection on both. Use 2 seconds or more for clients that pause, and 5 seconds on io_uring for slow links.
 
 A connection that closes with bytes still unsent, after `Connection: close` or a bad request, is cut once its client has taken nothing for a while. That is `WriteTimeout` on epoll, and the longer of 5 seconds and `WriteTimeout` on io_uring. With `WriteTimeout` at `-1` it is 5 seconds on both.
+
+Each byte the client's kernel acknowledges restarts the clock. A client that reads as data arrives is never cut, and it holds the connection and the unsent response for as long as it does.
 
 Taking a byte means that the client's kernel acknowledged it, not that the application read it. A client that stops reading first fills its kernel's receive buffer, and the clock runs once the server holds bytes that kernel will not take.
 

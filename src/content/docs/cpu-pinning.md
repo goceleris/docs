@@ -9,12 +9,12 @@ On Linux the `IOUring`, `Epoll` and `Adaptive` engines run event loops, each on 
 
 ## How many loops
 
-By default there is one loop for each of the Go runtime's `GOMAXPROCS`. `Config.Workers` sets another number, of at least 2. This route reports what started:
+By default there is one loop for each of the Go runtime's `GOMAXPROCS`, fewer on a host with big and little cores. `Config.Workers` sets another number, of at least 2. This route reports what started:
 
 ```go file=cpu-pinning/pinning.go region=loops
 ```
 
-The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop.
+The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop. On a host with big and little cores it is at most one loop for each core that is not little. A 12-CPU host with 4 little cores starts 8 loops.
 
 ## Which CPUs
 

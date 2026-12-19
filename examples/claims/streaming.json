@@ -84,6 +84,16 @@
   }
  },
  {
+  "text": "On the Linux engines over HTTP/1.1, `Write` and `Close` return an error that matches `net.ErrClosed` once the client has gone.",
+  "tests": [
+   "streaming.TestGoneClientErrorMatchesErrClosed"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On those engines Write and Close report a connection the engine has torn\n// down, as net/http does: after the peer has gone away they return an error\n// wrapping [net.ErrClosed]."
+  }
+ },
+ {
   "text": "An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is.",
   "tests": [
    "streaming.TestErrorBeforeFirstWrite"

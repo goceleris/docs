@@ -113,6 +113,76 @@ func TestStreamSeesDisconnect(t *testing.T) {
 	})
 }
 
+// "On the Linux engines over HTTP/1.1, Write and Close return an error that
+// matches net.ErrClosed once the client has gone." Std reports the client's
+// departure as net/http does, with an error of its own.
+func TestGoneClientErrorMatchesErrClosed(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		type verdict struct{ write, flush, closed error }
+		out := make(chan verdict, 1)
+		addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+			s.GET("/gone", func(c *celeris.Context) error {
+				sw := c.StreamWriter()
+				done := c.Detach()
+				send := func() {
+					defer done()
+					var v verdict
+					defer func() { out <- v }()
+					if err := sw.WriteHeader(200, nil); err != nil {
+						v.write = err
+						return
+					}
+					for range 200 {
+						if _, v.write = sw.Write([]byte("x\n")); v.write != nil {
+							break
+						}
+						if v.flush = sw.Flush(); v.flush != nil && e == celeris.Std {
+							break
+						}
+						time.Sleep(25 * time.Millisecond)
+					}
+					v.closed = sw.Close()
+				}
+				if c.EngineSupportsAsyncDetach() {
+					go send()
+				} else {
+					send()
+				}
+				return nil
+			}).Async()
+		})
+		conn, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = io.WriteString(conn, "GET /gone HTTP/1.1\r\nHost: x\r\n\r\n")
+		_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		_, _ = conn.Read(make([]byte, 128))
+		_ = conn.Close()
+		select {
+		case v := <-out:
+			t.Logf("%s: Write %v, Flush %v, Close %v", e, v.write, v.flush, v.closed)
+			if e == celeris.Std {
+				if v.write == nil && v.flush == nil {
+					t.Error("neither Write nor Flush reported that the client had gone")
+				}
+				return
+			}
+			if v.write == nil {
+				t.Fatal("Write never reported that the client had gone")
+			}
+			if !errors.Is(v.write, net.ErrClosed) {
+				t.Errorf("Write: %v, want an error that matches net.ErrClosed", v.write)
+			}
+			if !errors.Is(v.closed, net.ErrClosed) {
+				t.Errorf("Close: %v, want an error that matches net.ErrClosed", v.closed)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("the stream did not notice that the client had gone")
+		}
+	})
+}
+
 type slow struct{ left int }
 
 func (s *slow) Read(p []byte) (int, error) {

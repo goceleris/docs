@@ -6,17 +6,38 @@
   ]
  },
  {
-  "text": "By default there is one loop for each of the Go runtime's `GOMAXPROCS`. `Config.Workers` sets another number, of at least 2.",
+  "text": "By default there is one loop for each of the Go runtime's `GOMAXPROCS`, fewer on a host with big and little cores. `Config.Workers` sets another number, of at least 2.",
   "tests": [
    "cpu-pinning.TestLoopsPinned",
    "cpu-pinning.TestOneWorkerRefused"
   ]
  },
  {
-  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop.",
+  "text": "By default there is one loop for each of the Go runtime's `GOMAXPROCS`, fewer on a host with big and little cores. `Config.Workers` sets another number, of at least 2.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer\n\t// on a big.LITTLE host (see below) and under an io_uring RLIMIT_MEMLOCK"
+  }
+ },
+ {
+  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop. On a host with big and little cores it is at most one loop for each core that is not little. A 12-CPU host with 4 little cores starts 8 loops.",
   "pin": {
    "file": "config.go",
    "line": "\t// native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer\n\t// on a big.LITTLE host (see below) and under an io_uring RLIMIT_MEMLOCK\n\t// cap. A Workers you set is honoured as asked (on a big.LITTLE host a"
+  }
+ },
+ {
+  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop. On a host with big and little cores it is at most one loop for each core that is not little. A 12-CPU host with 4 little cores starts 8 loops.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// is not little, min(GOMAXPROCS, non-little CPUs): 8 loops on a 12-CPU host\n\t// with 4 little CPUs, which is fewer than GOMAXPROCS."
+  }
+ },
+ {
+  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop. On a host with big and little cores it is at most one loop for each core that is not little. A 12-CPU host with 4 little cores starts 8 loops.",
+  "pin": {
+   "file": "README.md",
+   "line": "(`min(GOMAXPROCS, non-little CPUs)`: 8 loops on a 12-CPU host with 4 little CPUs, fewer than `GOMAXPROCS`)"
   }
  },
  {

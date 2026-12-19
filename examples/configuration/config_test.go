@@ -149,6 +149,77 @@ func TestWriteTimeoutByEngine(t *testing.T) {
 	})
 }
 
+// "Each byte the client takes restarts the clock." A response that ends the
+// connection is cut once its client has taken nothing for WriteTimeout (epoll)
+// or max(5 s, WriteTimeout) (io_uring). A client that keeps reading for longer
+// than that is not cut, and one that stops for it is. The send buffer is small,
+// so the response stays queued in the engine while the client reads.
+func TestClosingResponseRestartsTheClock(t *testing.T) {
+	body := make([]byte, 16<<20)
+	open := func(t *testing.T, e celeris.EngineType) net.Conn {
+		addr := harness.Start(t, celeris.Config{Engine: e, WriteTimeout: time.Second, SocketSendBuf: 64 << 10}, func(s *celeris.Server) {
+			s.GET("/big", func(c *celeris.Context) error { return c.Blob(200, "application/octet-stream", body) })
+		})
+		conn, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+		_ = conn.(*net.TCPConn).SetReadBuffer(32 << 10)
+		_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+		if _, err := conn.Write([]byte("GET /big HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")); err != nil {
+			t.Fatal(err)
+		}
+		return conn
+	}
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		if e == celeris.Std {
+			t.Skip("the sentence is about the native engines")
+		}
+		t.Run("keeps reading", func(t *testing.T) {
+			conn := open(t, e)
+			buf := make([]byte, 128<<10)
+			got := 0
+			// Longer than the 5 seconds of io_uring, in pieces that are small
+			// beside the response.
+			for end := time.Now().Add(6500 * time.Millisecond); time.Now().Before(end); {
+				n, err := conn.Read(buf)
+				got += n
+				if err != nil {
+					t.Fatalf("the connection was cut after %d bytes: %v", got, err)
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+			t.Logf("%s: read %d of %d bytes in 6.5 s without a cut", e, got, len(body))
+			if got >= len(body) {
+				t.Errorf("the whole response arrived, so nothing stayed queued")
+			}
+		})
+		if e != celeris.Epoll {
+			return
+		}
+		t.Run("stops reading", func(t *testing.T) {
+			conn := open(t, e)
+			buf := make([]byte, 128<<10)
+			if _, err := conn.Read(buf); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(3 * time.Second)
+			got := 0
+			for {
+				n, err := conn.Read(buf)
+				got += n
+				if err != nil {
+					break
+				}
+			}
+			if got >= len(body) {
+				t.Error("a client that took nothing for 3 seconds still got the whole response")
+			}
+		})
+	})
+}
+
 // "A server refuses to start on an address that already has a listener, with an
 // error that matches ErrAddrInUse, on every engine."
 func TestAddrInUse(t *testing.T) {
