@@ -99,10 +99,17 @@
     }
   },
   {
+    "text": "`io_uring` needs Linux 5.19 or later, and `Adaptive` runs on `epoll` below that.",
+    "pin": {
+      "file": "README.md",
+      "line": "`Adaptive` runs on epoll (`CELERIS_ADAPTIVE_START=iouring` included)"
+    }
+  },
+  {
     "text": "`epoll` needs Linux 5.10 or later.",
     "pin": {
       "file": "README.md",
-      "line": "5.10+ for epoll and adaptive, which runs on epoll below 5.19"
+      "line": "| `Epoll` | Linux 5.10+ | Broad kernel support, proven stability |"
     }
   },
   {
