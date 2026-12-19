@@ -312,7 +312,7 @@
     "text": "With `WriteTimeout` at `-1` there is no bound at all.",
     "pin": {
       "file": "config.go",
-      "line": "described below. -1 sets no such\n\t// bound."
+      "line": "WriteTimeout -1 sets no stall bound at all."
     }
   },
   {
