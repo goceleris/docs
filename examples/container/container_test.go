@@ -4,11 +4,14 @@
 package container_test
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"net/http"
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -101,5 +104,73 @@ func TestCPULimit(t *testing.T) {
 	mode(t, "cpus")
 	if got := runtime.GOMAXPROCS(0); got != 2 {
 		t.Errorf("GOMAXPROCS = %d with 2 CPUs, on a machine with %d", got, runtime.NumCPU())
+	}
+}
+
+// locked is a log buffer that the server writes from its own goroutines.
+type locked struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *locked) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *locked) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+// startsOn serves one request on an Adaptive server with the high-concurrency
+// hint and returns the engine its start log line names.
+func startsOn(t *testing.T) string {
+	t.Helper()
+	log := &locked{}
+	s := celeris.New(celeris.Config{
+		Engine:       celeris.Adaptive,
+		Addr:         "127.0.0.1:0",
+		WorkloadHint: celeris.WorkloadHighConcurrency,
+		Logger:       slog.New(slog.NewTextHandler(log, nil)),
+	})
+	s.GET("/", func(c *celeris.Context) error { return c.String(200, "ok") })
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- s.StartWithContext(ctx) }()
+	defer func() { cancel(); <-done }()
+	for range 200 {
+		if s.Addr() != nil && strings.Contains(log.String(), "adaptive engine listening") {
+			for _, f := range strings.Fields(log.String()) {
+				if v, ok := strings.CutPrefix(f, "active="); ok {
+					return v
+				}
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("no start line in %q", log.String())
+	return ""
+}
+
+// "Adaptive uses io_uring ... only when RLIMIT_MEMLOCK covers its workers.
+// Otherwise it runs on epoll."
+func TestAdaptiveNeedsMemlock(t *testing.T) {
+	mode(t, "memlock")
+	if got := startsOn(t); got != "epoll" {
+		t.Errorf("a small locked-memory limit: Adaptive started on %s", got)
+	}
+}
+
+// "Adaptive uses io_uring on Linux 6.10 or later, or on 6.1 or later when the
+// kernel offers DEFER_TASKRUN, ..., and only when RLIMIT_MEMLOCK covers its
+// workers." With no limit the start engine is io_uring on a kernel that offers
+// them.
+func TestAdaptiveUsesIOUring(t *testing.T) {
+	mode(t, "unlimited")
+	if got := startsOn(t); got != "io_uring" {
+		t.Errorf("no locked-memory limit: Adaptive started on %s", got)
 	}
 }

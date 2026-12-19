@@ -33,7 +33,9 @@ An engine that needs Linux, selected anywhere else, is a configuration error and
 
 ## Choosing the start engine
 
-`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and the kernel allows it. [Configuration](/docs/configuration#workloadhint) has the field.
+`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency`. [Configuration](/docs/configuration#workloadhint) has the field.
+
+By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or later when the kernel offers `DEFER_TASKRUN`, `SINGLE_ISSUER`, multishot receive and provided buffers. In both cases `RLIMIT_MEMLOCK` must cover its workers. Otherwise it runs on epoll.
 
 ## Which engine runs
 

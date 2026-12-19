@@ -50,7 +50,7 @@ The number of event loops on the native engines. A value you set must be at leas
 
 Type `WorkloadHint`.
 
-Chooses the engine `Adaptive` starts on. `WorkloadHighConcurrency` starts it on io_uring when the kernel allows, and the zero value starts it on epoll.
+Chooses the engine `Adaptive` starts on. `WorkloadHighConcurrency` starts it on io_uring when the kernel allows, and the zero value starts it on epoll. [Engines](/docs/engines#choosing-the-start-engine) says what the kernel must allow.
 
 ### `EnableH2Upgrade`
 

@@ -77,11 +77,80 @@
   ]
  },
  {
-  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and the kernel allows it.",
+  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency`.",
   "pin": {
    "file": "config.go",
    "line": "the zero value starts on epoll; WorkloadHighConcurrency starts on io_uring"
   }
+ },
+ {
+  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency`.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "\tif cfg.Resources.WorkloadHint == resource.WorkloadHighConcurrency {\n\t\treturn engine.IOUring\n\t}\n\treturn engine.Epoll"
+  }
+ },
+ {
+  "text": "By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or later when the kernel offers `DEFER_TASKRUN`, `SINGLE_ISSUER`, multishot receive and provided buffers.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "bundlesEra := p.KernelMajor > 6 || (p.KernelMajor == 6 && p.KernelMinor >= 10)"
+  }
+ },
+ {
+  "text": "By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or later when the kernel offers `DEFER_TASKRUN`, `SINGLE_ISSUER`, multishot receive and provided buffers.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "fastTier := p.DeferTaskrun && p.SingleIssuer && p.MultishotRecv && p.ProvidedBuffers\n\tif !bundlesEra && !fastTier {\n\t\treturn false\n\t}"
+  }
+ },
+ {
+  "text": "By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or later when the kernel offers `DEFER_TASKRUN`, `SINGLE_ISSUER`, multishot receive and provided buffers.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "fast tier (DEFER_TASKRUN + SINGLE_ISSUER + MULTISHOT_RECV + PROVIDED_BUFFERS)."
+  }
+ },
+ {
+  "text": "By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or later when the kernel offers `DEFER_TASKRUN`, `SINGLE_ISSUER`, multishot receive and provided buffers.",
+  "pin": {
+   "file": "README.md",
+   "line": "By default Adaptive uses io_uring only on Linux 6.10+. It also uses it on Linux 6.1+ when the kernel supports DEFER_TASKRUN, SINGLE_ISSUER, multishot recv and provided buffers."
+  }
+ },
+ {
+  "text": "By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or later when the kernel offers `DEFER_TASKRUN`, `SINGLE_ISSUER`, multishot receive and provided buffers.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "case \"iouring\":\n\t\treturn engine.IOUring"
+  }
+ },
+ {
+  "text": "In both cases `RLIMIT_MEMLOCK` must cover its workers.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "if maxW := maxWorkersForMemlock(); maxW != -1 && maxW < wantWorkers {\n\t\treturn false\n\t}"
+  }
+ },
+ {
+  "text": "In both cases `RLIMIT_MEMLOCK` must cover its workers.",
+  "tests": [
+   "container.TestAdaptiveNeedsMemlock",
+   "container.TestAdaptiveUsesIOUring"
+  ]
+ },
+ {
+  "text": "Otherwise it runs on epoll.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "if !ioUringViable(p, cfg) {\n\t\treturn engine.Epoll\n\t}"
+  }
+ },
+ {
+  "text": "Otherwise it runs on epoll.",
+  "tests": [
+   "container.TestAdaptiveNeedsMemlock"
+  ]
  },
  {
   "text": "`EngineInfo` is nil until the server starts, and then names the engine in use:",

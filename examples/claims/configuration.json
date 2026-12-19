@@ -105,6 +105,13 @@
     }
   },
   {
+    "text": "[Engines](/docs/engines#choosing-the-start-engine) says what the kernel must allow.",
+    "pin": {
+      "file": "internal/adaptive/engine.go",
+      "line": "if !ioUringViable(p, cfg) {\n\t\treturn engine.Epoll\n\t}"
+    }
+  },
+  {
     "text": "A `*bool` that decides whether `Upgrade: h2c` on an HTTP/1.1 request is honoured.",
     "pin": {
       "file": "config.go",
