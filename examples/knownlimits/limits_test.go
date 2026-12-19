@@ -190,3 +190,82 @@ func TestHijackRefusedOnIOUring(t *testing.T) {
 		t.Fatal("the handler did not run")
 	}
 }
+
+// "A client that keeps the bound satisfied can hold a detached stream, and up to
+// 64 MiB queued for it, for as long as it does." The send buffer is small, so
+// what the stream writes stays queued in the engine. A client that reads 64 KiB
+// in each quarter of WriteTimeout is held, and one that reads nothing is cut.
+func TestSlowReaderHoldsADetachedStream(t *testing.T) {
+	const bound = time.Second
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		if e != celeris.Epoll && e != celeris.IOUring {
+			t.Skip("the limit is about the epoll and io_uring engines")
+		}
+		stream := func(t *testing.T) (net.Conn, chan error) {
+			ended := make(chan error, 1)
+			addr := harness.Start(t, celeris.Config{Engine: e, WriteTimeout: bound, SocketSendBuf: 64 << 10}, func(s *celeris.Server) {
+				s.GET("/s", func(c *celeris.Context) error {
+					sw := c.StreamWriter()
+					done := c.Detach()
+					go func() {
+						var err error
+						defer func() { done(); ended <- err }()
+						if err = sw.WriteHeader(200, nil); err != nil {
+							return
+						}
+						chunk := make([]byte, 32<<10)
+						for end := time.Now().Add(12 * time.Second); time.Now().Before(end); {
+							if _, err = sw.Write(chunk); err != nil {
+								return
+							}
+							time.Sleep(20 * time.Millisecond)
+						}
+					}()
+					return nil
+				}).Async()
+			})
+			conn, err := net.Dial("tcp", addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = conn.Close() })
+			_ = conn.(*net.TCPConn).SetReadBuffer(32 << 10)
+			_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+			if _, err := io.WriteString(conn, "GET /s HTTP/1.1\r\nHost: x\r\n\r\n"); err != nil {
+				t.Fatal(err)
+			}
+			return conn, ended
+		}
+		t.Run("reads slowly", func(t *testing.T) {
+			conn, ended := stream(t)
+			// The client's receive buffer is 32 KiB, and it takes 64 KiB in
+			// each quarter of WriteTimeout, so its acknowledgements move.
+			buf := make([]byte, 64<<10)
+			for end := time.Now().Add(4 * bound); time.Now().Before(end); {
+				if _, err := conn.Read(buf); err != nil {
+					t.Fatalf("the connection was cut: %v", err)
+				}
+				time.Sleep(bound / 4)
+			}
+			select {
+			case err := <-ended:
+				t.Fatalf("the stream ended after four times WriteTimeout: %v", err)
+			default:
+			}
+		})
+		t.Run("takes nothing", func(t *testing.T) {
+			conn, ended := stream(t)
+			if _, err := conn.Read(make([]byte, 1024)); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case err := <-ended:
+				if err == nil {
+					t.Error("the stream ended without an error")
+				}
+			case <-time.After(6 * bound):
+				t.Error("a client that took nothing was not cut")
+			}
+		})
+	})
+}

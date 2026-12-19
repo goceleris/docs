@@ -250,6 +250,75 @@
     }
   },
   {
+    "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
+    "tests": [
+      "knownlimits.TestSlowReaderHoldsADetachedStream"
+    ],
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+    }
+  },
+  {
+    "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
+    "pin": {
+      "file": "internal/engine/iouring/worker.go",
+      "line": "// completed with bytes (completeSend), or the peer's acknowledged byte count\n// (tcp_info bytes_acked) having moved since the last sample"
+    }
+  },
+  {
+    "text": "A client with a full receive buffer acknowledges nothing until enough of it is free.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+    }
+  },
+  {
+    "text": "So a client that reads in small pieces can be cut like one that has stopped.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+    }
+  },
+  {
+    "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
+    "tests": [
+      "knownlimits.TestSlowReaderHoldsADetachedStream"
+    ],
+    "pin": {
+      "file": "internal/engine/epoll/conn.go",
+      "line": "maxPendingBytesDetached = 64 << 20 // 64 MiB (WS/SSE)"
+    }
+  },
+  {
+    "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
+    "pin": {
+      "file": "internal/engine/iouring/conn.go",
+      "line": "maxSendQueueBytesDetached = 64 << 20 // 64 MiB (WS/SSE)"
+    }
+  },
+  {
+    "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1` there is no bound at all.",
+    "pin": {
+      "file": "config.go",
+      "line": "described below); -1 sets no such bound."
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1` there is no bound at all.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "// WriteTimeout 0 (no timeout, or -1) is no bound: unlike a closing conn, which"
+    }
+  },
+  {
     "text": "[`SocketSendBuf`](/docs/configuration#socketsendbuf) makes the buffer smaller.",
     "pin": {
       "file": "config.go",
