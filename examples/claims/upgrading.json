@@ -1004,6 +1004,31 @@
   }
  },
  {
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` now closes a slow subscriber, and the client is caught up from the store when it reconnects. To keep dropping events, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
+  }
+ },
+ {
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` now closes a slow subscriber, and the client is caught up from the store when it reconnects. To keep dropping events, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// a reconnect replays from after the hole. To keep Drop on a Broker with a\n\t// store, set a callback that returns [BrokerPolicyDrop]."
+  }
+ },
+ {
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` now closes a slow subscriber, and the client is caught up from the store when it reconnects. To keep dropping events, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When nil, [BrokerPolicyDrop] is used. The Drop"
+  }
+ },
+ {
   "text": "A `websocket` connection allows one open `NextWriter` at a time. Close it before you ask for the next.",
   "tests": [
    "websocket.TestNextWriterOneAtATime"

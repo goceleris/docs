@@ -149,6 +149,7 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - `Publish` does not wait for a slow client, but it can wait for your `OnSlowSubscriber` function.
 - What you send from `OnConnect` is held and written after the response headers.
 - A client's own `Send` is no longer recorded or replayed. The `Broker` records what it publishes.
+- A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` now closes a slow subscriber, and the client is caught up from the store when it reconnects. To keep dropping events, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.
 - A `websocket` connection allows one open `NextWriter` at a time. Close it before you ask for the next.
 - After the server drops a WebSocket client that is too far behind, the next write returns an error. It matches `websocket.ErrWriteClosed` with `errors.Is`.
 
