@@ -131,11 +131,15 @@ On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with
 ```go file=sse/events.go region=paced
 ```
 
-With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.
+With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.
+
+Over HTTP/2 a write from an `Async` route waits for the client's flow-control window. The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.
 
 A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs. The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one. `Publish` does not wait for a slow client. Do not call `Publish` or `PublishPrepared` from `OnSlowSubscriber`.
 
 A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down. Nothing waits on an event loop. On `Std` the write itself waits for the client, and the middleware does not pace.
 
-A client that stays connected and reads nothing is not noticed until the kernel's send buffer for its connection is full. `WriteTimeout` then ends the stream. For a stream with few events that can take hours, so return from `Handler` after a maximum age.
+A client that stays connected and reads nothing is not noticed until a buffer is full. Over HTTP/1.1 that is the kernel's send buffer for its connection. Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.
+
+`WriteTimeout` then ends the stream. For a stream with few events that can take hours, so return from `Handler` after a maximum age.
 

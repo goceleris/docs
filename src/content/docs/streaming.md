@@ -48,12 +48,14 @@ For events a browser reads with `EventSource`, use [server-sent events](/docs/ss
 
 ## A client slower than the stream
 
-On the Linux engines `Write` queues the bytes and returns, so a handler can produce faster than its client reads. A stream with more than 64 MiB unsent is cut. `Unsent` says how much is queued, and `WaitDrain` waits until the client has taken enough:
+On the Linux engines over HTTP/1.1 `Write` queues the bytes and returns, so a handler can produce faster than its client reads. A stream with more than 64 MiB unsent is cut. `Unsent` says how much is queued, and `WaitDrain` waits until the client has taken enough:
 
 ```go file=streaming/streaming.go region=drain
 ```
 
 With the wait, a client that reads slowly gets all 96 MiB, on every engine. On `Std` the write itself waits for the kernel, so `Unsent` is 0 and `WaitDrain` returns at once.
+
+Over HTTP/2 on an `Async` route, `Write` waits for the client's flow-control window instead. The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.
 
 Before `Detach` nothing is sent, so a stream that writes 64 MiB without `Detach` is refused there: `Write` returns `ErrStreamRefused` and the connection closes.
 

@@ -251,10 +251,94 @@
   }
  },
  {
-  "text": "A client that stays connected and reads nothing is not noticed until the kernel's send buffer for its connection is full. `WriteTimeout` then ends the stream.",
+  "text": "A client that stays connected and reads nothing is not noticed until a buffer is full.",
+  "pin": {
+   "file": "config.go",
+   "line": "takes is not queued, so a client that reads nothing is first noticed\n\t// when that buffer is full"
+  }
+ },
+ {
+  "text": "A client that stays connected and reads nothing is not noticed until a buffer is full.",
+  "pin": {
+   "file": "config.go",
+   "line": "what cuts it depends on what runs out first. If\n\t// the stream's flow-control window does, the HTTP/2 minimum rate below\n\t// resets the stream. If the TCP buffers fill first,"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 that is the kernel's send buffer for its connection.",
+  "pin": {
+   "file": "config.go",
+   "line": "takes is not queued, so a client that reads nothing is first noticed\n\t// when that buffer is full"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 that is the kernel's send buffer for its connection.",
   "pin": {
    "file": "middleware/sse/doc.go",
    "line": "//     clock starts once the buffer is full, not when the client stops"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 that is the kernel's send buffer for its connection.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+   "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.",
+  "pin": {
+   "file": "config.go",
+   "line": "what cuts it depends on what runs out first. If\n\t// the stream's flow-control window does, the HTTP/2 minimum rate below\n\t// resets the stream. If the TCP buffers fill first,"
+  }
+ },
+ {
+  "text": "Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "// [Client.Context] and runs [Config.OnDisconnect]. What ends it depends on\n// what runs out first. If the stream's flow-control window does, the HTTP/2"
+  }
+ },
+ {
+  "text": "Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     clock starts once the buffer is full, not when the client stops"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "config.go",
+   "line": "what cuts it depends on what runs out first. If\n\t// the stream's flow-control window does, the HTTP/2 minimum rate below\n\t// resets the stream. If the TCP buffers fill first,"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+   "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
+  }
+ },
+ {
+  "text": "For a stream with few events that can take hours, so return from `Handler` after a maximum age.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     for a stream that sends a few events a minute that can take hours."
   }
  },
  {
@@ -295,10 +379,17 @@
   }
  },
  {
-  "text": "Without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
+  "text": "Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
   "pin": {
    "file": "middleware/sse/doc.go",
    "line": "//     producer writes is cut at 64 MiB unsent. A Send made before the stream"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//   - epoll, io_uring and adaptive over HTTP/1.1: a write queues and returns,\n//     and the engine cuts a response when 64 MiB of it are unsent"
   }
  },
  {
@@ -425,6 +516,55 @@
   "pin": {
    "file": "middleware/sse/config.go",
    "line": "\t// Handler does not run). A HEAD response has no body: what was held is"
+  }
+ },
+ {
+  "text": "Over HTTP/2 a write from an `Async` route waits for the client's flow-control window.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//   - HTTP/2 (h2c) on epoll, io_uring and adaptive: an event written from the\n//     worker pool, the route marked Async, waits for the peer's flow-control\n//     window in the write itself, bounded by WriteTimeout"
+  }
+ },
+ {
+  "text": "Over HTTP/2 a write from an `Async` route waits for the client's flow-control window.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
+  }
+ },
+ {
+  "text": "Over HTTP/2 a write from an `Async` route waits for the client's flow-control window.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "the socket); WriteTimeout bounds its stream in its own right, as a\n\t// minimum rate, on the native engines"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "in each WriteTimeout window a stream\n\t// that holds bytes waiting for the window, buffered or still held by a handler\n\t// on the worker pool that is blocked in its write, must have had at least\n\t// 64 KiB of them (or all it held, if less) sent"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "test/server/h2_write_deadline_889_linux_test.go",
+   "line": "func TestH2WriteRateFloor889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
   }
  }
 ]

@@ -148,10 +148,17 @@
   }
  },
  {
-  "text": "On the Linux engines `Write` queues the bytes and returns, so a handler can produce faster than its client reads.",
+  "text": "On the Linux engines over HTTP/1.1 `Write` queues the bytes and returns, so a handler can produce faster than its client reads.",
   "pin": {
    "file": "context_response.go",
    "line": "// engines, where [StreamWriter.Write] queues and returns: write a chunk or a"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1 `Write` queues the bytes and returns, so a handler can produce faster than its client reads.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On HTTP/1.1 on epoll, io_uring and Adaptive the figure is what the 64 MiB\n// limit of [ErrStreamRefused] is measured against"
   }
  },
  {
@@ -159,6 +166,13 @@
   "pin": {
    "file": "context_response.go",
    "line": "// of [ErrStreamRefused] as before."
+  }
+ },
+ {
+  "text": "A stream with more than 64 MiB unsent is cut.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "A detached connection whose peer stopped reading is closed\n// once more than 64 MiB are unsent"
   }
  },
  {
@@ -239,5 +253,54 @@
   "tests": [
    "streaming.TestOverCapWithoutDetach"
   ]
+ },
+ {
+  "text": "Over HTTP/2 on an `Async` route, `Write` waits for the client's flow-control window instead.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
+  }
+ },
+ {
+  "text": "Over HTTP/2 on an `Async` route, `Write` waits for the client's flow-control window instead.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "//\tHTTP/2, route marked Async       bytes buffered for the       nil at once (Write\n//\t                                 peer's window, normally 0    already waited for the"
+  }
+ },
+ {
+  "text": "Over HTTP/2 on an `Async` route, `Write` waits for the client's flow-control window instead.",
+  "pin": {
+   "file": "test/server/h2_window_wait_bound_893_linux_test.go",
+   "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "the socket); WriteTimeout bounds its stream in its own right, as a\n\t// minimum rate, on the native engines"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "in each WriteTimeout window a stream\n\t// that holds bytes waiting for the window, buffered or still held by a handler\n\t// on the worker pool that is blocked in its write, must have had at least\n\t// 64 KiB of them (or all it held, if less) sent"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "test/server/h2_write_deadline_889_linux_test.go",
+   "line": "func TestH2WriteRateFloor889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "test/server/h2_window_wait_bound_893_linux_test.go",
+   "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
+  }
  }
 ]

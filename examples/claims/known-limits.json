@@ -196,13 +196,20 @@
     ]
   },
   {
-    "text": "A streamed response is cut once 64 MiB of it wait unsent.",
+    "text": "Over HTTP/1.1, a streamed response is cut once 64 MiB of it wait unsent.",
     "tests": [
       "streaming.TestOverCapWithoutDetach"
     ],
     "pin": {
       "file": "errors.go",
       "line": "// the engine's 64 MiB limit, so the response is cut and the connection is"
+    }
+  },
+  {
+    "text": "Over HTTP/1.1, a streamed response is cut once 64 MiB of it wait unsent.",
+    "pin": {
+      "file": "context_response.go",
+      "line": "A detached connection whose peer stopped reading is closed\n// once more than 64 MiB are unsent"
     }
   },
   {
@@ -236,10 +243,17 @@
     }
   },
   {
-    "text": "A client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
+    "text": "Over HTTP/1.1, a client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
     "pin": {
       "file": "config.go",
       "line": "// maximum of net.ipv4.tcp_wmem (4 MiB by default); [Config.SocketSendBuf]"
+    }
+  },
+  {
+    "text": "Over HTTP/1.1, a client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
+    "pin": {
+      "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+      "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
     }
   },
   {
@@ -533,6 +547,55 @@
     "pin": {
       "file": "middleware/websocket/doc.go",
       "line": "// WebSocket (middleware/websocket, including the Hub) is in beta: it is"
+    }
+  },
+  {
+    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+    "pin": {
+      "file": "config.go",
+      "line": "the socket); WriteTimeout bounds its stream in its own right, as a\n\t// minimum rate, on the native engines"
+    }
+  },
+  {
+    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+    "pin": {
+      "file": "config.go",
+      "line": "A PING or a\n\t// WINDOW_UPDATE of a byte is not progress."
+    }
+  },
+  {
+    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+    "pin": {
+      "file": "test/server/h2_write_deadline_889_linux_test.go",
+      "line": "func TestH2WriteRateFloor889(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+    "pin": {
+      "file": "test/server/h2_write_deadline_889_linux_test.go",
+      "line": "func TestH2WindowUpdateDribblerIsResetAtTheFirstJudgement889(t *testing.T) {"
+    }
+  },
+  {
+    "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
+    "pin": {
+      "file": "context_response.go",
+      "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
+    }
+  },
+  {
+    "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
+    "pin": {
+      "file": "context_response.go",
+      "line": "//\tHTTP/2, route marked Async       bytes buffered for the       nil at once (Write\n//\t                                 peer's window, normally 0    already waited for the"
+    }
+  },
+  {
+    "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
+    "pin": {
+      "file": "test/server/h2_window_wait_bound_893_linux_test.go",
+      "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
     }
   }
 ]
