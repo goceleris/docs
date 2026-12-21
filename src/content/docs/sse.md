@@ -133,9 +133,9 @@ On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with
 
 With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs. Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.
 
-Over HTTP/2 a write from an `Async` route waits for the client's flow-control window. The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.
-
 A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs. The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one. `Publish` does not wait for a slow client. Do not call `Publish` or `PublishPrepared` from `OnSlowSubscriber`.
+
+On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window. The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.
 
 A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down. Nothing waits on an event loop. On `Std` the write itself waits for the client, and the middleware does not pace.
 

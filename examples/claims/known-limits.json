@@ -364,6 +364,76 @@
     }
   },
   {
+    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+    "pin": {
+      "file": "config.go",
+      "line": "An HTTP/2 connection queues up to 64 MiB of\n// unsent response data, past which a write is refused."
+    }
+  },
+  {
+    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+    "pin": {
+      "file": "internal/engine/epoll/conn.go",
+      "line": "maxPendingBytesH2 is the limit for an HTTP/2 connection. Its DATA is\n\t// already bounded by the flow-control windows the peer grants"
+    }
+  },
+  {
+    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+    "pin": {
+      "file": "internal/engine/iouring/conn.go",
+      "line": "maxSendQueueBytesH2 is the limit for an HTTP/2 connection. Its DATA\n\t// is already bounded by the flow-control windows the peer grants"
+    }
+  },
+  {
+    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+    "pin": {
+      "file": "internal/engine/epoll/h2_write_pass_889_linux_test.go",
+      "line": "func TestH2WriteCapIs64MiB889(t *testing.T) {"
+    }
+  },
+  {
+    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+    "pin": {
+      "file": "internal/engine/iouring/h2_write_pass_889_linux_test.go",
+      "line": "func TestH2SendCapIs64MiB889(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+    "pin": {
+      "file": "config.go",
+      "line": "An HTTP/2 connection queues up to 64 MiB of\n// unsent response data, past which a write is refused."
+    }
+  },
+  {
+    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+    "pin": {
+      "file": "internal/engine/epoll/conn.go",
+      "line": "still bounds a peer that grants large windows\n\t// and stops reading."
+    }
+  },
+  {
+    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+    "pin": {
+      "file": "internal/engine/iouring/conn.go",
+      "line": "still bounds a peer that grants large windows\n\t// and stops reading."
+    }
+  },
+  {
+    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+    "pin": {
+      "file": "internal/engine/epoll/h2_write_pass_889_linux_test.go",
+      "line": "func TestH2WriteCapIs64MiB889(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+    "pin": {
+      "file": "internal/engine/iouring/h2_write_pass_889_linux_test.go",
+      "line": "func TestH2SendCapIs64MiB889(t *testing.T) {"
+    }
+  },
+  {
     "text": "A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy.",
     "pin": {
       "file": "config.go",

@@ -60,6 +60,7 @@ These apply to the Linux engines:
 
 - An SSE route must be `Async`, or the request gets a 500. A stream loop of your own holds the event loop until it returns, unless its route is `Async`. Tracked in [celeris#1505](https://github.com/goceleris/celeris/issues/1505).
 - A `StreamWriter` on a route that is not `Async` holds the whole response in memory, with no limit. Tracked in [celeris#1540](https://github.com/goceleris/celeris/issues/1540).
+- Data that the client's windows allow is queued on the connection, up to 64 MiB. A client that grants large windows and stops reading reaches that limit, and a write past it is refused.
 - Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.
 - A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy. A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.
 

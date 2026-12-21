@@ -255,24 +255,31 @@
   ]
  },
  {
-  "text": "Over HTTP/2 on an `Async` route, `Write` waits for the client's flow-control window instead.",
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
   "pin": {
    "file": "context_response.go",
    "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
   }
  },
  {
-  "text": "Over HTTP/2 on an `Async` route, `Write` waits for the client's flow-control window instead.",
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
   "pin": {
    "file": "context_response.go",
    "line": "//\tHTTP/2, route marked Async       bytes buffered for the       nil at once (Write\n//\t                                 peer's window, normally 0    already waited for the"
   }
  },
  {
-  "text": "Over HTTP/2 on an `Async` route, `Write` waits for the client's flow-control window instead.",
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
   "pin": {
    "file": "test/server/h2_window_wait_bound_893_linux_test.go",
    "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "internal/engine/epoll/conn.go",
+   "line": "waits for the window instead of queueing past it"
   }
  },
  {

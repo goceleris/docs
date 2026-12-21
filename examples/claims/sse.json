@@ -393,6 +393,13 @@
   }
  },
  {
+  "text": "Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
+  "pin": {
+   "file": "middleware/sse/sse_pace_linux_test.go",
+   "line": "func TestPaceQueuedOtherPolicies(t *testing.T) {"
+  }
+ },
+ {
   "text": "A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down.",
   "pin": {
    "file": "middleware/sse/doc.go",
@@ -519,21 +526,21 @@
   }
  },
  {
-  "text": "Over HTTP/2 a write from an `Async` route waits for the client's flow-control window.",
+  "text": "On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window.",
   "pin": {
    "file": "middleware/sse/doc.go",
    "line": "//   - HTTP/2 (h2c) on epoll, io_uring and adaptive: an event written from the\n//     worker pool, the route marked Async, waits for the peer's flow-control\n//     window in the write itself, bounded by WriteTimeout"
   }
  },
  {
-  "text": "Over HTTP/2 a write from an `Async` route waits for the client's flow-control window.",
+  "text": "On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window.",
   "pin": {
    "file": "context_response.go",
    "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
   }
  },
  {
-  "text": "Over HTTP/2 a write from an `Async` route waits for the client's flow-control window.",
+  "text": "On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window.",
   "pin": {
    "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
    "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
