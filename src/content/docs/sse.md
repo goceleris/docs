@@ -137,6 +137,8 @@ A `Broker` subscriber's queue waits the same way, so it fills for a slow client 
 
 On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window. The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.
 
+A close from `OnSlowClient`, `OnSlowSubscriber` or `Client.Close` ends an HTTP/2 stream on every engine, also with `WriteTimeout` at `-1`. A client that still reads gets the end of the stream instead of a reset. A client that grants no window for 2 seconds after the close is reset.
+
 A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down. Nothing waits on an event loop. On `Std` the write itself waits for the client, and the middleware does not pace.
 
 A client that stays connected and reads nothing is not noticed until a buffer is full. Over HTTP/1.1 that is the kernel's send buffer for its connection. Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.

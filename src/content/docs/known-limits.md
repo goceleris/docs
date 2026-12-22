@@ -54,6 +54,8 @@ These apply to the Linux engines:
 - `WriteTimeout` watches what the client's kernel acknowledges, not what the client reads. A client with a full receive buffer acknowledges nothing until enough of it is free. So a client that reads in small pieces can be cut like one that has stopped.
 - A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does. With `WriteTimeout` at `-1` there is no bound at all. Tracked in [celeris#1744](https://github.com/goceleris/celeris/issues/1744).
 
+On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves. A call to `Client.Close` waits that long too. Tracked in [celeris#1760](https://github.com/goceleris/celeris/issues/1760).
+
 ## HTTP/2
 
 These apply to the Linux engines:
@@ -63,6 +65,7 @@ These apply to the Linux engines:
 - Data that the client's windows allow is queued on the connection, up to 64 MiB. A client that grants large windows and stops reading reaches that limit, and a write past it is refused.
 - Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.
 - A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy. A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.
+- With `WriteTimeout` at `-1`, a write that waits for the client's window waits until the client grants it or the connection ends. Cancelling a context derived from the request does not end that wait. Closing an SSE client does. Tracked in [celeris#1760](https://github.com/goceleris/celeris/issues/1760).
 
 ## Timeouts and headers
 

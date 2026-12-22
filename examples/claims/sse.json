@@ -573,5 +573,54 @@
    "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
    "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
   }
+ },
+ {
+  "text": "A close from `OnSlowClient`, `OnSlowSubscriber` or `Client.Close` ends an HTTP/2 stream on every engine, also with `WriteTimeout` at `-1`.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient`, `OnSlowSubscriber` or `Client.Close` ends an HTTP/2 stream on every engine, also with `WriteTimeout` at `-1`.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "func (c *Client) abortWrite() bool {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient`, `OnSlowSubscriber` or `Client.Close` ends an HTTP/2 stream on every engine, also with `WriteTimeout` at `-1`.",
+  "pin": {
+   "file": "middleware/sse/sse_h2c_close_holdlimit_1759_linux_test.go",
+   "line": "func TestH2CHoldLimitCloseWithARetryLine1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that still reads gets the end of the stream instead of a reset.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CReadingClientGetsEverythingAfterClose1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants no window for 2 seconds after the close is reset.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CStallAfterCloseIsCutTwoSecondsAfterTheLastProgress1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants no window for 2 seconds after the close is reset.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants no window for 2 seconds after the close is reset.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/write_wait.go",
+   "line": "func init() { abortStallNs.Store(int64(2 * time.Second)) }"
+  }
  }
 ]

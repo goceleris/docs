@@ -667,5 +667,68 @@
       "file": "test/server/h2_window_wait_bound_893_linux_test.go",
       "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
     }
+  },
+  {
+    "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
+    "pin": {
+      "file": "middleware/sse/sse.go",
+      "line": "std over HTTP/1 is NOT covered (a Close\n\t// there still waits for a write parked in the socket)"
+    }
+  },
+  {
+    "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
+    "pin": {
+      "file": "middleware/sse/doc.go",
+      "line": "error and the stream ends (WriteTimeout -1 sets no such bound)."
+    }
+  },
+  {
+    "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
+    "pin": {
+      "file": "middleware/sse/doc.go",
+      "line": "[ClientPolicyClose] cannot end the stream sooner."
+    }
+  },
+  {
+    "text": "A call to `Client.Close` waits that long too.",
+    "pin": {
+      "file": "middleware/sse/sse.go",
+      "line": "std over HTTP/1 is NOT covered (a Close\n\t// there still waits for a write parked in the socket)"
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1`, a write that waits for the client's window waits until the client grants it or the connection ends.",
+    "pin": {
+      "file": "internal/protocol/h2/stream/write_wait.go",
+      "line": "With WriteTimeout off there is no bound and no record."
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1`, a write that waits for the client's window waits until the client grants it or the connection ends.",
+    "pin": {
+      "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+      "line": "rate over WriteTimeout) and, at WriteTimeout -1, for ever."
+    }
+  },
+  {
+    "text": "Cancelling a context derived from the request does not end that wait.",
+    "pin": {
+      "file": "middleware/sse/sse.go",
+      "line": "HTTP/2 the wait is in the engine, which the cancel does not reach: tell"
+    }
+  },
+  {
+    "text": "Cancelling a context derived from the request does not end that wait.",
+    "pin": {
+      "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+      "line": "listened to the stream's context only: ClientPolicyClose, BrokerPolicyClose and"
+    }
+  },
+  {
+    "text": "Closing an SSE client does.",
+    "pin": {
+      "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+      "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
+    }
   }
 ]
