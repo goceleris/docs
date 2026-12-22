@@ -622,5 +622,33 @@
    "file": "internal/protocol/h2/stream/write_wait.go",
    "line": "func init() { abortStallNs.Store(int64(2 * time.Second)) }"
   }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/queued_events_dropped_1759_linux_test.go",
+   "line": "func TestH2CQueuedEventsAreDroppedAfterClose1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CReadingClientGetsEverythingAfterClose1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "// The drain starts once the Client is open, so not open is closed.\n\t\tif c.state != clientOpen {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "\tc.leaveStart(clientClosed)\n\tc.cancel()\n\tif starting {"
+  }
  }
 ]

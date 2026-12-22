@@ -686,7 +686,7 @@
     "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
     "pin": {
       "file": "middleware/sse/doc.go",
-      "line": "[ClientPolicyClose] cannot end the stream sooner."
+      "line": "returning or [ClientPolicyClose] cannot end the stream sooner"
     }
   },
   {
