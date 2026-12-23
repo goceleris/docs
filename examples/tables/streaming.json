@@ -13,7 +13,7 @@
    },
    {
     "name": "Write",
-    "text": "Appends to the body. It fails once the client has gone."
+    "text": "Appends to the body. Before `Close`, it fails once the client has gone."
    },
    {
     "name": "Flush",

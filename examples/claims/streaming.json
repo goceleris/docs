@@ -325,24 +325,51 @@
   }
  },
  {
-  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, and `WriteHeader` returns `ErrStreamEnded`.",
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
   "pin": {
    "file": "internal/swclose1766test/cells_test.go",
    "line": "func TestStreamWriterAfterClose1766(t *testing.T) {"
   }
  },
  {
-  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, and `WriteHeader` returns `ErrStreamEnded`.",
+  "text": "`WriteHeader` returns `ErrStreamEnded`.",
+  "pin": {
+   "file": "internal/swclose1766test/cells_test.go",
+   "line": "func TestStreamWriterAfterClose1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
   "pin": {
    "file": "context_response.go",
    "line": "// that a handler which sends nothing gets. While the request lasts, Write, Flush\n// and Close then send nothing and return a nil error, and"
   }
  },
  {
-  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, and `WriteHeader` returns `ErrStreamEnded`.",
+  "text": "`WriteHeader` returns `ErrStreamEnded`.",
   "pin": {
    "file": "context_response.go",
    "line": "// sends nothing and returns [ErrStreamEnded]. A StreamWriter taken on the same"
   }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
+  "pin": {
+   "file": "stream_writer_close_1766_test.go",
+   "line": "func TestStreamWriterClosedReturns1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After a Close that returned nil: sent nowhere, counted, as the\n\t\t// native HTTP/1 writer always did"
+  }
+ },
+ {
+  "text": "| `Write` | Appends to the body. Before `Close`, it fails once the client has gone. |",
+  "tests": [
+   "streaming.TestStreamSeesDisconnect"
+  ]
  }
 ]
