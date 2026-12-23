@@ -338,6 +338,43 @@
   }
  },
  {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestSwitchBackThresholdsAsShipped98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestNewTurnsTheSwitchBackOn98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "\te.ctrl.loadDownRevert = true"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "adaptive/controller.go",
+   "line": "// Load-driven down-revert is disabled in production: pinned conns"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "adaptive/controller.go",
+   "line": "// It is OFF in production: because pinned conns never migrate, reverting on"
+  }
+ },
+ {
   "text": "`io_uring` needs Linux 5.19 by version number, also on a vendor kernel that carries the newer features.",
   "pin": {
    "file": "internal/engine/iouring/engine.go",

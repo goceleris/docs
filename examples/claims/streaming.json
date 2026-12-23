@@ -309,5 +309,40 @@
    "file": "test/server/h2_window_wait_bound_893_linux_test.go",
    "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
   }
+ },
+ {
+  "text": "After a `Close` that returned nil, nothing more is sent.",
+  "pin": {
+   "file": "internal/swclose1766test/cells_test.go",
+   "line": "func TestStreamWriterAfterClose1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After a `Close` that returned nil, nothing more is sent.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After a Close that returned nil the response is over, on every engine and\n// protocol."
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, and `WriteHeader` returns `ErrStreamEnded`.",
+  "pin": {
+   "file": "internal/swclose1766test/cells_test.go",
+   "line": "func TestStreamWriterAfterClose1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, and `WriteHeader` returns `ErrStreamEnded`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// that a handler which sends nothing gets. While the request lasts, Write, Flush\n// and Close then send nothing and return a nil error, and"
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, and `WriteHeader` returns `ErrStreamEnded`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// sends nothing and returns [ErrStreamEnded]. A StreamWriter taken on the same"
+  }
  }
 ]

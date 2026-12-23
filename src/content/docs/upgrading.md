@@ -72,6 +72,7 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - `Shutdown` waits for the requests in flight on every engine, until its context ends, and then runs the `OnShutdown` hooks.
 - `StartWithContext` and `Shutdown` return when the deadline passes on every engine, with a handler still running or not. The handler is not stopped.
 - `PauseAccept` works on `Adaptive`. Only `Std` returns `ErrAcceptControlNotSupported`.
+- `Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.
 - `io_uring` needs Linux 5.19 by version number, also on a vendor kernel that carries the newer features.
 - `SetHeader` leaves one value for its name. Use `AddHeader` for several.
 - `Hijack` after `Detach` returns `ErrHijackAfterDetach`. Hijack first.

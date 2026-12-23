@@ -40,6 +40,8 @@ On `Std` and over HTTP/2 the stream ends with the handler, and a write after tha
 
 On the Linux engines over HTTP/1.1, each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing. Before `Detach`, `Flush` returns only an error that an earlier write or `Close` returned. After `Detach` it also reports a client that has gone. Elsewhere `Flush` pushes what you wrote to the client.
 
+After a `Close` that returned nil, nothing more is sent. While the request lasts, a later `Write` drops its bytes and returns no error, and `WriteHeader` returns `ErrStreamEnded`.
+
 On the Linux engines over HTTP/1.1, `Write` and `Close` return an error that matches `net.ErrClosed` once the client has gone.
 
 An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is. After that the response belongs to the stream.

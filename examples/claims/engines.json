@@ -33,7 +33,7 @@
   }
  },
  {
-  "text": "| `Adaptive` | Linux | Starts on one native engine and switches to the other when its measurements favour it. |",
+  "text": "| `Adaptive` | Linux | Starts on one native engine and can switch to the other while it runs. |",
   "pin": {
    "file": "internal/adaptive/doc.go",
    "line": "// Package adaptive implements a dual-engine controller that dynamically switches"
@@ -77,14 +77,14 @@
   ]
  },
  {
-  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency`.",
+  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and `Protocol` is not `H2C`.",
   "pin": {
    "file": "config.go",
    "line": "the zero value starts on epoll; WorkloadHighConcurrency starts on io_uring"
   }
  },
  {
-  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency`.",
+  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and `Protocol` is not `H2C`.",
   "pin": {
    "file": "internal/adaptive/engine.go",
    "line": "\tif cfg.Resources.WorkloadHint == resource.WorkloadHighConcurrency {\n\t\treturn engine.IOUring\n\t}\n\treturn engine.Epoll"
@@ -175,6 +175,216 @@
   "pin": {
    "file": "config.go",
    "line": "Only the std engine applies it"
+  }
+ },
+ {
+  "text": "Where io_uring can run, a server that starts on epoll switches to it when many connections are open on each event loop.",
+  "pin": {
+   "file": "internal/adaptive/controller_test.go",
+   "line": "func TestUpSwitchRequiresSustain(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Where io_uring can run, a server that starts on epoll switches to it when many connections are open on each event loop.",
+  "pin": {
+   "file": "internal/adaptive/controller_test.go",
+   "line": "func TestFastPathSnapsImmediately(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Where io_uring can run, a server that starts on epoll switches to it when many connections are open on each event loop.",
+  "pin": {
+   "file": "internal/adaptive/controller.go",
+   "line": "// evaluateUp runs while epoll is active and considers a switch UP to io_uring."
+  }
+ },
+ {
+  "text": "It goes back to epoll when their number falls.",
+  "pin": {
+   "file": "internal/adaptive/controller_test.go",
+   "line": "func TestRevertRequiresSustain(t *testing.T) {"
+  }
+ },
+ {
+  "text": "It goes back to epoll when their number falls.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestSwitchBackThresholdsAsShipped98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "It goes back to epoll when their number falls.",
+  "pin": {
+   "file": "internal/adaptive/controller.go",
+   "line": "func (c *controller) evaluateDown(snap TelemetrySnapshot, cpw float64) bool {"
+  }
+ },
+ {
+  "text": "Traffic with large bodies does not cause the switch to io_uring.",
+  "pin": {
+   "file": "internal/adaptive/controller_test.go",
+   "line": "func TestLargePayloadSuppression(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Traffic with large bodies does not cause the switch to io_uring.",
+  "pin": {
+   "file": "internal/adaptive/controller.go",
+   "line": "largePayload := snap.BytesPerReq >= c.largePayloadBytes"
+  }
+ },
+ {
+  "text": "When io_uring fails at a high rate, `Adaptive` goes back to epoll at any load.",
+  "pin": {
+   "file": "internal/adaptive/controller_test.go",
+   "line": "func TestErrorRevertImmediate(t *testing.T) {"
+  }
+ },
+ {
+  "text": "When io_uring fails at a high rate, `Adaptive` goes back to epoll at any load.",
+  "pin": {
+   "file": "internal/adaptive/controller_test.go",
+   "line": "func TestConnSwitchDisabledGate(t *testing.T) {"
+  }
+ },
+ {
+  "text": "When io_uring fails at a high rate, `Adaptive` goes back to epoll at any load.",
+  "pin": {
+   "file": "internal/adaptive/controller.go",
+   "line": "// Safety error-revert is ALWAYS active, independent of connSwitchEnabled"
+  }
+ },
+ {
+  "text": "At least 30 seconds pass between two switches.",
+  "pin": {
+   "file": "internal/adaptive/controller_test.go",
+   "line": "func TestCooldownGatesRevert(t *testing.T) {"
+  }
+ },
+ {
+  "text": "At least 30 seconds pass between two switches.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestSwitchBackThresholdsAsShipped98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "At least 30 seconds pass between two switches.",
+  "pin": {
+   "file": "internal/adaptive/oscillation_lock_up_98_linux_test.go",
+   "line": "func TestLockOnIOUringErrorsRevertGoesThrough98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After three switches within five minutes, a falling load does not move the server back to epoll for at least five minutes.",
+  "pin": {
+   "file": "internal/adaptive/oscillation_lock_up_98_linux_test.go",
+   "line": "func TestLockOnIOUringLowLoadNoDownUntilExpiry98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After three switches within five minutes, a falling load does not move the server back to epoll for at least five minutes.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestSwitchBackThresholdsAsShipped98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After three switches within five minutes, a falling load does not move the server back to epoll for at least five minutes.",
+  "pin": {
+   "file": "internal/adaptive/controller.go",
+   "line": "// Oscillation detection: 3+ switches in 5 minutes → lock for 5 minutes."
+  }
+ },
+ {
+  "text": "A switch moves idle HTTP/1.1 keep-alive connections to the other engine.",
+  "pin": {
+   "file": "internal/adaptive/idle_follow_switch_test.go",
+   "line": "func TestIdleConnsFollowSwitchPromoteSync(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A switch moves idle HTTP/1.1 keep-alive connections to the other engine.",
+  "pin": {
+   "file": "internal/adaptive/idle_follow_switch_test.go",
+   "line": "func TestIdleConnsFollowSwitchRevertSync(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A server that sets `Protocol` to `H2C` does not switch for load.",
+  "pin": {
+   "file": "internal/adaptive/ramp_transplant_test.go",
+   "line": "func TestRampH2CPriorKnowledge(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A server that sets `Protocol` to `H2C` does not switch for load.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "cfg.Protocol != engine.H2C"
+  }
+ },
+ {
+  "text": "HTTP/2, WebSocket and SSE connections stay where they are and are served until they close.",
+  "pin": {
+   "file": "internal/adaptive/switchback_cycle_98_linux_test.go",
+   "line": "func TestSwitchBackServesH2C98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "HTTP/2, WebSocket and SSE connections stay where they are and are served until they close.",
+  "pin": {
+   "file": "internal/adaptive/switchback_cycle_98_linux_test.go",
+   "line": "func TestSwitchBackServesWebSocket98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "HTTP/2, WebSocket and SSE connections stay where they are and are served until they close.",
+  "pin": {
+   "file": "internal/adaptive/switchback_cycle_98_linux_test.go",
+   "line": "func TestSwitchBackServesSSE98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "HTTP/2, WebSocket and SSE connections stay where they are and are served until they close.",
+  "pin": {
+   "file": "internal/adaptive/ramp_transplant_test.go",
+   "line": "func TestRampAutoMixedH1H2(t *testing.T) {"
+  }
+ },
+ {
+  "text": "While a database connection [runs on the server's event loops](/docs/postgres#from-a-handler), `Adaptive` does not switch.",
+  "pin": {
+   "file": "internal/adaptive/switchback_cycle_98_linux_test.go",
+   "line": "func TestDriverFDFreezesBothDirections98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and `Protocol` is not `H2C`.",
+  "pin": {
+   "file": "internal/adaptive/start_test.go",
+   "line": "func TestChooseStartEngine_GateOrder(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and `Protocol` is not `H2C`.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "\tif cfg.Protocol == engine.H2C {\n\t\treturn engine.Epoll\n\t}\n\tif cfg.Resources.WorkloadHint == resource.WorkloadHighConcurrency {\n\t\treturn engine.IOUring\n\t}\n\treturn engine.Epoll"
+  }
+ },
+ {
+  "text": "Where io_uring can run, a server that starts on epoll switches to it when many connections are open on each event loop.",
+  "pin": {
+   "file": "internal/adaptive/start_test.go",
+   "line": "func TestIOUringViable(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Where io_uring can run, a server that starts on epoll switches to it when many connections are open on each event loop.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "ioUringViable(profile, cfg) &&"
   }
  }
 ]

@@ -17,7 +17,7 @@ An engine that needs Linux, selected anywhere else, is a configuration error and
 | `Std` | Every platform | Serves from `net/http`, so a blocking handler holds up only its own request. |
 | `Epoll` | Linux | Event loops on epoll. |
 | `IOUring` | Linux 5.19 or later | Event loops on io_uring. |
-| `Adaptive` | Linux | Starts on one native engine and switches to the other when its measurements favour it. |
+| `Adaptive` | Linux | Starts on one native engine and can switch to the other while it runs. |
 
 ## Protocols
 
@@ -33,9 +33,19 @@ An engine that needs Linux, selected anywhere else, is a configuration error and
 
 ## Choosing the start engine
 
-`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency`. [Configuration](/docs/configuration#workloadhint) has the field.
+`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and `Protocol` is not `H2C`. [Configuration](/docs/configuration#workloadhint) has the field.
 
 By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or later when the kernel offers `DEFER_TASKRUN`, `SINGLE_ISSUER`, multishot receive and provided buffers. In both cases `RLIMIT_MEMLOCK` must cover its workers. Otherwise it runs on epoll.
+
+## When Adaptive switches
+
+Where io_uring can run, a server that starts on epoll switches to it when many connections are open on each event loop. It goes back to epoll when their number falls. Traffic with large bodies does not cause the switch to io_uring.
+
+A server that sets `Protocol` to `H2C` does not switch for load. When io_uring fails at a high rate, `Adaptive` goes back to epoll at any load.
+
+At least 30 seconds pass between two switches. After three switches within five minutes, a falling load does not move the server back to epoll for at least five minutes.
+
+A switch moves idle HTTP/1.1 keep-alive connections to the other engine. HTTP/2, WebSocket and SSE connections stay where they are and are served until they close. While a database connection [runs on the server's event loops](/docs/postgres#from-a-handler), `Adaptive` does not switch.
 
 ## Which engine runs
 
