@@ -20,6 +20,8 @@ When that deadline passes, `StartWithContext` returns even if a request is still
 
 On the `epoll`, `io_uring` and `adaptive` engines, a response still being sent when the `ShutdownTimeout` ends is cut off: the client receives a short body. On the `Std` engine, `Start` returns at the `ShutdownTimeout` and a response still being sent finishes in the background.
 
+The Linux engines let an HTTP/2 client finish reading a response that is already sent. A client that has stopped reading can hold the shutdown until `WriteTimeout` has passed or the deadline, whichever comes first. With `WriteTimeout` at `-1` it is 5 seconds.
+
 On the Linux engines the server first answers the connections already waiting on its listener, with `Connection: close`, and takes none past `MaxConns`. While the server drains, a new connection is not answered, so a probe fails. [Deployment](/docs/deployment#stopping) shows how to fail readiness first, so that a load balancer stops sending before the drain begins.
 
 A running server can also be stopped from any goroutine:

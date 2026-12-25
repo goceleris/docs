@@ -80,7 +80,14 @@
   "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and `Protocol` is not `H2C`.",
   "pin": {
    "file": "config.go",
-   "line": "the zero value starts on epoll; WorkloadHighConcurrency starts on io_uring"
+   "line": "RLIMIT_MEMLOCK allow it and Protocol is not H2C."
+  }
+ },
+ {
+  "text": "`Adaptive` starts on epoll, or on io_uring when you set `WorkloadHint` to `WorkloadHighConcurrency` and `Protocol` is not `H2C`.",
+  "pin": {
+   "file": "config.go",
+   "line": "WorkloadUnspecified (the default) starts on epoll."
   }
  },
  {
@@ -311,17 +318,31 @@
   }
  },
  {
-  "text": "A server that sets `Protocol` to `H2C` does not switch for load.",
+  "text": "A server that starts on io_uring, or that sets `Protocol` to `H2C`, does not switch for load.",
   "pin": {
    "file": "internal/adaptive/ramp_transplant_test.go",
    "line": "func TestRampH2CPriorKnowledge(t *testing.T) {"
   }
  },
  {
-  "text": "A server that sets `Protocol` to `H2C` does not switch for load.",
+  "text": "A server that starts on io_uring, or that sets `Protocol` to `H2C`, does not switch for load.",
   "pin": {
    "file": "internal/adaptive/engine.go",
    "line": "cfg.Protocol != engine.H2C"
+  }
+ },
+ {
+  "text": "A server that starts on io_uring, or that sets `Protocol` to `H2C`, does not switch for load.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestNewTurnsTheSwitchBackOn98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A server that starts on io_uring, or that sets `Protocol` to `H2C`, does not switch for load.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "(tc.proto == engine.H2C || e.startType == engine.IOUring) && e.ctrl.connSwitchEnabled"
   }
  },
  {

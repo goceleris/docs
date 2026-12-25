@@ -528,6 +528,106 @@
   }
  },
  {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "tests": [
+   "streaming.TestDetachFailureAnswerWaitsForTheFunction",
+   "streaming.TestDetachWithoutTheFunctionLeavesTheClientWaiting"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "c.answerFailureOnDone(snap.fail)"
+  }
+ },
+ {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureNativeH1NothingWritten(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "func (a *routerAdapter) handleError(c *Context, s *stream.Stream, err error) {\n\tif err == nil || c.written {"
+  }
+ },
+ {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "\t\t\t<-c.detachDone\n\t\t\tif a.server.collector != nil {"
+  }
+ },
+ {
+  "text": "`WriteHeader` on a `StreamWriter` also sends, with a final status, the response headers set on the context. v1.5.11 dropped them.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteHeader` on a `StreamWriter` also sends, with a final status, the response headers set on the context. v1.5.11 dropped them.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeInterim1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteHeader` on a `StreamWriter` also sends, with a final status, the response headers set on the context. v1.5.11 dropped them.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context_response.go",
+   "line": "func (sw *StreamWriter) WriteHeader(status int, headers [][2]string) error {\n\treturn sw.streamer.WriteHeader(sw.stream, status, headers)"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server closes the connection after the response of a detached request. v1.5.11 left it open.",
+  "pin": {
+   "file": "detach_close_1768_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server closes the connection after the response of a detached request. v1.5.11 left it open.",
+  "pin": {
+   "file": "detach_close_1768_linux_test.go",
+   "line": "func TestDetachedStdKeepsTheConnection1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server closes the connection after the response of a detached request. v1.5.11 left it open.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "\t\t\t\ta.server.collector.RecordRequestSharded(uint32(c.workerID), elapsed, status)\n\t\t\t}\n\t\t\treleaseContext(c)"
+  }
+ },
+ {
+  "text": "On `Std`, a handler that fails after its stream began cuts the response. v1.5.11 ended it as if it were whole.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestCutResponseIsNotWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On `Std`, a handler that fails after its stream began cuts the response. v1.5.11 ended it as if it were whole.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestWholeResponseStaysWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On `Std`, a handler that fails after its stream began cuts the response. v1.5.11 ended it as if it were whole.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "func (a *routerAdapter) handleError(c *Context, s *stream.Stream, err error) {\n\tif err == nil || c.written {\n\t\treturn"
+  }
+ },
+ {
   "text": "A handler run through `Adapt` sees the peer in `RemoteAddr`, which was empty, and a `Body` that is never nil.",
   "tests": [
    "interop.TestAdapt"
@@ -562,35 +662,35 @@
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
   "pin": {
    "file": "config.go",
    "line": "native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer"
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
   "pin": {
    "file": "config.go",
    "line": "RLIMIT_MEMLOCK. The loops started are Metrics.Workers of"
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
   "pin": {
    "file": "config.go",
    "line": "cap. A Workers you set is honoured as asked (on a big.LITTLE host a"
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
   "pin": {
    "file": "driver/postgres/pool.go",
    "line": "// WithMaxOpen sets the total connection cap. Default: NumWorkers * 4."
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
   "before": {
    "version": "v1.5.11",
    "file": "config.go",
@@ -598,7 +698,7 @@
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
   "before": {
    "version": "v1.5.11",
    "file": "resource/preset.go",
@@ -606,11 +706,25 @@
   }
  },
  {
-  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.",
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
   "before": {
    "version": "v1.5.11",
    "file": "driver/postgres/pool.go",
    "line": "// WithMaxOpen sets the total connection cap. Default: NumWorkers * 4."
+  }
+ },
+ {
+  "text": "The extra loops share the fast cores.",
+  "pin": {
+   "file": "internal/platform/cpuplan_1036_linux_test.go",
+   "line": "func TestPlanHeterogeneousWorkerCountRegimes1036(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The extra loops share the fast cores.",
+  "pin": {
+   "file": "config.go",
+   "line": "the extra loops wrap"
   }
  },
  {

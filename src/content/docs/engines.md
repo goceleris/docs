@@ -41,7 +41,7 @@ By default `Adaptive` uses io_uring only on Linux 6.10 or later, or on 6.1 or la
 
 Where io_uring can run, a server that starts on epoll switches to it when many connections are open on each event loop. It goes back to epoll when their number falls. Traffic with large bodies does not cause the switch to io_uring.
 
-A server that sets `Protocol` to `H2C` does not switch for load. When io_uring fails at a high rate, `Adaptive` goes back to epoll at any load.
+A server that starts on io_uring, or that sets `Protocol` to `H2C`, does not switch for load. When io_uring fails at a high rate, `Adaptive` goes back to epoll at any load.
 
 At least 30 seconds pass between two switches. After three switches within five minutes, a falling load does not move the server back to epoll for at least five minutes.
 

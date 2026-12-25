@@ -31,6 +31,16 @@ A handler that runs on its loop runs on that CPU, and a program it starts inheri
 
 On arm64 hosts with two kinds of core, the loops stay off the little ones. A `Workers` above the number of big cores puts more than one loop on some of them.
 
+With many connections, leaving the little cores out costs some throughput on plain requests. Each request also takes 21 to 36 % less CPU. This is the rate against v1.5.11, which used all 12 CPUs of the same host:
+
+| Connections | `Adaptive` | `IOUring` | `Epoll` |
+|---|---|---|---|
+| 256 | 1.10 | 1.07 | 0.95 |
+| 512 | 1.01 | 1.02 | 0.92 |
+| 1,024 | 0.94 | 0.94 | 0.90 |
+
+[The measurement](https://github.com/goceleris/probatorium/blob/main/docs/results/plain-get-arm64-main-vs-v1.5.11.md) has every run.
+
 With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly. That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.
 
 With `Workers` unset, the engine may also leave a loop off a CPU that handles the network card's interrupts, and it logs which CPUs it chose. If an interrupt is handled on a little CPU, or on a big CPU while no busy vector has a loop beside it, the engine logs a warning. Moving the interrupt is a host setting:

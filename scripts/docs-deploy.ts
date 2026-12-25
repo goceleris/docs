@@ -36,12 +36,35 @@ export function checkDeploy(root: string): { problems: string[]; passed: string[
 		cpSync(join(examples, "deployment/Dockerfile"), join(context, "Dockerfile"));
 		cpSync(join(examples, "deployment/cmd/server"), join(context, "cmd/server"), { recursive: true }); // where a service keeps its main
 
-		const build = sh("docker", ["build", "--progress=plain", "-t", image, context]);
-		if (build.code !== 0) return { problems: [`docker build failed:\n${build.out.slice(-1500)}`], passed };
-
 		// The server, with its published ports, and nginx in its network namespace.
-		const run = sh("docker", ["run", "-d", "--name", server, "-e", "NOTICE=1s", "-e", "TRUSTED_PROXIES=127.0.0.0/8", "-p", "127.0.0.1::8080", "-p", "127.0.0.1::80", image]);
-		if (run.code !== 0) return { problems: [`docker run failed:\n${run.out.slice(-800)}`], passed };
+		const flags = ["-e", "NOTICE=1s", "-e", "TRUSTED_PROXIES=127.0.0.0/8", "-p", "127.0.0.1::8080", "-p", "127.0.0.1::80"];
+		if (process.env.DOCS_DEPLOY_FAST === "1") {
+			// A run between two full ones: the binary comes from the Go toolchain on this host and is copied
+			// into the final image of the Dockerfile, so that the daemon builds nothing and keeps no cache.
+			// The Dockerfile itself is run as written when DOCS_DEPLOY_FAST is not set.
+			const arch = sh("docker", ["info", "--format", "{{.Architecture}}"]).stdout;
+			const goarch = /^(aarch64|arm64)$/.test(arch) ? "arm64" : "amd64";
+			const version = /^go (\S+)$/m.exec(gomod)![1];
+			const built = spawnSync("go", ["build", "-o", "server", "./cmd/server"], {
+				cwd: context,
+				encoding: "utf8",
+				env: { ...process.env, GOOS: "linux", GOARCH: goarch, CGO_ENABLED: "0", GOTOOLCHAIN: `go${version}`, GOFLAGS: "-mod=mod", GOPROXY: "off" },
+			});
+			if (built.status !== 0) return { problems: [`go build for the image failed:\n${(built.stderr ?? "").slice(-1500)}`], passed };
+			const final = /^FROM (gcr\.io\/distroless\S+)$/m.exec(readFileSync(join(context, "Dockerfile"), "utf8"))?.[1];
+			if (!final) return { problems: ["the Dockerfile has no distroless final stage"], passed };
+			const created = sh("docker", ["create", "--name", server, ...flags, "--entrypoint", "/server", final]);
+			if (created.code !== 0) return { problems: [`docker create failed:\n${created.out.slice(-800)}`], passed };
+			const copied = sh("docker", ["cp", join(context, "server"), `${server}:/server`]);
+			if (copied.code !== 0) return { problems: [`docker cp failed:\n${copied.out.slice(-800)}`], passed };
+			const started = sh("docker", ["start", server]);
+			if (started.code !== 0) return { problems: [`docker start failed:\n${started.out.slice(-800)}`], passed };
+		} else {
+			const build = sh("docker", ["build", "--progress=plain", "-t", image, context]);
+			if (build.code !== 0) return { problems: [`docker build failed:\n${build.out.slice(-1500)}`], passed };
+			const run = sh("docker", ["run", "-d", "--name", server, ...flags, image]);
+			if (run.code !== 0) return { problems: [`docker run failed:\n${run.out.slice(-800)}`], passed };
+		}
 		const hostPort = (inner: string) => /:(\d+)$/m.exec(sh("docker", ["port", server, `${inner}/tcp`]).stdout)?.[1] ?? "0";
 		const appPort = hostPort("8080");
 		const curl = (args: string[]) => sh("curl", ["-s", "--max-time", "5", ...args]);

@@ -101,14 +101,14 @@
     "text": "Chooses the engine `Adaptive` starts on.",
     "pin": {
       "file": "config.go",
-      "line": "It only affects the Adaptive engine's start-engine choice"
+      "line": "only chooses the engine Adaptive starts on: see [WorkloadHint]."
     }
   },
   {
     "text": "`WorkloadHighConcurrency` starts it on io_uring when the kernel allows and `Protocol` is not `H2C`.",
     "pin": {
       "file": "config.go",
-      "line": "the zero value starts on epoll; WorkloadHighConcurrency starts on io_uring"
+      "line": "RLIMIT_MEMLOCK allow it and Protocol is not H2C."
     }
   },
   {
@@ -674,7 +674,7 @@
     "text": "On the Linux engines only the process that joins needs it, and on `Std` every process on the address.",
     "pin": {
       "file": "config.go",
-      "line": "\t// (celeris#1591; see [Server.Shutdown]). On the native engines only the"
+      "line": "\t// instead. On the native engines only the process that joins needs the"
     }
   },
   {

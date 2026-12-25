@@ -44,11 +44,20 @@ func EachEngine(t *testing.T, f func(t *testing.T, engine celeris.EngineType)) {
 // A server that does not start fails the test: a skipped engine proves nothing.
 func Start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) string {
 	t.Helper()
+	addr, _ := StartStoppable(t, cfg, register)
+	return addr
+}
+
+// StartStoppable is Start with the shutdown in the caller's hands. The function
+// it returns begins the shutdown and waits for the server to stop. It is safe to
+// call more than once, and the test's cleanup calls it too.
+func StartStoppable(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) (string, func()) {
+	t.Helper()
 	cfg.Addr = "127.0.0.1:0"
 	for attempt := 1; ; attempt++ {
-		addr, err := start(t, cfg, register)
+		addr, stop, err := start(t, cfg, register)
 		if err == nil {
-			return addr
+			return addr, stop
 		}
 		// An io_uring ring is memory the kernel may not have for a moment on
 		// a loaded machine. That one failure is retried; any other is not.
@@ -60,7 +69,7 @@ func Start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) str
 	}
 }
 
-func start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) (string, error) {
+func start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) (string, func(), error) {
 	t.Helper()
 	s := celeris.New(cfg)
 	register(s)
@@ -73,29 +82,30 @@ func start(t *testing.T, cfg celeris.Config, register func(*celeris.Server)) (st
 			failed <- err
 		}
 	}()
-	t.Cleanup(func() {
+	stop := func() {
 		cancel()
 		select {
 		case <-done:
 		case <-time.After(10 * time.Second):
 			t.Error("server did not stop")
 		}
-	})
+	}
+	t.Cleanup(stop)
 	for range 500 {
 		select {
 		case err := <-failed:
-			return "", err
+			return "", stop, err
 		default:
 		}
 		if a := s.Addr(); a != nil {
 			if c, err := net.DialTimeout("tcp", a.String(), time.Second); err == nil {
 				_ = c.Close()
-				return a.String(), nil
+				return a.String(), stop, nil
 			}
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	return "", errors.New("no listener after 5s")
+	return "", stop, errors.New("no listener after 5s")
 }
 
 // Response is what a request got back.

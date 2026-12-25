@@ -9,7 +9,7 @@
   "rows": [
    {
     "name": "WriteHeader",
-    "text": "Sends the status and headers, once, before the body."
+    "text": "Sends the status and headers, once, before the body. Without it, the first write sends a 200."
    },
    {
     "name": "Write",
@@ -21,7 +21,7 @@
    },
    {
     "name": "Close",
-    "text": "Marks the body complete. A return from the handler does it too."
+    "text": "Marks the body complete. Without it, the response is completed when it ends."
    },
    {
     "name": "BytesWritten",

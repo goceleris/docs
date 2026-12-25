@@ -205,5 +205,54 @@
     "tests": [
       "shutdown.TestNativePortTakenAtTheHandOver"
     ]
+  },
+  {
+    "text": "The Linux engines let an HTTP/2 client finish reading a response that is already sent.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownDeliversWhole1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "The Linux engines let an HTTP/2 client finish reading a response that is already sent.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownKeepsSendingDelivered1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "The Linux engines let an HTTP/2 client finish reading a response that is already sent.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownProtocolShapes1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A client that has stopped reading can hold the shutdown until `WriteTimeout` has passed or the deadline, whichever comes first.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownBoundedByLinger1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A client that has stopped reading can hold the shutdown until `WriteTimeout` has passed or the deadline, whichever comes first.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownStoppedReaderBounded1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1` it is 5 seconds.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownBoundedByLinger1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1` it is 5 seconds.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "const closingDrainFloor = 5 * time.Second"
+    }
   }
 ]

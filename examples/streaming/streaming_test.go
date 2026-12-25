@@ -428,3 +428,103 @@ func TestOverCapWithoutDetach(t *testing.T) {
 		}
 	})
 }
+
+// "A handler that detaches, returns an error and never calls the function it
+// got: on the Linux engines over HTTP/1.1 the client has no answer, and its
+// connection ends when the server shuts down."
+func TestDetachWithoutTheFunctionLeavesTheClientWaiting(t *testing.T) {
+	ran := false
+	for _, e := range harness.Engines() {
+		if e == celeris.Std {
+			continue
+		}
+		ran = true
+		t.Run(e.String(), func(t *testing.T) {
+			addr, stop := harness.StartStoppable(t, celeris.Config{Engine: e, ShutdownTimeout: 3 * time.Second}, func(s *celeris.Server) {
+				s.GET("/lost", func(c *celeris.Context) error {
+					_ = c.Detach() // the function is never called
+					return errors.New("failed after Detach")
+				}).Async()
+			})
+			conn, err := net.Dial("tcp", addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = conn.Close() }()
+			_, _ = io.WriteString(conn, "GET /lost HTTP/1.1\r\nHost: x\r\n\r\n")
+			_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+			buf := make([]byte, 512)
+			if n, err := conn.Read(buf); err == nil || n > 0 {
+				t.Fatalf("after 2 seconds the client has %q, %v; want no answer", buf[:n], err)
+			}
+			go stop()
+			_ = conn.SetReadDeadline(time.Now().Add(15 * time.Second))
+			start := time.Now()
+			var got []byte
+			for {
+				n, err := conn.Read(buf)
+				got = append(got, buf[:n]...)
+				if err != nil {
+					if ne, ok := err.(net.Error); ok && ne.Timeout() {
+						t.Fatalf("the connection did not end within 15 seconds of the shutdown, after %q", got)
+					}
+					break
+				}
+			}
+			t.Logf("%s: the connection ended %v after the shutdown began, with %d bytes", e, time.Since(start).Round(100*time.Millisecond), len(got))
+		})
+	}
+	if !ran {
+		t.Skip("the Linux engines only")
+	}
+}
+
+// "If the function is called after 500 ms, the client gets the answer of the
+// error only then."
+func TestDetachFailureAnswerWaitsForTheFunction(t *testing.T) {
+	ran := false
+	for _, e := range harness.Engines() {
+		if e == celeris.Std {
+			continue
+		}
+		ran = true
+		t.Run(e.String(), func(t *testing.T) {
+			addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+				s.GET("/late", func(c *celeris.Context) error {
+					done := c.Detach()
+					go func() {
+						time.Sleep(500 * time.Millisecond)
+						done()
+					}()
+					return errors.New("failed after Detach")
+				}).Async()
+			})
+			conn, err := net.Dial("tcp", addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = conn.Close() }()
+			start := time.Now()
+			_, _ = io.WriteString(conn, "GET /late HTTP/1.1\r\nHost: x\r\n\r\n")
+			_ = conn.SetReadDeadline(time.Now().Add(300 * time.Millisecond))
+			if n, err := conn.Read(make([]byte, 512)); err == nil || n > 0 {
+				t.Fatalf("after 300 ms the client already has %d bytes, %v", n, err)
+			}
+			_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+			res, err := http.ReadResponse(bufio.NewReader(conn), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = res.Body.Close()
+			if res.StatusCode != 500 {
+				t.Errorf("status %d, want 500", res.StatusCode)
+			}
+			if took := time.Since(start); took < 450*time.Millisecond {
+				t.Errorf("the answer came after %v, before the function was called", took)
+			}
+		})
+	}
+	if !ran {
+		t.Skip("the Linux engines only")
+	}
+}

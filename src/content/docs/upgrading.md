@@ -81,11 +81,16 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.
 - In a race or validation build, a `Context` is never reused, and a method called on one after its handler returned panics. v1.5.11 reused it in every build. `Context.Copy` keeps a read-only copy of the request for a goroutine that outlives the handler.
 - On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.
+- A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.
+- `WriteHeader` on a `StreamWriter` also sends, with a final status, the response headers set on the context. v1.5.11 dropped them.
+- On the Linux engines over HTTP/1.1, the server closes the connection after the response of a detached request. v1.5.11 left it open.
+- On `Std`, a handler that fails after its stream began cuts the response. v1.5.11 ended it as if it were whole.
 - A handler run through `Adapt` sees the peer in `RemoteAddr`, which was empty, and a `Body` that is never nil.
 - `ToHandler` waits for a handler that called `Detach`: `ServeHTTP` returns once the function `Detach` gave you is called, and the `Context` is released only then. A function that is never called keeps `ServeHTTP` from returning.
 - A header that such a handler sets replaces the one a middleware had set. `Set-Cookie`, `Vary` and `Link` are among those that are added instead.
 - `AsyncHandlers` answers true on a server that has `Async` routes and no `Engine` set.
-- On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.
+- On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.
+- The extra loops share the fast cores. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.
 - With `Config.AsyncHandlers` set or an `Async` route, a chain that blocks on unmatched requests no longer holds an engine worker for each of them. [Middleware](/docs/middleware) says when the router moves it. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/4e8e76057370b7114f8aaa32f9840565a40c8d10/docs/results/unmatched-adaptive-cost-v1.6.0.md)
 
 ## HTTP/2

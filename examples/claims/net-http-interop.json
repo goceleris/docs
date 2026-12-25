@@ -109,7 +109,7 @@
   "text": "No `OnError` runs, because there is no server.",
   "pin": {
    "file": "stdlib.go",
-   "line": "// returning it. There is no Server here, so no custom error handler"
+   "line": "// here, so no custom error handler ([Server.OnError]) runs."
   }
  },
  {

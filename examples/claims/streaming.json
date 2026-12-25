@@ -342,7 +342,7 @@
   "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
   "pin": {
    "file": "context_response.go",
-   "line": "// that a handler which sends nothing gets. While the request lasts, Write, Flush\n// and Close then send nothing and return a nil error, and"
+   "line": "// the empty 200 that a handler which sends nothing gets. While the request lasts,\n// Write, Flush and Close then send nothing and return a nil error, and"
   }
  },
  {
@@ -371,5 +371,252 @@
   "tests": [
    "streaming.TestStreamSeesDisconnect"
   ]
+ },
+ {
+  "text": "Call the function it returns on every path, also when the handler returns an error.",
+  "tests": [
+   "streaming.TestDetachFailureAnswerWaitsForTheFunction"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Call it on every path, also when the handler returns an error."
+  }
+ },
+ {
+  "text": "Call the function it returns on every path, also when the handler returns an error.",
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureIsAnswered(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Finish every write before that call, and close a stream that wraps the writer, such as a compressed one.",
+  "pin": {
+   "file": "internal/implicithead1770test/rulings_test.go",
+   "line": "func TestWritesAfterDoneAreRefused1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Finish every write before that call, and close a stream that wraps the writer, such as a compressed one.",
+  "pin": {
+   "file": "middleware/compress/stream_after_done_1770_test.go",
+   "line": "func TestCompressedStreamClosedAfterDone1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the response ends when the handler has returned and the function has been called.",
+  "pin": {
+   "file": "internal/implicithead1770test/done_test.go",
+   "line": "func TestDoneCompletes1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the response ends when the handler has returned and the function has been called.",
+  "pin": {
+   "file": "internal/implicithead1770test/endorder_test.go",
+   "line": "func TestDoneBesideTheReturn1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the response ends when the handler has returned and the function has been called.",
+  "pin": {
+   "file": "done_complete_1770_test.go",
+   "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Then the server closes the connection.",
+  "pin": {
+   "file": "detach_close_1768_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Then the server closes the connection.",
+  "pin": {
+   "file": "detach_close_1768_linux_test.go",
+   "line": "func TestDetachedStdKeepsTheConnection1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Without the call, a client there can wait until the server shuts down.",
+  "tests": [
+   "streaming.TestDetachWithoutTheFunctionLeavesTheClientWaiting"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "\t\t\t<-c.detachDone"
+  }
+ },
+ {
+  "text": "If the handler fails after `Detach` and nothing has been sent, the client gets the status of the error, or 500.",
+  "tests": [
+   "streaming.TestDetachFailureAnswerWaitsForTheFunction"
+  ],
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureIsAnswered(t *testing.T) {"
+  }
+ },
+ {
+  "text": "If nothing failed and nothing was sent, it gets an empty 200.",
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureLeavesBegunAndSuccess(t *testing.T) {"
+  }
+ },
+ {
+  "text": "If nothing failed and nothing was sent, it gets an empty 200.",
+  "pin": {
+   "file": "internal/cutanswer1787test/empty_test.go",
+   "line": "func TestEmptyAnswerCarriesHeaders1788(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The stream carries the response headers you set before `Detach`, such as those of the CORS middleware.",
+  "pin": {
+   "file": "internal/implicithead1770test/headcopy_test.go",
+   "line": "func TestDetachedHeadSendsHeadersSetBeforeDetach1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The stream carries the response headers you set before `Detach`, such as those of the CORS middleware.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A header you give to `WriteHeader` replaces one of the same name.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A header you give to `WriteHeader` replaces one of the same name.",
+  "pin": {
+   "file": "internal/implicithead1770test/mergecase_test.go",
+   "line": "func TestMergeCaseInsensitive1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Set-Cookie` and `Vary` keep both.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Set-Cookie` and `Vary` keep both.",
+  "pin": {
+   "file": "middleware/compress/stream_vary_1770_test.go",
+   "line": "func TestCompressedStreamKeepsContextVary1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `WriteHeader` | Sends the status and headers, once, before the body. Without it, the first write sends a 200. |",
+  "pin": {
+   "file": "internal/implicithead1770test/second_head_test.go",
+   "line": "func TestSecondWriteHeader1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `WriteHeader` | Sends the status and headers, once, before the body. Without it, the first write sends a 200. |",
+  "pin": {
+   "file": "internal/implicithead1770test/cells_test.go",
+   "line": "func TestImplicitHeadFirstCall1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when it ends. |",
+  "pin": {
+   "file": "done_complete_1770_test.go",
+   "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when it ends. |",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestWholeResponseStaysWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when it ends. |",
+  "pin": {
+   "file": "test/server/h2_handler_return_889_linux_test.go",
+   "line": "func TestH2HandlerReturnWithoutClosingEndsTheStream889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After `Detach`, `Close` can return that error although the response arrived whole, because the client may close the connection first.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "the response arrived whole. A client may close the connection as soon as it"
+  }
+ },
+ {
+  "text": "After `Detach`, `Close` can return that error although the response arrived whole, because the client may close the connection first.",
+  "pin": {
+   "file": "middleware/compress/stream_after_done_1770_test.go",
+   "line": "func TestCompressedStreamClosedAfterDone1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After that the response belongs to the stream, and an error cuts it short unless `Close` has returned nil.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestCutResponseIsNotWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After that the response belongs to the stream, and an error cuts it short unless `Close` has returned nil.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestWholeResponseStaysWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, a detached request is the last one on its connection.",
+  "pin": {
+   "file": "detach_close_1768_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, a detached request is the last one on its connection.",
+  "pin": {
+   "file": "detach_close_1768_linux_test.go",
+   "line": "func TestDetachedNextRequestOfAClientSucceeds1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "If the client sends more before you call the function `Detach` gave you, the rest of the response can be lost.",
+  "pin": {
+   "file": "internal/conn/h1.go",
+   "line": "A peer sending here is violating the contract, so close rather"
+  }
+ },
+ {
+  "text": "If the client sends more before you call the function `Detach` gave you, the rest of the response can be lost.",
+  "pin": {
+   "file": "test/server/h1_stream_return_889_linux_test.go",
+   "line": "func TestH1LiveDetachedStreamWhileBytesArrive889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Without `Async`, the handler does not wait for the window. What the client's window refuses is kept in memory, so put a large response on an `Async` route.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/outbound_budget_893_test.go",
+   "line": "func TestTryBufferOutboundRespectsTheBudget893(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Without `Async`, the handler does not wait for the window. What the client's window refuses is kept in memory, so put a large response on an `Async` route.",
+  "pin": {
+   "file": "test/server/h2_handler_return_889_linux_test.go",
+   "line": "func TestH2UnclosedInlineWriterWithBufferedTail889(t *testing.T) {"
+  }
  }
 ]
