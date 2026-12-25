@@ -21,7 +21,7 @@
    },
    {
     "name": "Close",
-    "text": "Marks the body complete. Without it, the response is completed when it ends."
+    "text": "Marks the body complete. Without it, the response is completed when the request ends without an error."
    },
    {
     "name": "BytesWritten",

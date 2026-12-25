@@ -30,7 +30,13 @@ func mode(t *testing.T, want string) {
 // status of a request when it started.
 func serve(t *testing.T, e celeris.EngineType) (startErr error, status string) {
 	t.Helper()
-	s := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0"})
+	return serveLogged(t, e, nil)
+}
+
+// serveLogged is serve with the server's log going to logger.
+func serveLogged(t *testing.T, e celeris.EngineType, logger *slog.Logger) (startErr error, status string) {
+	t.Helper()
+	s := celeris.New(celeris.Config{Engine: e, Addr: "127.0.0.1:0", Logger: logger})
 	s.GET("/", func(c *celeris.Context) error { return c.String(200, "ok") })
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -82,13 +88,35 @@ func TestUnconfinedSeccomp(t *testing.T) {
 	}
 }
 
-// "A locked-memory limit that is too small stops IOUring, with an error that names
-// RLIMIT_MEMLOCK, and Adaptive serves."
+// "IOUring needs 12 MiB of locked memory for each loop. With a lower limit it
+// starts fewer loops and logs a warning, so the usual 8 MiB of a container gives
+// one loop. The kernel can also refuse the start, with an error that names
+// RLIMIT_MEMLOCK. With its default settings, Adaptive serves in either case."
+// Both outcomes pass. A start with fewer loops and no warning does not.
 func TestSmallMemlock(t *testing.T) {
 	mode(t, "memlock")
-	err, _ := serve(t, celeris.IOUring)
-	if err == nil || !strings.Contains(err.Error(), "RLIMIT_MEMLOCK") {
-		t.Errorf("IOUring: %v", err)
+	log := &locked{}
+	err, status := serveLogged(t, celeris.IOUring, slog.New(slog.NewTextHandler(log, nil)))
+	switch {
+	case err != nil:
+		if !strings.Contains(err.Error(), "RLIMIT_MEMLOCK") {
+			t.Errorf("IOUring refused to start without naming the limit: %v", err)
+		}
+	case status != "200 OK":
+		t.Errorf("IOUring started and answered %q", status)
+	default:
+		var requested, capped int
+		for _, f := range strings.Fields(log.String()) {
+			if v, ok := strings.CutPrefix(f, "requested="); ok {
+				requested, _ = strconv.Atoi(v)
+			}
+			if v, ok := strings.CutPrefix(f, "capped_to="); ok {
+				capped, _ = strconv.Atoi(v)
+			}
+		}
+		if !strings.Contains(log.String(), "io_uring workers capped by RLIMIT_MEMLOCK") || capped < 1 || capped >= requested {
+			t.Errorf("IOUring started under a 64 KiB limit with no warning that it started fewer loops:\n%s", log.String())
+		}
 	}
 	serves(t, celeris.Adaptive)
 }

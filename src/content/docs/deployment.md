@@ -92,7 +92,9 @@ The probe then answers:
 
 The default engine, `Adaptive`, needs no change in a container. With Docker's default seccomp profile `IOUring` does not start, and `Epoll` and `Adaptive` serve. A seccomp profile that allows io_uring, or `--security-opt seccomp=unconfined`, lets every engine serve.
 
-A limit on locked memory that is too small stops `IOUring`, with an error that names `RLIMIT_MEMLOCK`, and `Adaptive` serves. `docker run --ulimit memlock=-1:-1` removes the limit, and so does `LimitMEMLOCK=infinity` under systemd.
+`IOUring` needs 12 MiB of locked memory for each loop. With a lower limit it starts fewer loops and logs a warning, so the usual 8 MiB of a container gives one loop. The kernel can also refuse the start, with an error that names `RLIMIT_MEMLOCK`. With its default settings, `Adaptive` serves in either case.
+
+`docker run --ulimit memlock=-1:-1` removes the limit, and so does `LimitMEMLOCK=infinity` under systemd.
 
 In a container with a CPU limit, `GOMAXPROCS` is the limit, and `Workers` defaults to it. Set [`MemoryLimitBytes`](/docs/configuration#memorylimitbytes) below the memory limit of the container, so that the collector keeps the heap under it.
 

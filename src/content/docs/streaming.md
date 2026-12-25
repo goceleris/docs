@@ -38,7 +38,7 @@ On `Std` and over HTTP/2 the stream ends with the handler, and a write after tha
 | `WriteHeader` | Sends the status and headers, once, before the body. Without it, the first write sends a 200. |
 | `Write` | Appends to the body. Before `Close`, it fails once the client has gone. |
 | `Flush` | Pushes what you wrote towards the client. |
-| `Close` | Marks the body complete. Without it, the response is completed when it ends. |
+| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |
 | `BytesWritten` | Body bytes so far. |
 | `Unsent` | Bytes written and not yet handed to the kernel. |
 | `WaitDrain` | Waits until at most the given number of bytes are unsent. |

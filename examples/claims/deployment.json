@@ -114,9 +114,48 @@
   ]
  },
  {
-  "text": "A limit on locked memory that is too small stops `IOUring`, with an error that names `RLIMIT_MEMLOCK`, and `Adaptive` serves.",
+  "text": "`IOUring` needs 12 MiB of locked memory for each loop.",
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "const minMemlockPerWorker = 12 * 1024 * 1024"
+  }
+ },
+ {
+  "text": "With a lower limit it starts fewer loops and logs a warning, so the usual 8 MiB of a container gives one loop.",
   "tests": [
    "container.TestSmallMemlock"
+  ],
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "logger.Warn(\"io_uring workers capped by RLIMIT_MEMLOCK\","
+  }
+ },
+ {
+  "text": "With a lower limit it starts fewer loops and logs a warning, so the usual 8 MiB of a container gives one loop.",
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "// A bottom of 1 worker is enforced"
+  }
+ },
+ {
+  "text": "With a lower limit it starts fewer loops and logs a warning, so the usual 8 MiB of a container gives one loop.",
+  "pin": {
+   "file": "internal/engine/iouring/plan_memlock_1036_linux_test.go",
+   "line": "func TestPlanIsCappedByMemlockNotTheRequest1036(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The kernel can also refuse the start, with an error that names `RLIMIT_MEMLOCK`.",
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "\"(likely RLIMIT_MEMLOCK; current=%s; \"+"
+  }
+ },
+ {
+  "text": "With its default settings, `Adaptive` serves in either case.",
+  "tests": [
+   "container.TestSmallMemlock",
+   "container.TestAdaptiveNeedsMemlock"
   ]
  },
  {

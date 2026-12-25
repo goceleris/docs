@@ -142,9 +142,15 @@
  {
   "text": "In both cases `RLIMIT_MEMLOCK` must cover its workers.",
   "tests": [
-   "container.TestAdaptiveNeedsMemlock",
-   "container.TestAdaptiveUsesIOUring"
+   "container.TestAdaptiveNeedsMemlock"
   ]
+ },
+ {
+  "text": "In both cases `RLIMIT_MEMLOCK` must cover its workers.",
+  "pin": {
+   "file": "internal/adaptive/start_test.go",
+   "line": "func TestIOUringViable(t *testing.T) {"
+  }
  },
  {
   "text": "Otherwise it runs on epoll.",

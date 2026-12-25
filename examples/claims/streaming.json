@@ -529,21 +529,21 @@
   }
  },
  {
-  "text": "| `Close` | Marks the body complete. Without it, the response is completed when it ends. |",
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |",
   "pin": {
    "file": "done_complete_1770_test.go",
    "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
   }
  },
  {
-  "text": "| `Close` | Marks the body complete. Without it, the response is completed when it ends. |",
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |",
   "pin": {
    "file": "internal/cutanswer1787test/cut_test.go",
    "line": "func TestWholeResponseStaysWhole1787(t *testing.T) {"
   }
  },
  {
-  "text": "| `Close` | Marks the body complete. Without it, the response is completed when it ends. |",
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |",
   "pin": {
    "file": "test/server/h2_handler_return_889_linux_test.go",
    "line": "func TestH2HandlerReturnWithoutClosingEndsTheStream889(t *testing.T) {"
