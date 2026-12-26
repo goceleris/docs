@@ -32,7 +32,7 @@ The Linux engines take only the `*net.TCPListener` that `net.Listen` returns for
 ## Engines and platforms
 
 - `io_uring` needs Linux 5.19 or later, and `Adaptive` runs on `epoll` below that. `epoll` needs Linux 5.10 or later. On other systems only `Std` starts.
-- The module does not build for 32-bit Linux on `386` or `arm`. Tracked in [celeris#1541](https://github.com/goceleris/celeris/issues/1541).
+- On the Linux engines over HTTP/1.1, `Shutdown` cuts the response of a request taken over with `Detach` that is still being written. What is already queued is sent. Tracked in [celeris#1801](https://github.com/goceleris/celeris/issues/1801).
 - `Workers: 1` is refused at start. Leave `Workers` unset, which gives at least 2, or write `max(2, runtime.GOMAXPROCS(0))`. Tracked in [celeris#1379](https://github.com/goceleris/celeris/issues/1379).
 - On `io_uring`, `Hijack` returns an error on every route once one route is `Async` or `AsyncHandlers` is set. This includes `Adaptive` while it runs on `io_uring`.
 - Busy polling of accepted sockets is off by default. [`SocketBusyPoll`](/docs/configuration#socketbusypoll) turns it on for the Linux engines.

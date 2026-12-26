@@ -145,3 +145,5 @@ A client that stays connected and reads nothing is not noticed until a buffer is
 
 `WriteTimeout` then ends the stream. For a stream with few events that can take hours, so return from `Handler` after a maximum age.
 
+Middleware can end or refuse a stream. `timeout` ends it at the deadline, and `etag`, `cache` and `singleflight` answer it with 500. Skip the route of the stream in each of them.
+

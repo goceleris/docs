@@ -121,7 +121,18 @@ func TestWriteTimeoutByEngine(t *testing.T) {
 		addr := harness.Start(t, celeris.Config{Engine: e, WriteTimeout: time.Second}, func(s *celeris.Server) {
 			s.GET("/big", func(c *celeris.Context) error { return c.Blob(200, "application/octet-stream", body) })
 		})
-		res, err := http.Get("http://" + addr + "/big")
+		// A small receive buffer, so that the kernel cannot take the whole
+		// response from the server before the deadline: the buffers it grows
+		// by itself can hold 8 MiB between them.
+		client := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			var d net.Dialer
+			conn, err := d.DialContext(ctx, network, addr)
+			if err == nil {
+				_ = conn.(*net.TCPConn).SetReadBuffer(64 << 10)
+			}
+			return conn, err
+		}}}
+		res, err := client.Get("http://" + addr + "/big")
 		if err != nil {
 			t.Fatal(err)
 		}

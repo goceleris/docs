@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -487,5 +488,86 @@ func TestBrokerSlowSubscriber(t *testing.T) {
 			t.Errorf("no last event; dropped %d", broker.DroppedEvents())
 		}
 		t.Logf("%s: dropped %d", e, broker.DroppedEvents())
+	})
+}
+
+// "With a queue and OnSlowClient, the queue waits the same way, so a slow client
+// fills it and the policy runs." "A Broker subscriber's queue waits the same
+// way, so it fills for a slow client and OnSlowSubscriber runs." Over HTTP/2 on
+// Std: the client opens the stream and reads nothing.
+func TestSlowPoliciesOverHTTP2OnStd(t *testing.T) {
+	event := strings.Repeat("x", 1<<20-8)
+	waitFor := func(t *testing.T, n *atomic.Int32, what string) {
+		t.Helper()
+		for i := 0; n.Load() == 0; i++ {
+			if i == 400 {
+				t.Fatalf("%s never ran", what)
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+	}
+	client := func() *http.Client { return &http.Client{Transport: harness.H2C().Transport} }
+	t.Run("OnSlowClient", func(t *testing.T) {
+		var ran atomic.Int32
+		addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+			s.GET("/e", sse.New(sse.Config{
+				MaxQueueDepth: 2,
+				OnSlowClient: func(*sse.Client, sse.Event) sse.ClientPolicy {
+					ran.Add(1)
+					return sse.ClientPolicyDrop
+				},
+				Handler: func(c *sse.Client) {
+					for range 200 {
+						if c.SendData(event) != nil {
+							return
+						}
+						time.Sleep(5 * time.Millisecond) // a writer that is not blocked keeps up
+					}
+					<-c.Context().Done()
+				},
+			}))
+		})
+		res, err := client().Get("http://" + addr + "/e")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.ProtoMajor != 2 {
+			t.Fatalf("the stream is %s, want HTTP/2", res.Proto)
+		}
+		waitFor(t, &ran, "OnSlowClient") // the client has read nothing
+	})
+	t.Run("OnSlowSubscriber", func(t *testing.T) {
+		var ran atomic.Int32
+		broker := sse.NewBroker(sse.BrokerConfig{
+			SubscriberBuffer: 2,
+			OnSlowSubscriber: func(*sse.Client, *sse.PreparedEvent) sse.BrokerPolicy {
+				ran.Add(1)
+				return sse.BrokerPolicyDrop
+			},
+		})
+		t.Cleanup(broker.Close)
+		addr := harness.Start(t, celeris.Config{Engine: celeris.Std}, func(s *celeris.Server) {
+			s.GET("/e", sse.New(sse.Config{Handler: func(c *sse.Client) {
+				defer broker.Subscribe(c)()
+				<-c.Context().Done()
+			}}))
+		})
+		res, err := client().Get("http://" + addr + "/e")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		for i := 0; broker.SubscriberCount() == 0; i++ {
+			if i == 200 {
+				t.Fatal("no subscriber")
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+		for range 200 {
+			broker.Publish(sse.Event{Data: event})
+			time.Sleep(5 * time.Millisecond)
+		}
+		waitFor(t, &ran, "OnSlowSubscriber")
 	})
 }

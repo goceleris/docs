@@ -128,6 +128,8 @@ Each byte the client's kernel acknowledges restarts the clock. A client that rea
 
 Taking a byte means that the client's kernel acknowledged it, not that the application read it. A client that stops reading first fills its kernel's receive buffer, and the clock runs once the server holds bytes that kernel will not take.
 
+The server sends TCP keep-alive probes on the connections of its own listener. A client that vanished from an idle connection is noticed after about 150 seconds.
+
 ## Limits
 
 <!-- table: limits -->

@@ -254,5 +254,31 @@
       "file": "internal/engine/epoll/loop.go",
       "line": "const closingDrainFloor = 5 * time.Second"
     }
+  },
+  {
+    "text": "On the Linux engines over HTTP/1.1, the server does not wait for a request you took over with `Detach`.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// On epoll, io_uring and Adaptive, Shutdown does not wait for a detached"
+    }
+  },
+  {
+    "text": "It sends what is queued and closes the connection, so a response still being written is cut.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// HTTP/1.1 request. It sends what is queued and closes the connection, so a"
+    }
+  },
+  {
+    "text": "Finish such work before you stop the server.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ]
   }
 ]

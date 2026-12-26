@@ -69,12 +69,13 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 ## The server
 
 - `Start` refuses a timeout or size limit below -1, and a negative `Workers`, `MaxConns` or buffer size. Write `ReadTimeout: -1` for none.
-- `Shutdown` waits for the requests in flight on every engine, until its context ends, and then runs the `OnShutdown` hooks.
+- `Shutdown` waits for the requests in flight on every engine until its context ends, and then runs the `OnShutdown` hooks. It does not wait for a detached one over HTTP/1.1 on the Linux engines.
 - `StartWithContext` and `Shutdown` return when the deadline passes on every engine, with a handler still running or not. The handler is not stopped.
 - `PauseAccept` works on `Adaptive`. Only `Std` returns `ErrAcceptControlNotSupported`.
 - `Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.
 - `io_uring` needs Linux 5.19 by version number, also on a vendor kernel that carries the newer features.
 - `SetHeader` leaves one value for its name. Use `AddHeader` for several.
+- A response has one `Content-Type` and one `Content-Length`. v1.5.11 sent a second line when the handler had set its own.
 - `Hijack` after `Detach` returns `ErrHijackAfterDetach`. Hijack first.
 - Several `Cookie` lines arrive as one header, joined with `"; "`. Read cookies with `c.Cookie`.
 - `Scheme` returns `http` or `https` and nothing else a client sends. Behind a proxy that ends TLS, set it with the [proxy middleware](/docs/middleware-routing-helpers).
@@ -92,6 +93,7 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.
 - The extra loops share the fast cores. [CPU pinning](/docs/cpu-pinning#hosts-with-big-and-little-cores) has the rest.
 - With `Config.AsyncHandlers` set or an `Async` route, a chain that blocks on unmatched requests no longer holds an engine worker for each of them. [Middleware](/docs/middleware) says when the router moves it. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/4e8e76057370b7114f8aaa32f9840565a40c8d10/docs/results/unmatched-adaptive-cost-v1.6.0.md)
+- The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.
 
 ## HTTP/2
 
@@ -146,6 +148,8 @@ The engine, adaptive, resource and protocol packages moved under `internal` and 
 - `swagger` serves its page from the binary. For Scalar or ReDoc, set `CDN` or `AssetsPath`.
 - `otel` leaves `server.address` off metrics unless you set `MetricServerAddress`.
 - `protobuf` drops unknown fields unless you set `KeepUnknownFields`.
+- `logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.
+- An `idempotency` retry whose first response cannot be given again gets 409. v1.5.11 gave it a broken or empty response.
 
 ## Server-sent events and WebSocket
 

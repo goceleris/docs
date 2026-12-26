@@ -254,5 +254,42 @@
    "file": "context_response.go",
    "line": "// Cookie values are sent as-is without encoding (per RFC 6265)."
   }
+ },
+ {
+  "text": "A response has one `Content-Type` and one `Content-Length`.",
+  "tests": [
+   "responses.TestOneContentTypeAndLength"
+  ],
+  "pin": {
+   "file": "one_framing_1811_test.go",
+   "line": "func TestOneContentTypeAndLength1811(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A response has one `Content-Type` and one `Content-Length`.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/onefield.go",
+   "line": "func OneOfEach(headers [][2]string, head bool) [][2]string {"
+  }
+ },
+ {
+  "text": "A `Content-Type` you set replaces the one the body method would send.",
+  "tests": [
+   "responses.TestOneContentTypeAndLength"
+  ],
+  "pin": {
+   "file": "internal/protocol/h2/stream/onefield.go",
+   "line": "//   - content-type: the last one, so a type the handler set wins over the"
+  }
+ },
+ {
+  "text": "The length is that of the body the method sends.",
+  "tests": [
+   "responses.TestOneContentTypeAndLength"
+  ],
+  "pin": {
+   "file": "internal/protocol/h2/stream/onefield.go",
+   "line": "//   - content-length: the first one, the writer's own, which is the body's."
+  }
  }
 ]

@@ -120,13 +120,6 @@
     }
   },
   {
-    "text": "The module does not build for 32-bit Linux on `386` or `arm`.",
-    "pin": {
-      "file": "internal/engine/epoll/loop.go",
-      "line": "Interval: unix.Timespec{Sec: 0, Nsec: int64(sweepFloor)},"
-    }
-  },
-  {
     "text": "`Workers: 1` is refused at start.",
     "tests": [
       "cpu-pinning.TestOneWorkerRefused"
@@ -729,6 +722,26 @@
     "pin": {
       "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
       "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
+    }
+  },
+  {
+    "text": "On the Linux engines over HTTP/1.1, `Shutdown` cuts the response of a request taken over with `Detach` that is still being written.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// On epoll, io_uring and Adaptive, Shutdown does not wait for a detached"
+    }
+  },
+  {
+    "text": "What is already queued is sent.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// HTTP/1.1 request. It sends what is queued and closes the connection, so a"
     }
   }
 ]

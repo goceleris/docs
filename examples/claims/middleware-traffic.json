@@ -273,10 +273,10 @@
   }
  },
  {
-  "text": "| `OnConflict` | function | Writes the response for a duplicate that arrives while the first request runs. 409 by default. |",
+  "text": "| `OnConflict` | function | Writes the response for a duplicate that arrives while the first request runs, and for a retry whose first response cannot be given again. 409 by default. |",
   "pin": {
    "file": "middleware/idempotency/config.go",
-   "line": "// OnConflict runs when a duplicate request arrives while the"
+   "line": "// It also runs for a retry of a finished request whose response cannot be"
   }
  },
  {
@@ -294,10 +294,10 @@
   }
  },
  {
-  "text": "| `MaxBodyBytes` | `int` | The most bytes that are hashed and stored. |",
+  "text": "| `MaxBodyBytes` | `int` | The most bytes that are hashed and stored. A larger response is sent and not stored. |",
   "pin": {
    "file": "middleware/idempotency/config.go",
-   "line": "// MaxBodyBytes caps the bytes hashed for BodyHash and the bytes"
+   "line": "// stored, so a retry runs the handler again. Default: 1 MiB."
   }
  },
  {
@@ -527,5 +527,199 @@
   "tests": [
    "behaviour.TestCoalescingAsync"
   ]
+ },
+ {
+  "text": "A stream of server-sent events, or any stream that watches its request context, ends at the deadline.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream"
+  ],
+  "pin": {
+   "file": "middleware/timeout/doc.go",
+   "line": "// A server-sent events stream, or any stream that watches its request context,"
+  }
+ },
+ {
+  "text": "With `Preemptive` it is refused with a 500.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream"
+  ],
+  "pin": {
+   "file": "middleware/timeout/doc.go",
+   "line": "blocking the connection. Incompatible with streaming (StreamWriter)."
+  }
+ },
+ {
+  "text": "With `Preemptive` it is refused with a 500.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// buffered responses are held in memory for possible mutation/discard,"
+  }
+ },
+ {
+  "text": "Skip the routes that stream.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream"
+  ],
+  "pin": {
+   "file": "middleware/timeout/doc.go",
+   "line": "// ends at the timeout. Use Config.Skip or Config.SkipPaths for such routes."
+  }
+ },
+ {
+  "text": "If the first request fails, the others get the same error, unless it failed because its own client left or its deadline passed.",
+  "tests": [
+   "traffic.TestSingleflightFailureReachesTheOthers",
+   "traffic.TestSingleflightFirstDeadlinePassed"
+  ],
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// When the leader's handler returns an error or panics, every waiter returns"
+  }
+ },
+ {
+  "text": "If the first request fails, the others get the same error, unless it failed because its own client left or its deadline passed.",
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// went away, its deadline passed) and whose handler returned that context's"
+  }
+ },
+ {
+  "text": "Then each of them runs the handler.",
+  "tests": [
+   "traffic.TestSingleflightFirstDeadlinePassed"
+  ],
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// error: that error is its client's, so each waiter runs its own handler"
+  }
+ },
+ {
+  "text": "They also do when the first one sent its response itself or took over the connection.",
+  "tests": [
+   "traffic.TestSingleflightFirstSentItself"
+  ],
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// When the leader flushed, streamed or took over the connection, there"
+  }
+ },
+ {
+  "text": "The middleware buffers the response, so a request it handles cannot stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Skip the routes that stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream",
+   "traffic.TestSingleflight"
+  ],
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Install it with `Use`, or on a group or route.",
+  "tests": [
+   "traffic.TestSingleflight"
+  ],
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// Install it with Server.Use, or on a group or route: under Server.Pre"
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/singleflight/doc.go",
+   "line": "// it cannot see the handler's response, and each request runs its own"
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/singleflight/waiter_status_linux_test.go",
+   "line": "func TestWaiterUnderPreRunsItsOwnChain(t *testing.T) {"
+  }
+ },
+ {
+  "text": "If the first request fails, its key is released, and a retry runs the handler again.",
+  "tests": [
+   "traffic.TestIdempotencyReleasesTheKey"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "// A handler that returns an error or panics releases the lock, so the"
+  }
+ },
+ {
+  "text": "The same holds for a response larger than `MaxBodyBytes`, which is sent and not stored.",
+  "tests": [
+   "traffic.TestIdempotencyReleasesTheKey"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "case len(body) > cfg.MaxBodyBytes:"
+  }
+ },
+ {
+  "text": "When the first response cannot be given again, because it was streamed or the handler took over the connection, a retry gets the `OnConflict` answer.",
+  "tests": [
+   "traffic.TestIdempotencyRetryOfAResponseThatCannotBeGivenAgain"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "// handler took over the connection), a retry gets OnConflict."
+  }
+ },
+ {
+  "text": "The middleware buffers the response, so a request it handles cannot stream.",
+  "tests": [
+   "traffic.TestIdempotency"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Skip the routes that stream.",
+  "tests": [
+   "traffic.TestIdempotency"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Install it with `Use`, or on a group or route.",
+  "tests": [
+   "traffic.TestIdempotency"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/doc.go",
+   "line": "// Install it with Server.Use, or on a group or route. Server.Pre runs"
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/idempotency/doc.go",
+   "line": "// handler's response there. A retry then gets the OnConflict answer"
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/idempotency/replay_status_linux_test.go",
+   "line": "func TestRetryUnderPreIsAnswered(t *testing.T) {"
+  }
  }
 ]

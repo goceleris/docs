@@ -150,7 +150,13 @@
   ]
  },
  {
-  "text": "A span carries `http.request.method`, `http.route`, `url.path` and `http.response.status_code`. The client address is not recorded unless `CollectClientIP` is set.",
+  "text": "A span carries `http.request.method`, `http.route`, `url.path` and `http.response.status_code`.",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "The client address is not recorded unless `CollectClientIP` is set.",
   "tests": [
    "observability.TestOtel"
   ]
@@ -581,6 +587,61 @@
   "pin": {
    "file": "middleware/debug/config.go",
    "line": "// MemStatsTTL controls how long the /memory endpoint caches"
+  }
+ },
+ {
+  "text": "When a handler returns an error and has sent nothing, the entry has the status of that error, or 500.",
+  "tests": [
+   "observability.TestLoggedStatusOfAnError"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "code, _ := errorAnswer(err)"
+  }
+ },
+ {
+  "text": "When a handler returns an error and has sent nothing, the entry has the status of that error, or 500.",
+  "pin": {
+   "file": "middleware/logger/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A custom error handler that sends another status does not change the entry.",
+  "tests": [
+   "observability.TestLoggedStatusOfAnError"
+  ],
+  "pin": {
+   "file": "middleware/logger/doc.go",
+   "line": "// When a custom error handler sends another status than the error names, the"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/metrics/metrics.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/metrics/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/otel/otel.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/otel/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
   }
  }
 ]

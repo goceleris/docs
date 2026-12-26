@@ -683,5 +683,33 @@
       "file": "config.go",
       "line": "\t// Linux only. On macOS, Windows and FreeBSD a server with ReusePort set"
     }
+  },
+  {
+    "text": "The server sends TCP keep-alive probes on the connections of its own listener.",
+    "pin": {
+      "file": "config.go",
+      "line": "// TCP keep-alive is separate from all these timeouts and has no field. An"
+    }
+  },
+  {
+    "text": "The server sends TCP keep-alive probes on the connections of its own listener.",
+    "pin": {
+      "file": "internal/keepalive1786test/engines_linux_test.go",
+      "line": "func TestAcceptedSocketsCarryKeepAlive(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A client that vanished from an idle connection is noticed after about 150 seconds.",
+    "pin": {
+      "file": "config.go",
+      "line": "// that vanishes without closing is noticed after about 150 s, also on a"
+    }
+  },
+  {
+    "text": "A client that vanished from an idle connection is noticed after about 150 seconds.",
+    "pin": {
+      "file": "internal/keepalive1786test/vanished_linux_test.go",
+      "line": "func TestVanishedPeerIsClosed(t *testing.T) {"
+    }
   }
 ]

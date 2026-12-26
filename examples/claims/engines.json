@@ -413,5 +413,26 @@
    "file": "internal/adaptive/engine.go",
    "line": "ioUringViable(profile, cfg) &&"
   }
+ },
+ {
+  "text": "Celeris is tested on linux/amd64 and linux/arm64.",
+  "pin": {
+   "file": ".github/workflows/ci.yml",
+   "line": "os: [ubuntu-latest, ubuntu-24.04-arm]"
+  }
+ },
+ {
+  "text": "It also builds for linux/386 and linux/arm, which are not tested regularly.",
+  "pin": {
+   "file": ".github/workflows/ci.yml",
+   "line": "- { os: linux, arch: \"386\" }"
+  }
+ },
+ {
+  "text": "It also builds for linux/386 and linux/arm, which are not tested regularly.",
+  "pin": {
+   "file": ".github/workflows/ci.yml",
+   "line": "- { os: linux, arch: arm }"
+  }
  }
 ]

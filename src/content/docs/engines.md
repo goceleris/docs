@@ -19,6 +19,8 @@ An engine that needs Linux, selected anywhere else, is a configuration error and
 | `IOUring` | Linux 5.19 or later | Event loops on io_uring. |
 | `Adaptive` | Linux | Starts on one native engine and can switch to the other while it runs. |
 
+Celeris is tested on linux/amd64 and linux/arm64. It also builds for linux/386 and linux/arm, which are not tested regularly.
+
 ## Protocols
 
 `Protocol` decides what a connection may speak, on every engine. Each row is a client and the answer it gets:

@@ -650,5 +650,64 @@
    "file": "middleware/sse/sse.go",
    "line": "\tc.leaveStart(clientClosed)\n\tc.cancel()\n\tif starting {"
   }
+ },
+ {
+  "text": "Middleware can end or refuse a stream.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream",
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ]
+ },
+ {
+  "text": "`timeout` ends it at the deadline, and `etag`, `cache` and `singleflight` answer it with 500.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream",
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/timeout/doc.go",
+   "line": "// A server-sent events stream, or any stream that watches its request context,"
+  }
+ },
+ {
+  "text": "`timeout` ends it at the deadline, and `etag`, `cache` and `singleflight` answer it with 500.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// buffered responses are held in memory for possible mutation/discard,"
+  }
+ },
+ {
+  "text": "`timeout` ends it at the deadline, and `etag`, `cache` and `singleflight` answer it with 500.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "return celeris.NewHTTPError(500, \"SSE requires streaming support\")"
+  }
+ },
+ {
+  "text": "Skip the route of the stream in each of them.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream",
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ]
+ },
+ {
+  "text": "With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs.",
+  "tests": [
+   "sse.TestSlowPoliciesOverHTTP2OnStd"
+  ],
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CDropAnswerKeepsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs.",
+  "tests": [
+   "sse.TestSlowPoliciesOverHTTP2OnStd"
+  ],
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CDropAnswerKeepsStream1759(t *testing.T) {"
+  }
  }
 ]

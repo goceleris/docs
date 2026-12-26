@@ -66,6 +66,8 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 ```go file=traffic/traffic.go region=timeout
 ```
 
+A stream of server-sent events, or any stream that watches its request context, ends at the deadline. With `Preemptive` it is refused with a 500. Skip the routes that stream.
+
 <!-- table: timeout -->
 
 | Field | Type | What it does |
@@ -132,6 +134,10 @@ The engine reads the body before the middleware runs, so a cap above [`MaxReques
 
 Put `.Async()` on a route that uses `singleflight`. A follower waits for the leader, and on a native engine a route without `.Async()` waits on the event loop, which serves no other connection meanwhile. With `.Async()`, eight followers of a leader that took 600 ms all got its response, and requests to other routes were answered at once.
 
+If the first request fails, the others get the same error, unless it failed because its own client left or its deadline passed. Then each of them runs the handler. They also do when the first one sent its response itself or took over the connection.
+
+The middleware buffers the response, so a request it handles cannot stream. Skip the routes that stream. Install it with `Use`, or on a group or route. In `Pre` it cannot see the response of the handler.
+
 <!-- table: singleflight -->
 
 | Field | Type | What it does |
@@ -148,6 +154,10 @@ Put `.Async()` on a route that uses `singleflight`. A follower waits for the lea
 
 A handler that blocks, as a write to a database does, needs an `Async` route on a native engine, as [Blocking handlers](/docs/core-concepts#blocking-handlers) explains. On an inline route a duplicate that lands on the event loop of the first request waits for it, and gets its stored response instead of 409.
 
+If the first request fails, its key is released, and a retry runs the handler again. The same holds for a response larger than `MaxBodyBytes`, which is sent and not stored. When the first response cannot be given again, because it was streamed or the handler took over the connection, a retry gets the `OnConflict` answer.
+
+The middleware buffers the response, so a request it handles cannot stream. Skip the routes that stream. Install it with `Use`, or on a group or route. In `Pre` it cannot see the response of the handler.
+
 <!-- table: idempotency -->
 
 | Field | Type | What it does |
@@ -157,9 +167,9 @@ A handler that blocks, as a write to a database does, needs an `Async` route on 
 | `TTL` | `time.Duration` | How long a finished response is kept. |
 | `LockTimeout` | `time.Duration` | How long a lock is held before it expires, in case the process died. |
 | `Methods` | `[]string` | The methods the middleware applies to. |
-| `OnConflict` | function | Writes the response for a duplicate that arrives while the first request runs. 409 by default. |
+| `OnConflict` | function | Writes the response for a duplicate that arrives while the first request runs, and for a retry whose first response cannot be given again. 409 by default. |
 | `MaxKeyLength` | `int` | The longest key. |
 | `BodyHash` | `bool` | Compares the body of a retry with the first, and answers 422 when they differ. |
-| `MaxBodyBytes` | `int` | The most bytes that are hashed and stored. |
+| `MaxBodyBytes` | `int` | The most bytes that are hashed and stored. A larger response is sent and not stored. |
 | `CleanupContext` | `context.Context` | Stops the cleanup of the in-memory store when it is cancelled. |
 <!-- end table -->

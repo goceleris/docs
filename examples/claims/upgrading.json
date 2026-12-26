@@ -307,13 +307,21 @@
   }
  },
  {
-  "text": "`Shutdown` waits for the requests in flight on every engine, until its context ends, and then runs the `OnShutdown` hooks.",
+  "text": "`Shutdown` waits for the requests in flight on every engine until its context ends, and then runs the `OnShutdown` hooks. It does not wait for a detached one over HTTP/1.1 on the Linux engines.",
   "tests": [
+   "shutdown.TestShutdownDoesNotWaitForADetachedRequest",
    "getting-started.TestShutdownWaitsForRequestsInFlight"
   ],
   "pin": {
    "file": "server.go",
    "line": "if werr := s.waitListen(ctx); werr != nil {"
+  }
+ },
+ {
+  "text": "`Shutdown` waits for the requests in flight on every engine until its context ends, and then runs the `OnShutdown` hooks. It does not wait for a detached one over HTTP/1.1 on the Linux engines.",
+  "pin": {
+   "file": "server.go",
+   "line": "// On epoll, io_uring and Adaptive, Shutdown does not wait for a detached"
   }
  },
  {
@@ -389,6 +397,31 @@
   "pin": {
    "file": "context_response.go",
    "line": "// exactly one value is left, in the place of the first one, and the values"
+  }
+ },
+ {
+  "text": "A response has one `Content-Type` and one `Content-Length`. v1.5.11 sent a second line when the handler had set its own.",
+  "tests": [
+   "responses.TestOneContentTypeAndLength"
+  ],
+  "pin": {
+   "file": "one_framing_1811_test.go",
+   "line": "func TestOneContentTypeAndLength1811(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A response has one `Content-Type` and one `Content-Length`. v1.5.11 sent a second line when the handler had set its own.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/onefield.go",
+   "line": "func OneOfEach(headers [][2]string, head bool) [][2]string {"
+  }
+ },
+ {
+  "text": "A response has one `Content-Type` and one `Content-Length`. v1.5.11 sent a second line when the handler had set its own.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context_response.go",
+   "line": "\t\theaders = append(headers, [2]string{\"content-type\", ct})\n\t\theaders = append(headers, [2]string{\"content-length\", itoa(len(data))})\n\t\theaders = append(headers, tmp[:nUser]...)"
   }
  },
  {
@@ -735,6 +768,35 @@
   "pin": {
    "file": "handler.go",
    "line": "if rt := a.server.router; rt.unmatchedAdaptive && rt.adaptiveLearning(unmatchedAdaptiveKey) {"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "pin": {
+   "file": "internal/keepalive1786test/engines_linux_test.go",
+   "line": "func TestAcceptedSocketsCarryKeepAlive(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "pin": {
+   "file": "internal/keepalive1786test/vanished_linux_test.go",
+   "line": "func TestVanishedPeerIsClosed(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "pin": {
+   "file": "config.go",
+   "line": "// TCP keep-alive is separate from all these timeouts and has no field. An"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/sockopts/sockopts_linux.go",
+   "line": "if opts.TCPQuickAck {"
   }
  },
  {
@@ -1087,6 +1149,101 @@
   "pin": {
    "file": "middleware/protobuf/config.go",
    "line": "if !cfg.KeepUnknownFields {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "tests": [
+   "observability.TestLoggedStatusOfAnError"
+  ],
+  "pin": {
+   "file": "middleware/logger/logger.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/metrics/metrics.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/otel/otel.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/logger/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/metrics/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/otel/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/logger/logger.go",
+   "line": "status := c.StatusCode()"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "../celeris/middleware/metrics@v1.5.11/metrics.go",
+   "line": "status := c.StatusCode()"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "../celeris/middleware/otel@v1.5.11/otel.go",
+   "line": "status := c.StatusCode()"
+  }
+ },
+ {
+  "text": "An `idempotency` retry whose first response cannot be given again gets 409. v1.5.11 gave it a broken or empty response.",
+  "tests": [
+   "traffic.TestIdempotencyRetryOfAResponseThatCannotBeGivenAgain"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "// handler took over the connection), a retry gets OnConflict."
+  }
+ },
+ {
+  "text": "An `idempotency` retry whose first response cannot be given again gets 409. v1.5.11 gave it a broken or empty response.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "status := c.ResponseStatus()"
+  }
+ },
+ {
+  "text": "An `idempotency` retry whose first response cannot be given again gets 409. v1.5.11 gave it a broken or empty response.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "return c.Blob(rep.Status, ct, rep.Body)"
   }
  },
  {

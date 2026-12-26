@@ -69,6 +69,8 @@ An entry has the `method`, `path`, `status`, `latency`, `bytes` and `client_ip` 
 | `DisableColors` | `bool` | Turns off the colours of `FastHandler`. |
 <!-- end table -->
 
+When a handler returns an error and has sent nothing, the entry has the status of that error, or 500. A custom error handler that sends another status does not change the entry.
+
 ## Request IDs
 
 `requestid` reads the ID from the `x-request-id` header and keeps it. A request without one gets a new UUID. The ID is sent back in the response header, and `requestid.FromContext` returns it to a handler. Set `DisableTrustProxy` when clients are not trusted, so that every request gets an ID of the server's own:
@@ -90,7 +92,7 @@ An entry has the `method`, `path`, `status`, `latency`, `bytes` and `client_ip` 
 ```go file=observability/observability.go region=prometheus
 ```
 
-It records `celeris_requests_total`, `celeris_request_duration_seconds`, `celeris_response_size_bytes` and `celeris_active_requests`. The first three carry the `method`, the `path` as the route pattern, and the `status`.
+It records `celeris_requests_total`, `celeris_request_duration_seconds`, `celeris_response_size_bytes` and `celeris_active_requests`. The first three carry the `method`, the `path` as the route pattern, and the `status`. The status of a request that failed is recorded as in the log.
 
 <!-- table: metrics -->
 
@@ -115,7 +117,7 @@ It records `celeris_requests_total`, `celeris_request_duration_seconds`, `celeri
 ```go file=observability/observability.go region=otel
 ```
 
-A span carries `http.request.method`, `http.route`, `url.path` and `http.response.status_code`. The client address is not recorded unless `CollectClientIP` is set.
+A span carries `http.request.method`, `http.route`, `url.path` and `http.response.status_code`. The status of a request that failed is recorded as in the log. The client address is not recorded unless `CollectClientIP` is set.
 
 <!-- table: otel -->
 

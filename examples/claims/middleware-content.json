@@ -300,5 +300,69 @@
   "tests": [
    "behaviour.TestCoalescingAsync"
   ]
+ },
+ {
+  "text": "The middleware buffers the response, so a request it handles cannot stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "The middleware buffers the response, so a request it handles cannot stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/etag/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Skip the routes that stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Skip the routes that stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/etag/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Install it with `Use`, or on a group or route.",
+  "tests": [
+   "content.TestCache"
+  ],
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// Install it with Server.Use, or on a group or route: under Server.Pre"
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// it cannot see the handler's response, and nothing is stored."
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/cache/replay_status_linux_test.go",
+   "line": "func TestCacheUnderPreAnswersEveryRequest(t *testing.T) {"
+  }
  }
 ]

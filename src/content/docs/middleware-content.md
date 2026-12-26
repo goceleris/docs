@@ -36,6 +36,8 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 ```go file=content/content.go region=etag
 ```
 
+The middleware buffers the response, so a request it handles cannot stream. Skip the routes that stream.
+
 <!-- table: etag -->
 
 | Field | Type | What it does |
@@ -52,6 +54,8 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 ```
 
 Concurrent misses on one key wait for a single run of the handler, unless `DisableSingleflight` is set. So put `.Async()` on the route, as here: on a native engine a route without it waits on the event loop, which serves no other connection meanwhile. With `.Async()`, eight misses that came during a 600 ms run all took its response, and other requests were answered at once.
+
+The middleware buffers the response, so a request it handles cannot stream. Skip the routes that stream. Install it with `Use`, or on a group or route. In `Pre` it cannot see the response of the handler.
 
 <!-- table: cache -->
 

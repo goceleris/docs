@@ -247,7 +247,7 @@
    },
    {
     "name": "OnConflict",
-    "text": "Writes the response for a duplicate that arrives while the first request runs. 409 by default."
+    "text": "Writes the response for a duplicate that arrives while the first request runs, and for a retry whose first response cannot be given again. 409 by default."
    },
    {
     "name": "MaxKeyLength",
@@ -259,7 +259,7 @@
    },
    {
     "name": "MaxBodyBytes",
-    "text": "The most bytes that are hashed and stored."
+    "text": "The most bytes that are hashed and stored. A larger response is sent and not stored."
    },
    {
     "name": "CleanupContext",
