@@ -25,6 +25,6 @@
 /pagefind/*
   Cache-Control: public, max-age=86400
 
-# Per-version dashboard payloads — a published version's data is stable.
+# Per-version benchmark payloads — a published version's data is stable.
 /data/*
   Cache-Control: public, max-age=86400

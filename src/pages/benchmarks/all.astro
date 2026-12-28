@@ -1,0 +1,335 @@
+---
+/**
+ * Every number: the explorer. The first view is rendered here at build time;
+ * the script re-renders it with the same functions (lib/bench/explore) from the
+ * data built into the page. No framework, no requests.
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Switch from "../../components/bench/Switch.astro";
+import PageSwitch from "../../components/bench/PageSwitch.astro";
+import { SCOPES, SCOPE_NAMES } from "../../lib/bench/rules";
+import { BETA, GROUPS, GROUP_TITLES } from "../../lib/bench/labels";
+import "../../styles/bench.css";
+import "../../styles/bench-skin.css";
+import "../../styles/bench-charts.css";
+import { loadExplorer } from "../../lib/bench/load";
+import * as f from "../../lib/bench/format";
+import {
+  VIEWS,
+  emptyState,
+  languageChoices,
+  pack,
+  renderView,
+  statusText,
+} from "../../lib/bench/explore";
+
+const AGAINST = { go: "against Go frameworks", all: "against all frameworks" } as const;
+const explorer = loadExplorer();
+const arches = explorer?.data ?? [];
+const first = arches[0];
+const state = first ? emptyState(first.arch) : null;
+const union = <T extends { id: string; name: string }>(xs: T[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
+const languages = union(arches.flatMap(languageChoices));
+const categories = union(arches.flatMap((a) => a.categories));
+const dataUrl = explorer ? `https://github.com/goceleris/docs/tree/main/results/${explorer.version}` : "";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: "Celeris HTTP benchmarks, every number",
+  description: "Every published throughput, latency-under-load and memory figure for Celeris and the servers measured beside it.",
+  creator: { "@type": "Organization", name: "Celeris", url: "https://github.com/goceleris" },
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
+};
+---
+
+<BaseLayout
+  title="Every number · Celeris benchmarks"
+  description="Explore the Celeris benchmarks: filter servers by language, compare them side by side and rank any workload, on x86-64 and ARM64."
+  image="/og/benchmarks.png"
+  jsonLd={jsonLd}
+>
+  <main id="main" tabindex="-1" class="bench explorer viz" data-owns-url data-group="core">
+    {!first || !state ? (
+      <p class="wrap">No benchmark results are published yet.</p>
+    ) : (
+      <div class="container">
+        <header class="b-head">
+          <div class="b-title">
+            <PageSwitch current="all" />
+            <h1>Every number</h1>
+            {arches.map((a, i) => (
+              <p class="b-sub" data-arch-idx={i}>Celeris {a.version} · {a.when}</p>
+            ))}
+            <p class="how"><a href="/methodology">How these numbers are made</a></p>
+          </div>
+          {arches.map((a, i) =>
+            SCOPES.map((k) =>
+              GROUPS.map((g) => {
+                const t = a.tallies[g][k];
+                return (
+                  (t.counted > 0 || (k === "go" && g === "realtime")) && (
+                    <a class="standing" href="/benchmarks/" data-carry data-arch-idx={i} data-s={k} data-g={g}>
+                      <strong>{GROUP_TITLES[g]}{BETA[g as keyof typeof BETA] && <em class="beta">beta</em>}</strong>
+                      {t.counted > 0 ? (
+                        <>
+                          <span class:list={["n-a", { zero: t.ahead === 0 }]}><b>{t.ahead}</b> ahead</span>
+                          <span class:list={["n-l", { zero: t.level === 0 }]}><b>{t.level}</b> level</span>
+                          <span class:list={["n-b", { zero: t.behind === 0 }]}><b>{t.behind}</b> behind</span>
+                          <small>Celeris {AGAINST[k]}, {t.counted} workloads</small>
+                        </>
+                      ) : (
+                        <small>No Go framework runs these.</small>
+                      )}
+                    </a>
+                  )
+                );
+              }),
+            ),
+          )}
+        </header>
+
+        <noscript><p class="b-meta">Filtering, sorting and comparing need JavaScript. Below is the first view; every figure is in the <a href={dataUrl}>results files</a>.</p></noscript>
+
+        <div class="stickybar" id="controls">
+          <div class="seg tabs" role="group" aria-label="View">
+            {VIEWS.map((v) => <button type="button" data-view={v.id} aria-pressed={v.id === "matrix" ? "true" : "false"}>{v.name}</button>)}
+          </div>
+          <div class="tools" role="group" aria-label="Narrow the servers">
+            <Switch name="scope" legend="Compare with" options={SCOPES.map((k) => ({ value: k, label: SCOPE_NAMES[k] }))} />
+            <Switch name="arch" legend="Server" options={arches.map((a) => ({ value: a.arch, label: f.archName(a.arch) }))} />
+            <label class="catsel" data-not="servers"><span class="sr-only">Workload category</span>
+              <select data-catsel>
+                {categories.map((c) => <option value={c.id}>{c.name}</option>)}
+                <option value="all">All categories</option>
+              </select>
+            </label>
+            <label class="search"><span class="sr-only">Search servers by name</span><input type="search" data-q placeholder="Search" autocomplete="off" spellcheck="false" /></label>
+            <button type="button" class="morebtn" data-more aria-expanded="false" aria-controls="more-filters">Filters</button>
+            <label class="check libs"><input type="checkbox" role="switch" data-libs checked /> Libraries</label>
+          </div>
+          <div class="workloads" data-not="servers">
+            <div class="seg cats" role="group" aria-label="Workload category">
+              {categories.map((c, i) => <button type="button" data-cat={c.id} aria-pressed={i === 0 ? "true" : "false"}>{c.name}</button>)}
+              <button type="button" data-cat="all" aria-pressed="false">All</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="filterpanel" id="more-filters" hidden>
+          <div class="line">
+            <span class="lbl" id="l-lang">Language</span>
+            <div class="chips" role="group" aria-labelledby="l-lang">
+              {languages.map((l) => <button type="button" data-lang={l.id} aria-pressed="false">{l.name}</button>)}
+            </div>
+          </div>
+          <div class="line narrowsearch">
+            <span class="lbl">Name</span>
+            <label class="search"><span class="sr-only">Search servers by name</span><input type="search" data-q placeholder="Search" autocomplete="off" spellcheck="false" /></label>
+          </div>
+          <div class="line">
+            <span class="lbl">Show</span>
+            <div class="checks">
+              <label class="check"><input type="checkbox" data-configs /> Each configuration separately</label>
+              <label class="check" data-only="matrix"><input type="checkbox" data-p99 /> p99 latency</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="statusline">
+          <p class="status" id="status" role="status">{statusText(first, state)}</p>
+          <button type="button" class="reset" data-reset hidden>Clear filters</button>
+        </div>
+
+        <div id="view" tabindex="-1" set:html={renderView(first, state, undefined, false)} />
+
+        {arches.map((a, i) => (
+          <p class="links" data-arch-idx={i}>
+            <a href="/benchmarks/" data-carry>Summary</a>
+            <a href="/methodology">How these numbers are made</a>
+            <a href={`/data/v/${a.version}/${a.arch}.json`}>Aggregated data (JSON)</a>
+            <a href={dataUrl} rel="noopener">Raw results</a>
+          </p>
+        ))}
+        <script type="application/json" id="explorer-data" set:html={JSON.stringify(arches.map(pack)).replace(/</g, "\\u003c")} />
+      </div>
+    )}
+  </main>
+</BaseLayout>
+
+<script>
+  import { detail } from "../../lib/bench/tooltip";
+  import {
+    groupShown,
+    MAX_COLUMNS,
+    MAX_PICKS,
+    NARROW_COLUMNS,
+    category,
+    emptyState,
+    parseState,
+    rankWorkload,
+    renderView,
+    statusText,
+    toQuery,
+    unpack,
+    type PackedArch,
+    type State,
+    type View,
+    type XArch,
+  } from "../../lib/bench/explore";
+
+  const root = document.querySelector<HTMLElement>("main.explorer")!;
+  const source = document.getElementById("explorer-data");
+  if (source) start((JSON.parse(source.textContent!) as PackedArch[]).map(unpack));
+
+  function start(data: XArch[]) {
+    const arches = data.map((a) => a.arch);
+    const view = document.getElementById("view")!;
+    const status = document.getElementById("status")!;
+    // Two places for the search box: the bar, and the filter panel on a phone.
+    const boxes = [...root.querySelectorAll<HTMLInputElement>("[data-q]")];
+    const bar = document.getElementById("controls")!;
+    const panel = document.getElementById("more-filters")!;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const stacked = matchMedia("(max-width: 760px)");
+    let state: State = parseState(location.search, arches);
+    // Bars grow once when a ranking comes into view, not on every filter.
+    let grown = "";
+    const phone = matchMedia("(max-width: 479px)");
+    const arch = () => data.find((a) => a.arch === state.arch)!;
+    const all = <T extends HTMLElement = HTMLButtonElement>(sel: string) => root.querySelectorAll<T>(sel);
+    const press = (el: Element, on: boolean) => el.setAttribute("aria-pressed", String(on));
+
+    // Sticky layers stack under the site header; their heights depend on wrapping.
+    const stack = () => {
+      // On a phone only the view tabs stay; on wider screens the whole bar does.
+      const stays = stacked.matches ? bar.querySelector<HTMLElement>(".tabs")! : bar;
+      root.style.setProperty("--bar", `${stays.offsetHeight}px`);
+      for (const t of view.querySelectorAll<HTMLElement>("table.mx")) {
+        t.style.setProperty("--head", `${t.querySelector("thead")!.offsetHeight}px`);
+        t.style.setProperty("--first", `${t.querySelector<HTMLElement>("tbody.pin tr")!.offsetHeight}px`);
+      }
+    };
+
+    function draw(note = "") {
+      const a = arch();
+      const key = (document.activeElement as HTMLElement | null)?.dataset.k;
+      view.innerHTML = renderView(a, state, phone.matches ? NARROW_COLUMNS : MAX_COLUMNS);
+      const shown = state.view === "rank" ? `${state.arch}|${rankWorkload(a, state).id}` : "";
+      if (shown && shown !== grown) view.querySelector("[data-grow]")?.classList.add("is-in");
+      grown = shown;
+      stack();
+      // Keep keyboard users where they were.
+      if (key) view.querySelector<HTMLElement>(`[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+
+      status.textContent = note || statusText(a, state);
+      for (const b of all("[data-view]")) press(b, b.dataset.view === state.view);
+      for (const b of all("[data-lang]")) press(b, state.langs.includes(b.dataset.lang!));
+      for (const b of all("[data-cat]")) press(b, b.dataset.cat === category(a, state));
+      for (const r of all<HTMLInputElement>(".scope-switch input")) r.checked = r.value === state.scope;
+      root.querySelector<HTMLSelectElement>("[data-catsel]")!.value = category(a, state);
+      root.dataset.view = state.view;
+      // The count card follows what is on screen.
+      root.dataset.group = groupShown(a, state);
+      for (const q of boxes) if (q.value !== state.q) q.value = state.q;
+      root.querySelector<HTMLInputElement>("[data-libs]")!.checked = state.libs;
+      root.querySelector<HTMLInputElement>("[data-configs]")!.checked = state.configs;
+      root.querySelector<HTMLInputElement>("[data-p99]")!.checked = state.p99;
+      for (const el of all<HTMLElement>("[data-only]")) el.hidden = el.dataset.only !== state.view;
+      for (const el of all<HTMLElement>("[data-not]")) el.hidden = el.dataset.not === state.view;
+      const hiddenFilters = state.langs.length + (state.configs ? 1 : 0);
+      root.querySelector("[data-more]")!.textContent = hiddenFilters ? `Filters (${hiddenFilters} on)` : "Filters";
+      root.querySelector<HTMLElement>("[data-reset]")!.hidden = !(hiddenFilters || state.q || !state.libs);
+      for (const r of all<HTMLInputElement>(".arch-switch input")) r.checked = r.value === state.arch;
+      const back = new URLSearchParams();
+      if (state.arch !== arches[0]) back.set("arch", state.arch);
+      if (state.scope !== "go") back.set("scope", state.scope);
+      const query = back.toString();
+      for (const el of all<HTMLAnchorElement>("a[data-carry]")) el.href = `/benchmarks/${query ? `?${query}` : ""}`;
+    }
+
+    /** A new view or selection is a history entry; narrowing it is not. */
+    function change(patch: Partial<State>, { push = false, note = "", jump = false, fade = true } = {}) {
+      // A different view, category or comparison starts at its first columns.
+      const restart = patch.view !== undefined || patch.cat !== undefined || patch.vs !== undefined || patch.scope !== undefined;
+      state = { ...state, ...(restart ? { part: 0 } : {}), ...patch };
+      const url = location.pathname + toQuery(state, arches);
+      if (push) history.pushState(null, "", url);
+      else history.replaceState(null, "", url);
+      const apply = () => {
+        draw(note);
+        if (jump) {
+          view.focus({ preventScroll: true });
+          view.scrollIntoView({ block: "start" });
+        }
+      };
+      // A short cross-fade, where the browser has one and motion is welcome.
+      if (fade && !motion.matches && "startViewTransition" in document) document.startViewTransition(apply);
+      else apply();
+    }
+
+    const toggle = (xs: string[], x: string) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+
+    root.addEventListener("click", (event) => {
+      const el = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
+      if (!el) return;
+      const d = el.dataset;
+      const inView = view.contains(el);
+      if (d.view) change({ view: d.view as View }, { push: true });
+      else if (d.cat) change({ cat: d.cat, w: "", sort: "", asc: false });
+      else if (d.w) change({ w: d.w }, { push: true });
+      else if (d.lang) change({ langs: toggle(state.langs, d.lang) });
+      else if (d.scope) change({ scope: d.scope as State["scope"] });
+      else if ("more" in d) {
+        const open = el.getAttribute("aria-expanded") !== "true";
+        el.setAttribute("aria-expanded", String(open));
+        panel.hidden = !open;
+        stack();
+      } else if (d.part !== undefined) change({ part: Number(d.part) });
+      else if ("reset" in d) change({ langs: [], libs: true, q: "", configs: false });
+      else if (d.sort) change({ sort: d.sort, asc: state.sort === d.sort ? !state.asc : false });
+      else if (d.rank) {
+        const w = arch().workloads.find((x) => x.id === d.rank)!;
+        const leaving = state.view !== "rank";
+        change({ view: "rank", w: w.id, cat: leaving ? w.cat : state.cat }, { push: true, jump: inView && leaving });
+      } else if (d.compare) {
+        const full = !state.vs.includes(d.compare) && state.vs.length >= MAX_PICKS;
+        change(
+          { view: "compare", vs: full || state.vs.includes(d.compare) ? state.vs : [...state.vs, d.compare], cat: state.view === "compare" ? state.cat : "" },
+          { push: true, jump: state.view !== "compare", note: full ? `${MAX_PICKS} servers is the most side by side. Remove one to add another.` : "" },
+        );
+      } else if (d.remove) change({ vs: state.vs.filter((x) => x !== d.remove) }, { push: true });
+    });
+
+    root.addEventListener("change", (event) => {
+      const el = event.target as HTMLInputElement & HTMLSelectElement;
+      if (el.name === "arch") change({ arch: el.value });
+      else if (el.name === "scope") change({ scope: el.value as State["scope"] });
+      else if ("catsel" in el.dataset) change({ cat: el.value, w: "", sort: "", asc: false });
+      else if ("libs" in el.dataset) change({ libs: el.checked });
+      else if ("configs" in el.dataset) change({ configs: el.checked });
+      else if ("p99" in el.dataset) change({ p99: el.checked });
+      else if ("workload" in el.dataset) {
+        const picked = arch().workloads.find((x) => x.id === el.value)!;
+        change({ w: el.value, cat: category(arch(), state) === "all" ? state.cat : picked.cat }, { push: true });
+      }
+      else if ("add" in el.dataset && el.value && state.vs.length < MAX_PICKS) change({ vs: [...state.vs, el.value] }, { push: true });
+    });
+    for (const q of boxes) q.addEventListener("input", () => change({ q: q.value }, { fade: false }));
+    addEventListener("popstate", () => {
+      state = parseState(location.search, arches);
+      draw();
+    });
+    addEventListener("resize", stack);
+    detail(view);
+    phone.addEventListener("change", () => draw());
+
+    // A link from the story page names a workload: show it.
+    if (state.view === "rank" && state.w && !state.cat) {
+      const w = rankWorkload(arch(), state);
+      state = { ...state, cat: w.cat };
+    }
+    if (!location.search) state = emptyState(arches[0]);
+    draw();
+    root.classList.add("ready");
+  }
+</script>

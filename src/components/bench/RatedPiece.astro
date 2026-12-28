@@ -1,0 +1,80 @@
+---
+/**
+ * Latency below saturation for Celeris and its framework rival on one workload,
+ * drawn as the count cards are: a pair of bars per row on the row's own scale.
+ * Shown, never counted: no lead, no verdict. Where the results record each rated
+ * pass a row is a load and the figure is p99; where they hold only the summary a
+ * row is a latency bound and the figure is the highest rate that stayed under it.
+ */
+import type { Result } from "../../lib/bench/model";
+import { SLO_MS } from "../../lib/results/publish";
+import * as f from "../../lib/bench/format";
+
+interface Props {
+  workload: string;
+  celeris: Result;
+  rival: Result;
+  rivalName: string;
+  scope: string;
+  arch: string;
+  /** The explorer's latency view of this workload. */
+  href: string;
+}
+const { workload, celeris, rival, rivalName, scope, arch, href } = Astro.props;
+const mine = celeris.rated!;
+const theirs = rival.rated!;
+const perLoad = mine.loads.length > 0 && theirs.loads.length > 0;
+/** The bounds the piece shows of the five: the tightest, the middle, the widest. */
+const SHOWN = [0, 2, 4];
+const boundName = (ms: number) => (ms >= 1000 ? `${ms / 1000} s` : `${ms} ms`);
+type Side = { value: number | null; text: string; note: string };
+const none: Side = { value: null, text: "–", note: "" };
+const rows: { label: string; me: Side; other: Side }[] = perLoad
+  ? [...new Set([...mine.loads, ...theirs.loads].map((l) => l.fraction))]
+      .sort((x, y) => x - y)
+      .map((fraction) => {
+        const side = (r: typeof mine): Side => {
+          const l = r.loads.find((x) => x.fraction === fraction);
+          return l ? { value: l.p99ms, text: f.ms(l.p99ms), note: `at ${f.rps(l.rps)}/s` } : none;
+        };
+        return { label: `At ${Math.round(fraction * 100)}% of peak`, me: side(mine), other: side(theirs) };
+      })
+  : SHOWN.map((i) => {
+      const side = (r: typeof mine): Side => (r.under[i] == null ? none : { value: r.under[i], text: `${f.rps(r.under[i]!)}/s`, note: "" });
+      return { label: `p99 under ${boundName(SLO_MS[i]!)}`, me: side(mine), other: side(theirs) };
+    });
+const top = !perLoad && mine.topP99ms != null && theirs.topP99ms != null;
+---
+
+<div class="card rated" data-s={scope} data-rated={`${arch},${scope},${perLoad ? "loads" : "bounds"}`}>
+  <p class="rated-unit">{perLoad ? `${workload}: p99 response time, shorter is better. Each load is a share of that server’s own top throughput.` : `${workload}: the highest rated load each held with p99 under the bound.`}</p>
+  <div class="rails nolead">
+    <div class="rails-head" aria-hidden="true"><span><i class="sq" />Celeris</span></div>
+    <ul class="rows rails-rows">
+      {rows.map((r, i) => {
+        const max = Math.max(r.me.value ?? 0, r.other.value ?? 0) || 1;
+        return (
+          <li style={`--i:${i}`}>
+            <span class="rail">
+              <span class="r-name">{r.label}</span>
+              <span class="r-rival">{rivalName}</span>
+              <span class="r-bar me" aria-hidden="true">{r.me.value != null && <i style={`--v:${(r.me.value / max).toFixed(4)}`} />}</span>
+              <span class="r-bar other" aria-hidden="true">{r.other.value != null && <i style={`--v:${(r.other.value / max).toFixed(4)}`} />}</span>
+              <span class="r-val me"><span class="sr-only">Celeris </span>{r.me.text}{r.me.note && <small> {r.me.note}</small>}</span>
+              <span class="r-val other"><span class="sr-only">{rivalName} </span>{r.other.text}{r.other.note && <small> {r.other.note}</small>}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+    <i class="zero-line" aria-hidden="true" />
+  </div>
+  {top && (
+    <dl class="rated-top">
+      <dt>p99 at the top rated load</dt>
+      <dd><span>Celeris</span> <b>{f.ms(mine.topP99ms)}</b></dd>
+      <dd><span>{rivalName}</span> <b>{f.ms(theirs.topP99ms)}</b></dd>
+    </dl>
+  )}
+  <p class="more-link"><a href={href}>Every server’s latency</a></p>
+</div>

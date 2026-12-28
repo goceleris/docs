@@ -1,7 +1,6 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 import mdx from "@astrojs/mdx";
-import preact from "@astrojs/preact";
 import sitemap from "@astrojs/sitemap";
 import { satteri } from "@astrojs/markdown-satteri";
 import { expandSnippets, parseMeta, readInclude } from "./src/lib/includes.ts";
@@ -49,7 +48,6 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    preact({ compat: false }),
     sitemap(),
   ],
   // Self-hosted, subset, woff2 — emitted at build time with metric-override
@@ -93,7 +91,6 @@ export default defineConfig({
   },
   vite: {
     build: {
-      // The dashboard island is the only meaningful JS bundle; keep chunks lean.
       assetsInlineLimit: 2048,
     },
   },

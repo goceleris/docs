@@ -36,6 +36,17 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <text x="96" y="540" font-family="Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="400" fill="#9aa4af">io_uring &amp; epoll engine · zero-allocation · cross-language benchmarks</text>
 </svg>`;
 
+/**
+ * The benchmark pages' card. It carries no figure, version or date, so it never
+ * goes stale, and nothing on it can be read as a ranking.
+ */
+const benchmarks = svg.slice(0, svg.indexOf('  <text x="96" y="372"')) +
+  `  <text x="96" y="372" font-family="Inter, Helvetica, Arial, sans-serif" font-size="74" font-weight="800" fill="#f4f6f8" letter-spacing="-3">Benchmarks</text>
+  <text x="96" y="448" font-family="Inter, Helvetica, Arial, sans-serif" font-size="34" font-weight="400" fill="#c3cbd4">How Celeris compares with other HTTP servers</text>
+  <text x="96" y="540" font-family="Inter, Helvetica, Arial, sans-serif" font-size="28" font-weight="400" fill="#9aa4af">Measured on dedicated x86-64 and ARM64 servers · every number published</text>
+</svg>`;
+
 mkdirSync(join(process.cwd(), "public", "og"), { recursive: true });
 await sharp(Buffer.from(svg)).png().toFile(join(process.cwd(), "public", "og", "default.png"));
-process.stderr.write("gen-og: wrote public/og/default.png\n");
+await sharp(Buffer.from(benchmarks)).png().toFile(join(process.cwd(), "public", "og", "benchmarks.png"));
+process.stderr.write("gen-og: wrote public/og/default.png and benchmarks.png\n");

@@ -1,307 +1,261 @@
 ---
+/**
+ * Methodology, short enough to read in a minute: what is measured, the machines,
+ * how a run goes, how the comparison is made, and where to check it. The full
+ * method lives in docs/benchmark-method.md.
+ *
+ * Versions, run counts, windows, rated loads, the load generator and the network
+ * speed come from the results. The processors, memory, operating system and the
+ * wiring (a bonded pair of 10G links per host into a switch; databases in
+ * containers on each server, from probatorium's ansible) are written here.
+ */
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { heroStat } from "../lib/site";
-import manifest from "../data/generated/manifest.json";
-import type { Manifest } from "../lib/results/types";
+import "../styles/bench.css";
+import "../styles/bench-skin.css";
+import { LEVEL_BAND } from "../lib/bench/rules";
+import { RATED_FRACTIONS } from "../lib/results/publish";
+import { loadBench } from "../lib/bench/load";
+import { archName } from "../lib/bench/format";
+import { andList } from "../lib/bench/card";
 
-const m = manifest as Manifest;
-const stat = heroStat();
-const adapters = stat?.totalAdapters ?? 25;
-const arches = m.arches.length ? m.arches.join(" · ") : "x86_64 · arm64";
+const model = loadBench();
+const arches = model?.arches ?? [];
 
-const metrics = [
-  { n: "Saturation RPS", d: "Peak requests/sec — higher is better." },
-  { n: "RPS @ SLO", d: "Max RPS sustained while p99 stays under 10 / 50 / 100 / 500 / 1000 ms." },
-  { n: "Rated p99", d: "Tail latency at the rated rate — lower is better." },
-  { n: "Peak / steady RSS", d: "Resident memory under load." },
-  { n: "Mean CPU", d: "Server CPU utilisation across the window." },
-  { n: "GC pause p99", d: "Garbage-collector pause — Go runtimes only." },
-  { n: "Goroutine / FD HWM", d: "Concurrency and file-descriptor high-water marks." },
-  { n: "Error %", d: "Sent-vs-handled delta; connect errors tracked separately." },
+const hosts = {
+  gen: { role: "Load generator", arch: "x86-64", cpu: "AMD Ryzen 9 9955HX", memory: "32 GB DDR5-5600", detail: "2 × 16 GB, dual channel", runs: ["loadgen", "benchmark runner"] },
+  servers: [
+    { role: "Server under test", arch: "x86-64", cpu: "AMD Ryzen 7 7745HX", memory: "64 GB DDR5", detail: "2 × 32 GB, dual channel" },
+    { role: "Server under test", arch: "ARM64", cpu: "Arm Cortex-A520", memory: "64 GB", detail: "" },
+  ],
+};
+/** What runs on each server host: the server being measured and the databases it talks to. */
+const onServer = ["the server", "PostgreSQL", "Redis", "memcached"];
+const uniq = <T,>(xs: T[]) => [...new Set(xs)];
+const loadgen = uniq(arches.flatMap((a) => a.loadgen));
+const linkBps = arches[0]?.linkBps ?? 0;
+const link = linkBps ? `2 × ${linkBps / 2e9} Gbit/s` : "bonded";
+const total = linkBps ? `${linkBps / 1e9} Gbit/s` : "";
+const shared = [
+  { k: "Operating system", v: "Ubuntu 26.04, kernel 7.0" },
+  { k: "Load generator", v: loadgen.length ? `loadgen ${andList(loadgen)}` : "loadgen" },
+  { k: "Databases", v: "In containers on each server, over loopback" },
 ];
 
-const statuses = [
-  { k: "ok", c: "ok", d: "served cleanly" },
-  { k: "n/a", c: "na", d: "can't serve that route/protocol" },
-  { k: "dnf", c: "dnf", d: "crash, timeout or dial failure" },
-  { k: "suspect", c: "suspect", d: "completed but over error budget" },
+/** "35 or 90 s" */
+const seconds = (xs: number[]) => (xs.length ? `${andList(xs.map(String), "or")} s` : "–");
+const all = (of: (a: (typeof arches)[number]) => number[]) => uniq(arches.flatMap(of)).sort((x, y) => x - y);
+const runs = arches.map((a) => `${a.runs} on ${archName(a.arch)}`);
+const measuredLoads = uniq(arches.flatMap((a) => a.workloads.flatMap((w) => w.entries.flatMap((e) => e.configs.flatMap((c) => c.rated?.loads.map((l) => l.fraction) ?? []))))).sort((x, y) => x - y);
+const loads = (measuredLoads.length ? measuredLoads : [...RATED_FRACTIONS]).map((x) => `${Math.round(x * 100)}`);
+const withRated = arches.filter((a) => a.ratedRuns > 0);
+const steps = [
+  { k: "Warm up", v: seconds(all((a) => a.warmups)), d: "Load runs, nothing is recorded. Every pass has its own." },
+  { k: "Saturate", v: seconds(all((a) => a.durations)), d: "Pushed as hard as the load generator can. Throughput comes from this pass." },
+  ...(arches.length
+    ? [{ k: "Rated passes", v: `${andList(loads)}%`, d: "Of that top rate, each held at a fixed pace. Response time is counted from when each request was due." }]
+    : []),
+  { k: "Repeat", v: andList(runs), d: `The figure shown is the mean of the runs.${withRated.length ? ` Latency at rated load: from ${andList(withRated.map((a) => `${a.ratedRuns} on ${archName(a.arch)}`))}.` : ""}` },
 ];
 
-const families = [
-  { n: "Static", d: "GET and POST across small-to-1 MB bodies, JSON encoding, connection churn and h2c.", icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>' },
-  { n: "Concurrency", d: "1 → 1024 concurrent connections on the hottest GET paths.", icon: '<path d="M3 12h4l3 8 4-16 3 8h4"/>' },
-  { n: "Driver", d: "Postgres (read · range · write · tx), Redis (get · set · pipeline), memcached and session read/write — all on the event loop.", icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>' },
-  { n: "Streaming", d: "WebSocket echo, large-frame echo and hub broadcast (128 / 1024), plus SSE fan-out.", icon: '<path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>' },
+const rules = [
+  `On each workload Celeris is compared with the <strong>fastest other web framework</strong>. Within ${LEVEL_BAND * 100}% either way is <strong>level</strong>.`,
+  "A web framework is what its own project calls one; where its words leave that open, it is counted as one. <strong>Libraries are shown and not counted</strong>. Database clients and real-time are counted on their own cards.",
+  "Every server runs at its <strong>fastest tested configuration</strong>.",
 ];
 
-const checks = [
-  "Every framework is built with <strong>its own release flags</strong> and runs on identical hardware.",
-  "A warm-up precedes each measurement so JITs, pools and caches are settled.",
-  "The load generator's own CPU (p95) is recorded — if it's the bottleneck, the cell is flagged, not reported as a server ceiling.",
-  "<strong>Not-applicable</strong> and <strong>DNF</strong> cells are never rendered as a fake zero; <strong>suspect</strong> cells are never crowned a winner.",
+const links = [
+  ...(model
+    ? [
+        { name: `Raw results for ${model.version}`, href: `https://github.com/goceleris/docs/tree/main/results/${model.version}` },
+        ...arches.map((a) => ({ name: `Aggregated data, ${archName(a.arch)} (JSON)`, href: `/data/v/${a.version}/${a.arch}.json` })),
+      ]
+    : []),
+  { name: "Benchmark harness (probatorium)", href: "https://github.com/goceleris/probatorium" },
+  { name: "Load generator (loadgen)", href: "https://github.com/goceleris/loadgen" },
+  { name: "Full method", href: "https://github.com/goceleris/docs/blob/main/docs/benchmark-method.md" },
 ];
 
+const description = "How the Celeris benchmarks are measured: the machines, a run, how the comparison is made and where to get the raw results.";
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "TechArticle",
   headline: "Celeris benchmark methodology",
-  description: "How Celeris benchmarks are run, measured and averaged.",
+  description,
 };
 ---
 
-<BaseLayout
-  title="Methodology · Celeris benchmarks"
-  description="How Celeris benchmarks are run and averaged: the cluster, run shape, metrics, scenario families, aggregation, and how fairness and honesty are enforced."
-  type="article"
-  jsonLd={jsonLd}
->
-  <main id="main" tabindex="-1" class="container method">
+<BaseLayout title="Methodology · Celeris benchmarks" description={description} type="article" jsonLd={jsonLd}>
+  <main id="main" tabindex="-1" class="bench method">
     <header class="m-hero">
-      <span class="eyebrow">methodology</span>
-      <h1>How the numbers are made.</h1>
-      <p class="m-lede">
-        Every number on the <a href="/benchmarks">dashboard</a> is produced by
-        <a href="https://github.com/goceleris/probatorium" target="_blank" rel="noopener">probatorium</a>
-        and shown as the average of <strong>all runs</strong> for a release. Here's exactly how it
-        works — so you can reproduce it.
-      </p>
-      <div class="m-stats">
-        <div class="m-stat"><div class="n">3</div><div class="l">host cluster</div></div>
-        <div class="m-stat"><div class="n">{arches}</div><div class="l">architectures</div></div>
-        <div class="m-stat"><div class="n">{adapters}</div><div class="l">servers compared</div></div>
+      <div class="container">
+        <p class="eyebrow">Benchmarks{model && <> · Celeris {model.version}</>}</p>
+        <h1>How the numbers are made</h1>
+        <p class="lede"><a href="/benchmarks/">See the numbers</a></p>
       </div>
     </header>
 
-    <aside class="callout reveal">
-      <span class="callout-k">benchmarking vs validation</span>
-      <p>
-        This page is about <em>benchmarking</em> — the performance runs behind the dashboard, executed
-        weekly and on demand. Probatorium also runs a separate <em>validation</em> suite (nightly, plus a
-        24-hour weekend soak) that hammers Celeris with realistic Markov-chain traffic, fuzzers and
-        connection/WebSocket torture to prove correctness and stability. That's robustness, not the
-        numbers here.
-      </p>
-    </aside>
-
-    <section class="m-sec reveal">
-      <div class="sec-head">
-        <span class="idx">01 · the cluster</span>
-        <h2>One generator, two servers, a fat pipe.</h2>
-        <p class="lede-sm">
-          A dedicated three-host cluster on Ubuntu 26.04: a load generator plus two servers under
-          test — one <strong>x86_64</strong>, one <strong>arm64</strong>. The x86 server is an
-          <strong>AMD Ryzen 7 7745HX</strong> with <strong>64 GB of DDR5 in dual channel (2×32 GB)</strong>;
-          the arm64 server an <strong>Arm Cortex-A520</strong> with <strong>64 GB</strong>; the load
-          generator an <strong>AMD Ryzen 9 9955HX</strong> with a brand-new <strong>32 GB Crucial
-          DDR5-5600 SODIMM kit (2×16 GB), dual-channel</strong>. Each is a separate machine on a
-          high-bandwidth fabric, so the network is never the bottleneck; kernel tunables are recorded
-          with each run.
+    <div class="container">
+      <section class="b-section" id="measured">
+        <header><h2>What is measured</h2></header>
+        <p class="m-text">
+          How many requests per second each server answers on each workload when pushed as hard as the load
+          generator can. That is the one figure ranked. Beside it are the 99th-percentile response time at
+          that load and at fixed rates below it, and the server's memory, all shown and never ranked.
         </p>
-      </div>
-      <div class="cluster" aria-hidden="true">
-        <div class="node">
-          <span class="node-k">load generator</span>
-          <span class="node-d">Ryzen 9 9955HX · 2×16 GB</span>
-        </div>
-        <div class="wire"><span>20G LACP fabric</span></div>
-        <div class="node-stack">
-          <div class="node srv"><span class="node-k">server · x86_64</span><span class="node-d">Ryzen 7 7745HX · 2×32 GB</span></div>
-          <div class="node srv"><span class="node-k">server · arm64</span><span class="node-d">Cortex-A520 · 64 GB</span></div>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="m-sec reveal">
-      <div class="sec-head">
-        <span class="idx">02 · run shape</span>
-        <h2>Two modes per cell.</h2>
-        <p class="lede-sm">A <em>cell</em> is one (server, scenario) pair, run for a fixed window after warm-up.</p>
-      </div>
-      <div class="duo">
-        <article class="card">
-          <h3>Saturation</h3>
-          <p>Blast as hard as possible to find peak throughput — the capability ceiling.</p>
-        </article>
-        <article class="card">
-          <h3>Rated</h3>
-          <p>A closed-loop, paced sweep that records tail latency at a target rate — the SLO story.</p>
-        </article>
-      </div>
-      <p class="m-note">A release seeds several back-to-back runs over many dates, so a version accumulates many runs. The dashboard averages across all of them.</p>
-    </section>
-
-    <section class="m-sec reveal">
-      <div class="sec-head">
-        <span class="idx">03 · what we measure</span>
-        <h2>Eight signals per cell.</h2>
-      </div>
-      <div class="metrics">
-        {metrics.map((x) => (
-          <div class="metric">
-            <span class="metric-n">{x.n}</span>
-            <span class="metric-d">{x.d}</span>
+      <section class="b-section" id="machines">
+        <header><h2>The machines</h2></header>
+        <figure class="card topo">
+          <figcaption class="sr-only">
+            The load generator and the two servers under test each connect to one switch over a bonded pair of
+            links{total && `, ${total}`}. Each server host runs the server being measured and its databases.
+          </figcaption>
+          <div class="wiring">
+            <article class="host gen">
+              <h3><span>{hosts.gen.role}</span> <b>{hosts.gen.arch}</b></h3>
+              <p class="cpu">{hosts.gen.cpu}</p>
+              <p class="mem">{hosts.gen.memory}<small>{hosts.gen.detail}</small></p>
+              <ul class="on" aria-label="Runs on this host">{hosts.gen.runs.map((x) => <li>{x}</li>)}</ul>
+            </article>
+            <div class="link trunk"><span>{link}</span></div>
+            <div class="switch"><b>Switch</b>{total && <small>{total} per host</small>}</div>
+            <div class="branches">
+              {hosts.servers.map((h) => (
+                <div class="branch">
+                  <div class="link"><span>{link}</span></div>
+                  <article class="host srv">
+                    <h3><span>{h.role}</span> <b>{h.arch}</b></h3>
+                    <p class="cpu">{h.cpu}</p>
+                    <p class="mem">{h.memory}{h.detail && <small>{h.detail}</small>}</p>
+                    <ul class="on" aria-label="Runs on this host">{onServer.map((x) => <li class:list={{ sut: x === "the server" }}>{x}</li>)}</ul>
+                  </article>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
-      <div class="statuses">
-        <span class="st-label">cell status</span>
-        {statuses.map((s) => (
-          <span class="st"><i class={`st-dot ${s.c}`}></i><b>{s.k}</b> — {s.d}</span>
-        ))}
-      </div>
-    </section>
+          <dl class="shared">
+            {shared.map((s) => (
+              <div>
+                <dt>{s.k}</dt>
+                <dd>{s.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </figure>
+      </section>
 
-    <section class="m-sec reveal">
-      <div class="sec-head">
-        <span class="idx">04 · scenario families</span>
-        <h2>No single workload tells the whole story.</h2>
-      </div>
-      <div class="fam-grid reveal-stagger">
-        {families.map((f) => (
-          <article class="card fam">
-            <span class="fam-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={f.icon} /></span>
-            <h3>{f.n}</h3>
-            <p>{f.d}</p>
-          </article>
-        ))}
-      </div>
-    </section>
+      {model && (
+        <section class="b-section" id="run">
+          <header><h2>How a run goes</h2></header>
+          <ol class="steps" style={`--n:${steps.length}`}>
+            {steps.map((s) => (
+              <li class="card">
+                <span class="k">{s.k}</span>
+                <b>{s.v}</b>
+                <span class="d">{s.d}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
-    <section class="m-sec reveal">
-      <div class="sec-head">
-        <span class="idx">05 · how averaging works</span>
-        <h2>Mean, with confidence attached.</h2>
-      </div>
-      <p class="m-body">
-        For each (server, scenario) we take the <strong>arithmetic mean</strong> across every included
-        run, and carry the <strong>min, max, standard deviation and run count</strong> so the dashboard
-        can show a “±X% over N runs” chip. Latency-at-SLO is averaged per bound independently; missing
-        measurements are <strong>never imputed to zero</strong>.
-      </p>
-      <p class="m-body">
-        Short pre-flight <em>smoke</em> runs (under 30&nbsp;seconds) are excluded by default — they're
-        warm-up-dominated and would bias the mean. The provenance of every run (included or excluded,
-        and why) is retained.
-      </p>
-    </section>
+      <section class="b-section" id="comparison">
+        <header><h2>How the comparison is made</h2></header>
+        <ul class="rules">
+          {rules.map((r) => <li set:html={r} />)}
+        </ul>
+      </section>
 
-    <section class="m-sec reveal">
-      <div class="sec-head">
-        <span class="idx">06 · fairness &amp; honesty</span>
-        <h2>No thumb on the scale.</h2>
-      </div>
-      <ul class="checks">
-        {checks.map((c) => (
-          <li>
-            <svg class="ck" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-            <span set:html={c} />
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section class="m-cta reveal">
-      <h2>See it for yourself.</h2>
-      <p class="muted">{adapters} servers across Go, Rust, C/C++, Java, C#, Python, Node and Bun — every result, averaged across runs.</p>
-      <a class="btn primary" href="/benchmarks">Open the dashboard →</a>
-    </section>
+      <section class="b-section" id="reproduce">
+        <header><h2>Reproduce it</h2></header>
+        <ul class="links-list">
+          {links.map((l) => (
+            <li><a href={l.href} rel="noopener">{l.name}</a></li>
+          ))}
+        </ul>
+      </section>
+    </div>
   </main>
 </BaseLayout>
 
 <style>
-  .method { padding-block: clamp(3rem, 7vw, 5.5rem) var(--sp-9); }
-  .muted { color: var(--text-muted); }
-  a { color: var(--accent-text); }
-  em { font-style: italic; color: var(--text); }
+  .method { padding-bottom: var(--sp-9); }
+  .m-hero { position: relative; isolation: isolate; overflow: clip; padding-block: clamp(2.5rem, 6vw, 4.5rem) var(--sp-6); border-bottom: 1px solid var(--border); }
+  .m-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(color-mix(in oklab, var(--text) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--text) 5%, transparent) 1px, transparent 1px); background-size: 30px 30px; -webkit-mask-image: radial-gradient(120% 100% at 28% 0%, #000, transparent 78%); mask-image: radial-gradient(120% 100% at 28% 0%, #000, transparent 78%); }
+  .m-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(48% 90% at 76% -10%, var(--accent-glow) 0%, transparent 68%); }
+  .method .m-hero h1 { font-size: var(--fs-hero); letter-spacing: var(--tracking-hero); line-height: var(--lh-display); font-weight: var(--fw-semibold); text-wrap: balance; }
+  .method .b-section h2 { font-size: var(--fs-2xl); letter-spacing: var(--tracking-head); font-weight: var(--fw-semibold); }
+  .method .eyebrow { color: var(--accent-text); }
+  .m-text { max-width: 62ch; font-size: var(--fs-md); line-height: 1.55; color: var(--text-muted); text-wrap: pretty; }
 
-  .eyebrow { display: inline-block; font-family: var(--font-mono); font-size: var(--eyebrow); text-transform: uppercase; letter-spacing: var(--tracking-eyebrow); color: var(--text-faint); margin-bottom: var(--sp-3); }
+  .method .card { border-radius: var(--r-lg); }
 
-  /* hero */
-  .m-hero { max-width: 62ch; margin-bottom: var(--sp-8); }
-  .m-hero h1 { font-size: var(--fs-hero); letter-spacing: var(--tracking-hero); line-height: var(--lh-display); font-weight: var(--fw-semibold); margin-bottom: var(--sp-4); font-optical-sizing: auto; }
-  .m-lede { font-size: var(--fs-md); color: var(--text-muted); line-height: var(--lh-snug); text-wrap: pretty; }
-  .m-lede a { text-decoration: underline; text-underline-offset: 2px; }
-  .m-stats { display: flex; flex-wrap: wrap; gap: clamp(1.5rem, 5vw, 3.5rem); margin-top: var(--sp-6); }
-  .m-stat .n { font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--text); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .m-stat .l { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-top: 2px; }
+  /*
+   * The wiring and the spec sheet as one drawing: each host is a node that carries
+   * its own figures; a bonded link is drawn as two lines.
+   */
+  .method .topo { margin: 0; padding: 0; overflow: hidden; }
+  .wiring { display: grid; grid-template-columns: minmax(0, 1fr) 6.75rem 5.5rem minmax(0, 1.55fr); align-items: center; padding: clamp(1rem, 2.5vw, 1.75rem); }
+  .host { min-width: 0; padding: var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-2); box-shadow: var(--edge-highlight); }
+  .host h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--sp-2); padding-bottom: var(--sp-2); margin-bottom: var(--sp-3); border-bottom: 2px solid var(--accent); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+  .host.gen h3 { border-bottom-color: var(--border-strong); }
+  .host h3 b { font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: var(--fw-normal); color: var(--text-muted); }
+  .method .host p { margin: 0; line-height: 1.35; }
+  .method .host p.cpu { font-size: var(--fs-md); font-weight: var(--fw-semibold); letter-spacing: -0.01em; color: var(--text); }
+  .method .host p.mem { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .host .mem small { display: block; font-size: var(--fs-2xs); color: var(--text-faint); }
+  .on { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
+  .on li { padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: var(--r-full); font-family: var(--font-mono); font-size: var(--fs-3xs); color: var(--text-muted); }
+  .on li.sut { border-color: var(--border-accent); color: var(--accent-text); }
+  .link { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 3rem; }
+  .link::before { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 4px); height: 8px; border-block: 2px solid var(--accent-dim); }
+  .link span { position: relative; transform: translateY(-14px); font-family: var(--font-mono); font-size: var(--fs-3xs); color: var(--text-muted); white-space: nowrap; }
+  .switch { align-self: stretch; display: grid; place-content: center; gap: 4px; padding: var(--sp-3) var(--sp-2); text-align: center; border: 1px solid var(--accent-dim); border-radius: var(--r-md); background: var(--accent-wash); }
+  .switch b { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
+  .switch small { font-family: var(--font-mono); font-size: var(--fs-3xs); color: var(--text-muted); }
+  .branches { display: grid; gap: var(--sp-4); }
+  .branch { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); align-items: stretch; }
+  .topo .shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--border-strong); background: var(--surface-2); }
+  .shared > div { padding: var(--sp-4) clamp(1rem, 2.5vw, 1.75rem); }
+  .shared dt { font-family: var(--font-mono); font-size: var(--fs-3xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); }
+  .shared dd { margin: 4px 0 0; color: var(--text); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
-  /* callout */
-  .callout { display: grid; gap: var(--sp-2); border: 1px solid var(--border-accent); border-left-width: 3px; border-radius: var(--r-md); background: linear-gradient(120deg, var(--accent-wash), transparent 60%); padding: var(--sp-5); margin-bottom: var(--sp-8); }
-  .callout-k { font-family: var(--font-mono); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: var(--tracking-eyebrow); color: var(--accent-text); }
-  .callout p { color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+  /* a run, step by step */
+  .steps { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: var(--sp-6); list-style: none; margin: 0; padding: 0; }
+  .method .steps .card { position: relative; display: grid; align-content: start; gap: var(--sp-2); padding: var(--sp-5); }
+  .steps li:not(:last-child)::after { content: "→"; position: absolute; top: 50%; right: calc(-1 * var(--sp-6)); width: var(--sp-6); transform: translateY(-50%); text-align: center; color: var(--text-faint); }
+  .steps .k { font-family: var(--font-mono); font-size: var(--fs-3xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); }
+  .steps b { font-size: var(--fs-lg); font-weight: var(--fw-bold); letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .steps .d { font-size: var(--fs-sm); color: var(--text-muted); line-height: var(--lh-snug); }
 
-  /* sections */
-  .m-sec { padding-block: var(--section-y); border-top: 1px solid var(--border); }
-  .sec-head { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-2) var(--sp-4); align-items: baseline; margin-bottom: var(--sp-6); }
-  .sec-head h2 { grid-column: 2; margin: 0; font-size: var(--h2); letter-spacing: var(--tracking-head); line-height: 1.1; font-weight: var(--fw-semibold); font-optical-sizing: auto; }
-  .sec-head .lede-sm { grid-column: 2; max-width: 60ch; color: var(--text-muted); font-size: var(--fs-md); line-height: 1.5; margin-top: var(--sp-2); }
-  .idx { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.08em; color: var(--text-faint); text-transform: uppercase; font-variant-numeric: tabular-nums; }
-  .idx::before { content: ""; display: inline-block; width: 1.4rem; height: 1px; background: var(--border-strong); vertical-align: 0.3em; margin-right: 0.6rem; }
-  .m-body { max-width: 68ch; color: var(--text-muted); margin-bottom: var(--sp-4); line-height: var(--lh-normal); }
-  .m-body strong { color: var(--text); }
-  .m-note { max-width: 68ch; color: var(--text-faint); font-size: var(--fs-sm); margin-top: var(--sp-4); }
+  .rules { list-style: none; margin: 0; padding: 0; max-width: 62ch; }
+  .rules li { padding: var(--sp-4) 0 var(--sp-4) var(--sp-5); border-left: 2px solid var(--accent); font-size: var(--fs-md); line-height: 1.55; color: var(--text-muted); text-wrap: pretty; }
+  .rules li + li { margin-top: var(--sp-3); }
+  .rules :global(strong) { color: var(--text); font-weight: var(--fw-semibold); }
 
-  /* shared card recipe */
-  .card { position: relative; isolation: isolate; border-radius: var(--r-lg); border: 1px solid var(--border); padding: var(--sp-5); background: linear-gradient(180deg, var(--surface-2), var(--surface-1) 64%); box-shadow: var(--edge-highlight), var(--shadow-3); }
-  @supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
-    .card { border-color: transparent; }
-    .card::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--card-edge); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .links-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-6); max-width: 52rem; }
+  .links-list a { display: flex; justify-content: space-between; gap: var(--sp-3); min-height: 44px; align-items: center; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
+  .links-list a:hover, .links-list a:focus-visible { color: var(--accent-text); border-bottom-color: var(--accent); }
+
+  @media (max-width: 1000px) {
+    /* one trunk down to the switch, which fans out to the two servers side by side */
+    .wiring { grid-template-columns: minmax(0, 1fr); }
+    .link { min-height: 3.25rem; }
+    .link::before { top: 0; bottom: 0; height: auto; left: calc(50% - 4px); right: auto; width: 8px; border-block: 0; border-inline: 2px solid var(--accent-dim); }
+    .link span { transform: none; margin-left: 8rem; }
+    .switch { align-self: auto; }
+    .branches { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+    .branch { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .branch .link span { margin-left: 0; padding: 0 4px; background: var(--surface-1); font-size: 0.625rem; }
+    .gen { justify-self: center; width: 100%; max-width: 24rem; }
   }
-  .card h3 { position: relative; z-index: 2; font-size: var(--h-card); font-weight: var(--fw-semibold); margin-bottom: var(--sp-2); }
-  .card p { position: relative; z-index: 2; color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-snug); }
 
-  /* cluster diagram */
-  .cluster { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: clamp(0.5rem, 3vw, 2rem); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-1); box-shadow: var(--edge-highlight), var(--shadow-1); padding: clamp(1.25rem, 4vw, 2.5rem); }
-  .node { border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-2); padding: var(--sp-4); text-align: center; box-shadow: var(--edge-highlight); }
-  .node.srv { border-color: var(--border-accent); }
-  .node-k { display: block; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); }
-  .node.srv .node-k { color: var(--accent-text); }
-  .node-d { display: block; font-size: var(--fs-2xs); color: var(--text-faint); margin-top: 2px; }
-  .node-stack { display: grid; gap: var(--sp-3); }
-  .wire { position: relative; min-width: 90px; text-align: center; }
-  .wire::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: repeating-linear-gradient(90deg, var(--accent-dim) 0 6px, transparent 6px 12px); opacity: 0.5; }
-  .wire span { position: relative; display: inline-block; background: var(--surface-1); padding: 2px 8px; font-family: var(--font-mono); font-size: var(--fs-3xs); color: var(--text-muted); }
-  @media (max-width: 680px) { .cluster { grid-template-columns: 1fr; } .wire { min-height: 36px; } .wire::before { top: 0; bottom: 0; left: 50%; right: auto; width: 2px; height: auto; } }
-
-  /* run-shape duo */
-  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
-  @media (max-width: 680px) { .duo { grid-template-columns: 1fr; } }
-
-  /* metrics */
-  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--edge-highlight), var(--shadow-1); }
-  .metric { background: var(--surface-1); padding: var(--sp-4) var(--sp-5); display: grid; gap: 2px; transition: background var(--dur-1); }
-  .metric:hover { background: var(--surface-2); }
-  .metric-n { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--accent-text); }
-  .metric-d { font-size: var(--fs-sm); color: var(--text-muted); }
-  @media (max-width: 680px) { .metrics { grid-template-columns: 1fr; } }
-
-  .statuses { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-5); }
-  .st-label { font-family: var(--font-mono); font-size: var(--fs-3xs); text-transform: uppercase; letter-spacing: var(--tracking-eyebrow); color: var(--text-faint); }
-  .st { display: inline-flex; align-items: center; gap: 0.45rem; font-size: var(--fs-2xs); color: var(--text-muted); }
-  .st b { color: var(--text); font-weight: var(--fw-semibold); }
-  .st-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  .st-dot.ok { background: var(--ok); }
-  .st-dot.na { background: var(--na); }
-  .st-dot.dnf { background: var(--danger); }
-  .st-dot.suspect { background: var(--warn); }
-
-  /* families */
-  .fam-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4); }
-  @media (max-width: 520px) { .fam-grid { grid-template-columns: 1fr; } }
-  .fam-ico { position: relative; z-index: 2; display: inline-grid; place-items: center; width: 38px; height: 38px; margin-bottom: var(--sp-3); border-radius: var(--r-md); background: var(--accent-wash); border: 1px solid var(--border-accent); color: var(--accent-text); }
-
-  /* checks */
-  .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-3); max-width: 72ch; }
-  .checks li { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-3); align-items: start; color: var(--text-muted); line-height: var(--lh-snug); }
-  .checks .ck { color: var(--accent-text); margin-top: 2px; flex: none; }
-  .checks strong { color: var(--text); }
-
-  /* cta */
-  .m-cta { text-align: center; padding-block: calc(var(--section-y) * 1.1); border-top: 1px solid var(--border); }
-  .m-cta h2 { font-size: var(--fs-3xl); letter-spacing: var(--tracking-head); font-weight: var(--fw-semibold); margin-bottom: var(--sp-3); }
-  .m-cta p { margin-bottom: var(--sp-5); }
-  .btn { display: inline-flex; align-items: center; padding: 0.8rem 1.4rem; border-radius: var(--r-md); font-weight: var(--fw-semibold); font-size: var(--fs-base); border: 0; color: var(--text-on-accent); background: linear-gradient(180deg, var(--accent-bright), var(--accent)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.45), inset 0 -1px 0 oklch(0 0 0 / 0.18), 0 1px 2px oklch(0 0 0 / 0.35), 0 4px 16px var(--accent-glow); transition: transform var(--dur-2) var(--ease), filter var(--dur-1) var(--ease); }
-  .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
-  .btn:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-bright); }
-  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover { transform: none; } }
+  @media (max-width: 760px) {
+    .topo .shared, .steps, .links-list { grid-template-columns: minmax(0, 1fr); }
+    .steps { gap: var(--sp-6); }
+    .steps li:not(:last-child)::after { content: "↓"; top: auto; right: 0; left: 0; bottom: calc(-1 * var(--sp-6)); width: auto; line-height: var(--sp-6); transform: none; }
+    .host { padding: var(--sp-3); }
+    .method .host p.cpu { font-size: var(--fs-sm); }
+  }
 </style>

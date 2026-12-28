@@ -177,22 +177,6 @@ pre {
   }
 }
 
-/* Benchmarks page: global header on top + a viewport-locked dashboard below it. */
-.dash-page {
-  height: 100dvh;
-  overflow: hidden;
-}
-/* On phones the scrollless instrument can't fit — unlock the body so the
-   stacked dashboard (rail → views) scrolls normally. Matches the dashboard's
-   own 900px breakpoint where .dash switches to height:auto. */
-@media (max-width: 900px) {
-  .dash-page {
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-  }
-}
-
 /* Layout helper: centered content column. */
 .container {
   width: 100%;

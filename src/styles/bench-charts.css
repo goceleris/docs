@@ -1,0 +1,480 @@
+/*
+ * Every chart and table on the site, drawn one way.
+ *
+ * One hue means Celeris; everything else it is compared with is one neutral.
+ * Marks are flat, solid and start at zero. The frame (grid backdrop, glow, lit
+ * cards, big numerals) carries the character; the data carries none of it.
+ * Behind is said in words, sign and weight, with colour as a third channel. The
+ * one tinted table is the matrix, whose key names its three tints.
+ *
+ * The bars are "rails": solid, in their own column, from a zero line. Chosen
+ * over a second drawing (bar behind the words) on branch bench-variant/r7-drafts.
+ */
+
+.viz {
+  --mark-celeris: oklch(0.86 0.21 142);
+  --mark-other: oklch(0.56 0.012 256);
+  --track: oklch(0.235 0.015 256);
+  --grid: var(--border);
+  --behind-ink: oklch(0.78 0.13 58);
+  --row-hover: color-mix(in oklab, var(--text) 4%, transparent);
+  --surface-card: var(--surface-1);
+  --pitch: 36px;
+  --t-ui: 0.875rem;
+  --t-fine: 0.8125rem;
+  --bar-h: 14px;
+}
+[data-theme="light"] .viz {
+  --mark-celeris: oklch(0.62 0.18 142);
+  --mark-other: oklch(0.60 0.01 256);
+  --track: oklch(0.935 0.005 256);
+  --behind-ink: oklch(0.50 0.14 50);
+  --surface-card: #fff;
+}
+
+.viz .sq { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--mark-celeris); }
+.viz .none { color: var(--text-faint); }
+.viz .u { color: var(--text-faint); font-weight: 400; }
+
+/* ---------- ahead / level / behind: sign, mark and weight first, colour only for behind ---------- */
+.viz .ld { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viz .v-ahead .ld, .viz .ld.v-s, .viz .ld.v-ahead { color: var(--text); font-weight: 600; }
+.viz .v-level .ld, .viz .ld.v-l, .viz .ld.v-level { color: var(--text-muted); font-weight: 400; }
+.viz .v-behind .ld, .viz .ld.v-f, .viz .ld.v-behind { color: var(--behind-ink); font-weight: 600; }
+
+/* ---------- the count ---------- */
+.viz .score-nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) clamp(1.25rem, 3vw, 2.25rem); margin: var(--sp-4) 0; color: var(--text-muted); font-size: var(--t-body); }
+.viz .score-nums b, .viz .standing b, .viz .tally-small b { line-height: 1; font-weight: var(--fw-bold); letter-spacing: -0.04em; margin-right: 0.15em; }
+.viz .score-nums b { font-size: 3rem; }
+.viz .n-a b { color: var(--accent-text); }
+.viz .n-l b { color: var(--text); }
+.viz .n-b b { color: var(--behind-ink); }
+.viz .zero, .viz .zero b { color: var(--text-faint); }
+.viz .zero b { font-weight: var(--fw-semibold); }
+.viz .score.main .score-nums { font-size: var(--t-h3); }
+.viz .score.main .score-nums .n-a b { font-size: clamp(4.5rem, 9vw, 7rem); }
+/* the one glow in the data: the headline numeral, in the dark only */
+:root:not([data-theme="light"]) .viz .score.main .score-nums .n-a:not(.zero) b { text-shadow: 0 0 32px oklch(0.86 0.21 142 / 0.30); }
+@media (max-width: 640px) { :root:not([data-theme="light"]) .viz .score.main .score-nums .n-a:not(.zero) b { text-shadow: 0 0 32px oklch(0.86 0.21 142 / 0.22); } }
+
+/* =================================================================== */
+/* A library: on screen and in its place, drawn as a different kind of  */
+/* thing (outlined, quieter, tagged). Shown, never counted.             */
+/* =================================================================== */
+.viz .libtag { display: inline-block; flex: none; margin-left: 6px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; font-style: normal; font-size: 0.6875rem; font-weight: 400; line-height: 15px; color: var(--text-muted); vertical-align: 1px; white-space: nowrap; }
+.viz .blist li.lib .bar i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mark-other); }
+.viz .blist li.lib .nm, .viz .blist li.lib .rps { font-weight: 400; color: var(--text-muted); }
+.viz .blist .who .id { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; }
+.viz .blist li.lib .vs .ld, .viz .mx tr.lib .ld, .viz .cmp td.lib .ld { color: var(--text-muted) !important; font-weight: 400 !important; }
+.viz .mx tr.lib td .v, .viz .cmp td.lib .v { font-weight: 400; color: var(--text-muted); }
+.viz .mx tr.lib .nm, .viz .servers tr.lib .nm { font-weight: 400; color: var(--text-muted); }
+.viz .plain tr.lib th, .viz .plain tr.lib td { color: var(--text-muted); font-weight: 400; }
+
+/* =================================================================== */
+/* The ranked list: the ranking view, the lead chart, the landing chart */
+/* =================================================================== */
+.viz .blist { --cols: 2rem 16.25rem minmax(0, 1fr) 4rem 5.5rem 4.5rem; --areas: "n who bar rps vs p99"; font-variant-numeric: tabular-nums; }
+.viz .blist-head, .viz .blist .ranks li { display: grid; grid-template-columns: var(--cols); grid-template-areas: var(--areas); column-gap: var(--sp-4); align-items: center; }
+.viz .blist .n { grid-area: n; text-align: right; font-size: var(--t-fine); color: var(--text-faint); }
+.viz .blist .who { grid-area: who; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; line-height: 20px; }
+.viz .blist .bar { grid-area: bar; position: relative; align-self: stretch; display: flex; align-items: center; min-width: 0; border-left: 1px solid var(--border-strong); }
+.viz .blist .rps { grid-area: rps; text-align: right; font-size: var(--t-ui); font-weight: 500; color: var(--text); }
+.viz .blist .vs { grid-area: vs; text-align: right; font-size: var(--t-ui); }
+.viz .blist .p99 { grid-area: p99; text-align: right; font-size: var(--t-ui); color: var(--text-muted); white-space: nowrap; }
+.viz .blist .mem { grid-column: 2 / -1; padding-bottom: var(--sp-2); }
+
+/* the headings sit on whatever the list sits on, marked by one rule */
+.viz .blist-head { min-height: 32px; border-bottom: 1px solid var(--border-strong); font-size: var(--t-fine); font-weight: 500; color: var(--text-muted); background: var(--surface-card); }
+.viz .blist-head > * { color: inherit !important; font-size: var(--t-fine) !important; font-weight: 500 !important; }
+.viz .blist-head .bar { border-left-color: transparent; }
+
+.viz .blist .ranks { list-style: none; margin: 0; padding: 0; }
+.viz .blist .ranks li { position: relative; min-height: var(--pitch); border-bottom: 1px solid var(--grid); }
+.viz .blist .ranks li:last-child { border-bottom: 0; }
+.viz .blist .ranks li:hover, .viz .blist .ranks li:focus-within { background: var(--row-hover); }
+.viz .blist .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-ui); font-weight: 500; color: var(--text); }
+.viz .blist .meta { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-fine); color: var(--text-muted); }
+.viz .blist li.me .nm, .viz .blist li.me .rps { font-weight: 600; }
+.viz .blist button.nm { text-decoration: none; }
+.viz .blist button.nm:hover, .viz .blist button.nm:focus-visible { text-decoration: underline; }
+.viz .blist .bar i { display: block; width: calc(var(--v, 0) * 100%); min-width: 2px; height: var(--bar-h); border-radius: 0 2px 2px 0; background: var(--mark-other); transform-origin: left; }
+.viz .blist li.me .bar i { background: var(--mark-celeris); }
+.viz .blist li.me.def .bar i { background: transparent; box-shadow: inset 0 0 0 2px var(--mark-celeris); }
+/* Celeris's own figure, as one line through every row: who ends past it */
+.viz .blist .ranks[style*="--line"] li .bar::after { content: ""; position: absolute; top: 0; bottom: -1px; left: var(--line); width: 1px; background: color-mix(in oklab, var(--mark-celeris) 60%, transparent); pointer-events: none; }
+
+/* In the ranking the headings stay, and Celeris stays in view at its place: it
+   rides the top or the bottom edge until its own slot scrolls past. */
+.viz.explorer .blist-head { position: sticky; top: calc(var(--stick) + var(--bar, 0px)); z-index: 4; }
+.viz.explorer .blist .ranks li.me:not(.def) { position: sticky; top: calc(var(--stick) + var(--bar, 0px) + 32px); bottom: 0; z-index: 3; background: var(--surface-card); }
+.viz.explorer .blist .ranks :is(a, button, [data-stop]) { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + 32px + 2 * var(--pitch)); scroll-margin-bottom: 4rem; }
+@media (max-width: 640px) { .viz.explorer .blist .ranks li.me:not(.def) { top: calc(var(--stick) + var(--bar, 0px)); } }
+
+/* the lead chart has no rank and no lead column */
+.viz .blist.no-rank { --cols: 17.5rem minmax(0, 1fr) 4.5rem 4.5rem; --areas: "who bar rps p99"; }
+
+/* =========================================== */
+/* The count card: one row per counted workload */
+/* =========================================== */
+.viz .rows { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.viz .rows li a { text-decoration: none; color: var(--text); }
+.viz .rows li a:hover, .viz .rows li a:focus-visible { background: var(--row-hover); border-radius: 6px; }
+.viz .r-name { font-size: var(--t-ui); font-weight: 500; line-height: 18px; }
+.viz .r-rival { font-size: var(--t-fine); color: var(--text-muted); line-height: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz .r-val { text-align: right; line-height: 18px; white-space: nowrap; }
+.viz .r-val.me { font-size: var(--t-ui); font-weight: 600; }
+.viz .r-val.other { font-size: var(--t-fine); color: var(--text-muted); }
+.viz .r-lead { text-align: right; font-size: var(--t-ui); }
+
+/*
+ * Two bars from zero on a scale of their own: the longer one fills its track.
+ * The columns are shared by every row, so the names are as wide as the longest
+ * and sit against one continuous zero line.
+ */
+.viz .rails { display: grid; grid-template-columns: fit-content(15rem) minmax(0, 1fr) auto auto; column-gap: var(--sp-3); font-variant-numeric: tabular-nums; }
+.viz .rails-head, .viz .rows.rails-rows, .viz .rows.rails-rows li, .viz .rail { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.viz .rails-head { grid-row: 1; min-height: 28px; align-items: end; padding-bottom: 6px; font-size: var(--t-fine); color: var(--text-muted); border-bottom: 1px solid var(--grid); }
+.viz .rails-head span { grid-column: 2; }
+.viz .rows.rails-rows { grid-row: 2; }
+.viz .rows.rails-rows li { border-bottom: 1px solid var(--grid); }
+.viz .rows.rails-rows li:last-child { border-bottom: 0; }
+.viz .rails > .zero-line { grid-column: 2; grid-row: 2; position: absolute; top: 0; bottom: 0; left: -1px; width: 1px; background: var(--border-strong); pointer-events: none; }
+.viz .rails { position: relative; }
+.viz .rail { grid-template-areas: "name bar1 val1 lead" "rival bar2 val2 lead"; grid-template-rows: 18px 18px; align-items: center; padding-block: 8px; }
+.viz .rail .r-name { grid-area: name; text-align: right; white-space: nowrap; }
+.viz .rail .r-rival { grid-area: rival; text-align: right; }
+.viz .rail .r-bar { display: block; height: 12px; background: var(--track); border-radius: 0 2px 2px 0; }
+.viz .rail .r-bar.me { grid-area: bar1; } .viz .rail .r-bar.other { grid-area: bar2; }
+.viz .rail .r-bar i { display: block; width: calc(var(--v) * 100%); min-width: 2px; height: 100%; border-radius: 0 2px 2px 0; background: var(--mark-other); transform-origin: left; }
+.viz .rail .r-bar.me i { background: var(--mark-celeris); }
+.viz .rail .r-val.me { grid-area: val1; } .viz .rail .r-val.other { grid-area: val2; }
+.viz .rail .r-lead { grid-area: lead; min-width: 3.25rem; }
+
+/* nothing to compare with: Celeris's figures as a list, no bars */
+.viz .alone { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--sp-6); list-style: none; margin: 0; padding: 0; }
+.viz .alone a { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); min-height: 40px; border-bottom: 1px solid var(--grid); text-decoration: none; }
+.viz .alone a:hover { background: var(--row-hover); }
+.viz .alone span { font-size: var(--t-ui); font-weight: 500; }
+.viz .alone b { font-size: var(--t-ui); font-weight: 600; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.viz .alone-say { font-size: var(--t-body); color: var(--text); margin-bottom: var(--sp-4); }
+.viz .alone-say label { margin-left: var(--sp-2); }
+.viz .alone-unit { font-size: var(--t-fine); color: var(--text-muted); margin-bottom: var(--sp-2); }
+
+/* ---------- the landing chart: name over what it is, and a race ---------- */
+figure.viz .blist.no-rank { --pitch: 40px; --cols: 7rem minmax(0, 1fr) 3.5rem; --areas: "who bar rps"; }
+figure.viz .blist-head { display: none; }
+figure.viz .blist .who { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 17px; }
+figure.viz .blist .nm { max-width: 100%; flex: none; }
+figure.viz .blist .meta { flex: none; max-width: 100%; line-height: 15px; font-size: 0.75rem; }
+figure.viz .blist .meta .libtag { line-height: 13px; font-size: 0.625rem; }
+figure.viz .blist .meta .libtag:first-child { margin-left: 0; }
+figure.viz .blist .ranks li { border-bottom: 0; }
+figure.viz .blist li.me .rps { color: var(--accent-text); }
+figure.viz .blist .bar i { transition: width 320ms var(--ease); }
+figure.viz .m-p99 { display: none; }
+figure.viz[data-metric="p99"] .m-p99 { display: inline; }
+figure.viz[data-metric="p99"] .m-rps { display: none; }
+figure.viz.race .blist .bar i { animation: bar-grow 900ms linear both; animation-delay: 0ms; }
+@media (max-width: 640px) {
+  figure.viz .blist.no-rank .ranks li { grid-template-columns: 6.5rem minmax(0, 1fr) 3.5rem; grid-template-areas: "who bar rps"; padding-block: 0; min-height: var(--pitch); }
+  figure.viz .blist .who { display: flex; grid-area: who; }
+  figure.viz .blist .who .nm, figure.viz .blist .who .meta { grid-column: auto; grid-row: auto; align-self: flex-start; }
+  figure.viz .blist .bar { grid-area: bar; height: auto; --bar-h: 12px; }
+  figure.viz .blist .rps { grid-area: rps; }
+}
+
+/* ---------- bars grow once from zero when they come into view ---------- */
+@keyframes bar-grow { from { transform: scaleX(0); } }
+.viz .score.main .r-bar i { animation: bar-grow 560ms var(--ease) both; animation-delay: calc(120ms + min(var(--i, 0), 11) * 28ms); }
+.viz .is-in .r-bar i, .viz .is-in .blist .bar i { animation: bar-grow 560ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 11) * 28ms); }
+
+/* ===================================================== */
+/* Latency at rated load: the story's piece and the view */
+/* ===================================================== */
+.viz .card.rated { max-width: 52rem; }
+.viz .rated-unit { font-size: var(--t-fine); color: var(--text-muted); margin-bottom: var(--sp-4); }
+.viz .rails.nolead { grid-template-columns: fit-content(15rem) minmax(0, 1fr) auto; }
+.viz .rails.nolead .rail { grid-template-areas: "name bar1 val1" "rival bar2 val2"; }
+.viz .rails.nolead .r-val small { display: inline; margin-left: 4px; font-size: var(--t-fine); font-weight: 400; color: var(--text-faint); }
+.viz .rated-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-5); margin: var(--sp-4) 0 0; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.viz .rated-top dt { color: var(--text-muted); font-size: var(--t-fine); }
+.viz .rated-top dd { margin: 0; }
+.viz .rated-top span { color: var(--text-muted); margin-right: 4px; }
+.viz .card.rated .more-link { margin: var(--sp-4) 0 0; }
+
+.viz .latchart { margin: 0 0 var(--sp-4); }
+.viz .latchart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.viz .latchart .grid { stroke: var(--grid); stroke-width: 1; }
+.viz .latchart text { fill: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.viz .latchart path { fill: none; stroke-linejoin: round; }
+.viz .latchart g.ctx path { stroke: var(--mark-other); stroke-width: 1; opacity: 0.32; }
+.viz .latchart g.ctx.lib path { stroke-dasharray: 4 3; }
+.viz .latchart g.rival path { stroke: var(--text); stroke-width: 2; }
+.viz .latchart g.rival circle { fill: var(--surface-card); stroke: var(--text); stroke-width: 2; }
+.viz .latchart g.me path { stroke: var(--mark-celeris); stroke-width: 2.5; }
+.viz .latchart g.me circle { fill: var(--mark-celeris); }
+.viz .latchart text.end { font-size: 13px; font-weight: 600; fill: var(--text); }
+.viz .latchart text.end.me { fill: var(--accent-text); }
+
+.viz table.lt td .v { font-size: var(--t-ui); font-weight: 500; display: block; }
+.viz table.lt td.me .v, .viz table.lt tbody.pin tr.me td .v { color: var(--accent-text); font-weight: 600; }
+.viz table.lt tbody.pin tr.rival td .v { color: var(--text); }
+.viz table.lt td.lib .v { color: var(--text-muted); font-weight: 400; }
+.viz table.lt tr.lib .nm { font-weight: 400; color: var(--text-muted); }
+.viz table.lt thead .pre { font-weight: 400; color: var(--text-faint); }
+/* how far up the load: one scale for the whole table, from zero */
+.viz table.lt td.held .hv { display: flex; align-items: center; gap: var(--sp-2); }
+.viz table.lt td.held .v { flex: none; min-width: 3.25rem; }
+.viz table.lt td.held .bar { flex: 1 1 0; display: block; min-width: 0; height: 8px; border-left: 1px solid var(--border-strong); }
+.viz table.lt td.held .bar i { display: block; width: calc(var(--v) * 100%); min-width: 2px; height: 100%; border-radius: 0 2px 2px 0; background: var(--mark-other); }
+.viz table.lt td.held.me .bar i { background: var(--mark-celeris); }
+.viz table.lt td.held.lib .bar i { background: transparent; box-shadow: inset 0 0 0 1px var(--mark-other); }
+@media (max-width: 760px) { .viz table.lt td.held .bar { display: none; } .viz table.lt td.held .v { flex: 1 1 0; min-width: 0; } .viz table.lt thead .pre { display: block; } }
+.viz .rivaltag { border-color: var(--text-muted); color: var(--text); }
+.viz.ready table.lt tbody.pin tr.rival > * { position: static; }
+/* it scrolls under the pinned Celeris row, so focusing it has to leave room above */
+.viz table.lt tbody.pin tr.rival :is(button, td, th) { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + var(--head, 3rem) + var(--first, 3rem) + 1rem); }
+
+/* ============ */
+/* Plain tables */
+/* ============ */
+.viz table.plain { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.viz .plain th, .viz .plain td { height: 40px; padding: 0 0 0 var(--sp-5); border-bottom: 1px solid var(--grid); vertical-align: middle; text-align: right; white-space: nowrap; }
+.viz .plain th:first-child, .viz .plain td.text { text-align: left; padding-left: 0; }
+.viz .plain.slow thead th:nth-child(2) { text-align: left; }
+.viz .plain td.text { padding-left: var(--sp-5); }
+.viz .plain th { font-weight: 500; }
+.viz .plain thead th { height: 32px; font-size: var(--t-fine); color: var(--text-muted); border-bottom-color: var(--border-strong); }
+.viz .plain tbody th { font-weight: 500; }
+.viz .plain tbody th a { text-decoration: none; }
+.viz .plain tbody th a:hover { color: var(--accent-text); }
+.viz .plain tbody tr:hover > * { background: var(--row-hover); }
+.viz .plain tbody tr:last-child > * { border-bottom: 0; }
+.viz .plain .meta { margin-left: var(--sp-2); font-size: var(--t-fine); font-weight: 400; color: var(--text-muted); }
+.viz .plain tr.me th { font-weight: 600; }
+/* In a plain table the figure is not a win (memory, a deficit): bold, never green. */
+.viz .plain tr.me td, .viz .plain td.mine { color: var(--text); font-weight: 600; }
+.viz .card:has(> table.mem) { max-width: 40rem; }
+.viz .plain td.u { color: var(--text); }
+
+/* ====== */
+/* Matrix */
+/* ====== */
+.viz table.mx, .viz table.cmp { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--surface-card); font-variant-numeric: tabular-nums; }
+.viz .mx th, .viz .mx td, .viz .cmp th, .viz .cmp td { height: 40px; padding: 0 var(--sp-3); border-bottom: 1px solid var(--grid); text-align: right; vertical-align: middle; }
+.viz .mx th:first-child, .viz .cmp th:first-child { width: 15rem; text-align: left; padding-left: var(--sp-4); }
+.viz .mx tbody:last-of-type tr:last-child > *, .viz .cmp tbody tr:last-child > * { border-bottom: 0; }
+.viz .mx thead th, .viz .cmp thead th { height: 36px; font-size: var(--t-fine); font-weight: 500; color: var(--text-muted); vertical-align: bottom; padding-bottom: 8px; border-bottom-color: var(--border-strong); background: var(--surface-card); overflow-wrap: anywhere; }
+.viz table.mx thead th:first-child, .viz table.cmp thead th:first-child { border-top-left-radius: var(--card-r); }
+.viz table.mx thead th:last-child, .viz table.cmp thead th:last-child { border-top-right-radius: var(--card-r); }
+.viz .mx thead th { position: sticky; top: calc(var(--stick) + var(--bar, 0px)); z-index: 5; }
+.viz .mx thead button { background: none; border: 0; padding: 0; font: inherit; text-align: inherit; }
+.viz .mx thead [aria-sort] { box-shadow: inset 0 -2px 0 var(--mark-celeris); }
+.viz .mx thead [aria-sort] button { color: var(--text); font-weight: 600; }
+.viz .mx .dir { margin-left: 4px; color: var(--accent-text); }
+
+/* name and what it is on one line */
+.viz .mx tbody th, .viz .cmp tbody th { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viz .mx tbody th .nm, .viz .cmp tbody th .nm { font-size: var(--t-ui); font-weight: 500; }
+.viz .mx tbody th small, .viz .cmp tbody th small { display: inline; margin-left: var(--sp-2); font-size: var(--t-fine); color: var(--text-muted); }
+
+/* a cell: Celeris's lead on the left, the figure on the right */
+/* the lead sits against its own figure, so it is never read as the column before's */
+.viz .mx td .c, .viz .cmp td .c { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: flex-start; gap: var(--sp-2); white-space: nowrap; }
+.viz .mx td .v, .viz .cmp td .v { font-size: var(--t-ui); font-weight: 500; }
+.viz .mx td .ld, .viz .cmp td .ld { font-size: var(--t-fine); }
+/* the dash for "no comparison" keeps well clear of the figure, so it is never a minus sign */
+.viz .mx td .c .cue.none, .viz .cmp td .c .cue.none { min-width: 3.25rem; text-align: left; }
+.viz .mx td small, .viz .cmp td small { display: block; font-size: var(--t-fine); line-height: 1.35; color: var(--text-faint); font-family: var(--font-sans); white-space: nowrap; }
+.viz .mx td.x, .viz .cmp td.x { color: var(--text-faint); font-size: var(--t-fine); }
+.viz .mx td.me .v, .viz .cmp td.me .v, .viz .mx tbody.pin td .v { color: var(--accent-text); font-weight: 600; }
+
+.viz .mx tbody.pin th, .viz .mx tbody.pin td { background: var(--surface-card); border-bottom: 2px solid var(--border-strong); }
+.viz .mx tbody.pin th .nm { font-weight: 600; }
+.viz.ready .mx tbody.pin th, .viz.ready .mx tbody.pin td { position: sticky; z-index: 4; top: calc(var(--stick) + var(--bar, 0px) + var(--head, 2.25rem)); }
+.viz.ready .mx tbody.pin tr + tr th, .viz.ready .mx tbody.pin tr + tr td { top: calc(var(--stick) + var(--bar, 0px) + var(--head, 2.25rem) + var(--first, 2.5rem)); }
+.viz .mx tbody:not(.pin) tr:hover > * { background: color-mix(in oklab, var(--text) 4%, var(--surface-card)); }
+.viz .mx td[data-stop]:hover, .viz .cmp td[data-stop]:hover, .viz td.is-detailed { box-shadow: inset 0 0 0 1px var(--text-muted); }
+.viz .mx td .c .ld { opacity: 0; }
+.viz .mx td:is(:hover, :focus, :focus-visible, .is-detailed) .c .ld { opacity: 1; }
+/* The verdict as a quiet tint at rest, a little stronger under the pointer or focus.
+   Library rows carry none: they are not counted. */
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="s"] { background: color-mix(in oklab, var(--mark-celeris) 9%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="l"] { background: color-mix(in oklab, var(--text) 4%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="f"] { background: color-mix(in oklab, var(--behind-ink) 12%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="s"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--mark-celeris) 17%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="l"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--text) 10%, var(--surface-card)); }
+.viz .mx tbody tr[data-row]:not(.lib) td[data-v="f"]:is(:hover, :focus, .is-detailed) { background: color-mix(in oklab, var(--behind-ink) 22%, var(--surface-card)); }
+.viz .unit .key { display: inline-block; padding: 0 6px; border-radius: 3px; color: var(--text); }
+.viz .unit .key.s { background: color-mix(in oklab, var(--mark-celeris) 17%, var(--surface-card)); }
+.viz .unit .key.l { background: color-mix(in oklab, var(--text) 8%, var(--surface-card)); }
+.viz .unit .key.f { background: color-mix(in oklab, var(--behind-ink) 22%, var(--surface-card)); }
+.viz .mx:has(td:nth-child(2):hover) thead th:nth-child(2), .viz .mx:has(td:nth-child(3):hover) thead th:nth-child(3), .viz .mx:has(td:nth-child(4):hover) thead th:nth-child(4),
+.viz .mx:has(td:nth-child(5):hover) thead th:nth-child(5), .viz .mx:has(td:nth-child(6):hover) thead th:nth-child(6), .viz .mx:has(td:nth-child(7):hover) thead th:nth-child(7) { color: var(--text); }
+.viz .mx tbody:not(.pin) :is(button, a, td, th) { scroll-margin-top: calc(var(--stick) + var(--bar, 0px) + var(--head, 3rem) + var(--first, 3rem) + 1rem); }
+
+.viz .cmp thead th.me { color: var(--accent-text); }
+
+/* =================== */
+/* Compare, the cards  */
+/* =================== */
+.viz .h2h { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--sp-4); margin-block: var(--sp-5); list-style: none; padding: 0; }
+.viz .h2h-of { margin: var(--sp-5) 0 0; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); }
+.viz .h2h-of + .h2h { margin-top: var(--sp-2); }
+.viz .viewhead, .viz section.cat > header { padding-inline: var(--sp-4); }
+.viz .h2h-card { padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--card-r); }
+.viz .tally-small { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-3); font-size: var(--t-ui); color: var(--text-muted); }
+.viz .tally-small b { font-size: 28px; }
+
+/* ======= */
+/* Servers */
+/* ======= */
+.viz table.servers { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: var(--sp-4); background: var(--surface-card); font-variant-numeric: tabular-nums; }
+.viz .servers th, .viz .servers td { height: 40px; padding: 0 var(--sp-4); border-bottom: 1px solid var(--grid); text-align: right; vertical-align: middle; white-space: nowrap; }
+.viz .servers th:first-child { text-align: left; font-weight: 400; }
+.viz .servers thead th { height: 36px; font-size: var(--t-fine); font-weight: 500; color: var(--text-muted); border-bottom-color: var(--border-strong); }
+.viz .servers td { font-size: var(--t-ui); }
+.viz .servers td.code { font-family: var(--font-mono); font-size: var(--t-fine); color: var(--text-muted); }
+.viz .servers td.x { color: var(--text-faint); }
+.viz .servers .nm { font-size: var(--t-ui); font-weight: 500; }
+.viz .servers th small { display: inline; margin-left: var(--sp-2); font-size: var(--t-fine); color: var(--text-muted); }
+.viz .servers tbody tr:last-child > * { border-bottom: 0; }
+.viz .servers tr.me th, .viz .servers tr.me td { border-bottom: 2px solid var(--border-strong); }
+.viz .servers tr.me .nm { font-weight: 600; }
+.viz .servers tr.me td:not(.x):not(.code) { font-weight: 600; }
+.viz .servers tbody tr:hover > * { background: var(--row-hover); }
+
+/* the ranking's own headline: Celeris's figure and its place, lit by nothing */
+.viz .rankstats b { font-size: 2.75rem; font-weight: var(--fw-bold); letter-spacing: -0.03em; line-height: 1.05; color: var(--text); }
+.viz .rankstats p:first-child b { color: var(--accent-text); }
+.viz .chartcard { padding: var(--sp-3) var(--sp-4) var(--sp-2); background-image: none !important; }
+
+/* ============================= */
+/* The explorer's own count card */
+/* ============================= */
+.viz .standing b { font-size: 2.75rem; }
+
+/* ====== */
+/* Phone  */
+/* ====== */
+@media (max-width: 960px) {
+  .viz .blist { --cols: 2rem 12rem minmax(0, 1fr) 4rem 5.5rem; --areas: "n who bar rps vs"; }
+  .viz .blist.no-rank { --cols: 13rem minmax(0, 1fr) 4rem 4rem; --areas: "who bar rps p99"; }
+  .viz .blist:not(.no-rank) .p99 { display: none; }
+}
+
+.viz .plain.slow td.line { display: none; }
+
+@media (max-width: 1100px) {
+  .viz .mx th, .viz .mx td, .viz .cmp th, .viz .cmp td { height: 52px; padding-block: 4px; }
+  .viz .mx td .c, .viz .cmp td .c { flex-direction: column; align-items: flex-end; gap: 0; }
+  .viz .mx td .c .cue.none, .viz .cmp td .c .cue.none { min-width: 0; text-align: right; }
+  .viz .mx tbody th, .viz .cmp tbody th { white-space: normal; }
+  .viz .mx tbody th small { display: block; margin: 0; }
+  .viz .mx td small, .viz .cmp td small { white-space: nowrap; }
+  .viz .mx td small .u, .viz .cmp td small .u { display: none; }
+}
+
+@media (max-width: 760px) {
+  .viz .viewhead, .viz section.cat > header { padding-inline: 0; }
+  .viz .h2h { gap: var(--sp-2); }
+  .viz .h2h-card { padding: var(--sp-2) var(--sp-4); }
+  .viz .mx th, .viz .mx td, .viz .cmp th, .viz .cmp td { padding: 4px 0.3rem; }
+  .viz .mx thead th, .viz .cmp thead th { height: 36px; padding-bottom: 6px; }
+  .viz .mx th:first-child, .viz .cmp th:first-child { width: 31%; padding-left: 0.6rem; }
+  .viz .mx tbody th small { display: none; }
+  .viz .mx tbody.pin th small { display: block; }
+  .viz .mx td .v, .viz .cmp td .v { font-size: var(--t-fine); }
+  .viz .mx td .ld, .viz .cmp td .ld, .viz .mx td small, .viz .cmp td small, .viz .mx td.x, .viz .cmp td.x { font-size: 0.75rem; }
+
+  .viz .plain.slow thead { display: none; }
+  .viz .plain.slow, .viz .plain.slow tbody { display: block; }
+  .viz .plain.slow tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--sp-2); border-bottom: 1px solid var(--grid); }
+  .viz .plain.slow th, .viz .plain.slow td { height: auto; border: 0; padding: 0; white-space: normal; }
+  .viz .plain.slow th { grid-column: 1; grid-row: 1; }
+  .viz .plain.slow td.lead { grid-column: 2; grid-row: 1; }
+  .viz .plain.slow td.fast, .viz .plain.slow td.fnum, .viz .plain.slow td.mine { display: none; }
+  .viz .plain.slow td.line { display: block; grid-column: 1 / -1; grid-row: 2; text-align: left; font-size: var(--t-fine); color: var(--text-muted); }
+}
+
+@media (max-width: 960px) {
+  .viz table.servers { display: block; }
+  .viz .servers thead { display: none; }
+  .viz .servers tbody { display: block; }
+  .viz .servers tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-4); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--grid); }
+  .viz .servers th, .viz .servers td { height: auto; border: 0 !important; padding: 0; text-align: left; }
+  .viz .servers th:first-child { flex: 1 0 100%; }
+  .viz .servers td[data-l]::before { content: attr(data-l) " "; font-family: var(--font-sans); font-size: var(--t-fine); font-weight: 400; color: var(--text-faint); }
+  .viz .servers tr.me { border-bottom: 2px solid var(--border-strong) !important; }
+}
+
+@media (max-width: 640px) {
+  .viz .score-nums b { font-size: 2.5rem; }
+  .viz .score.main .score-nums .n-a b { font-size: 3.75rem; }
+  .viz .score.main .score-nums { font-size: var(--t-body); }
+  .viz .score.main .score-nums .n-l b, .viz .score.main .score-nums .n-b b { font-size: 2rem; }
+
+  /* count card: a line of words, then one line per bar */
+  .viz .rails { display: block; }
+  .viz .rails-head { display: flex; }
+  .viz .rows.rails-rows, .viz .rows.rails-rows li { display: block; }
+  .viz .rails > .zero-line { display: none; }
+  .viz .rail { display: grid; grid-template-columns: auto minmax(0, 1fr) 4rem; grid-template-areas: "name rival lead" "bar1 bar1 val1" "bar2 bar2 val2"; grid-template-rows: auto 18px 18px; column-gap: var(--sp-2); padding-block: 10px; }
+  .viz .rail .r-name, .viz .rail .r-rival { text-align: left; }
+  .viz .rail .r-name, .viz .rail .r-rival, .viz .rail .r-lead { margin-bottom: 10px; }
+  .viz .rail .r-lead { font-size: 0.9375rem; }
+  .viz .rail .r-bar { height: 10px; border-left: 1px solid var(--border-strong); }
+  .viz .rail .r-val.me { font-size: var(--t-fine); }
+  .viz .rails.nolead .rail { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "name rival rival" "bar1 bar1 val1" "bar2 bar2 val2"; }
+  .viz .rails.nolead .rail { grid-template-rows: auto auto auto; row-gap: 4px; }
+  .viz .rails.nolead .r-val small { display: block; margin: 0; line-height: 14px; }
+
+  .viz .alone { grid-template-columns: 1fr; }
+
+  /* ranked lists: who and how many, then the bar, then the rest */
+  .viz .blist, .viz .blist.no-rank { --cols: 1.5rem minmax(0, 1fr) auto auto; }
+  .viz .blist-head { display: none; }
+  .viz .blist .ranks li { grid-template-areas: "n who rps rps" ". bar bar bar" ". meta vs p99"; column-gap: var(--sp-2); row-gap: 4px; padding-block: 7px; min-height: 0; }
+  .viz .blist .who { display: contents; }
+  .viz .blist .who .nm { grid-column: 2; grid-row: 1; align-self: center; line-height: 20px; }
+  .viz .blist .who .meta { grid-area: meta; line-height: 16px; }
+  .viz .blist .who .id { grid-column: 2; grid-row: 1; }
+  .viz .blist.no-rank .who .id { grid-column: 1; }
+  .viz .blist .n { grid-area: n; align-self: center; }
+  .viz .blist .rps { grid-area: rps; justify-self: end; }
+  .viz .blist .vs { display: block !important; justify-self: end; line-height: 16px; font-size: var(--t-fine); }
+  .viz .blist .p99, .viz .blist:not(.no-rank) .p99 { display: block; justify-self: end; font-size: var(--t-fine); color: var(--text-faint); line-height: 16px; }
+  .viz .blist .bar { grid-area: bar; height: 8px; --bar-h: 8px; }
+  .viz .blist .mem { grid-column: 2 / -1; }
+  .viz .rankstats b { font-size: 1.6rem; }
+  /* the line through the rows breaks into stray ticks between phone rows: left out */
+  .viz .blist .ranks[style*="--line"] li .bar::after { display: none; }
+  .viz .blist.no-rank { --cols: minmax(0, 1fr) auto auto; }
+  .viz .blist.no-rank .ranks li { grid-template-areas: "who rps rps" "bar bar bar" "meta vs p99"; }
+  .viz .blist.no-rank .who .nm { grid-column: 1; }
+  .viz .blist.no-rank .who .meta { grid-column: 1; }
+
+  .viz .plain.mem th, .viz .plain.mem td { padding-left: var(--sp-3); }
+  .viz .plain.mem th { white-space: normal; padding-left: 0; }
+  .viz .plain.mem .meta { display: block; margin: 0; }
+}
+
+@media (max-width: 360px) {
+  .viz .mx th, .viz .mx td, .viz .cmp th, .viz .cmp td { padding-inline: 2px; }
+  .viz .mx td .v, .viz .cmp td .v { font-size: 0.75rem; }
+  .viz .rail { grid-template-columns: auto minmax(0, 1fr) 3.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viz *, .viz *::before, .viz *::after { animation: none !important; transition: none !important; }
+}
+
+@media print {
+  .viz .mx thead th, .viz.ready .mx tbody.pin th, .viz.ready .mx tbody.pin td, .viz.ready .mx tbody.pin tr + tr th, .viz.ready .mx tbody.pin tr + tr td,
+  .viz.explorer .blist-head, .viz.explorer .blist .ranks li.me:not(.def) { position: static !important; }
+  .viz tr, .viz .blist .ranks li, .viz .rows li { break-inside: avoid; }
+  /* nothing can be pointed at on paper: every lead is printed */
+  .viz .mx td .c .ld { opacity: 1; }
+  .viz .blist .bar i, .viz .rail .r-bar, .viz .rail .r-bar i, .viz table.lt .bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .viz .score-nums .n-a b { text-shadow: none !important; }
+}

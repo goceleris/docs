@@ -12,6 +12,7 @@ import type {
   Agg,
   CellStatus,
   LoadedCell,
+  RatedLoad,
   RawResourceStats,
   RawServerResult,
   ResourceAgg,
@@ -23,7 +24,8 @@ import type {
   VersionPayload,
 } from "./types";
 import { CELERIS_CATEGORY } from "./walk";
-import { serverName, scenarioCmp } from "./taxonomy";
+import { serverName, scenarioCmp, scenarioProtocol } from "./taxonomy";
+import { DUPLICATE_OF, RATED_FRACTIONS, measurable, passKept, ratedPublished, sharedClient, type ClientUse } from "./publish";
 
 export interface AggregateOpts {
   /** Bin combined time-series to at most this many points. */
@@ -107,10 +109,12 @@ function scenarioKeys(sr: RawServerResult): Set<string> {
     sr.saturation_mode_rps,
     sr.rated_mode_p99_at_target_rps,
     sr.latency_at_slo,
+    sr.rated_passes,
     sr.loadgen_cpu_p95,
     sr.sent_vs_handled_delta_pct,
     sr.connect_errors,
     sr.resources,
+    sr.scenario_resources,
     sr.cell_statuses,
   ]) {
     if (m) for (const k of Object.keys(m)) keys.add(k);
@@ -129,10 +133,14 @@ function worstStatus(hasValue: boolean, nSuspect: number, nDnf: number, nNa: num
   return "ok";
 }
 
-function aggregateResources(entries: RawServerResult[], scenario: string): ResourceAgg | null {
+function aggregateResources(
+  entries: RawServerResult[],
+  scenario: string,
+  field: "resources" | "scenario_resources" = "resources",
+): ResourceAgg | null {
   const stats: RawResourceStats[] = [];
   for (const sr of entries) {
-    const rs = sr.resources?.[scenario];
+    const rs = sr[field]?.[scenario];
     if (rs?.summary) stats.push(rs);
   }
   if (!stats.length) return null;
@@ -159,7 +167,32 @@ function aggregateResources(entries: RawServerResult[], scenario: string): Resou
   return anything ? out : null;
 }
 
-function aggregateScenario(scenario: string, entries: RawServerResult[]): ScenarioMetrics {
+/** The kept rated passes of the runs, one row per load, as the mean of the runs. */
+function aggregateRated(scenario: string, entries: RawServerResult[], loadgen: (sr: RawServerResult) => string): RatedLoad[] {
+  const byLoad = new Map<number, { rps: number; p99: number; p50: number | null; p999: number | null }[]>();
+  for (const sr of entries) {
+    const saturation = sr.saturation_mode_rps?.[scenario];
+    for (const p of sr.rated_passes?.[scenario] ?? []) {
+      const rps = p.target_rps;
+      if (!passKept(p.status) || !finite(rps) || !finite(p.p99) || p.p99 <= 0 || !ratedPublished(rps, loadgen(sr))) continue;
+      // An old record carries no fraction: it is the target over this run's saturation rate.
+      const fraction = p.fraction ?? (saturation ? Math.round((rps / saturation) * 100) / 100 : 0);
+      if (!fraction) continue;
+      (byLoad.get(fraction) ?? byLoad.set(fraction, []).get(fraction)!).push({ rps, p99: p.p99, p50: p.p50 || null, p999: p.p99_9 || null });
+    }
+  }
+  return [...byLoad]
+    .sort(([a], [b]) => a - b)
+    .map(([fraction, xs]) => {
+      const of = (pick: (x: (typeof xs)[number]) => number | null) => {
+        const known = xs.map(pick).filter(finite);
+        return known.length ? r0(mean(known)) : null;
+      };
+      return { fraction, rps: of((x) => x.rps)!, p99_ns: of((x) => x.p99)!, p50_ns: of((x) => x.p50), p999_ns: of((x) => x.p999), n: xs.length };
+    });
+}
+
+function aggregateScenario(scenario: string, entries: RawServerResult[], loadgen: (sr: RawServerResult) => string): ScenarioMetrics {
   // status gate
   const admitted: RawServerResult[] = [];
   let nDnf = 0,
@@ -180,7 +213,12 @@ function aggregateScenario(scenario: string, entries: RawServerResult[]): Scenar
   }
 
   const rps = admitted.map((sr) => sr.saturation_mode_rps?.[scenario]).filter(finite);
-  const ratedP99 = admitted.map((sr) => sr.rated_mode_p99_at_target_rps?.[scenario]).filter(finite);
+  // The summary figures are read at the top rated load of the run.
+  const topLoad = RATED_FRACTIONS[RATED_FRACTIONS.length - 1];
+  const ratedP99 = admitted
+    .filter((sr) => ratedPublished((sr.saturation_mode_rps?.[scenario] ?? 0) * topLoad, loadgen(sr)))
+    .map((sr) => sr.rated_mode_p99_at_target_rps?.[scenario])
+    .filter(finite);
   const cpuP95 = admitted.map((sr) => sr.loadgen_cpu_p95?.[scenario]).filter(finite);
   const delta = admitted.map((sr) => sr.sent_vs_handled_delta_pct?.[scenario]).filter(finite);
   const connErr = admitted.map((sr) => sr.connect_errors?.[scenario]).filter(finite);
@@ -190,8 +228,12 @@ function aggregateScenario(scenario: string, entries: RawServerResult[]): Scenar
   for (const sr of admitted) {
     const slo = sr.latency_at_slo?.[scenario];
     if (!slo) continue;
+    const saturation = sr.saturation_mode_rps?.[scenario] ?? 0;
     for (const [k, v] of Object.entries(slo)) {
-      if (finite(v)) (sloAcc[k] ||= []).push(v);
+      if (!finite(v)) continue;
+      // "The highest rate that stayed under the bound" also rests on the next rate up, the one that did not.
+      const next = RATED_FRACTIONS.map((x) => x * saturation).find((target) => target > v * 1.001) ?? 0;
+      if (ratedPublished(Math.max(v, next), loadgen(sr))) (sloAcc[k] ||= []).push(v);
     }
   }
   const latency_at_slo: Record<string, { mean: number; n: number }> = {};
@@ -207,8 +249,12 @@ function aggregateScenario(scenario: string, entries: RawServerResult[]): Scenar
   const rated = aggSimple(ratedP99);
   if (rated) metrics.rated_p99_ns = rated;
   if (Object.keys(latency_at_slo).length) metrics.latency_at_slo = latency_at_slo;
+  const loads = aggregateRated(scenario, admitted, loadgen);
+  if (loads.length) metrics.rated_loads = loads;
   const res = aggregateResources(admitted, scenario);
   if (res) metrics.resources = res;
+  const windowed = aggregateResources(admitted, scenario, "scenario_resources");
+  if (windowed) metrics.window_resources = windowed;
   const cpu = aggSimple(cpuP95, r4);
   if (cpu) metrics.loadgen_cpu_p95 = cpu;
   const d = aggSimple(delta, r4);
@@ -316,14 +362,42 @@ function aggregateOneTimeseries(series: RunSamples[], opts: AggregateOpts): Time
 
 // ---- orchestration ----
 
-/** Aggregate all runs of a (version, arch). `cells` should be newest-date-first. */
+const clientUse = (c: LoadedCell): ClientUse => {
+  const cfg = c.summary.benchmark_config || c.env.benchmark_config || {};
+  const env = { ...c.summary.environment, ...c.env.environment };
+  return { loadgenHost: env.loadgen_host ?? "", started: cfg.started_at ?? "", finished: cfg.finished_at ?? "", exclusion: env.arch_exclusion };
+};
+
+/** The run without its rated figures, when it shared the load generator with the other architecture. */
+function publishedRated(c: LoadedCell, peers: ClientUse[]): LoadedCell {
+  if (!sharedClient(clientUse(c), peers)) return c;
+  const benchmarks = c.summary.benchmarks.map(({ rated_passes, latency_at_slo, rated_mode_p99_at_target_rps, ...rest }) => rest);
+  return { ...c, summary: { ...c.summary, benchmarks } };
+}
+
+/**
+ * Aggregate all runs of a (version, arch). `cells` should be newest-date-first;
+ * `peers` are the other architecture's runs of the version.
+ */
 export function aggregateVersionArch(
   version: string,
   arch: string,
-  cells: LoadedCell[],
+  given: LoadedCell[],
   runsExcluded: number,
   opts: AggregateOpts = DEFAULT_AGG_OPTS,
+  peers: LoadedCell[] = [],
 ): VersionPayload {
+  const peerUse = peers.map(clientUse);
+  const cells = given.map((c) => publishedRated(c, peerUse));
+  // What this set publishes (publish.ts): cells of a broken load-generator client
+  // are dropped run by run, a repeated row once for the whole set.
+  const loadgenOf = (c: LoadedCell) => c.summary.benchmark_config?.loadgen_version || c.env.loadgen_version || "";
+  const publishes = (c: LoadedCell, scn: string) => measurable(scn, scenarioProtocol(scn), loadgenOf(c));
+  const present = new Set(
+    cells.flatMap((c) => c.summary.benchmarks.flatMap((sr) => Object.keys(sr.saturation_mode_rps || {}).filter((scn) => publishes(c, scn)))),
+  );
+  const repeats = (scn: string) => present.has(DUPLICATE_OF[scn] ?? "");
+
   // Build per-server scan: union scenarios + per-scenario cell entries.
   const scan = new Map<string, ServerScan>();
   for (const cell of cells) {
@@ -336,6 +410,7 @@ export function aggregateVersionArch(
       }
       if (!entry.category && sr.category) entry.category = sr.category;
       for (const scn of scenarioKeys(sr)) {
+        if (!publishes(cell, scn) || repeats(scn)) continue;
         (entry.scenarios.get(scn) || entry.scenarios.set(scn, []).get(scn)!).push(sr);
       }
     }
@@ -345,10 +420,15 @@ export function aggregateVersionArch(
   const allScenarios = new Set<string>();
   let hasResources = false;
 
+  const loadgenByResult = new Map(cells.flatMap((c) => c.summary.benchmarks.map((sr) => [sr, loadgenOf(c)] as const)));
+
+  // A configuration with nothing left to publish is not part of the set.
+  for (const [id, sc] of scan) if (!sc.scenarios.size) scan.delete(id);
+
   for (const [id, sc] of scan) {
     const scenarios: Record<string, ScenarioMetrics> = {};
     for (const [scn, entries] of sc.scenarios) {
-      const m = aggregateScenario(scn, entries);
+      const m = aggregateScenario(scn, entries, (sr) => loadgenByResult.get(sr) ?? "");
       scenarios[scn] = m;
       allScenarios.add(scn);
       if (m.resources) hasResources = true;
@@ -362,7 +442,7 @@ export function aggregateVersionArch(
   if (anyTs) {
     for (const [id, sc] of scan) {
       for (const scn of sc.scenarios.keys()) {
-        const series = collectRunSeries(cells, scn, id);
+        const series = collectRunSeries(cells.filter((c) => publishes(c, scn)), scn, id);
         const agg = aggregateOneTimeseries(series, opts);
         if (agg) timeseries[`${scn}|${id}`] = agg;
       }
@@ -391,6 +471,20 @@ export function aggregateVersionArch(
       duration_ns: Number(cfg.duration || 0),
       loadgen_version: cfg.loadgen_version || probe?.env.loadgen_version || "",
       fabric: probe?.env.environment?.fabric || probe?.summary.environment?.fabric || "",
+      fabric_line_rate_bps:
+        probe?.env.environment?.fabric_line_rate_bits_per_sec ||
+        probe?.summary.environment?.fabric_line_rate_bits_per_sec ||
+        0,
+      runs: cells.map((c) => {
+        const rc = c.summary.benchmark_config || c.env.benchmark_config || {};
+        return {
+          date: c.date,
+          duration_ns: Number(rc.duration || 0),
+          warmup_ns: Number(rc.warmup || 0),
+          loadgen_version: rc.loadgen_version || c.env.loadgen_version || "",
+          rated: c.summary.benchmarks.some((sr) => Object.keys(sr.rated_passes ?? sr.latency_at_slo ?? {}).length > 0),
+        };
+      }),
     },
     servers,
     headline,

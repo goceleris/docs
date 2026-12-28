@@ -7,6 +7,7 @@
  * in CSS, SVG and canvas/uPlot). Anything not in the overlay still gets a sane
  * fallback (prettified id + language hue), so a new adapter appears automatically.
  */
+import { SERVER_CLASSES } from "./kinds";
 import type {
   AdapterMeta,
   CategoryMeta,
@@ -125,19 +126,10 @@ export function serverName(sr: RawServerResult): string {
   return sr.name || sr.server || "unknown";
 }
 
-// Low-level networking/HTTP libraries (NOT full web frameworks) and the stdlib —
-// excluded when comparing Celeris to the "next-best full framework".
-const LIB_IDS = new Set([
-  "gnet-h1", "fasthttp-h1", "nbio-h1", "gorilla_ws",
-  "hyper", "hyper-h2", "h2o", "lithium", "uws", "bunraw",
-]);
-const STDLIB_IDS = new Set(["stdhttp-h1", "stdhttp-h2", "stdhttp-hybrid"]);
-
-function adapterKind(id: string, isCeleris: boolean): AdapterMeta["kind"] {
-  if (isCeleris) return "framework";
-  if (STDLIB_IDS.has(id)) return "stdlib";
-  if (LIB_IDS.has(id)) return "lib";
-  return "framework";
+/** Framework, library or standard library: see kinds.ts. A server not listed there counts as a framework. */
+function adapterKind(framework: string, isCeleris: boolean): AdapterMeta["kind"] {
+  const is = isCeleris ? undefined : SERVER_CLASSES[framework]?.is;
+  return is === "library" ? "lib" : is === "standard library" ? "stdlib" : "framework";
 }
 
 function prettify(id: string): string {
@@ -175,7 +167,7 @@ export function buildAdapterMeta(sr: RawServerResult): AdapterMeta {
     engine: sr.engine || "",
     protocol: adapterProtocol(sr.engine),
     is_celeris: isCeleris,
-    kind: adapterKind(id, isCeleris),
+    kind: adapterKind(sr.framework || id, isCeleris),
     color: overlay?.color || fallbackColor,
     retired: overlay?.retired || false,
   };
