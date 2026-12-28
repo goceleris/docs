@@ -56,6 +56,18 @@ A switch moves idle HTTP/1.1 keep-alive connections to the other engine. HTTP/2,
 ```go file=engines/engines.go region=running
 ```
 
+## Tuning variables
+
+Three environment variables change how the Linux engines start. The server reads them when it starts:
+
+| Variable | Values | What it does |
+|---|---|---|
+| `CELERIS_ADAPTIVE_START` | `epoll`, `iouring`, `auto` | The engine `Adaptive` starts on, and can leave. `iouring` is a request that the kernel may refuse. `auto` is the default. |
+| `CELERIS_MAX_IOURING_TIER` | `optional`, `high`, `base`, `none` | The most that io_uring may use. `base` keeps `Adaptive` on epoll. `none` turns io_uring off: `Adaptive` stays on epoll and `IOUring` fails to start. Write it in lower case: any other value counts as `none`. |
+| `CELERIS_IOURING_SEND_ZC` | `on`, `off`, `auto` | Zero-copy send. `on` has no effect where the kernel lacks it. `auto` is the default. |
+
+Other `CELERIS_` variables are experimental or for diagnosis, and may change in any release. Do not set `CELERIS_IOURING_FIXED_FILES`: that mode is unfinished and can mix up connections.
+
 ## What differs
 
 - The native engines run a handler on the event loop that read the request. [Routing](/docs/routing#dispatch-mode-async-sync-usesdriver) says how to move a handler that blocks.

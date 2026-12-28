@@ -106,5 +106,59 @@
    "file": "driver/redis/options.go",
    "line": "\t// larger of ceil(PoolSize, or its default, / the number of workers) and 2."
   }
+ },
+ {
+  "text": "A cancel ends any command on a client with a loop of its own, the default.",
+  "tests": [
+   "redis.TestCancelEndsOnlyBlockingCommands"
+  ],
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// loop returns at the cancel in all these cases). A context that cannot end"
+  }
+ },
+ {
+  "text": "On a client opened with `WithEngine`, it can end only the blocking ones, such as `BLPOP`, `XREAD` with `BLOCK` or `WAIT`.",
+  "tests": [
+   "redis.TestCancelEndsOnlyBlockingCommands"
+  ],
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "context.Canceled, when the context has no deadline. On a direct-mode conn nothing"
+  }
+ },
+ {
+  "text": "On a client opened with `WithEngine`, it can end only the blocking ones, such as `BLPOP`, `XREAD` with `BLOCK` or `WAIT`.",
+  "pin": {
+   "file": "driver/redis/conn.go",
+   "line": "watch := isBlockingCommand(args) && ctx.Done() != nil"
+  }
+ },
+ {
+  "text": "A deadline ends any command on both.",
+  "tests": [
+   "redis.TestCancelEndsOnlyBlockingCommands"
+  ],
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// A context with a deadline ends a command, a [Pipeline.Exec] or a [Tx.Exec] that"
+  }
+ },
+ {
+  "text": "A transaction holds its connection until `Exec` or `Discard`, so write `defer tx.Discard()`, which does nothing after `Exec`.",
+  "tests": [
+   "redis.TestTxNeedsExecOrDiscard"
+  ],
+  "pin": {
+   "file": "driver/redis/tx.go",
+   "line": "Forgetting to call either leaks the"
+  }
+ },
+ {
+  "text": "A transaction holds its connection until `Exec` or `Discard`, so write `defer tx.Discard()`, which does nothing after `Exec`.",
+  "pin": {
+   "file": "driver/redis/tx.go",
+   "line": "recommended: Discard is a no-op after Exec."
+  }
  }
 ]

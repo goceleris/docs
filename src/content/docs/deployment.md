@@ -66,7 +66,7 @@ Give your orchestrator a grace period longer than `notice` plus `ShutdownTimeout
 
 ## Build an image
 
-`cmd/server/main.go` takes its settings from environment variables, and `production` gets them as arguments. `NOTICE` defaults to 5 seconds:
+This `main.go`, in `cmd/server`, takes its settings from environment variables, and `production` gets them as arguments. `NOTICE` defaults to 5 seconds:
 
 ```go file=deployment/cmd/server/main.go region=main
 ```

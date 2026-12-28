@@ -83,7 +83,7 @@
    },
    {
     "name": "ReadHeaderTimeout",
-    "text": "Bounds reading the request line and the headers, so a client that sends them a byte at a time is cut off. `-1` turns it off.",
+    "text": "Bounds reading the request line and the headers, so a client that sends them a byte at a time is cut off. `-1` turns it off.\n\nOn the Linux engines, a connection that sends nothing is closed a second later than this. They see a connection only when its first byte arrives or a second has passed. [`DisableDeferAccept`](#disabledeferaccept) removes the wait.",
     "default": "10s",
     "pin": {
      "file": "internal/resource/config.go",
@@ -92,7 +92,7 @@
    },
    {
     "name": "WriteTimeout",
-    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.\n\n[Write timeouts](#write-timeouts) has the details. A detached stream, such as server-sent events, is not cut by it as a whole.",
+    "text": "On `Std`, the most time the server may take to write a response, from the request's headers. A client that reads slowly can receive the end of it later. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.\n\n[Write timeouts](#write-timeouts) has the details. A detached stream, such as server-sent events, is not cut by it as a whole.",
     "default": "60s",
     "pin": {
      "file": "internal/resource/config.go",
@@ -215,7 +215,7 @@
    },
    {
     "name": "SocketBusyPoll",
-    "text": "Turns on `SO_BUSY_POLL` on the connections the native engines accept. It is off by default, and any positive value behaves alike."
+    "text": "Turns on `SO_BUSY_POLL` on the connections the native engines accept. It is off by default, and any positive value behaves alike. The value is 0, or from 1 microsecond to 2147483647 microseconds. Any other value is refused when the server starts."
    }
   ],
   "omit": {
@@ -249,7 +249,7 @@
   "rows": [
    {
     "name": "AsyncHandlers",
-    "text": "Runs every handler on a goroutine of its own, off the event loop. [Routing](/docs/routing#dispatch-mode-async-sync-usesdriver) marks single routes instead.",
+    "text": "On the Linux engines, a route with no mark runs on the event loop that read the request. A route marked `Async` always runs on a goroutine of its own.\n\nWith this `true`, an unmarked route also starts on the loop. It moves to a goroutine once a run of it has blocked, and goes back after a few seconds. [Routing](/docs/routing#dispatch-mode-async-sync-usesdriver) marks single routes instead.",
     "default": "false"
    },
    {

@@ -29,6 +29,10 @@ The packages are under `github.com/goceleris/celeris/middleware/`, and each sect
 | `ExcludedContentTypes` | `[]string` | The content type prefixes that are never compressed. |
 <!-- end table -->
 
+The encoding with the highest `q` wins. On equal `q` the first of `Encodings` wins, whatever order the client wrote: `gzip`, `zstd`, `br` by default. A `q=0` refuses an encoding, and `deflate` is offered only if you list it.
+
+Only the first 64 entries of the first `Accept-Encoding` line are read.
+
 ## ETags
 
 [`middleware/etag`](https://pkg.go.dev/github.com/goceleris/celeris/middleware/etag) adds a weak `ETag` to a `GET` response. A request that sends the tag back in `If-None-Match` gets 304 with no body. Install it after `compress`, so that the tag is computed on the bytes before they are compressed:

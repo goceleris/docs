@@ -71,7 +71,7 @@ These are the methods of `postgres.Pool`. Their signatures are in the [API refer
 | `Ping` | A round trip to the server, for health checks. |
 <!-- end table -->
 
-A context deadline ends a statement that runs too long. A server error is a `*postgres.PGError`, and its `Code` is the SQLSTATE. `connect_timeout` in the address bounds a connect, 10 seconds unless set. There is no `LISTEN`, `NOTIFY` or pipeline mode.
+A context deadline ends a statement that runs too long. A server error is a `*postgres.PGError`, and its `Code` is the SQLSTATE. `connect_timeout` in the address bounds a connect, 10 seconds unless set. `NOTIFY` works, and there is no `LISTEN` or pipeline mode.
 
 ## Reading rows
 
@@ -106,12 +106,16 @@ A server error carries its code, such as the one for a duplicate key:
 
 A write or a `Commit` that returns a connection error may have been applied. Before you repeat a statement that must run once, look for what it would have written.
 
+A connection keeps its session state when it goes back to the pool: a `SET`, a temporary table or an advisory lock. Use `SET LOCAL` inside a transaction, which ends with it.
+
 ## COPY
 
 `CopyFrom` loads rows in bulk, and `CopyTo` streams a table out:
 
 ```go file=postgres/postgres.go region=copy
 ```
+
+If the context ends during `CopyFrom`, the rows may already be committed. Check the table before you load them again.
 
 ## Options
 
@@ -121,12 +125,12 @@ A write or a `Commit` that returns a connection error may have been applied. Bef
 
 | Option | Default | What it does |
 |---|---|---|
-| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |
-| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |
+| `WithMaxOpen` | 4 × the I/O workers | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |
+| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. A worker is an event loop: one per CPU of the machine, or per loop of the server you give to `WithEngine`. A negative value sets no cap per worker, and the total cap still holds. |
 | `WithMaxLifetime` | `30m` | Retires a connection that has reached this age. |
-| `WithMaxIdleTime` | `5m` | Closes a connection unused for this long. |
+| `WithMaxIdleTime` | `5m` | Closes a connection unused for this long. The health check counts as a use, so set `WithHealthCheck` longer than this. |
 | `WithHealthCheck` | `30s` | How often idle connections are checked in the background. 0 means the default, and a negative value turns the check off. |
-| `WithStatementCacheSize` | `256` | Prepared statements kept on each connection. |
+| `WithStatementCacheSize` | `256` | Prepared statements kept on each connection. 0 means 256, and does not turn the cache off. `auto_cache_statements=false` in the address does. |
 | `WithMaxResultBytes` | 64 MiB | Fails a larger result with `ErrResultTooBig`. Check `rows.Err`. |
 | `WithApplication` | none | The `application_name` shown in `pg_stat_activity`. |
 | `WithEngine` | none | Runs the pool for a Celeris server. |

@@ -247,5 +247,17 @@
    "file": "server.go",
    "line": "// c.Method() == \"HEAD\" and return after WriteHeader, as the SSE middleware"
   }
+ },
+ {
+  "text": "A parameter arrives as the client sent it, percent-encoded.",
+  "tests": [
+   "routing.TestParameterArrivesPercentEncoded"
+  ]
+ },
+ {
+  "text": "Decode it with `url.PathUnescape`, which returns an error for a broken escape.",
+  "tests": [
+   "routing.TestParameterArrivesPercentEncoded"
+  ]
  }
 ]

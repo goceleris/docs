@@ -16,6 +16,8 @@ This function reads a `numeric` as its decimal text, a `timestamptz` as a `time.
 
 A query with arguments, or a prepared statement, gets its results in PostgreSQL's binary form, and a query without them gets text. The two read the same except where noted.
 
+Into a `*string`, a `bool` reads as `t` or `f` without arguments and as `true` or `false` with them. A date or timestamp reads as PostgreSQL's text without arguments and as RFC 3339 with them.
+
 The table gives the type in `any` and the other destinations that work:
 
 <!-- table: columns -->
@@ -36,7 +38,7 @@ The table gives the type in `any` and the other destinations that work:
 | `oid` | `int64` | `*string` |
 <!-- end table -->
 
-A `jsonb` column reads into a `string` as JSON text, and into `any` as the same text in a `[]byte`. A `char(n)` value keeps its padding spaces. Dates and timestamps come back in UTC.
+A `jsonb` column reads into a `string` as JSON text, and into `any` as the same text in a `[]byte`. A `char(n)` value keeps its padding spaces. Dates and timestamps come back in UTC. A date before the year 1, and a timestamp before 1708 or after 2292, read back unchanged.
 
 > On `Pool`, a NULL in a plain destination such as `*int64` gives zero with no error, where `database/sql` returns an error. Tracked in [celeris#1558](https://github.com/goceleris/celeris/issues/1558).
 
@@ -145,8 +147,10 @@ With `auto_cache_statements=false` in the DSN, a column without a decoder gives 
 
 A query without arguments returns text for all of these. An array of an `enum` gives the raw binary bytes in a `*string` on both, with no error, cached or not.
 
-On `Pool`, the arguments marked `database/sql` above are errors. Tracked in [celeris#1359](https://github.com/goceleris/celeris/issues/1359).
+On `Pool`, the arguments marked `database/sql` above are errors, and so are `int8`, `uint` and `uint16`. Tracked in [celeris#1359](https://github.com/goceleris/celeris/issues/1359).
 
+- A role or database with `DateStyle` set to `SQL`, `Postgres` or `German` makes a date or timestamp from a query without arguments an error that names `DateStyle`. Set it to `ISO`, or give the query an argument.
+- With `extra_float_digits` at 0 or less, a `float8` such as `0.30000000000000004` reads as `0.3` from a query without arguments. Set it to 1 or more, or give the query an argument. Tracked in [celeris#1364](https://github.com/goceleris/celeris/issues/1364).
 - An array does not scan into a `string` on a query with arguments, nor into a `[]byte` through `database/sql`. Its type in `any` depends on the query. Tracked in [celeris#1351](https://github.com/goceleris/celeris/issues/1351).
 - A two-dimensional array is an error on a query with arguments. Cast it to text. Tracked in [celeris#1350](https://github.com/goceleris/celeris/issues/1350).
 - A Go slice such as `[]string` is not accepted as an array argument. Tracked in [celeris#1348](https://github.com/goceleris/celeris/issues/1348).

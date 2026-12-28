@@ -53,13 +53,6 @@
   ]
  },
  {
-  "text": "There is no `LISTEN`, `NOTIFY` or pipeline mode.",
-  "pin": {
-   "file": "driver/postgres/doc.go",
-   "line": "there is no LISTEN/NOTIFY"
-  }
- },
- {
   "text": "`QueryRow` reads one row, and `Scan` returns `sql.ErrNoRows` when there is none:",
   "tests": [
    "postgres.TestQuery"
@@ -196,20 +189,112 @@
   }
  },
  {
-  "text": "| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |",
+  "text": "`NOTIFY` works, and there is no `LISTEN` or pipeline mode.",
+  "tests": [
+   "postgres.TestNotifyWorksListenDoesNot"
+  ],
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "NOTIFY, which only sends, works on every path"
+  }
+ },
+ {
+  "text": "`NOTIFY` works, and there is no `LISTEN` or pipeline mode.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "NOTIFY works, and there is no"
+  }
+ },
+ {
+  "text": "| `WithMaxOpen` | 4 × the I/O workers | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |",
+  "tests": [
+   "postgres.TestPoolHoldsItsCap",
+   "postgres.TestMaxOpenDefault"
+  ],
   "pin": {
    "file": "driver/internal/async/pool.go",
    "line": "// slot that finds no idle connection dials only while fewer than MaxOpen"
-  },
-  "tests": [
-   "postgres.TestPoolHoldsItsCap"
-  ]
+  }
  },
  {
-  "text": "| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "text": "| `WithMaxOpen` | 4 × the I/O workers | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "o.cfg.MaxOpen = nw * 4"
+  }
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. A worker is an event loop: one per CPU of the machine, or per loop of the server you give to `WithEngine`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "tests": [
+   "postgres.TestMaxOpenDefault"
+  ],
   "pin": {
    "file": "driver/postgres/pool.go",
    "line": "// of ceil(MaxOpen, or its default, / the number of workers) and 2."
+  }
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. A worker is an event loop: one per CPU of the machine, or per loop of the server you give to `WithEngine`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "pin": {
+   "file": "driver/internal/eventloop/loop.go",
+   "line": "workers = runtime.NumCPU()"
+  }
+ },
+ {
+  "text": "The health check counts as a use, so set `WithHealthCheck` longer than this.",
+  "tests": [
+   "postgres.TestMaxIdleTimeNeedsALongerHealthCheck"
+  ],
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "func (c *pgConn) IsIdleTooLong(now time.Time) bool {"
+  }
+ },
+ {
+  "text": "0 means 256, and does not turn the cache off. `auto_cache_statements=false` in the address does.",
+  "tests": [
+   "postgres.TestStatementCacheSizeZeroDoesNotDisableTheCache"
+  ],
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "d.Options.StatementCacheSize = defaultCacheSz"
+  }
+ },
+ {
+  "text": "A connection keeps its session state when it goes back to the pool: a `SET`, a temporary table or an advisory lock.",
+  "tests": [
+   "postgres.TestSessionStateStaysOnAPooledConnection"
+  ],
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "release: session state a call sets persists on the connection and is seen by"
+  }
+ },
+ {
+  "text": "A connection keeps its session state when it goes back to the pool: a `SET`, a temporary table or an advisory lock.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "is_local false, temporary tables, PREPARE, LISTEN and session-level advisory"
+  }
+ },
+ {
+  "text": "Use `SET LOCAL` inside a transaction, which ends with it.",
+  "tests": [
+   "postgres.TestSessionStateStaysOnAPooledConnection"
+  ]
+ },
+ {
+  "text": "If the context ends during `CopyFrom`, the rows may already be committed. Check the table before you load them again.",
+  "pin": {
+   "file": "driver/postgres/copy.go",
+   "line": "committed: the call returns ctx.Err() on one path and the server's"
+  }
+ },
+ {
+  "text": "If the context ends during `CopyFrom`, the rows may already be committed. Check the table before you load them again.",
+  "pin": {
+   "file": "driver/postgres/copy.go",
+   "line": "already have committed the rows. Do not retry a CopyFrom that returned a"
   }
  }
 ]

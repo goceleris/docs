@@ -72,6 +72,10 @@ These apply to the Linux engines:
 - On `io_uring`, a few deadlines are met about a second late, or two on a paused worker. Among them are a WebSocket's idle deadline and those of a connection inside an `Async` handler. Tracked in [celeris#1489](https://github.com/goceleris/celeris/issues/1489).
 - When a client accepts no encoding that `compress` offers, a handler that sets `Vary` drops `Accept-Encoding` from it. Tracked in [celeris#1420](https://github.com/goceleris/celeris/issues/1420).
 
+## Middleware
+
+- With many concurrent requests on one key, the memcached rate-limit store refuses some below the limit. For a key like that, use the in-memory or the Redis store. Tracked in [celeris#1869](https://github.com/goceleris/celeris/issues/1869).
+
 ## Database clients
 
 The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/memcached) clients are in beta, and so is [WebSocket](/docs/websocket).
@@ -89,4 +93,8 @@ The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/mem
 - Notifications cannot be received. A direct connection refuses `LISTEN`, and a connection on the event loop accepts it and drops what arrives. Tracked in [celeris#1480](https://github.com/goceleris/celeris/issues/1480).
 - On a direct connection, a call whose deadline passes does not return at once. The driver takes up to 1 second to cancel the statement and up to 30 to read the rest of its reply. Tracked in [celeris#1466](https://github.com/goceleris/celeris/issues/1466).
 - On the event loop, calls made right after the server closed a connection can fail with `file descriptor not registered`. Tracked in [celeris#1465](https://github.com/goceleris/celeris/issues/1465).
+- A connection keeps its `SET` state when it goes back to the pool, and `database/sql` does not clear it after a `Commit` or a `Rollback`. Tracked in [celeris#1409](https://github.com/goceleris/celeris/issues/1409).
+- `WithMaxIdleTime` has no effect while `WithHealthCheck` is shorter, because the check counts as a use. Tracked in [celeris#1458](https://github.com/goceleris/celeris/issues/1458).
+- A cached query with arguments fails with SQLSTATE `26000` after `DEALLOCATE ALL` or `DISCARD ALL`, and keeps failing. `ExecContext` is not affected. Tracked in [celeris#1454](https://github.com/goceleris/celeris/issues/1454).
+- With `WithStreaming`, or a `Pool` opened with `WithEngine` before the server starts, the connections share a worker. A consumer that stops reading rows stalls the others on its worker. Tracked in [celeris#1436](https://github.com/goceleris/celeris/issues/1436).
 - Behind a pooler that does not track prepared statements, named statements pile up on the server. Add `auto_cache_statements=false` to the connection string. Tracked in [celeris#1462](https://github.com/goceleris/celeris/issues/1462).

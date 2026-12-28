@@ -434,5 +434,88 @@
    "file": ".github/workflows/ci.yml",
    "line": "- { os: linux, arch: arm }"
   }
+ },
+ {
+  "text": "| `CELERIS_ADAPTIVE_START` | `epoll`, `iouring`, `auto` | The engine `Adaptive` starts on, and can leave. `iouring` is a request that the kernel may refuse. `auto` is the default. |",
+  "tests": [
+   "engines.TestAdaptiveStartVariable"
+  ],
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "// Unknown value: fall through to auto rather than fail hard."
+  }
+ },
+ {
+  "text": "| `CELERIS_ADAPTIVE_START` | `epoll`, `iouring`, `auto` | The engine `Adaptive` starts on, and can leave. `iouring` is a request that the kernel may refuse. `auto` is the default. |",
+  "pin": {
+   "file": "GOVERNANCE.md",
+   "line": "| `CELERIS_ADAPTIVE_START` | supported |"
+  }
+ },
+ {
+  "text": "| `CELERIS_MAX_IOURING_TIER` | `optional`, `high`, `base`, `none` | The most that io_uring may use. `base` keeps `Adaptive` on epoll. `none` turns io_uring off: `Adaptive` stays on epoll and `IOUring` fails to start. Write it in lower case: any other value counts as `none`. |",
+  "tests": [
+   "engines.TestMaxIOUringTierVariable"
+  ],
+  "pin": {
+   "file": "internal/probe/probe.go",
+   "line": "non-empty value counts as none), the detected io_uring tier and associated"
+  }
+ },
+ {
+  "text": "| `CELERIS_MAX_IOURING_TIER` | `optional`, `high`, `base`, `none` | The most that io_uring may use. `base` keeps `Adaptive` on epoll. `none` turns io_uring off: `Adaptive` stays on epoll and `IOUring` fails to start. Write it in lower case: any other value counts as `none`. |",
+  "pin": {
+   "file": "GOVERNANCE.md",
+   "line": "| `CELERIS_MAX_IOURING_TIER` | supported |"
+  }
+ },
+ {
+  "text": "| `CELERIS_IOURING_SEND_ZC` | `on`, `off`, `auto` | Zero-copy send. `on` has no effect where the kernel lacks it. `auto` is the default. |",
+  "pin": {
+   "file": "internal/engine/iouring/probe.go",
+   "line": "func resolveSendZCPolicy(functional bool, envVal string) (enabled, recognized bool) {"
+  }
+ },
+ {
+  "text": "| `CELERIS_IOURING_SEND_ZC` | `on`, `off`, `auto` | Zero-copy send. `on` has no effect where the kernel lacks it. `auto` is the default. |",
+  "pin": {
+   "file": "internal/engine/iouring/probe.go",
+   "line": "case \"1\", \"on\", \"true\":"
+  }
+ },
+ {
+  "text": "| `CELERIS_IOURING_SEND_ZC` | `on`, `off`, `auto` | Zero-copy send. `on` has no effect where the kernel lacks it. `auto` is the default. |",
+  "pin": {
+   "file": "GOVERNANCE.md",
+   "line": "| `CELERIS_IOURING_SEND_ZC` | supported |"
+  }
+ },
+ {
+  "text": "Other `CELERIS_` variables are experimental or for diagnosis, and may change in any release.",
+  "pin": {
+   "file": "GOVERNANCE.md",
+   "line": "| `CELERIS_IOURING_MULTISHOT_RECV` | experimental |"
+  }
+ },
+ {
+  "text": "Other `CELERIS_` variables are experimental or for diagnosis, and may change in any release.",
+  "pin": {
+   "file": "GOVERNANCE.md",
+   "line": "| `CELERIS_DEBUG_*` | unsupported |"
+  }
+ },
+ {
+  "text": "Do not set `CELERIS_IOURING_FIXED_FILES`: that mode is unfinished and can mix up connections.",
+  "pin": {
+   "file": "GOVERNANCE.md",
+   "line": "| `CELERIS_IOURING_FIXED_FILES` | unsupported |"
+  }
+ },
+ {
+  "text": "Do not set `CELERIS_IOURING_FIXED_FILES`: that mode is unfinished and can mix up connections.",
+  "pin": {
+   "file": "config.go",
+   "line": "unsupported fixed-files mode (CELERIS_IOURING_FIXED_FILES)"
+  }
  }
 ]

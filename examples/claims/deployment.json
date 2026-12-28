@@ -82,7 +82,7 @@
   ]
  },
  {
-  "text": "`cmd/server/main.go` takes its settings from environment variables, and `production` gets them as arguments. `NOTICE` defaults to 5 seconds:",
+  "text": "This `main.go`, in `cmd/server`, takes its settings from environment variables, and `production` gets them as arguments. `NOTICE` defaults to 5 seconds:",
   "tests": [
    "deploy.TestImageAnswers",
    "deploy.TestImageStopsOnSIGTERM"

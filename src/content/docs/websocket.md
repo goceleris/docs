@@ -18,6 +18,8 @@ This route answers every message with itself:
 
 Import `github.com/goceleris/celeris/middleware/websocket`. A request that is not an upgrade goes on to the next handler. Pings are answered for you. WebSocket runs over HTTP/1.1, and an upgrade over HTTP/2 gets 426.
 
+The route needs no `Async` mark. Mark it only if code before the upgrade blocks, and then every connection on it runs on a goroutine for as long as it lasts.
+
 ## The connection
 
 One goroutine may read while others write, and any number of goroutines may write. A message is written whole, so messages from different goroutines never mix, and their order is not fixed. Only one goroutine may read.
@@ -126,3 +128,5 @@ A server that echoes or forwards large messages allocates for every one. Under h
 ```
 
 The value is applied when the server starts and put back when it stops. It is a setting of the whole process, and a higher target uses more memory. Measure with and without it on your own load.
+
+A `MemoryLimitBytes` close to the live heap brings the frequent collections back and undoes the gain.

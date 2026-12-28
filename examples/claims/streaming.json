@@ -355,7 +355,7 @@
  {
   "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
   "pin": {
-   "file": "stream_writer_close_1766_test.go",
+   "file": "stream_writer_test.go",
    "line": "func TestStreamWriterClosedReturns1766(t *testing.T) {"
   }
  },
@@ -420,21 +420,21 @@
  {
   "text": "On the Linux engines over HTTP/1.1, the response ends when the handler has returned and the function has been called.",
   "pin": {
-   "file": "done_complete_1770_test.go",
+   "file": "detach_test.go",
    "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
   }
  },
  {
   "text": "Then the server closes the connection.",
   "pin": {
-   "file": "detach_close_1768_linux_test.go",
+   "file": "external_linux_test.go",
    "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
   }
  },
  {
   "text": "Then the server closes the connection.",
   "pin": {
-   "file": "detach_close_1768_linux_test.go",
+   "file": "external_linux_test.go",
    "line": "func TestDetachedStdKeepsTheConnection1768(t *testing.T) {"
   }
  },
@@ -531,7 +531,7 @@
  {
   "text": "| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |",
   "pin": {
-   "file": "done_complete_1770_test.go",
+   "file": "detach_test.go",
    "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
   }
  },
@@ -580,14 +580,14 @@
  {
   "text": "On the Linux engines over HTTP/1.1, a detached request is the last one on its connection.",
   "pin": {
-   "file": "detach_close_1768_linux_test.go",
+   "file": "external_linux_test.go",
    "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
   }
  },
  {
   "text": "On the Linux engines over HTTP/1.1, a detached request is the last one on its connection.",
   "pin": {
-   "file": "detach_close_1768_linux_test.go",
+   "file": "external_linux_test.go",
    "line": "func TestDetachedNextRequestOfAClientSucceeds1768(t *testing.T) {"
   }
  },
@@ -617,6 +617,20 @@
   "pin": {
    "file": "test/server/h2_handler_return_889_linux_test.go",
    "line": "func TestH2UnclosedInlineWriterWithBufferedTail889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On HTTP/2, `Detach` copies neither the headers nor the body, so a goroutine that needs them reads them before the handler returns.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "after the handler returns (on HTTP/2 the headers and the body are the"
+  }
+ },
+ {
+  "text": "On HTTP/2, `Detach` copies neither the headers nor the body, so a goroutine that needs them reads them before the handler returns.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "request reads them before the handler returns."
   }
  }
 ]

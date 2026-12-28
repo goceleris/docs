@@ -32,6 +32,8 @@ const env = { ...process.env, GOTOOLCHAIN: `go${goVersion}` };
 
 interface Claim {
 	text: string;
+	// The library pull request behind the sentence. Read by people only.
+	pr?: number;
 	tests?: string[];
 	pin?: { file: string; line: string };
 	// A line of an earlier release of the library, for a sentence about what
@@ -255,6 +257,14 @@ const landing = {
 	list: JSON.parse(readFileSync(join(EXAMPLES, "landing", "claims.json"), "utf8")) as Claim[],
 	markdown: readFileSync(join(ROOT, "src/pages/index.astro"), "utf8"),
 };
+// A pinned file that is missing is a broken claim to name, not a crash.
+function readSource(path: string): string | null {
+	try {
+		return readFileSync(path, "utf8");
+	} catch {
+		return null;
+	}
+}
 const broken: string[] = [];
 let total = 0;
 const defects: string[] = [];
@@ -270,13 +280,18 @@ for (const p of [...pages.map((q) => ({ ...q, file: `${q.name}.md` })), ...(only
 			if (!passed.has(claim.contradicted_by)) broken.push(`${where}: ${claim.contradicted_by} did not pass, so remove the mark or fix the test`);
 		}
 		if (claim.pin && moduleDir) {
-			const source = readFileSync(join(moduleDir, claim.pin.file), "utf8");
-			if (!source.includes(claim.pin.line)) broken.push(`${where}: ${claim.pin.file} no longer has "${claim.pin.line}"`);
+			const source = readSource(join(moduleDir, claim.pin.file));
+			if (source === null) broken.push(`${where}: ${claim.pin.file} is not in the pinned celeris, so the pin needs a new path`);
+			else if (!source.includes(claim.pin.line)) broken.push(`${where}: ${claim.pin.file} no longer has "${claim.pin.line}"`);
 		}
 		if (claim.before) {
 			const dir = releaseDir(claim.before.version);
 			if (!dir) broken.push(`${where}: ${claim.before.version} cannot be downloaded (go mod download github.com/goceleris/celeris@${claim.before.version})`);
-			else if (!readFileSync(join(dir, claim.before.file), "utf8").includes(claim.before.line)) broken.push(`${where}: ${claim.before.version} ${claim.before.file} does not have "${claim.before.line}"`);
+			else {
+				const old = readSource(join(dir, claim.before.file));
+				if (old === null) broken.push(`${where}: ${claim.before.version} has no file ${claim.before.file}`);
+				else if (!old.includes(claim.before.line)) broken.push(`${where}: ${claim.before.version} ${claim.before.file} does not have "${claim.before.line}"`);
+			}
 		}
 	}
 }

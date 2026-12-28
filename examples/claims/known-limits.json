@@ -1,747 +1,797 @@
 [
-  {
-    "text": "Outside a race or validation build the server reuses a `Context` for a later request.",
-    "tests": [
-      "knownlimits.TestKeptContextIsTheNextRequests"
-    ],
-    "pin": {
-      "file": "context.go",
-      "line": "// Context is the request context passed to handlers. Outside a race or\n// validation build it is pooled via sync.Pool and reused for later requests,\n// so it must not be retained after the handler returns."
-    }
-  },
-  {
-    "text": "A goroutine that keeps one after its handler returned can read that other request and write to it.",
-    "tests": [
-      "knownlimits.TestKeptContextIsTheNextRequests"
-    ],
-    "pin": {
-      "file": "context.go",
-      "line": "// Cache on H1 streams for per-connection reuse (keep-alive)."
-    }
-  },
-  {
-    "text": "A goroutine that keeps one after its handler returned can read that other request and write to it.",
-    "pin": {
-      "file": "context.go",
-      "line": "// called on it after its handler returned panics. In other builds the call is\n// not detected and can act on another request."
-    }
-  },
-  {
-    "text": "A race or validation build never reuses a `Context`, and panics when one kept past its handler is used.",
-    "pin": {
-      "file": "context.go",
-      "line": "// In a race or validation build, a Context is never reused, and any method\n// called on it after its handler returned panics."
-    }
-  },
-  {
-    "text": "Call `Copy` before the handler returns to keep reading the request.",
-    "tests": [
-      "core-concepts.TestCopyKeepsTheRequest"
-    ],
-    "pin": {
-      "file": "context.go",
-      "line": "// A Context is valid until its handler returns. To keep writing the response\n// after that, call [Context.Detach] before returning. To keep reading the\n// request, call [Context.Copy] before returning and use the copy."
-    }
-  },
-  {
-    "text": "Or copy what you need before it returns:",
-    "tests": [
-      "core-concepts.TestBackgroundCopies"
-    ]
-  },
-  {
-    "text": "Neither build catches a string or byte slice read from the context earlier and kept.",
-    "pin": {
-      "file": "context.go",
-      "line": "// not detected and can act on another request. Neither build can detect a\n// string or byte slice read from the Context earlier and kept"
-    }
-  },
-  {
-    "text": "It points into a buffer the next request reuses, so copy it before returning, or use `Copy`.",
-    "pin": {
-      "file": "context.go",
-      "line": "// into buffers the next request reuses, so copy them before returning, or use\n// Copy()."
-    }
-  },
-  {
-    "text": "To keep writing the response, call [`Detach`](/docs/core-concepts#the-contexts-lifetime) first.",
-    "tests": [
-      "core-concepts.TestDetachThenWrite"
-    ]
-  },
-  {
-    "text": "The server has no TLS settings.",
-    "tests": [
-      "deployment.TestNoTLS"
-    ]
-  },
-  {
-    "text": "For HTTPS, put a [proxy](/docs/deployment#the-proxy) in front of it, or give a TLS listener to a `Std` server:",
-    "tests": [
-      "knownlimits.TestHTTPSOnStd"
-    ]
-  },
-  {
-    "text": "The Linux engines take only the `*net.TCPListener` that `net.Listen` returns for TCP. They refuse a TLS listener, or any wrapper of one, before the server starts, with an error that names its type, and they close it.",
-    "tests": [
-      "knownlimits.TestTLSListenerRefusedOnLinuxEngines"
-    ],
-    "pin": {
-      "file": "server.go",
-      "line": "serve the raw TCP socket only, and accept only a *[net.TCPListener], the"
-    }
-  },
-  {
-    "text": "`io_uring` needs Linux 5.19 or later, and `Adaptive` runs on `epoll` below that.",
-    "pin": {
-      "file": "internal/engine/iouring/engine.go",
-      "line": "fromFloor := profile.KernelMajor > 5 || (profile.KernelMajor == 5 && profile.KernelMinor >= 19)"
-    }
-  },
-  {
-    "text": "`io_uring` needs Linux 5.19 or later, and `Adaptive` runs on `epoll` below that.",
-    "pin": {
-      "file": "README.md",
-      "line": "`Adaptive` runs on epoll (`CELERIS_ADAPTIVE_START=iouring` included)"
-    }
-  },
-  {
-    "text": "`epoll` needs Linux 5.10 or later.",
-    "pin": {
-      "file": "README.md",
-      "line": "| `Epoll` | Linux 5.10+ | Broad kernel support, proven stability |"
-    }
-  },
-  {
-    "text": "On other systems only `Std` starts.",
-    "pin": {
-      "file": "engine_other.go",
-      "line": "return nil, fmt.Errorf(\"engine %v requires Linux\", cfg.Engine)"
-    }
-  },
-  {
-    "text": "`Workers: 1` is refused at start.",
-    "tests": [
-      "cpu-pinning.TestOneWorkerRefused"
-    ]
-  },
-  {
-    "text": "Leave `Workers` unset, which gives at least 2, or write `max(2, runtime.GOMAXPROCS(0))`.",
-    "pin": {
-      "file": "internal/resource/resource.go",
-      "line": "res.Workers = clamp(res.Workers, MinWorkers, 0)"
-    }
-  },
-  {
-    "text": "On `io_uring`, `Hijack` returns an error on every route once one route is `Async` or `AsyncHandlers` is set.",
-    "tests": [
-      "knownlimits.TestHijackRefusedOnIOUring"
-    ],
-    "pin": {
-      "file": "server.go",
-      "line": "cfg.AsyncHandlers = true"
-    }
-  },
-  {
-    "text": "This includes `Adaptive` while it runs on `io_uring`.",
-    "pin": {
-      "file": "internal/engine/iouring/worker.go",
-      "line": "return nil, errors.New(\"celeris: Hijack is not supported on the io_uring engine with \" +"
-    }
-  },
-  {
-    "text": "Busy polling of accepted sockets is off by default.",
-    "pin": {
-      "file": "config.go",
-      "line": "native engines (epoll, io_uring, adaptive) accept. Default 0: off."
-    }
-  },
-  {
-    "text": "[`SocketBusyPoll`](/docs/configuration#socketbusypoll) turns it on for the Linux engines.",
-    "pin": {
-      "file": "config.go",
-      "line": "SocketBusyPoll time.Duration"
-    }
-  },
-  {
-    "text": "On `epoll`, `io_uring` and `adaptive`, a listener given to `StartWithListener` is closed and the engine binds the address itself.",
-    "tests": [
-      "shutdown.TestNativeClosesTheListener"
-    ]
-  },
-  {
-    "text": "If another socket takes the port in that moment, the start fails with `ErrAddrInUse`.",
-    "tests": [
-      "shutdown.TestNativePortTakenAtTheHandOver"
-    ]
-  },
-  {
-    "text": "A server started on `Config.Addr` has no such moment.",
-    "pin": {
-      "file": "internal/engine/epoll/engine.go",
-      "line": "if e.cfg.Listener != nil"
-    }
-  },
-  {
-    "text": "A listener shared with another process needs the `Std` engine.",
-    "tests": [
-      "shutdown.TestSharedSocketOnStdOnly"
-    ]
-  },
-  {
-    "text": "Over HTTP/1.1, a streamed response is cut once 64 MiB of it wait unsent.",
-    "tests": [
-      "streaming.TestOverCapWithoutDetach"
-    ],
-    "pin": {
-      "file": "errors.go",
-      "line": "// the engine's 64 MiB limit, so the response is cut and the connection is"
-    }
-  },
-  {
-    "text": "Over HTTP/1.1, a streamed response is cut once 64 MiB of it wait unsent.",
-    "pin": {
-      "file": "context_response.go",
-      "line": "A detached connection whose peer stopped reading is closed\n// once more than 64 MiB are unsent"
-    }
-  },
-  {
-    "text": "`Client.Send` without a queue and a `Broker` subscriber wait for a slow client, as [Slow clients](/docs/sse#slow-clients) shows.",
-    "tests": [
-      "sse.TestPacedSlowClient",
-      "sse.TestBrokerSlowSubscriber"
-    ]
-  },
-  {
-    "text": "`SendComment`, `WritePreparedEvent` and WebSocket writes do not wait.",
-    "tests": [
-      "websocket.TestRefusedWrite"
-    ],
-    "pin": {
-      "file": "middleware/sse/prepared.go",
-      "line": "// client on those engines: the bytes are queued for the connection whatever is"
-    }
-  },
-  {
-    "text": "With a `StreamWriter`, [pace the writes yourself](/docs/streaming#a-client-slower-than-the-stream).",
-    "tests": [
-      "streaming.TestWaitDrainKeepsSlowClient"
-    ]
-  },
-  {
-    "text": "When `epoll` cuts a detached stream, the bytes still queued are lost.",
-    "pin": {
-      "file": "internal/engine/epoll/loop.go",
-      "line": "// truly-detached one, whose middleware owns its close, are closed at once."
-    }
-  },
-  {
-    "text": "Over HTTP/1.1, a client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
-    "pin": {
-      "file": "config.go",
-      "line": "// maximum of net.ipv4.tcp_wmem (4 MiB by default); [Config.SocketSendBuf]"
-    }
-  },
-  {
-    "text": "Over HTTP/1.1, a client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
-    "pin": {
-      "file": "middleware/sse/sse_nonreading_888_linux_test.go",
-      "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
-    }
-  },
-  {
-    "text": "The connection closes about `WriteTimeout` later.",
-    "pin": {
-      "file": "config.go",
-      "line": "// and 5/4 of WriteTimeout after the peer last acknowledged a byte (its progress"
-    }
-  },
-  {
-    "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
-    "pin": {
-      "file": "internal/engine/epoll/loop.go",
-      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
-    }
-  },
-  {
-    "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
-    "pin": {
-      "file": "config.go",
-      "line": "The bound watches what the peer's TCP stack\n\t// acknowledges, not what the peer reads."
-    }
-  },
-  {
-    "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
-    "pin": {
-      "file": "internal/engine/iouring/worker.go",
-      "line": "// completed with bytes (completeSend), or the peer's acknowledged byte count\n// (tcp_info bytes_acked) having moved since the last sample"
-    }
-  },
-  {
-    "text": "A client with a full receive buffer acknowledges nothing until enough of it is free.",
-    "pin": {
-      "file": "config.go",
-      "line": "A peer whose receive buffer has filled acknowledges\n\t// nothing until it has read enough for its kernel to reopen its TCP receive\n\t// window"
-    }
-  },
-  {
-    "text": "So a client that reads in small pieces can be cut like one that has stopped.",
-    "pin": {
-      "file": "config.go",
-      "line": "window, so one that keeps reading in smaller pieces is closed like one\n\t// that has stopped."
-    }
-  },
-  {
-    "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
-    "tests": [
-      "knownlimits.TestSlowReaderHoldsADetachedStream"
-    ],
-    "pin": {
-      "file": "internal/engine/epoll/conn.go",
-      "line": "maxPendingBytesDetached = 64 << 20 // 64 MiB (WS/SSE)"
-    }
-  },
-  {
-    "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
-    "pin": {
-      "file": "internal/engine/iouring/conn.go",
-      "line": "maxSendQueueBytesDetached = 64 << 20 // 64 MiB (WS/SSE)"
-    }
-  },
-  {
-    "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
-    "pin": {
-      "file": "internal/engine/epoll/loop.go",
-      "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
-    }
-  },
-  {
-    "text": "With `WriteTimeout` at `-1` there is no bound at all.",
-    "pin": {
-      "file": "config.go",
-      "line": "WriteTimeout -1 sets no stall bound at all."
-    }
-  },
-  {
-    "text": "With `WriteTimeout` at `-1` there is no bound at all.",
-    "pin": {
-      "file": "internal/engine/epoll/loop.go",
-      "line": "// WriteTimeout 0 (no timeout, or -1) is no bound: unlike a closing conn, which"
-    }
-  },
-  {
-    "text": "[`SocketSendBuf`](/docs/configuration#socketsendbuf) makes the buffer smaller.",
-    "pin": {
-      "file": "config.go",
-      "line": "// stream whose client reads nothing stays open: the engine starts queueing"
-    }
-  },
-  {
-    "text": "An SSE route must be `Async`, or the request gets a 500.",
-    "tests": [
-      "sse.TestHTTP2WithoutAsync"
-    ]
-  },
-  {
-    "text": "A stream loop of your own holds the event loop until it returns, unless its route is `Async`.",
-    "pin": {
-      "file": "loop_stream_guard.go",
-      "line": "// the stream ends, and when the processor runs it inline that is the event loop"
-    }
-  },
-  {
-    "text": "A `StreamWriter` on a route that is not `Async` holds the whole response in memory, with no limit.",
-    "pin": {
-      "file": "context_response.go",
-      "line": "//\tHTTP/2, route not Async          bytes buffered for the       ErrWaitOnLoop at once"
-    }
-  },
-  {
-    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
-    "pin": {
-      "file": "config.go",
-      "line": "An HTTP/2 connection queues up to 64 MiB of\n// unsent response data, past which a write is refused."
-    }
-  },
-  {
-    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
-    "pin": {
-      "file": "internal/engine/epoll/conn.go",
-      "line": "maxPendingBytesH2 is the limit for an HTTP/2 connection. Its DATA is\n\t// already bounded by the flow-control windows the peer grants"
-    }
-  },
-  {
-    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
-    "pin": {
-      "file": "internal/engine/iouring/conn.go",
-      "line": "maxSendQueueBytesH2 is the limit for an HTTP/2 connection. Its DATA\n\t// is already bounded by the flow-control windows the peer grants"
-    }
-  },
-  {
-    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
-    "pin": {
-      "file": "internal/engine/epoll/h2_write_pass_889_linux_test.go",
-      "line": "func TestH2WriteCapIs64MiB889(t *testing.T) {"
-    }
-  },
-  {
-    "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
-    "pin": {
-      "file": "internal/engine/iouring/h2_write_pass_889_linux_test.go",
-      "line": "func TestH2SendCapIs64MiB889(t *testing.T) {"
-    }
-  },
-  {
-    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
-    "pin": {
-      "file": "config.go",
-      "line": "An HTTP/2 connection queues up to 64 MiB of\n// unsent response data, past which a write is refused."
-    }
-  },
-  {
-    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
-    "pin": {
-      "file": "internal/engine/epoll/conn.go",
-      "line": "still bounds a peer that grants large windows\n\t// and stops reading."
-    }
-  },
-  {
-    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
-    "pin": {
-      "file": "internal/engine/iouring/conn.go",
-      "line": "still bounds a peer that grants large windows\n\t// and stops reading."
-    }
-  },
-  {
-    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
-    "pin": {
-      "file": "internal/engine/epoll/h2_write_pass_889_linux_test.go",
-      "line": "func TestH2WriteCapIs64MiB889(t *testing.T) {"
-    }
-  },
-  {
-    "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
-    "pin": {
-      "file": "internal/engine/iouring/h2_write_pass_889_linux_test.go",
-      "line": "func TestH2SendCapIs64MiB889(t *testing.T) {"
-    }
-  },
-  {
-    "text": "A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy.",
-    "pin": {
-      "file": "config.go",
-      "line": "// buffer it pins, lives for up to 8 WriteTimeouts (5, with the default window)"
-    }
-  },
-  {
-    "text": "A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy.",
-    "pin": {
-      "file": "config.go",
-      "line": "// held for as long: up to 17 windows in all (13 for the default window), against 8"
-    }
-  },
-  {
-    "text": "On `io_uring`, a few deadlines are met about a second late, or two on a paused worker.",
-    "pin": {
-      "file": "config.go",
-      "line": "// ReadHeaderTimeout off, up to about 2 s on a paused or standby worker, which"
-    }
-  },
-  {
-    "text": "Among them are a WebSocket's idle deadline and those of a connection inside an `Async` handler.",
-    "pin": {
-      "file": "config.go",
-      "line": "// connection inside an async handler, an HTTP/2 deadline set from a pool"
-    }
-  },
-  {
-    "text": "When a client accepts no encoding that `compress` offers, a handler that sets `Vary` drops `Accept-Encoding` from it.",
-    "tests": [
-      "knownlimits.TestVaryReplaced"
-    ]
-  },
-  {
-    "text": "The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/memcached) clients are in beta, and so is [WebSocket](/docs/websocket).",
-    "pin": {
-      "file": "driver/postgres/doc.go",
-      "line": "// The PostgreSQL driver is in beta: it is tested and usable, and its API or"
-    }
-  },
-  {
-    "text": "None of them supports TLS.",
-    "tests": [
-      "postgres.TestTLSRefused",
-      "redis.TestNoTLS"
-    ],
-    "pin": {
-      "file": "driver/memcached/doc.go",
-      "line": "// TLS, SASL authentication, and server-side compression are not supported;"
-    }
-  },
-  {
-    "text": "PostgreSQL refuses `sslmode=require` and stricter, Redis refuses a `rediss://` address, and memcached has no authentication either.",
-    "tests": [
-      "postgres.TestTLSRefused",
-      "redis.TestNoTLS"
-    ],
-    "pin": {
-      "file": "driver/memcached/doc.go",
-      "line": "// TLS, SASL authentication, and server-side compression are not supported;"
-    }
-  },
-  {
-    "text": "An error from a write does not prove that the write did not happen.",
-    "pin": {
-      "file": "driver/postgres/doc.go",
-      "line": "// An error from a write does not prove that the write was not applied. This"
-    }
-  },
-  {
-    "text": "Do not repeat an `INSERT`, a `Commit` or an `Incr` blindly.",
-    "pin": {
-      "file": "driver/memcached/doc.go",
-      "line": "// An error from a write does not prove that the write was not applied: a"
-    }
-  },
-  {
-    "text": "On Linux, a Redis write of 4 MiB or more can fail.",
-    "tests": [
-      "redisreplies.TestLargeWrites"
-    ]
-  },
-  {
-    "text": "A memcached client without `WithEngine`, or on a server with `Async` routes, can hand out an idle connection that the server has closed.",
-    "pin": {
-      "file": "driver/memcached/client.go",
-      "line": "if cfg.Engine == nil || eventloop.IsAsyncServer(cfg.Engine) {"
-    }
-  },
-  {
-    "text": "That call fails and is not retried.",
-    "pin": {
-      "file": "driver/internal/async/pool.go",
-      "line": "// popIdle removes the most recently released conn on worker w, skipping any"
-    }
-  },
-  {
-    "text": "`Pool` scans a NULL into a plain `*int64`, `*string` or `*bool` as the zero value, with no error.",
-    "tests": [
-      "postgrestypes.TestNullIntoPlainDestination"
-    ]
-  },
-  {
-    "text": "[Scan into a type that can hold NULL](/docs/postgres-types#reading-columns).",
-    "tests": [
-      "postgrestypes.TestPoolTellsNullApart"
-    ]
-  },
-  {
-    "text": "On a query with arguments, an extension or user-defined type such as `hstore` arrives in binary, and no option asks for text.",
-    "pin": {
-      "file": "driver/postgres/doc_limits.go",
-      "line": "// Extension and user-defined types (PostGIS geometry and geography, hstore,"
-    }
-  },
-  {
-    "text": "Cast it in the query with `::text`.",
-    "pin": {
-      "file": "driver/postgres/conn.go",
-      "line": "// is not listed (an enum, a composite, a user-defined or extension type) stays"
-    }
-  },
-  {
-    "text": "Notifications cannot be received.",
-    "pin": {
-      "file": "driver/postgres/errors.go",
-      "line": "// no API to receive a notification on any path: a NotificationResponse is read and"
-    }
-  },
-  {
-    "text": "A direct connection refuses `LISTEN`, and a connection on the event loop accepts it and drops what arrives.",
-    "pin": {
-      "file": "driver/postgres/errors.go",
-      "line": "// dropped. On the event loop a LISTEN is accepted and its notifications are"
-    }
-  },
-  {
-    "text": "On a direct connection, a call whose deadline passes does not return at once.",
-    "pin": {
-      "file": "driver/postgres/cancel.go",
-      "line": "var cancelDrainTimeout = 30 * time.Second"
-    }
-  },
-  {
-    "text": "The driver takes up to 1 second to cancel the statement and up to 30 to read the rest of its reply.",
-    "pin": {
-      "file": "driver/postgres/cancel.go",
-      "line": "var cancelExchangeTimeout = time.Second"
-    }
-  },
-  {
-    "text": "On the event loop, calls made right after the server closed a connection can fail with `file descriptor not registered`.",
-    "pin": {
-      "file": "internal/engine/provider.go",
-      "line": "var ErrUnknownFD = errors.New(\"celeris/engine: file descriptor not registered\")"
-    }
-  },
-  {
-    "text": "Behind a pooler that does not track prepared statements, named statements pile up on the server.",
-    "pin": {
-      "file": "driver/postgres/conn.go",
-      "line": "// client connections without tracking prepared statements (PgBouncer in"
-    }
-  },
-  {
-    "text": "Add `auto_cache_statements=false` to the connection string.",
-    "pin": {
-      "file": "driver/postgres/conn.go",
-      "line": "opt out with the DSN parameter `auto_cache_statements=false`"
-    }
-  },
-  {
-    "text": "PostgreSQL accepts `sslmode=prefer` and `allow`, but connects in cleartext and prints a warning.",
-    "pin": {
-      "file": "driver/postgres/dsn.go",
-      "line": "case \"prefer\", \"allow\":"
-    }
-  },
-  {
-    "text": "The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/memcached) clients are in beta, and so is [WebSocket](/docs/websocket).",
-    "pin": {
-      "file": "middleware/websocket/doc.go",
-      "line": "// WebSocket (middleware/websocket, including the Hub) is in beta: it is"
-    }
-  },
-  {
-    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
-    "pin": {
-      "file": "config.go",
-      "line": "the socket); WriteTimeout bounds its stream in its own right, as a\n\t// minimum rate, on the native engines"
-    }
-  },
-  {
-    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
-    "pin": {
-      "file": "config.go",
-      "line": "A PING or a\n\t// WINDOW_UPDATE of a byte is not progress."
-    }
-  },
-  {
-    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
-    "pin": {
-      "file": "test/server/h2_write_deadline_889_linux_test.go",
-      "line": "func TestH2WriteRateFloor889(t *testing.T) {"
-    }
-  },
-  {
-    "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
-    "pin": {
-      "file": "test/server/h2_write_deadline_889_linux_test.go",
-      "line": "func TestH2WindowUpdateDribblerIsResetAtTheFirstJudgement889(t *testing.T) {"
-    }
-  },
-  {
-    "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
-    "pin": {
-      "file": "context_response.go",
-      "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
-    }
-  },
-  {
-    "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
-    "pin": {
-      "file": "context_response.go",
-      "line": "//\tHTTP/2, route marked Async       bytes buffered for the       nil at once (Write\n//\t                                 peer's window, normally 0    already waited for the"
-    }
-  },
-  {
-    "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
-    "pin": {
-      "file": "test/server/h2_window_wait_bound_893_linux_test.go",
-      "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
-    }
-  },
-  {
-    "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
-    "pin": {
-      "file": "middleware/sse/sse.go",
-      "line": "std over HTTP/1 is NOT covered (a Close\n\t// there still waits for a write parked in the socket)"
-    }
-  },
-  {
-    "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
-    "pin": {
-      "file": "middleware/sse/doc.go",
-      "line": "error and the stream ends (WriteTimeout -1 sets no such bound)."
-    }
-  },
-  {
-    "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
-    "pin": {
-      "file": "middleware/sse/doc.go",
-      "line": "returning or [ClientPolicyClose] cannot end the stream sooner"
-    }
-  },
-  {
-    "text": "A call to `Client.Close` waits that long too.",
-    "pin": {
-      "file": "middleware/sse/sse.go",
-      "line": "std over HTTP/1 is NOT covered (a Close\n\t// there still waits for a write parked in the socket)"
-    }
-  },
-  {
-    "text": "With `WriteTimeout` at `-1`, a write that waits for the client's window waits until the client grants it or the connection ends.",
-    "pin": {
-      "file": "internal/protocol/h2/stream/write_wait.go",
-      "line": "With WriteTimeout off there is no bound and no record."
-    }
-  },
-  {
-    "text": "With `WriteTimeout` at `-1`, a write that waits for the client's window waits until the client grants it or the connection ends.",
-    "pin": {
-      "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
-      "line": "rate over WriteTimeout) and, at WriteTimeout -1, for ever."
-    }
-  },
-  {
-    "text": "Cancelling a context derived from the request does not end that wait.",
-    "pin": {
-      "file": "middleware/sse/sse.go",
-      "line": "HTTP/2 the wait is in the engine, which the cancel does not reach: tell"
-    }
-  },
-  {
-    "text": "Cancelling a context derived from the request does not end that wait.",
-    "pin": {
-      "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
-      "line": "listened to the stream's context only: ClientPolicyClose, BrokerPolicyClose and"
-    }
-  },
-  {
-    "text": "Closing an SSE client does.",
-    "pin": {
-      "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
-      "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
-    }
-  },
-  {
-    "text": "On the Linux engines over HTTP/1.1, `Shutdown` cuts the response of a request taken over with `Detach` that is still being written.",
-    "tests": [
-      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
-    ],
-    "pin": {
-      "file": "server.go",
-      "line": "// On epoll, io_uring and Adaptive, Shutdown does not wait for a detached"
-    }
-  },
-  {
-    "text": "What is already queued is sent.",
-    "tests": [
-      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
-    ],
-    "pin": {
-      "file": "server.go",
-      "line": "// HTTP/1.1 request. It sends what is queued and closes the connection, so a"
-    }
+ {
+  "text": "Outside a race or validation build the server reuses a `Context` for a later request.",
+  "tests": [
+   "knownlimits.TestKeptContextIsTheNextRequests"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "// Context is the request context passed to handlers. Outside a race or\n// validation build it is pooled via sync.Pool and reused for later requests,\n// so it must not be retained after the handler returns."
   }
+ },
+ {
+  "text": "A goroutine that keeps one after its handler returned can read that other request and write to it.",
+  "tests": [
+   "knownlimits.TestKeptContextIsTheNextRequests"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "// Cache on H1 streams for per-connection reuse (keep-alive)."
+  }
+ },
+ {
+  "text": "A goroutine that keeps one after its handler returned can read that other request and write to it.",
+  "pin": {
+   "file": "context.go",
+   "line": "// called on it after its handler returned panics. In other builds the call is\n// not detected and can act on another request."
+  }
+ },
+ {
+  "text": "A race or validation build never reuses a `Context`, and panics when one kept past its handler is used.",
+  "pin": {
+   "file": "context.go",
+   "line": "// In a race or validation build, a Context is never reused, and any method\n// called on it after its handler returned panics."
+  }
+ },
+ {
+  "text": "Call `Copy` before the handler returns to keep reading the request.",
+  "tests": [
+   "core-concepts.TestCopyKeepsTheRequest"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "// A Context is valid until its handler returns. To keep writing the response\n// after that, call [Context.Detach] before returning. To keep reading the\n// request, call [Context.Copy] before returning and use the copy."
+  }
+ },
+ {
+  "text": "Or copy what you need before it returns:",
+  "tests": [
+   "core-concepts.TestBackgroundCopies"
+  ]
+ },
+ {
+  "text": "Neither build catches a string or byte slice read from the context earlier and kept.",
+  "pin": {
+   "file": "context.go",
+   "line": "// not detected and can act on another request. Neither build can detect a\n// string or byte slice read from the Context earlier and kept"
+  }
+ },
+ {
+  "text": "It points into a buffer the next request reuses, so copy it before returning, or use `Copy`.",
+  "pin": {
+   "file": "context.go",
+   "line": "// into buffers the next request reuses, so copy them before returning, or use\n// Copy()."
+  }
+ },
+ {
+  "text": "To keep writing the response, call [`Detach`](/docs/core-concepts#the-contexts-lifetime) first.",
+  "tests": [
+   "core-concepts.TestDetachThenWrite"
+  ]
+ },
+ {
+  "text": "The server has no TLS settings.",
+  "tests": [
+   "deployment.TestNoTLS"
+  ]
+ },
+ {
+  "text": "For HTTPS, put a [proxy](/docs/deployment#the-proxy) in front of it, or give a TLS listener to a `Std` server:",
+  "tests": [
+   "knownlimits.TestHTTPSOnStd"
+  ]
+ },
+ {
+  "text": "The Linux engines take only the `*net.TCPListener` that `net.Listen` returns for TCP. They refuse a TLS listener, or any wrapper of one, before the server starts, with an error that names its type, and they close it.",
+  "tests": [
+   "knownlimits.TestTLSListenerRefusedOnLinuxEngines"
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "serve the raw TCP socket only, and accept only a *[net.TCPListener], the"
+  }
+ },
+ {
+  "text": "`io_uring` needs Linux 5.19 or later, and `Adaptive` runs on `epoll` below that.",
+  "pin": {
+   "file": "internal/engine/iouring/engine.go",
+   "line": "fromFloor := profile.KernelMajor > 5 || (profile.KernelMajor == 5 && profile.KernelMinor >= 19)"
+  }
+ },
+ {
+  "text": "`io_uring` needs Linux 5.19 or later, and `Adaptive` runs on `epoll` below that.",
+  "pin": {
+   "file": "README.md",
+   "line": "`Adaptive` runs on epoll (`CELERIS_ADAPTIVE_START=iouring` included)"
+  }
+ },
+ {
+  "text": "`epoll` needs Linux 5.10 or later.",
+  "pin": {
+   "file": "README.md",
+   "line": "| `Epoll` | Linux 5.10+ | Broad kernel support, proven stability |"
+  }
+ },
+ {
+  "text": "On other systems only `Std` starts.",
+  "pin": {
+   "file": "engine_other.go",
+   "line": "return nil, fmt.Errorf(\"engine %v requires Linux\", cfg.Engine)"
+  }
+ },
+ {
+  "text": "`Workers: 1` is refused at start.",
+  "tests": [
+   "cpu-pinning.TestOneWorkerRefused"
+  ]
+ },
+ {
+  "text": "Leave `Workers` unset, which gives at least 2, or write `max(2, runtime.GOMAXPROCS(0))`.",
+  "pin": {
+   "file": "internal/resource/resource.go",
+   "line": "res.Workers = clamp(res.Workers, MinWorkers, 0)"
+  }
+ },
+ {
+  "text": "On `io_uring`, `Hijack` returns an error on every route once one route is `Async` or `AsyncHandlers` is set.",
+  "tests": [
+   "knownlimits.TestHijackRefusedOnIOUring"
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "cfg.AsyncHandlers = true"
+  }
+ },
+ {
+  "text": "This includes `Adaptive` while it runs on `io_uring`.",
+  "pin": {
+   "file": "internal/engine/iouring/worker.go",
+   "line": "return nil, errors.New(\"celeris: Hijack is not supported on the io_uring engine with \" +"
+  }
+ },
+ {
+  "text": "Busy polling of accepted sockets is off by default.",
+  "pin": {
+   "file": "config.go",
+   "line": "native engines (epoll, io_uring, adaptive) accept. Default 0: off."
+  }
+ },
+ {
+  "text": "[`SocketBusyPoll`](/docs/configuration#socketbusypoll) turns it on for the Linux engines.",
+  "pin": {
+   "file": "config.go",
+   "line": "SocketBusyPoll time.Duration"
+  }
+ },
+ {
+  "text": "On `epoll`, `io_uring` and `adaptive`, a listener given to `StartWithListener` is closed and the engine binds the address itself.",
+  "tests": [
+   "shutdown.TestNativeClosesTheListener"
+  ]
+ },
+ {
+  "text": "If another socket takes the port in that moment, the start fails with `ErrAddrInUse`.",
+  "tests": [
+   "shutdown.TestNativePortTakenAtTheHandOver"
+  ]
+ },
+ {
+  "text": "A server started on `Config.Addr` has no such moment.",
+  "pin": {
+   "file": "internal/engine/epoll/engine.go",
+   "line": "if e.cfg.Listener != nil"
+  }
+ },
+ {
+  "text": "A listener shared with another process needs the `Std` engine.",
+  "tests": [
+   "shutdown.TestSharedSocketOnStdOnly"
+  ]
+ },
+ {
+  "text": "Over HTTP/1.1, a streamed response is cut once 64 MiB of it wait unsent.",
+  "tests": [
+   "streaming.TestOverCapWithoutDetach"
+  ],
+  "pin": {
+   "file": "errors.go",
+   "line": "// the engine's 64 MiB limit, so the response is cut and the connection is"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1, a streamed response is cut once 64 MiB of it wait unsent.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "A detached connection whose peer stopped reading is closed\n// once more than 64 MiB are unsent"
+  }
+ },
+ {
+  "text": "`Client.Send` without a queue and a `Broker` subscriber wait for a slow client, as [Slow clients](/docs/sse#slow-clients) shows.",
+  "tests": [
+   "sse.TestPacedSlowClient",
+   "sse.TestBrokerSlowSubscriber"
+  ]
+ },
+ {
+  "text": "`SendComment`, `WritePreparedEvent` and WebSocket writes do not wait.",
+  "tests": [
+   "websocket.TestRefusedWrite"
+  ],
+  "pin": {
+   "file": "middleware/sse/prepared.go",
+   "line": "// client on those engines: the bytes are queued for the connection whatever is"
+  }
+ },
+ {
+  "text": "With a `StreamWriter`, [pace the writes yourself](/docs/streaming#a-client-slower-than-the-stream).",
+  "tests": [
+   "streaming.TestWaitDrainKeepsSlowClient"
+  ]
+ },
+ {
+  "text": "When `epoll` cuts a detached stream, the bytes still queued are lost.",
+  "pin": {
+   "file": "internal/engine/epoll/loop.go",
+   "line": "// truly-detached one, whose middleware owns its close, are closed at once."
+  }
+ },
+ {
+  "text": "Over HTTP/1.1, a client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
+  "pin": {
+   "file": "config.go",
+   "line": "// maximum of net.ipv4.tcp_wmem (4 MiB by default); [Config.SocketSendBuf]"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1, a client that reads nothing is noticed only once the kernel's send buffer for it is full, which can take 4 MiB.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+   "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The connection closes about `WriteTimeout` later.",
+  "pin": {
+   "file": "config.go",
+   "line": "// and 5/4 of WriteTimeout after the peer last acknowledged a byte (its progress"
+  }
+ },
+ {
+  "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
+  "pin": {
+   "file": "internal/engine/epoll/loop.go",
+   "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+  }
+ },
+ {
+  "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
+  "pin": {
+   "file": "config.go",
+   "line": "The bound watches what the peer's TCP stack\n\t// acknowledges, not what the peer reads."
+  }
+ },
+ {
+  "text": "`WriteTimeout` watches what the client's kernel acknowledges, not what the client reads.",
+  "pin": {
+   "file": "internal/engine/iouring/worker.go",
+   "line": "// completed with bytes (completeSend), or the peer's acknowledged byte count\n// (tcp_info bytes_acked) having moved since the last sample"
+  }
+ },
+ {
+  "text": "A client with a full receive buffer acknowledges nothing until enough of it is free.",
+  "pin": {
+   "file": "config.go",
+   "line": "A peer whose receive buffer has filled acknowledges\n\t// nothing until it has read enough for its kernel to reopen its TCP receive\n\t// window"
+  }
+ },
+ {
+  "text": "So a client that reads in small pieces can be cut like one that has stopped.",
+  "pin": {
+   "file": "config.go",
+   "line": "window, so one that keeps reading in smaller pieces is closed like one\n\t// that has stopped."
+  }
+ },
+ {
+  "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
+  "tests": [
+   "knownlimits.TestSlowReaderHoldsADetachedStream"
+  ],
+  "pin": {
+   "file": "internal/engine/epoll/conn.go",
+   "line": "maxPendingBytesDetached = 64 << 20 // 64 MiB (WS/SSE)"
+  }
+ },
+ {
+  "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
+  "pin": {
+   "file": "internal/engine/iouring/conn.go",
+   "line": "maxSendQueueBytesDetached = 64 << 20 // 64 MiB (WS/SSE)"
+  }
+ },
+ {
+  "text": "A client that keeps the bound satisfied can hold a detached stream, and up to 64 MiB queued for it, for as long as it does.",
+  "pin": {
+   "file": "internal/engine/epoll/loop.go",
+   "line": "// first sweep that finds bytes queued and restarted only by evidence that the\n// peer takes them: the bytes it has acknowledged moved (noteClosingAcked, a\n// sample every quarter of the bound"
+  }
+ },
+ {
+  "text": "With `WriteTimeout` at `-1` there is no bound at all.",
+  "pin": {
+   "file": "config.go",
+   "line": "WriteTimeout -1 sets no stall bound at all."
+  }
+ },
+ {
+  "text": "With `WriteTimeout` at `-1` there is no bound at all.",
+  "pin": {
+   "file": "internal/engine/epoll/loop.go",
+   "line": "// WriteTimeout 0 (no timeout, or -1) is no bound: unlike a closing conn, which"
+  }
+ },
+ {
+  "text": "[`SocketSendBuf`](/docs/configuration#socketsendbuf) makes the buffer smaller.",
+  "pin": {
+   "file": "config.go",
+   "line": "// stream whose client reads nothing stays open: the engine starts queueing"
+  }
+ },
+ {
+  "text": "An SSE route must be `Async`, or the request gets a 500.",
+  "tests": [
+   "sse.TestHTTP2WithoutAsync"
+  ]
+ },
+ {
+  "text": "A stream loop of your own holds the event loop until it returns, unless its route is `Async`.",
+  "pin": {
+   "file": "loop_stream_guard.go",
+   "line": "// the stream ends, and when the processor runs it inline that is the event loop"
+  }
+ },
+ {
+  "text": "A `StreamWriter` on a route that is not `Async` holds the whole response in memory, with no limit.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "//\tHTTP/2, route not Async          bytes buffered for the       ErrWaitOnLoop at once"
+  }
+ },
+ {
+  "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+  "pin": {
+   "file": "config.go",
+   "line": "An HTTP/2 connection queues up to 64 MiB of\n// unsent response data, past which a write is refused."
+  }
+ },
+ {
+  "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+  "pin": {
+   "file": "internal/engine/epoll/conn.go",
+   "line": "maxPendingBytesH2 is the limit for an HTTP/2 connection. Its DATA is\n\t// already bounded by the flow-control windows the peer grants"
+  }
+ },
+ {
+  "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+  "pin": {
+   "file": "internal/engine/iouring/conn.go",
+   "line": "maxSendQueueBytesH2 is the limit for an HTTP/2 connection. Its DATA\n\t// is already bounded by the flow-control windows the peer grants"
+  }
+ },
+ {
+  "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+  "pin": {
+   "file": "internal/engine/epoll/h2_write_pass_889_linux_test.go",
+   "line": "func TestH2WriteCapIs64MiB889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Data that the client's windows allow is queued on the connection, up to 64 MiB.",
+  "pin": {
+   "file": "internal/engine/iouring/h2_write_pass_889_linux_test.go",
+   "line": "func TestH2SendCapIs64MiB889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+  "pin": {
+   "file": "config.go",
+   "line": "An HTTP/2 connection queues up to 64 MiB of\n// unsent response data, past which a write is refused."
+  }
+ },
+ {
+  "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+  "pin": {
+   "file": "internal/engine/epoll/conn.go",
+   "line": "still bounds a peer that grants large windows\n\t// and stops reading."
+  }
+ },
+ {
+  "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+  "pin": {
+   "file": "internal/engine/iouring/conn.go",
+   "line": "still bounds a peer that grants large windows\n\t// and stops reading."
+  }
+ },
+ {
+  "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+  "pin": {
+   "file": "internal/engine/epoll/h2_write_pass_889_linux_test.go",
+   "line": "func TestH2WriteCapIs64MiB889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants large windows and stops reading reaches that limit, and a write past it is refused.",
+  "pin": {
+   "file": "internal/engine/iouring/h2_write_pass_889_linux_test.go",
+   "line": "func TestH2SendCapIs64MiB889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy.",
+  "pin": {
+   "file": "config.go",
+   "line": "// buffer it pins, lives for up to 8 WriteTimeouts (5, with the default window)"
+  }
+ },
+ {
+  "text": "A response that the client never reads can stay for up to 8 times `WriteTimeout`, or 17 times while other streams keep the connection busy.",
+  "pin": {
+   "file": "config.go",
+   "line": "// held for as long: up to 17 windows in all (13 for the default window), against 8"
+  }
+ },
+ {
+  "text": "On `io_uring`, a few deadlines are met about a second late, or two on a paused worker.",
+  "pin": {
+   "file": "config.go",
+   "line": "// ReadHeaderTimeout off, up to about 2 s on a paused or standby worker, which"
+  }
+ },
+ {
+  "text": "Among them are a WebSocket's idle deadline and those of a connection inside an `Async` handler.",
+  "pin": {
+   "file": "config.go",
+   "line": "// connection inside an async handler, an HTTP/2 deadline set from a pool"
+  }
+ },
+ {
+  "text": "When a client accepts no encoding that `compress` offers, a handler that sets `Vary` drops `Accept-Encoding` from it.",
+  "tests": [
+   "knownlimits.TestVaryReplaced"
+  ]
+ },
+ {
+  "text": "The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/memcached) clients are in beta, and so is [WebSocket](/docs/websocket).",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// The PostgreSQL driver is in beta: it is tested and usable, and its API or"
+  }
+ },
+ {
+  "text": "None of them supports TLS.",
+  "tests": [
+   "postgres.TestTLSRefused",
+   "redis.TestNoTLS"
+  ],
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// TLS, SASL authentication, and server-side compression are not supported;"
+  }
+ },
+ {
+  "text": "PostgreSQL refuses `sslmode=require` and stricter, Redis refuses a `rediss://` address, and memcached has no authentication either.",
+  "tests": [
+   "postgres.TestTLSRefused",
+   "redis.TestNoTLS"
+  ],
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// TLS, SASL authentication, and server-side compression are not supported;"
+  }
+ },
+ {
+  "text": "An error from a write does not prove that the write did not happen.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied. This"
+  }
+ },
+ {
+  "text": "Do not repeat an `INSERT`, a `Commit` or an `Incr` blindly.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied: a"
+  }
+ },
+ {
+  "text": "On Linux, a Redis write of 4 MiB or more can fail.",
+  "tests": [
+   "redisreplies.TestLargeWrites"
+  ]
+ },
+ {
+  "text": "A memcached client without `WithEngine`, or on a server with `Async` routes, can hand out an idle connection that the server has closed.",
+  "pin": {
+   "file": "driver/memcached/client.go",
+   "line": "if cfg.Engine == nil || eventloop.IsAsyncServer(cfg.Engine) {"
+  }
+ },
+ {
+  "text": "That call fails and is not retried.",
+  "pin": {
+   "file": "driver/internal/async/pool.go",
+   "line": "// popIdle removes the most recently released conn on worker w, skipping any"
+  }
+ },
+ {
+  "text": "`Pool` scans a NULL into a plain `*int64`, `*string` or `*bool` as the zero value, with no error.",
+  "tests": [
+   "postgrestypes.TestNullIntoPlainDestination"
+  ]
+ },
+ {
+  "text": "[Scan into a type that can hold NULL](/docs/postgres-types#reading-columns).",
+  "tests": [
+   "postgrestypes.TestPoolTellsNullApart"
+  ]
+ },
+ {
+  "text": "On a query with arguments, an extension or user-defined type such as `hstore` arrives in binary, and no option asks for text.",
+  "pin": {
+   "file": "driver/postgres/doc_limits.go",
+   "line": "// Extension and user-defined types (PostGIS geometry and geography, hstore,"
+  }
+ },
+ {
+  "text": "Cast it in the query with `::text`.",
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "// is not listed (an enum, a composite, a user-defined or extension type) stays"
+  }
+ },
+ {
+  "text": "Notifications cannot be received.",
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "// no API to receive a notification on any path: a NotificationResponse is read and"
+  }
+ },
+ {
+  "text": "A direct connection refuses `LISTEN`, and a connection on the event loop accepts it and drops what arrives.",
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "// dropped. On the event loop a LISTEN is accepted and its notifications are"
+  }
+ },
+ {
+  "text": "On a direct connection, a call whose deadline passes does not return at once.",
+  "pin": {
+   "file": "driver/postgres/cancel.go",
+   "line": "var cancelDrainTimeout = 30 * time.Second"
+  }
+ },
+ {
+  "text": "The driver takes up to 1 second to cancel the statement and up to 30 to read the rest of its reply.",
+  "pin": {
+   "file": "driver/postgres/cancel.go",
+   "line": "var cancelExchangeTimeout = time.Second"
+  }
+ },
+ {
+  "text": "On the event loop, calls made right after the server closed a connection can fail with `file descriptor not registered`.",
+  "pin": {
+   "file": "internal/engine/provider.go",
+   "line": "var ErrUnknownFD = errors.New(\"celeris/engine: file descriptor not registered\")"
+  }
+ },
+ {
+  "text": "Behind a pooler that does not track prepared statements, named statements pile up on the server.",
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "// client connections without tracking prepared statements (PgBouncer in"
+  }
+ },
+ {
+  "text": "Add `auto_cache_statements=false` to the connection string.",
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "opt out with the DSN parameter `auto_cache_statements=false`"
+  }
+ },
+ {
+  "text": "PostgreSQL accepts `sslmode=prefer` and `allow`, but connects in cleartext and prints a warning.",
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "case \"prefer\", \"allow\":"
+  }
+ },
+ {
+  "text": "The [PostgreSQL](/docs/postgres), [Redis](/docs/redis) and [memcached](/docs/memcached) clients are in beta, and so is [WebSocket](/docs/websocket).",
+  "pin": {
+   "file": "middleware/websocket/doc.go",
+   "line": "// WebSocket (middleware/websocket, including the Hub) is in beta: it is"
+  }
+ },
+ {
+  "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+  "pin": {
+   "file": "config.go",
+   "line": "the socket); WriteTimeout bounds its stream in its own right, as a\n\t// minimum rate, on the native engines"
+  }
+ },
+ {
+  "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+  "pin": {
+   "file": "config.go",
+   "line": "A PING or a\n\t// WINDOW_UPDATE of a byte is not progress."
+  }
+ },
+ {
+  "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+  "pin": {
+   "file": "test/server/h2_write_deadline_889_linux_test.go",
+   "line": "func TestH2WriteRateFloor889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A stream that waits for the client's flow-control window is judged on the window the client grants, not on what its kernel acknowledges.",
+  "pin": {
+   "file": "test/server/h2_write_deadline_889_linux_test.go",
+   "line": "func TestH2WindowUpdateDribblerIsResetAtTheFirstJudgement889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
+  }
+ },
+ {
+  "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "//\tHTTP/2, route marked Async       bytes buffered for the       nil at once (Write\n//\t                                 peer's window, normally 0    already waited for the"
+  }
+ },
+ {
+  "text": "Over HTTP/2, a write from an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "test/server/h2_window_wait_bound_893_linux_test.go",
+   "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "std over HTTP/1 is NOT covered (a Close\n\t// there still waits for a write parked in the socket)"
+  }
+ },
+ {
+  "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "error and the stream ends (WriteTimeout -1 sets no such bound)."
+  }
+ },
+ {
+  "text": "On `Std` with `WriteTimeout` at `-1`, closing an SSE client that reads nothing does not end its stream until the client leaves.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "returning or [ClientPolicyClose] cannot end the stream sooner"
+  }
+ },
+ {
+  "text": "A call to `Client.Close` waits that long too.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "std over HTTP/1 is NOT covered (a Close\n\t// there still waits for a write parked in the socket)"
+  }
+ },
+ {
+  "text": "With `WriteTimeout` at `-1`, a write that waits for the client's window waits until the client grants it or the connection ends.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/write_wait.go",
+   "line": "With WriteTimeout off there is no bound and no record."
+  }
+ },
+ {
+  "text": "With `WriteTimeout` at `-1`, a write that waits for the client's window waits until the client grants it or the connection ends.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "rate over WriteTimeout) and, at WriteTimeout -1, for ever."
+  }
+ },
+ {
+  "text": "Cancelling a context derived from the request does not end that wait.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "HTTP/2 the wait is in the engine, which the cancel does not reach: tell"
+  }
+ },
+ {
+  "text": "Cancelling a context derived from the request does not end that wait.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "listened to the stream's context only: ClientPolicyClose, BrokerPolicyClose and"
+  }
+ },
+ {
+  "text": "Closing an SSE client does.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, `Shutdown` cuts the response of a request taken over with `Detach` that is still being written.",
+  "tests": [
+   "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "// On epoll, io_uring and Adaptive, Shutdown does not wait for a detached"
+  }
+ },
+ {
+  "text": "What is already queued is sent.",
+  "tests": [
+   "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "// HTTP/1.1 request. It sends what is queued and closes the connection, so a"
+  }
+ },
+ {
+  "text": "- A connection keeps its `SET` state when it goes back to the pool, and `database/sql` does not clear it after a `Commit` or a `Rollback`. Tracked in [celeris#1409](https://github.com/goceleris/celeris/issues/1409).",
+  "tests": [
+   "postgres.TestSessionStateStaysOnAPooledConnection"
+  ],
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "a SET, a temporary table or the other state above (tracked in"
+  }
+ },
+ {
+  "text": "- `WithMaxIdleTime` has no effect while `WithHealthCheck` is shorter, because the check counts as a use. Tracked in [celeris#1458](https://github.com/goceleris/celeris/issues/1458).",
+  "tests": [
+   "postgres.TestMaxIdleTimeNeedsALongerHealthCheck"
+  ]
+ },
+ {
+  "text": "- A cached query with arguments fails with SQLSTATE `26000` after `DEALLOCATE ALL` or `DISCARD ALL`, and keeps failing. `ExecContext` is not affected. Tracked in [celeris#1454](https://github.com/goceleris/celeris/issues/1454).",
+  "tests": [
+   "postgres.TestCachedQueryAfterDeallocateAll"
+  ]
+ },
+ {
+  "text": "- With `WithStreaming`, or a `Pool` opened with `WithEngine` before the server starts, the connections share a worker. A consumer that stops reading rows stalls the others on its worker. Tracked in [celeris#1436](https://github.com/goceleris/celeris/issues/1436).",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "//   - A streaming [database/sql.Rows] whose consumer stops reading, or reads"
+  }
+ },
+ {
+  "text": "- With `WithStreaming`, or a `Pool` opened with `WithEngine` before the server starts, the connections share a worker. A consumer that stops reading rows stalls the others on its worker. Tracked in [celeris#1436](https://github.com/goceleris/celeris/issues/1436).",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "//     slowly, holds the loop worker that serves the connection, and with it every"
+  }
+ },
+ {
+  "text": "- With many concurrent requests on one key, the memcached rate-limit store refuses some below the limit. For a key like that, use the in-memory or the Redis store. Tracked in [celeris#1869](https://github.com/goceleris/celeris/issues/1869).",
+  "pin": {
+   "file": "middleware/ratelimit/memcachedstore/memcachedstore.go",
+   "line": "can be throttled below its limit (the more callers, the more calls"
+  }
+ },
+ {
+  "text": "- With many concurrent requests on one key, the memcached rate-limit store refuses some below the limit. For a key like that, use the in-memory or the Redis store. Tracked in [celeris#1869](https://github.com/goceleris/celeris/issues/1869).",
+  "pin": {
+   "file": "middleware/ratelimit/memcachedstore/memcachedstore.go",
+   "line": "lose every round); for a key like that use the in-memory or the Redis store,"
+  }
+ }
 ]

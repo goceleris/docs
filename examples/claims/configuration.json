@@ -434,13 +434,6 @@
     }
   },
   {
-    "text": "Runs every handler on a goroutine of its own, off the event loop.",
-    "pin": {
-      "file": "config.go",
-      "line": "AsyncHandlers dispatches HTTP handlers to spawned goroutines"
-    }
-  },
-  {
     "text": "Turns off the built-in metrics collector, and `Server.Collector` returns nil.",
     "pin": {
       "file": "config.go",
@@ -561,20 +554,20 @@
     }
   },
   {
-    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
+    "text": "On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
     "tests": [
       "configuration.TestWriteTimeoutByEngine"
     ]
   },
   {
-    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
+    "text": "On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
     "pin": {
       "file": "config.go",
       "line": "A peer that reads as data arrives\n\t// is not closed."
     }
   },
   {
-    "text": "On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
+    "text": "On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.",
     "pin": {
       "file": "config.go",
       "line": "A client that reads as data arrives is not cut, and\n\t// holds the connection"
@@ -623,7 +616,7 @@
     }
   },
   {
-    "text": "Each byte the client's kernel acknowledges restarts the clock. A client that reads as data arrives is never cut, and it holds the connection and the unsent response for as long as it does.",
+    "text": "Each byte the client's kernel acknowledges restarts the clock.",
     "tests": [
       "configuration.TestClosingResponseRestartsTheClock"
     ],
@@ -633,7 +626,7 @@
     }
   },
   {
-    "text": "Each byte the client's kernel acknowledges restarts the clock. A client that reads as data arrives is never cut, and it holds the connection and the unsent response for as long as it does.",
+    "text": "Each byte the client's kernel acknowledges restarts the clock.",
     "pin": {
       "file": "config.go",
       "line": "\t// restarts that clock: there is no absolute limit on such a connection."
@@ -710,6 +703,163 @@
     "pin": {
       "file": "internal/keepalive1786test/vanished_linux_test.go",
       "line": "func TestVanishedPeerIsClosed(t *testing.T) {"
+    }
+  },
+  {
+    "text": "On `Std`, the most time the server may take to write a response, from the request's headers.",
+    "tests": [
+      "configuration.TestWriteTimeoutByEngine"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "// writing the whole response); what counts as progress, and the bound a"
+    }
+  },
+  {
+    "text": "A client that reads slowly can receive the end of it later.",
+    "tests": [
+      "configuration.TestWriteTimeoutByEngine"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "// write the buffer takes does not block, and [Config.SocketSendBuf] does"
+    }
+  },
+  {
+    "text": "On the Linux engines, a route with no mark runs on the event loop that read the request.",
+    "tests": [
+      "routing.TestAsyncHandlersAndDispatch"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "A handler that runs inline runs on a thread the native engines (epoll,"
+    }
+  },
+  {
+    "text": "A route marked `Async` always runs on a goroutine of its own.",
+    "tests": [
+      "routing.TestAsyncHandlersAndDispatch"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "route [Route.Async] (or its group, [RouteGroup.Async]): a goroutine"
+    }
+  },
+  {
+    "text": "With this `true`, an unmarked route also starts on the loop.",
+    "tests": [
+      "routing.TestAsyncHandlersAndDispatch"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "is not enough: a route that only inherits it runs inline, on the loop"
+    }
+  },
+  {
+    "text": "It moves to a goroutine once a run of it has blocked, and goes back after a few seconds.",
+    "tests": [
+      "routing.TestAsyncHandlersAndDispatch"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "thread, until a timed run of it blocks, and returns to inline when the"
+    }
+  },
+  {
+    "text": "It moves to a goroutine once a run of it has blocked, and goes back after a few seconds.",
+    "pin": {
+      "file": "handler.go",
+      "line": "const adaptivePromoteTTL = 5 * time.Second"
+    }
+  },
+  {
+    "text": "On the Linux engines, a connection that sends nothing is closed a second later than this.",
+    "tests": [
+      "configuration.TestSilentConnectionIsHeldBeforeReadHeaderTimeout"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "about one second of deferral on epoll, io_uring and adaptive (measured"
+    }
+  },
+  {
+    "text": "They see a connection only when its first byte arrives or a second has passed.",
+    "tests": [
+      "configuration.TestSilentConnectionIsHeldBeforeReadHeaderTimeout"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "connection's first byte or about a second after its SYN, whichever"
+    }
+  },
+  {
+    "text": "[`DisableDeferAccept`](#disabledeferaccept) removes the wait.",
+    "tests": [
+      "configuration.TestSilentConnectionIsHeldBeforeReadHeaderTimeout"
+    ]
+  },
+  {
+    "text": "The value is 0, or from 1 microsecond to 2147483647 microseconds.",
+    "tests": [
+      "configuration.TestSocketBusyPollRange"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "The value is 0 (off) or at least one microsecond, up to 2147483647"
+    }
+  },
+  {
+    "text": "Any other value is refused when the server starts.",
+    "tests": [
+      "configuration.TestSocketBusyPollRange"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "microseconds: a negative one, or one under a microsecond (which the"
+    }
+  },
+  {
+    "text": "The Linux engines count these timeouts on a clock that does not step, so a change of the system time cuts no connection.",
+    "pin": {
+      "file": "internal/mono/mono.go",
+      "line": "const flipped = true"
+    }
+  },
+  {
+    "text": "The Linux engines count these timeouts on a clock that does not step, so a change of the system time cuts no connection.",
+    "pin": {
+      "file": "internal/mono/mono.go",
+      "line": "idle time: repeated forward steps cut working connections through the sweep,"
+    }
+  },
+  {
+    "text": "| `ReadTimeout` | A request, from its `HEADERS` frame until it is whole. `DATA` frames and pings do not extend it. | A 408, then `RST_STREAM` on that stream. |",
+    "tests": [
+      "configuration.TestHTTP2TimeoutsOnTheNativeEngines"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "// HTTP/2 on the native engines: each request is bounded by ReadTimeout from"
+    }
+  },
+  {
+    "text": "| `ReadHeaderTimeout` | A header block that is not complete. | `GOAWAY` with `ENHANCE_YOUR_CALM`. |",
+    "tests": [
+      "configuration.TestHTTP2TimeoutsOnTheNativeEngines"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "long after that frame ends the connection with GOAWAY(ENHANCE_YOUR_CALM)."
+    }
+  },
+  {
+    "text": "| `IdleTimeout` | A connection with no open stream. Pings and `SETTINGS` frames are not activity. | `GOAWAY`, then the connection closes. |",
+    "tests": [
+      "configuration.TestHTTP2TimeoutsOnTheNativeEngines"
+    ],
+    "pin": {
+      "file": "config.go",
+      "line": "IdleTimeout (alone, as net/http's idle timer) from the last stream"
     }
   }
 ]

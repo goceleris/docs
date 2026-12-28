@@ -56,7 +56,7 @@
    {
     "name": "WithMaxOpen",
     "text": "Caps the connections to the server, which the pool never goes past: at the cap a call waits for one.",
-    "default": "4 × `GOMAXPROCS`",
+    "default": "4 × the I/O workers",
     "pin": {
      "file": "driver/postgres/pool.go",
      "line": "o.cfg.MaxOpen = nw * 4"
@@ -64,7 +64,7 @@
    },
    {
     "name": "WithMaxIdlePerWorker",
-    "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds.",
+    "text": "Caps the idle connections each I/O worker keeps ready. A worker is an event loop: one per CPU of the machine, or per loop of the server you give to `WithEngine`. A negative value sets no cap per worker, and the total cap still holds.",
     "default": "the cap ÷ workers, rounded up, and at least 2",
     "pin": {
      "file": "driver/postgres/pool.go",
@@ -82,7 +82,7 @@
    },
    {
     "name": "WithMaxIdleTime",
-    "text": "Closes a connection unused for this long.",
+    "text": "Closes a connection unused for this long. The health check counts as a use, so set `WithHealthCheck` longer than this.",
     "default": "5m",
     "pin": {
      "file": "driver/postgres/pool.go",
@@ -100,7 +100,7 @@
    },
    {
     "name": "WithStatementCacheSize",
-    "text": "Prepared statements kept on each connection.",
+    "text": "Prepared statements kept on each connection. 0 means 256, and does not turn the cache off. `auto_cache_statements=false` in the address does.",
     "default": "256",
     "pin": {
      "file": "driver/postgres/dsn.go",

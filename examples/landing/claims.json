@@ -12,5 +12,19 @@
       "file": "README.md",
       "line": "| `Epoll` | Linux 5.10+ | Broad kernel support, proven stability |"
     }
+  },
+  {
+    "text": "body: \"Completion-based async I/O with multishot accept and, on 6.0 and later, zero-copy send. The lowest-latency path on modern kernels.\",",
+    "pin": {
+      "file": "internal/probe/tier.go",
+      "line": "//   - 6.0 SEND_ZC:  the IORING_OP_SEND_ZC opcode landed in 6.0."
+    }
+  },
+  {
+    "text": "body: \"Completion-based async I/O with multishot accept and, on 6.0 and later, zero-copy send. The lowest-latency path on modern kernels.\",",
+    "pin": {
+      "file": "internal/probe/tier.go",
+      "line": "//\tHigh     — 5.19 ≤ kernel < 6.0. Adds multishot accept/recv, provided"
+    }
   }
 ]

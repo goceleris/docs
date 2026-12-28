@@ -43,7 +43,7 @@ This handler reads a header and a cookie that may not be there:
 | `RawQuery` | The query string. |
 | `ContentLength` | The declared length of the body, or -1. |
 | `Header` | A request header, whatever the case of its name. |
-| `RequestHeaders` | All the request headers, as name and value pairs. |
+| `RequestHeaders` | All the request headers, as name and value pairs. The slice is read-only and valid until the handler returns. |
 | `Cookie` | A cookie, or an error when it is not there. |
 | `BasicAuth` | The user and password of a basic `Authorization` header. |
 | `Host` | The host the client asked for. |

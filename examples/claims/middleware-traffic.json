@@ -681,7 +681,7 @@
  {
   "text": "The middleware buffers the response, so a request it handles cannot stream.",
   "tests": [
-   "traffic.TestIdempotency"
+   "sse.TestIdempotencyRefusesAStream"
   ],
   "pin": {
    "file": "middleware/idempotency/doc.go",
@@ -691,7 +691,7 @@
  {
   "text": "Skip the routes that stream.",
   "tests": [
-   "traffic.TestIdempotency"
+   "sse.TestIdempotencyRefusesAStream"
   ],
   "pin": {
    "file": "middleware/idempotency/doc.go",

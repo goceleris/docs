@@ -55,7 +55,7 @@ const engines = [
   {
     name: "io_uring",
     tag: "Linux 5.19+",
-    body: "Completion-based async I/O with multishot accept/recv, provided buffer rings and zero-copy sendfile. The lowest-latency path on modern kernels.",
+    body: "Completion-based async I/O with multishot accept and, on 6.0 and later, zero-copy send. The lowest-latency path on modern kernels.",
   },
   {
     name: "epoll",

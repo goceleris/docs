@@ -95,11 +95,13 @@ Type `time.Duration`. Default `10s`.
 
 Bounds reading the request line and the headers, so a client that sends them a byte at a time is cut off. `-1` turns it off.
 
+On the Linux engines, a connection that sends nothing is closed a second later than this. They see a connection only when its first byte arrives or a second has passed. [`DisableDeferAccept`](#disabledeferaccept) removes the wait.
+
 ### `WriteTimeout`
 
 Type `time.Duration`. Default `60s`.
 
-On `Std`, the most time a response may take, from the request's headers. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.
+On `Std`, the most time the server may take to write a response, from the request's headers. A client that reads slowly can receive the end of it later. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.
 
 [Write timeouts](#write-timeouts) has the details. A detached stream, such as server-sent events, is not cut by it as a whole.
 
@@ -116,6 +118,8 @@ Type `time.Duration`. Default `30s`.
 The one deadline for draining the requests in flight and then running the `OnShutdown` hooks, after the context given to `StartWithContext` is cancelled. [Graceful shutdown](/docs/graceful-shutdown) has the sequence.
 <!-- end table -->
 
+The Linux engines count these timeouts on a clock that does not step, so a change of the system time cuts no connection.
+
 ### Write timeouts
 
 On epoll a client must also take at least 64 KiB of a response in each `WriteTimeout`, about 1 KiB a second at the default 60 seconds. A client that takes less is closed at the end of that window, and one that keeps the pace is never cut, however long the response takes.
@@ -124,11 +128,21 @@ io_uring has no such rate. It counts `WriteTimeout` from the last read, the star
 
 A connection that closes with bytes still unsent, after `Connection: close` or a bad request, is cut once its client has taken nothing for a while. That is `WriteTimeout` on epoll, and the longer of 5 seconds and `WriteTimeout` on io_uring. With `WriteTimeout` at `-1` it is 5 seconds on both.
 
-Each byte the client's kernel acknowledges restarts the clock. A client that reads as data arrives is never cut, and it holds the connection and the unsent response for as long as it does.
+Each byte the client's kernel acknowledges restarts the clock.
 
 Taking a byte means that the client's kernel acknowledged it, not that the application read it. A client that stops reading first fills its kernel's receive buffer, and the clock runs once the server holds bytes that kernel will not take.
 
 The server sends TCP keep-alive probes on the connections of its own listener. A client that vanished from an idle connection is noticed after about 150 seconds.
+
+### Timeouts on HTTP/2
+
+On the Linux engines, these timeouts act on an HTTP/2 connection as follows:
+
+| Setting | What it bounds | What the client gets |
+|---|---|---|
+| `ReadTimeout` | A request, from its `HEADERS` frame until it is whole. `DATA` frames and pings do not extend it. | A 408, then `RST_STREAM` on that stream. |
+| `ReadHeaderTimeout` | A header block that is not complete. | `GOAWAY` with `ENHANCE_YOUR_CALM`. |
+| `IdleTimeout` | A connection with no open stream. Pings and `SETTINGS` frames are not activity. | `GOAWAY`, then the connection closes. |
 
 ## Limits
 
@@ -211,7 +225,7 @@ Sets `SO_SNDBUF` on the connections the server accepts. Zero is the default of t
 
 Type `time.Duration`.
 
-Turns on `SO_BUSY_POLL` on the connections the native engines accept. It is off by default, and any positive value behaves alike.
+Turns on `SO_BUSY_POLL` on the connections the native engines accept. It is off by default, and any positive value behaves alike. The value is 0, or from 1 microsecond to 2147483647 microseconds. Any other value is refused when the server starts.
 <!-- end table -->
 
 ## Memory
@@ -239,7 +253,9 @@ A garbage-collector target, set with `debug.SetGCPercent` when the server starts
 
 Type `bool`. Default `false`.
 
-Runs every handler on a goroutine of its own, off the event loop. [Routing](/docs/routing#dispatch-mode-async-sync-usesdriver) marks single routes instead.
+On the Linux engines, a route with no mark runs on the event loop that read the request. A route marked `Async` always runs on a goroutine of its own.
+
+With this `true`, an unmarked route also starts on the loop. It moves to a goroutine once a run of it has blocked, and goes back after a few seconds. [Routing](/docs/routing#dispatch-mode-async-sync-usesdriver) marks single routes instead.
 
 ### `DisableMetrics`
 

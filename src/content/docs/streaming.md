@@ -27,6 +27,8 @@ If the handler fails after `Detach` and nothing has been sent, the client gets t
 
 A context is valid until its handler returns, so call `Detach` before it returns to keep writing, as the route above does. `Detach` copies the request values the context holds. It cannot copy a string you read before the call, or a value stored with `c.Set`. Clone those with `strings.Clone` before a goroutine uses them.
 
+On HTTP/2, `Detach` copies neither the headers nor the body, so a goroutine that needs them reads them before the handler returns.
+
 The stream carries the response headers you set before `Detach`, such as those of the CORS middleware. A header you give to `WriteHeader` replaces one of the same name. `Set-Cookie` and `Vary` keep both.
 
 On `Std` and over HTTP/2 the stream ends with the handler, and a write after that returns `ErrStreamEnded` and sends nothing. On the Linux engines over HTTP/1.1, call `Detach` first and start the goroutines that write to the stream after it, as the route above does.

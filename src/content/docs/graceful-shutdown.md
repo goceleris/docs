@@ -18,7 +18,15 @@ The server closes the idle connections and answers a request already in progress
 
 When that deadline passes, `StartWithContext` returns even if a request is still running, and the handler is not stopped.
 
-On the `epoll`, `io_uring` and `adaptive` engines, a response still being sent when the `ShutdownTimeout` ends is cut off: the client receives a short body. On the `Std` engine, `Start` returns at the `ShutdownTimeout` and a response still being sent finishes in the background.
+What a connection gets depends on what it has sent when the shutdown begins:
+
+| The connection | Linux engines | `Std` |
+|---|---|---|
+| Idle between requests | Closed at once. | Closed at once. |
+| Half a request head, or a bare CRLF | The server waits for the rest and answers with `Connection: close`, at most until `ReadHeaderTimeout` or `WriteTimeout`. | Closed at once, with no answer. |
+| A request being handled | Answered with `Connection: close`, then closed. | The same. |
+| A response being sent | Sent in full to a client that keeps reading. Cut off when `ShutdownTimeout` ends, for one that has stopped. | Sent in full to a client that keeps reading. When `ShutdownTimeout` ends, `Start` returns and the response goes on in the background. |
+| A new connection that has sent nothing | Closed, with no answer. | Not answered. It can hold `Shutdown` for about 5 seconds. |
 
 On the Linux engines over HTTP/1.1, the server does not wait for a request you took over with `Detach`. It sends what is queued and closes the connection, so a response still being written is cut. Finish such work before you stop the server.
 

@@ -87,6 +87,8 @@ Read a parameter by the name it has in the pattern:
 | `FullPath` | The pattern that matched, such as `/users/:id`, for logs and metrics. |
 <!-- end table -->
 
+A parameter arrives as the client sent it, percent-encoded. Decode it with `url.PathUnescape`, which returns an error for a broken escape.
+
 > A parameter value is valid only until the handler returns. On the Linux engines it points into the connection's read buffer, which the next request overwrites.
 
 To keep a value, copy it:

@@ -111,5 +111,36 @@
   "tests": [
    "websocket.TestRefusedWrite"
   ]
+ },
+ {
+  "text": "The route needs no `Async` mark.",
+  "tests": [
+   "routing.TestWebSocketAndSSERoutesNeedNoAsync"
+  ],
+  "pin": {
+   "file": "router.go",
+   "line": "On HTTP/1.1 the SSE and WebSocket middleware hand the"
+  }
+ },
+ {
+  "text": "Mark it only if code before the upgrade blocks, and then every connection on it runs on a goroutine for as long as it lasts.",
+  "pin": {
+   "file": "config.go",
+   "line": "if the code before the upgrade blocks (a database or network call),"
+  }
+ },
+ {
+  "text": "Mark it only if code before the upgrade blocks, and then every connection on it runs on a goroutine for as long as it lasts.",
+  "pin": {
+   "file": "config.go",
+   "line": "mark the route .Async(), and know that its connections are then served on"
+  }
+ },
+ {
+  "text": "A `MemoryLimitBytes` close to the live heap brings the frequent collections back and undoes the gain.",
+  "pin": {
+   "file": "config.go",
+   "line": "a ceiling close to the live heap brings"
+  }
  }
 ]

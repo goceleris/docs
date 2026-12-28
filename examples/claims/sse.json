@@ -13,19 +13,6 @@
   ]
  },
  {
-  "text": "Without it the stream holds an [event loop](/docs/engines) over HTTP/2, so the Linux engines refuse it there with a 500.",
-  "tests": [
-   "sse.TestHTTP2WithoutAsync"
-  ]
- },
- {
-  "text": "Mark the route `Async`.",
-  "tests": [
-   "sse.TestClock",
-   "behaviour.TestSiblingKeepsAsync"
-  ]
- },
- {
   "text": "The response has `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`.",
   "tests": [
    "sse.TestClock"
@@ -708,6 +695,27 @@
   "pin": {
    "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
    "line": "func TestH2CDropAnswerKeepsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 the route needs no mark.",
+  "tests": [
+   "routing.TestWebSocketAndSSERoutesNeedNoAsync"
+  ]
+ },
+ {
+  "text": "Over HTTP/2, mark it `Async`: without it the stream holds an [event loop](/docs/engines), so the Linux engines refuse it with a 500.",
+  "tests": [
+   "behaviour.TestSiblingKeepsAsync",
+   "sse.TestClock",
+   "sse.TestHTTP2WithoutAsync"
+  ]
+ },
+ {
+  "text": "`AsyncHandlers` does not replace the mark.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "// The server's AsyncHandlers setting does not make a route work for HTTP/2: a"
   }
  }
 ]

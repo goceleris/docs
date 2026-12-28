@@ -1,0 +1,1491 @@
+[
+ {
+  "text": "`Shutdown` now returns, and runs the `OnShutdown` hooks, after the drain or at its deadline.",
+  "pin": {
+   "file": "config.go",
+   "line": "the OnShutdown hooks, which run with what is left of it (a context that"
+  }
+ },
+ {
+  "text": "A group prefix and a path that meet at a slash now make one slash.",
+  "pin": {
+   "file": "group.go",
+   "line": "// joinPath joins a group prefix and a path (or a sub-group prefix) into one"
+  }
+ },
+ {
+  "text": "`Group(\"/h/\").GET(\"/x\")` is `/h/x`, where it was `/h//x`.",
+  "pin": {
+   "file": "group.go",
+   "line": "// slashes become one: Group(\"/h/\").GET(\"/x\") registers /h/x, the same route as"
+  },
+  "before": {
+   "version": "v1.5.11",
+   "file": "group.go",
+   "line": "fullPath := g.prefix + path"
+  }
+ },
+ {
+  "text": "On the Linux engines, the `Date` header of HTTP/1.1 responses ended in UTC. It now ends in GMT, as HTTP requires, so strict clients can read it.",
+  "pin": {
+   "file": "internal/conn/response.go",
+   "line": "b = now.AppendFormat(b, http.TimeFormat) // ends in GMT (RFC 9110 section 5.6.7); now is UTC"
+  },
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "b = now.AppendFormat(b, time.RFC1123)"
+  }
+ },
+ {
+  "text": "`Adaptive` now goes back to epoll when the load falls. Before, a server stayed on io_uring unless io_uring failed.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "e.ctrl.loadDownRevert = true"
+  },
+  "before": {
+   "version": "v1.5.11",
+   "file": "adaptive/controller.go",
+   "line": "// It is OFF in production: because pinned conns never migrate, reverting on"
+  }
+ },
+ {
+  "text": "With `MaxConns` close to the number of open connections, new connections on io_uring are about 5 % slower.",
+  "pin": {
+   "file": "config.go",
+   "line": "// about 5 % lower (measured on amd64: 0.951 and 0.950 of the same server with"
+  }
+ },
+ {
+  "text": "The Linux engines now send TCP keep-alive probes, as `Std` does, so a client that vanished is noticed.",
+  "pin": {
+   "file": "internal/sockopts/keepalive_linux.go",
+   "line": "{unix.SOL_SOCKET, unix.SO_KEEPALIVE, 1},"
+  }
+ },
+ {
+  "text": "Statement names are now random.",
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "and 128 random bits (crypto/rand, 26 base32 characters)"
+  }
+ },
+ {
+  "text": "The PostgreSQL, Redis and memcached drivers are in beta.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "The PostgreSQL driver is in beta: it is tested and usable, and its API or"
+  }
+ },
+ {
+  "text": "The module now builds for linux/386 and linux/arm.",
+  "pin": {
+   "file": ".github/workflows/ci.yml",
+   "line": "- { os: linux, arch: \"386\" }"
+  }
+ },
+ {
+  "text": "`Config.DisableAutoHEAD` and `Config.DisableAutoOPTIONS` switch off the automatic answers.",
+  "pin": {
+   "file": "config.go",
+   "line": "// DisableAutoHEAD turns off the router's automatic HEAD answer"
+  }
+ },
+ {
+  "text": "`Config.ReusePort` shares an address on purpose.",
+  "pin": {
+   "file": "config.go",
+   "line": "// ReusePort lets several servers or processes listen on [Config.Addr]:"
+  }
+ },
+ {
+  "text": "`Config.SocketBusyPoll` turns busy polling on, and `Server.SocketBusyPoll` reads it.",
+  "pin": {
+   "file": "config.go",
+   "line": "// SocketBusyPoll turns on SO_BUSY_POLL, the Linux per-socket busy polling"
+  }
+ },
+ {
+  "text": "`Config.DisableDeferAccept` turns deferred accept off.",
+  "pin": {
+   "file": "config.go",
+   "line": "// DisableDeferAccept turns TCP_DEFER_ACCEPT off on the epoll and io_uring"
+  }
+ },
+ {
+  "text": "`Config.GCPercent` sets the garbage collector target, only when you set it.",
+  "pin": {
+   "file": "config.go",
+   "line": "// GCPercent is an OPTIONAL garbage-collector target, applied via"
+  }
+ },
+ {
+  "text": "`ErrAddrInUse`, `ErrHijackAfterDetach`, `ErrStreamRefused` and `ErrStreamEnded` report the new refusals.",
+  "pin": {
+   "file": "errors.go",
+   "line": "// ErrStreamRefused is what a [StreamWriter] write returns on an HTTP/1.1"
+  }
+ },
+ {
+  "text": "`Context.Copy` returns a `RequestCopy`, a read-only copy for a goroutine that outlives the handler.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// RequestCopy is a read-only copy of a request's values, made by"
+  }
+ },
+ {
+  "text": "It does not hold the body.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// The copy does not hold the request body, so that an upload is not held"
+  }
+ },
+ {
+  "text": "`StreamWriter.Unsent` and `WaitDrain` let a producer keep pace with a slow client.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "func (sw *StreamWriter) WaitDrain(ctx context.Context, maxUnsent int) error {"
+  }
+ },
+ {
+  "text": "`ErrWaitBeforeDetach` and `ErrWaitOnLoop` say where you cannot wait.",
+  "pin": {
+   "file": "errors.go",
+   "line": "// ErrWaitOnLoop is what [StreamWriter.WaitDrain] returns, at once and without"
+  }
+ },
+ {
+  "text": "`EngineMetrics` has many more counters, among them `ConnLimitRejected`.",
+  "pin": {
+   "file": "observe/engine_metrics.go",
+   "line": "ConnLimitRejected uint64"
+  }
+ },
+ {
+  "text": "`cache.Config` gains `DisableSingleflight`, `IgnoreCacheControl` and `SetTimeout`.",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "DisableSingleflight bool"
+  }
+ },
+ {
+  "text": "`healthcheck.Config` gains `DisableLive`, `DisableReady` and `DisableStart`.",
+  "pin": {
+   "file": "middleware/healthcheck/config.go",
+   "line": "DisableLive bool"
+  }
+ },
+ {
+  "text": "`static.Config` gains `Dotfiles` and `AllowFilesystemRoot`.",
+  "pin": {
+   "file": "middleware/static/config.go",
+   "line": "Dotfiles DotfilesPolicy"
+  }
+ },
+ {
+  "text": "`basicauth` gains `HashPasswordPBKDF2`, `VerifyPassword` and `PBKDF2Iterations`.",
+  "pin": {
+   "file": "middleware/basicauth/pbkdf2.go",
+   "line": "func VerifyPassword(hash, password string) bool {"
+  }
+ },
+ {
+  "text": "`circuitbreaker.Config.CountUnmatched` makes the breaker count requests that match no route.",
+  "pin": {
+   "file": "middleware/circuitbreaker/config.go",
+   "line": "// CountUnmatched treats a request no route matched (FullPath"
+  }
+ },
+ {
+  "text": "The `Broker` counts replay errors, dropped events, and closed and removed subscribers, with `ReplayErrors`, `DroppedEvents`, `ClosedSubscribers` and `RemovedSubscribers`.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "func (b *Broker) ReplayErrors() uint64 { return b.replayErrors.Load() }"
+  }
+ },
+ {
+  "text": "`postgres` gains `Connector.WithStreaming`, `WithMaxResultBytes` and `WithSocketBusyPoll`, and the package option `WithMaxResultBytes`.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "func (c *Connector) WithStreaming() *Connector {"
+  }
+ },
+ {
+  "text": "`postgres` gains codec registration with `RegisterType`, `LookupOID` and `TypeCodec`, and the values `PGInfinity` and `PGNegInfinity`.",
+  "pin": {
+   "file": "driver/postgres/names.go",
+   "line": "func RegisterType(c *TypeCodec) { protocol.RegisterType(c) }"
+  }
+ },
+ {
+  "text": "`postgres` gains the errors `ErrInvalidLength`, `ErrRowsOpen`, `ErrTxCommitRollback`, `ErrTxDone` and `ErrTxLeftOpen`.",
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "var ErrRowsOpen = errors.New("
+  }
+ },
+ {
+  "text": "`redis` gains `WithSocketBusyPoll`, a `SocketBusyPoll` config field, and `ErrPubSubConnDown`, `ErrProtocolOversizedArray` and `ErrProtocolOversizedBulk`.",
+  "pin": {
+   "file": "driver/redis/pubsub.go",
+   "line": "var ErrPubSubConnDown = errors.New(\"celeris-redis: pubsub conn down\")"
+  }
+ },
+ {
+  "text": "The `ratelimit` memcached store answers 429 with `Retry-After`, not 500, when many concurrent requests race for one key.",
+  "pin": {
+   "file": "middleware/ratelimit/memcachedstore/memcachedstore.go",
+   "line": "func (s *Store) ExhaustedTotal() uint64 { return s.exhausted.Load() }"
+  }
+ },
+ {
+  "text": "`memcachedstore.Store.ExhaustedTotal` counts the requests refused because they lost every race for their key.",
+  "pin": {
+   "file": "middleware/ratelimit/memcachedstore/memcachedstore.go",
+   "line": "func (s *Store) ExhaustedTotal() uint64 { return s.exhausted.Load() }"
+  }
+ },
+ {
+  "text": "On `Std`, a response whose handler failed after it began is now cut, as on the other engines.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestCutResponseIsNotWhole1787(t *testing.T) {"
+  },
+  "pr": 1829
+ },
+ {
+  "text": "Before, the client took it for complete.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestCutResponseIsNotWhole1787(t *testing.T) {"
+  },
+  "pr": 1829
+ },
+ {
+  "text": "Calling `done` on a detached `StreamWriter` response without `Close` now ends it once the handler returns, or cuts it if the handler failed.",
+  "pin": {
+   "file": "detach_test.go",
+   "line": "func TestFailedCloseDoesNotReopenAfterDone1770(t *testing.T) {"
+  },
+  "pr": 1816
+ },
+ {
+  "text": "Close a `CompressedStream` before `done`.",
+  "pin": {
+   "file": "detach_test.go",
+   "line": "func TestCloseAfterDoneWritesNoSecondEnd1770(t *testing.T) {"
+  },
+  "pr": 1816
+ },
+ {
+  "text": "After `Close` returns nil, nothing more is sent for that response.",
+  "pin": {
+   "file": "stream_writer_test.go",
+   "line": "func TestStreamWriterCloseOfAWrittenResponseAsksNothing1766(t *testing.T) {"
+  },
+  "pr": 1771
+ },
+ {
+  "text": "Before, a late call could put bytes on the connection.",
+  "pin": {
+   "file": "stream_writer_test.go",
+   "line": "func TestStreamWriterCloseOfAWrittenResponseAsksNothing1766(t *testing.T) {"
+  },
+  "pr": 1771
+ },
+ {
+  "text": "A handler that returns without sending anything now sends the headers and cookies it set, on every engine.",
+  "pin": {
+   "file": "internal/cutanswer1787test/tohandler_test.go",
+   "line": "func TestToHandlerEmptyAnswerCarriesHeaders1788(t *testing.T) {"
+  },
+  "pr": 1829
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server now closes the connection once a detached request's response is complete.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  },
+  "pr": 1825
+ },
+ {
+  "text": "Before, it stayed open until the client closed it.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  },
+  "pr": 1825
+ },
+ {
+  "text": "A `Content-Type` set with `SetHeader` wins over the default of `String`, `JSON`, `XML`, `HTML` and `Blob`.",
+  "pin": {
+   "file": "test/server/one_framing_1811_test.go",
+   "line": "func TestOneContentTypeAndLength1811(t *testing.T) {"
+  },
+  "pr": 1818
+ },
+ {
+  "text": "The length is that of the body.",
+  "pin": {
+   "file": "test/server/one_framing_1811_test.go",
+   "line": "func TestOneContentTypeAndLength1811(t *testing.T) {"
+  },
+  "pr": 1818
+ },
+ {
+  "text": "A HEAD response keeps the length the handler declared.",
+  "pin": {
+   "file": "test/server/one_framing_1811_test.go",
+   "line": "func TestOneContentTypeAndLength1811(t *testing.T) {"
+  },
+  "pr": 1818
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, a handler that wrote the `Content-Length` name with capitals through `SetResponseHeaders` could send two different lengths in one response.",
+  "pin": {
+   "file": "internal/conn/framing_case_test.go",
+   "line": "func TestOneContentLengthInAnyCase(t *testing.T) {"
+  },
+  "pr": 1861
+ },
+ {
+  "text": "It now sends one.",
+  "pin": {
+   "file": "internal/conn/framing_case_test.go",
+   "line": "func TestOneContentLengthInAnyCase(t *testing.T) {"
+  },
+  "pr": 1861
+ },
+ {
+  "text": "On the Linux engines, a response with a length no longer sends a `Transfer-Encoding` that a handler set.",
+  "pin": {
+   "file": "test/server/transfer_encoding_test.go",
+   "line": "func TestHandlerTransferEncodingIsNotSent(t *testing.T) {"
+  },
+  "pr": 1862
+ },
+ {
+  "text": "A streamed response no longer sends it twice.",
+  "pin": {
+   "file": "test/server/transfer_encoding_test.go",
+   "line": "func TestHandlerTransferEncodingIsNotSent(t *testing.T) {"
+  },
+  "pr": 1862
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the only header of an empty response could go out under the name `Content-Type`.",
+  "pin": {
+   "file": "response_headers_test.go",
+   "line": "func TestEmptyStreamHeadIsTheWires1811(t *testing.T) {"
+  },
+  "pr": 1818
+ },
+ {
+  "text": "That happened when its value was a common media type such as `text/plain`.",
+  "pin": {
+   "file": "response_headers_test.go",
+   "line": "func TestEmptyStreamHeadIsTheWires1811(t *testing.T) {"
+  },
+  "pr": 1818
+ },
+ {
+  "text": "The header now keeps its name.",
+  "pin": {
+   "file": "response_headers_test.go",
+   "line": "func TestHandlerHeaderKeepsItsName1811(t *testing.T) {"
+  },
+  "pr": 1818
+ },
+ {
+  "text": "`SetHeader` and `SetHeaderTrust` now replace every value of the name.",
+  "pin": {
+   "file": "celeristest/set_header_one_value_test.go",
+   "line": "func TestRecorderSetHeaderLeavesOneValue(t *testing.T) {"
+  },
+  "pr": 1564
+ },
+ {
+  "text": "Before, they replaced only the first.",
+  "pin": {
+   "file": "celeristest/set_header_one_value_test.go",
+   "line": "func TestRecorderSetHeaderLeavesOneValue(t *testing.T) {"
+  },
+  "pr": 1564
+ },
+ {
+  "text": "`Respond`, `Negotiate`, `AcceptsEncodings` and `AcceptsLanguages` now name in `Vary` the header they read.",
+  "pin": {
+   "file": "response_headers_test.go",
+   "line": "func TestNegotiationNamesItsHeaderInVary912(t *testing.T) {"
+  },
+  "pr": 939
+ },
+ {
+  "text": "Before, they returned `ErrAcceptControlNotSupported`.",
+  "pin": {
+   "file": "internal/adaptive/accept_control_test.go",
+   "line": "func TestAcceptControl_ErrorsAreReturnedWrapped(t *testing.T) {"
+  },
+  "pr": 1525
+ },
+ {
+  "text": "A `Start` that fails, or ends without a `Shutdown`, now releases the listener and the other things it took.",
+  "pin": {
+   "file": "shutdown_test.go",
+   "line": "func TestStartWithoutShutdownReleasesWhatItOpened(t *testing.T) {"
+  },
+  "pr": 747
+ },
+ {
+  "text": "The Linux engines now end a stream whose client reads nothing, `WriteTimeout` after the socket's send buffer fills.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+   "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
+  },
+  "pr": 1077
+ },
+ {
+  "text": "Before, it lived until the handler returned.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+   "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
+  },
+  "pr": 1077
+ },
+ {
+  "text": "A client unreachable for minutes loses its idle connection.",
+  "pin": {
+   "file": "internal/keepalive1786test/vanished_linux_test.go",
+   "line": "func TestVanishedPeerIsClosed(t *testing.T) {"
+  },
+  "pr": 1847
+ },
+ {
+  "text": "A client that closes its sending side now receives the whole response, unless a handler is still streaming it.",
+  "pin": {
+   "file": "internal/engine/epoll/read_end_1855_linux_test.go",
+   "line": "func TestReadEndDoesNotWaitForARunningHandler1855(t *testing.T) {"
+  },
+  "pr": 1858
+ },
+ {
+  "text": "Before, it got part of it or nothing.",
+  "pin": {
+   "file": "internal/engine/epoll/read_end_1855_linux_test.go",
+   "line": "func TestReadEndDoesNotWaitForARunningHandler1855(t *testing.T) {"
+  },
+  "pr": 1858
+ },
+ {
+  "text": "A handler's `Connection: close` now ends an HTTP/1.1 connection on the Linux engines.",
+  "pin": {
+   "file": "test/server/handler_close_h1_1695_linux_test.go",
+   "line": "func TestHandlerConnectionCloseEndsHTTP1H1c1695(t *testing.T) {"
+  },
+  "pr": 1698
+ },
+ {
+  "text": "Timeouts on the Linux engines now follow a monotonic clock.",
+  "pin": {
+   "file": "internal/engine/epoll/stepped_clock_1178_linux_test.go",
+   "line": "func TestEngineTimeoutsIgnoreAStepOfTheWallClock1178(t *testing.T) {"
+  },
+  "pr": 1188
+ },
+ {
+  "text": "A clock step no longer closes a healthy connection or keeps a stalled one open.",
+  "pin": {
+   "file": "internal/conn/stepped_clock_1178_test.go",
+   "line": "func TestHeaderDeadlineIgnoresAStepOfTheWallClock1178(t *testing.T) {"
+  },
+  "pr": 1188
+ },
+ {
+  "text": "Timeouts that could fire long after their time now fire when due, on io_uring and on epoll without `ReadHeaderTimeout`.",
+  "pin": {
+   "file": "internal/engine/epoll/fine_sweep_1194_linux_test.go",
+   "line": "func TestIdleTimeoutIsOnTimeWithoutReadHeaderTimeout1194(t *testing.T) {"
+  },
+  "pr": 1197
+ },
+ {
+  "text": "On `Std`, an SSE or other detached stream is no longer cut at `ReadTimeout` or `WriteTimeout`.",
+  "pin": {
+   "file": "test/server/sse_detach_deadlines_855_linux_test.go",
+   "line": "func TestUndetachedStreamStillCutAtWriteTimeoutStd855(t *testing.T) {"
+  },
+  "pr": 998
+ },
+ {
+  "text": "`WriteTimeout` now bounds each write.",
+  "pin": {
+   "file": "internal/engine/std/stream_detached_watch_855_test.go",
+   "line": "func TestDetachedParkedWriteIsCutAtWriteTimeout855(t *testing.T) {"
+  },
+  "pr": 998
+ },
+ {
+  "text": "`Shutdown` now sends what is still queued and waits for HTTP/2 streams before it closes connections.",
+  "pin": {
+   "file": "test/server/shutdown_h2_pool_linux_test.go",
+   "line": "func TestShutdownSendsH2GoAwayThenFinishesStreams(t *testing.T) {"
+  },
+  "pr": 808
+ },
+ {
+  "text": "On the Linux engines, `Shutdown` now serves connections already queued on a listener instead of resetting them.",
+  "pin": {
+   "file": "server_linux_test.go",
+   "line": "func TestShutdownServesTheQueuedConnections1589(t *testing.T) {"
+  },
+  "pr": 1606
+ },
+ {
+  "text": "On `Std`, `Shutdown` now sends h2c connections GOAWAY when it starts, and `IdleTimeout` applies to them.",
+  "pin": {
+   "file": "test/server/shutdown_h2_pool_linux_test.go",
+   "line": "func TestShutdownSendsH2GoAwayThenFinishesStreams(t *testing.T) {"
+  },
+  "pr": 808
+ },
+ {
+  "text": "On `Adaptive`, `Shutdown` now tells every response to close, also while an engine switch is under way. Before, a response sent during the switch had no `Connection: close`.",
+  "pin": {
+   "file": "router_adaptive_linux_test.go",
+   "line": "func TestAdaptiveShutdownDuringSwitchSaysClose(t *testing.T) {"
+  },
+  "pr": 1863
+ },
+ {
+  "text": "A handler's own `Date` header now replaces the server's over HTTP/1.1, instead of being sent beside it.",
+  "pin": {
+   "file": "test/server/date_header_test.go",
+   "line": "func TestDateHeader(t *testing.T) {"
+  },
+  "pr": 1860
+ },
+ {
+  "text": "On the Linux engines, HTTP/2 responses now carry a `Date` header, as HTTP/1.1 ones do. Before, they had none.",
+  "pin": {
+   "file": "internal/conn/date_h2_test.go",
+   "line": "func TestH2WholeResponseDates(t *testing.T) {"
+  },
+  "pr": 1866
+ },
+ {
+  "text": "HTTP/2 responses no longer carry `Connection`, `Transfer-Encoding` and the other connection fields.",
+  "pin": {
+   "file": "internal/conn/connfields_1695_test.go",
+   "line": "func TestEncodeHeadersLeavesOutConnectionFields1695(t *testing.T) {"
+  },
+  "pr": 1697
+ },
+ {
+  "text": "A client could reset the stream and receive nothing.",
+  "pin": {
+   "file": "internal/conn/connfields_1695_test.go",
+   "line": "func TestEncodeHeadersLeavesOutConnectionFields1695(t *testing.T) {"
+  },
+  "pr": 1697
+ },
+ {
+  "text": "A response of 4 MiB or more from a handler on the Linux engines now arrives whole.",
+  "pin": {
+   "file": "test/server/large_response_linux_test.go",
+   "line": "func TestLargeResponseIsDelivered(t *testing.T) {"
+  },
+  "pr": 805
+ },
+ {
+  "text": "Before, it could be lost or cut.",
+  "pin": {
+   "file": "test/server/large_response_linux_test.go",
+   "line": "func TestLargeResponseIsDelivered(t *testing.T) {"
+  },
+  "pr": 805
+ },
+ {
+  "text": "Pipelined responses now stay in order and carry their own bodies.",
+  "pin": {
+   "file": "test/server/response_body_ownership_linux_test.go",
+   "line": "func TestPipelinedResponsesOwnTheirBodies(t *testing.T) {"
+  },
+  "pr": 805
+ },
+ {
+  "text": "Before, a body could be another request's.",
+  "pin": {
+   "file": "test/server/response_body_ownership_linux_test.go",
+   "line": "func TestPipelinedResponsesOwnTheirBodies(t *testing.T) {"
+  },
+  "pr": 805
+ },
+ {
+  "text": "A chunked request body that arrives in several reads is now served.",
+  "pin": {
+   "file": "test/server/chunked_split_1029_linux_test.go",
+   "line": "func TestChunkedBodySplitAcrossRecvs1029(t *testing.T) {"
+  },
+  "pr": 1045
+ },
+ {
+  "text": "Before, the Linux engines answered 400.",
+  "pin": {
+   "file": "test/server/chunked_split_1029_linux_test.go",
+   "line": "func TestChunkedBodySplitAcrossRecvs1029(t *testing.T) {"
+  },
+  "pr": 1045
+ },
+ {
+  "text": "A `StreamWriter` response whose handler returns without `Close` now ends.",
+  "pin": {
+   "file": "internal/conn/h1_stream_return_889_test.go",
+   "line": "func TestH1HandlerReturnWithoutCloseEndsTheChunkedResponse889(t *testing.T) {"
+  },
+  "pr": 1118
+ },
+ {
+  "text": "A broken one is cut instead of looking complete.",
+  "pin": {
+   "file": "detach_test.go",
+   "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
+  },
+  "pr": 1816
+ },
+ {
+  "text": "Do not hold a lock across a response write.",
+  "pin": {
+   "file": "test/server/h2_window_wait_bound_893_linux_test.go",
+   "line": "func TestH2LockHeldAcrossAWaitingWriteDoesNotWedgeTheServer893(t *testing.T) {"
+  },
+  "pr": 906
+ },
+ {
+  "text": "Deriving a context from `c.Context()` can no longer crash the server over HTTP/2.",
+  "pin": {
+   "file": "test/server/h2_stream_context_836_linux_test.go",
+   "line": "func TestH2DerivedContextDoesNotPanic836(t *testing.T) {"
+  },
+  "pr": 946
+ },
+ {
+  "text": "An HTTP/2 frame can no longer act on a stream that had already ended and was in use again.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/header_block_cap_944_test.go",
+   "line": "func TestGoAwayLastStreamIDDoesNotIncrease944(t *testing.T) {"
+  },
+  "pr": 979
+ },
+ {
+  "text": "Before, that could cancel another request or crash the server.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/header_block_cap_944_test.go",
+   "line": "func TestGoAwayLastStreamIDDoesNotIncrease944(t *testing.T) {"
+  },
+  "pr": 979
+ },
+ {
+  "text": "The request that upgraded a connection to HTTP/2 now has its peer address.",
+  "pin": {
+   "file": "test/server/h2c_upgrade_peer_addr_linux_test.go",
+   "line": "func TestH2CUpgradeRequestHasThePeerAddressOnEveryEngine(t *testing.T) {"
+  },
+  "pr": 1543
+ },
+ {
+  "text": "Before, `ClientIP`, logs, rate limits and access checks saw none for it.",
+  "pin": {
+   "file": "test/server/h2c_upgrade_peer_addr_linux_test.go",
+   "line": "func TestH2CUpgradeRequestHasThePeerAddressOnEveryEngine(t *testing.T) {"
+  },
+  "pr": 1543
+ },
+ {
+  "text": "A route keeps its `.Async()` mark when a later route shares its prefix.",
+  "pin": {
+   "file": "router_adaptive_linux_test.go",
+   "line": "func TestSiblingRegistrationKeepsAsyncEpoll(t *testing.T) {"
+  },
+  "pr": 1529
+ },
+ {
+  "text": "Before, it could lose it and block the engine.",
+  "pin": {
+   "file": "router_adaptive_linux_test.go",
+   "line": "func TestSiblingRegistrationKeepsAsyncEpoll(t *testing.T) {"
+  },
+  "pr": 1529
+ },
+ {
+  "text": "An `.Async()` route requested with a query string now runs apart from the engine, as without one.",
+  "pin": {
+   "file": "test/server/async_route_query_857_linux_test.go",
+   "line": "func TestAsyncRouteWithQueryRunsOnDispatchGoroutineH1857(t *testing.T) {"
+  },
+  "pr": 1304
+ },
+ {
+  "text": "Mark the route `.Async()` if code before the upgrade blocks.",
+  "pin": {
+   "file": "router_adaptive_test.go",
+   "line": "func TestRouteThatOnlySeesUpgradesStaysInLearning(t *testing.T) {"
+  },
+  "pr": 1504
+ },
+ {
+  "text": "`session` now saves before the response that carries its cookie leaves.",
+  "pin": {
+   "file": "middleware/session/save_before_response_nested_test.go",
+   "line": "func TestTwoSessionMiddlewareSavedBeforeResponseLeaves(t *testing.T) {"
+  },
+  "pr": 1544
+ },
+ {
+  "text": "Before, a quick second request could start a new session.",
+  "pin": {
+   "file": "middleware/session/save_before_response_nested_test.go",
+   "line": "func TestTwoSessionMiddlewareSavedBeforeResponseLeaves(t *testing.T) {"
+  },
+  "pr": 1544
+ },
+ {
+  "text": "`session.GetInt` and `GetFloat64` now return a number after a save and load.",
+  "pin": {
+   "file": "middleware/session/typed_test.go",
+   "line": "func TestGetFloat64JSONNumberOutOfRange(t *testing.T) {"
+  },
+  "pr": 1537
+ },
+ {
+  "text": "Before, `GetInt` returned 0 for it.",
+  "pin": {
+   "file": "middleware/session/typed_test.go",
+   "line": "func TestGetFloat64JSONNumberOutOfRange(t *testing.T) {"
+  },
+  "pr": 1537
+ },
+ {
+  "text": "A WebSocket with `WriteBufferPool` on `Std` no longer races or panics when a ping arrives during a write.",
+  "pin": {
+   "file": "middleware/websocket/write_concurrent_test.go",
+   "line": "func TestConcurrentWritersStdPool(t *testing.T) {"
+  },
+  "pr": 1536
+ },
+ {
+  "text": "`singleflight`, `idempotency` and `cache` now give a waiting or repeated request the whole response or run the handler.",
+  "pin": {
+   "file": "middleware/cache/replay_status_linux_test.go",
+   "line": "func TestCacheUnderPreAnswersEveryRequest(t *testing.T) {"
+  },
+  "pr": 1836
+ },
+ {
+  "text": "Before, it could get an empty one.",
+  "pin": {
+   "file": "middleware/cache/replay_status_linux_test.go",
+   "line": "func TestCacheUnderPreAnswersEveryRequest(t *testing.T) {"
+  },
+  "pr": 1836
+ },
+ {
+  "text": "`cache` and `idempotency` no longer wedge a key when a handler panics.",
+  "pin": {
+   "file": "middleware/cache/coalesced_release_921_test.go",
+   "line": "func TestCachePanickingFillReleasesItsKey921(t *testing.T) {"
+  },
+  "pr": 940
+ },
+ {
+  "text": "`cache`, `compress`, `etag` and `singleflight` now pass a 206 response through, instead of treating it as a whole one.",
+  "pin": {
+   "file": "middleware/singleflight/partial_content_832_test.go",
+   "line": "func TestSingleflightDoesNotShareAPartialResponse832(t *testing.T) {"
+  },
+  "pr": 902
+ },
+ {
+  "text": "An answer written by `OnError` behind `cache`, `singleflight`, `idempotency` or `etag` now reaches the client.",
+  "pin": {
+   "file": "context_response_test.go",
+   "line": "func TestOnErrorAnswerAfterAFlushWithNothingBuffered(t *testing.T) {"
+  },
+  "pr": 1820
+ },
+ {
+  "text": "Before, a default 500 replaced it.",
+  "pin": {
+   "file": "context_response_test.go",
+   "line": "func TestOnErrorAnswerAfterAFlushWithNothingBuffered(t *testing.T) {"
+  },
+  "pr": 1820
+ },
+ {
+  "text": "`overload` and `ratelimit` now give back what a panicking request took.",
+  "pin": {
+   "file": "middleware/overload/panic_921_test.go",
+   "line": "func TestOverloadPanicReleasesInFlight921(t *testing.T) {"
+  },
+  "pr": 940
+ },
+ {
+  "text": "The `ratelimit` sliding window now admits the configured limit, where it admitted one fewer.",
+  "pin": {
+   "file": "middleware/ratelimit/refund_window_1642_test.go",
+   "line": "func TestSlidingWindowLoginShapeKeepsLimit(t *testing.T) {"
+  },
+  "pr": 1644
+ },
+ {
+  "text": "A refund goes to the window that counted the request.",
+  "pin": {
+   "file": "middleware/ratelimit/refund_bounds_1633_test.go",
+   "line": "func TestSlidingWindowLateRefundKeepsBound(t *testing.T) {"
+  },
+  "pr": 1644
+ },
+ {
+  "text": "The `ratelimit` stores now decide a limit for concurrent requests instead of returning an error.",
+  "pin": {
+   "file": "middleware/ratelimit/memcachedstore/integration_test.go",
+   "line": "func TestRatelimitMemcachedLive_ConcurrentNoErrorUnderCAS(t *testing.T) {"
+  },
+  "pr": 1623
+ },
+ {
+  "text": "An older clock no longer moves a bucket backward.",
+  "pin": {
+   "file": "middleware/ratelimit/memcachedstore/memcachedstore_test.go",
+   "line": "func TestAllowNeverMovesBucketLastBackward(t *testing.T) {"
+  },
+  "pr": 1623
+ },
+ {
+  "text": "`static` now honours `q` values when it picks a pre-compressed file.",
+  "pin": {
+   "file": "middleware/static/precompressed_q0_888_test.go",
+   "line": "func TestPreCompressedHonoursQ0And888(t *testing.T) {"
+  },
+  "pr": 1022
+ },
+ {
+  "text": "Server-sent events behind `timeout` ended at once on the Linux engines.",
+  "pin": {
+   "file": "middleware/timeout/detached_stream_1829_test.go",
+   "line": "func TestSSEBehindTimeoutRunsToTheDeadline(t *testing.T) {"
+  },
+  "pr": 1854
+ },
+ {
+  "text": "They now run until the timeout, so skip streaming routes.",
+  "pin": {
+   "file": "middleware/timeout/detached_stream_1829_test.go",
+   "line": "func TestSSEBehindTimeoutRunsToTheDeadline(t *testing.T) {"
+  },
+  "pr": 1854
+ },
+ {
+  "text": "Logs, spans, metric labels and SSE clients no longer see request strings change after the request ends.",
+  "pin": {
+   "file": "test/server/panic_log_kept_742_linux_test.go",
+   "line": "func TestHandlerPanicLogSurvivesNextRequest(t *testing.T) {"
+  },
+  "pr": 920
+ },
+ {
+  "text": "A recovered panic value that cannot be printed no longer ends the process.",
+  "pin": {
+   "file": "test/server/panic_value_unprintable_1651_linux_test.go",
+   "line": "func TestHandlerPanicValueThatCannotPrint1651(t *testing.T) {"
+  },
+  "pr": 1652
+ },
+ {
+  "text": "A failed `Commit` left a PostgreSQL transaction usable, so later statements committed on their own.",
+  "pin": {
+   "file": "test/conformance/postgres/tx_failed_commit_test.go",
+   "line": "func TestFailedCommitEndsTheTx(t *testing.T) {"
+  },
+  "pr": 1452
+ },
+ {
+  "text": "`Commit` and `Rollback` now end it.",
+  "pin": {
+   "file": "driver/postgres/tx_ends_on_commit_test.go",
+   "line": "func TestTxCommitEndsTheTx(t *testing.T) {"
+  },
+  "pr": 1452
+ },
+ {
+  "text": "A memcached or Redis request could return another request's value after a failure.",
+  "pin": {
+   "file": "driver/memcached/late_reply_reuse_linux_test.go",
+   "line": "func TestLateReplyDoesNotReachAReusedRequest(t *testing.T) {"
+  },
+  "pr": 1438
+ },
+ {
+  "text": "A failed request is no longer reused.",
+  "pin": {
+   "file": "driver/memcached/binary_dispatch_after_drain_test.go",
+   "line": "func TestBinaryReplyAfterTheDrainDoesNotTouchTheRequest(t *testing.T) {"
+  },
+  "pr": 1448
+ },
+ {
+  "text": "A query with two statements that return rows gave wrong columns.",
+  "pin": {
+   "file": "driver/postgres/multi_result_sets_test.go",
+   "line": "func TestMultiResultSetsQueryRowRejected(t *testing.T) {"
+  },
+  "pr": 1437
+ },
+ {
+  "text": "It is now an error.",
+  "pin": {
+   "file": "driver/postgres/multi_result_sets_test.go",
+   "line": "func TestMultiResultSetsQueryRowRejected(t *testing.T) {"
+  },
+  "pr": 1437
+ },
+ {
+  "text": "Redis `DoSlice` returned empty strings for numbers.",
+  "pin": {
+   "file": "driver/redis/decode_resp3_types_test.go",
+   "line": "func TestAsStringSliceElementKinds(t *testing.T) {"
+  },
+  "pr": 1353
+ },
+ {
+  "text": "It now returns their text.",
+  "pin": {
+   "file": "driver/redis/decode_resp3_types_test.go",
+   "line": "func TestAsStringSliceElementKinds(t *testing.T) {"
+  },
+  "pr": 1353
+ },
+ {
+  "text": "memcached reported success on a dropped binary connection.",
+  "pin": {
+   "file": "driver/memcached/drop_fails_the_command_linux_test.go",
+   "line": "func TestDroppedConnFailsEveryCommand(t *testing.T) {"
+  },
+  "pr": 1448
+ },
+ {
+  "text": "It now returns the error.",
+  "pin": {
+   "file": "driver/memcached/drop_fails_the_command_linux_test.go",
+   "line": "func TestDroppedConnFailsEveryCommand(t *testing.T) {"
+  },
+  "pr": 1448
+ },
+ {
+  "text": "PostgreSQL timestamps far from the present read back wrong.",
+  "pin": {
+   "file": "internal/driver/postgres/protocol/types_time_range_test.go",
+   "line": "func TestTimestampBinaryEncodeNonUTCFarRange(t *testing.T) {"
+  },
+  "pr": 1344
+ },
+ {
+  "text": "They now read correctly.",
+  "pin": {
+   "file": "internal/driver/postgres/protocol/types_time_range_test.go",
+   "line": "func TestTimestampBinaryEncodeNonUTCFarRange(t *testing.T) {"
+  },
+  "pr": 1344
+ },
+ {
+  "text": "A memcached `Gets` of an empty value returned a cache miss on the binary protocol.",
+  "pin": {
+   "file": "test/conformance/memcached/gets_empty_value_test.go",
+   "line": "func TestGetsEmptyValue(t *testing.T) {"
+  },
+  "pr": 1354
+ },
+ {
+  "text": "It now returns the item.",
+  "pin": {
+   "file": "test/conformance/memcached/gets_empty_value_test.go",
+   "line": "func TestGetsEmptyValue(t *testing.T) {"
+  },
+  "pr": 1354
+ },
+ {
+  "text": "`ServerParam` returned an empty string for every parameter.",
+  "pin": {
+   "file": "driver/postgres/server_param_startup_test.go",
+   "line": "func TestServerParamKeepsTheStartupValues(t *testing.T) {"
+  },
+  "pr": 1562
+ },
+ {
+  "text": "It now returns what the server reported.",
+  "pin": {
+   "file": "driver/postgres/server_param_startup_test.go",
+   "line": "func TestServerParamKeepsTheStartupValues(t *testing.T) {"
+  },
+  "pr": 1562
+ },
+ {
+  "text": "A statement could run after its context had ended.",
+  "pin": {
+   "file": "driver/postgres/prepare_error_identity_test.go",
+   "line": "func TestPrepareFinishedUnderAnEndedContextDoesNotSendTheStatement(t *testing.T) {"
+  },
+  "pr": 1450
+ },
+ {
+  "text": "It is no longer sent.",
+  "pin": {
+   "file": "driver/postgres/prepare_error_identity_test.go",
+   "line": "func TestPrepareFinishedUnderAnEndedContextDoesNotSendTheStatement(t *testing.T) {"
+  },
+  "pr": 1450
+ },
+ {
+  "text": "A canceled context did not stop a running statement on a `Pool` without `WithEngine`.",
+  "pin": {
+   "file": "driver/postgres/prepare_error_identity_test.go",
+   "line": "func TestPrepareFinishedUnderAnEndedContextWithoutADoneChannelDoesNotSendTheStatement(t *testing.T) {"
+  },
+  "pr": 1447
+ },
+ {
+  "text": "It now does.",
+  "pin": {
+   "file": "driver/postgres/prepare_error_identity_test.go",
+   "line": "func TestPrepareFinishedUnderAnEndedContextWithoutADoneChannelDoesNotSendTheStatement(t *testing.T) {"
+  },
+  "pr": 1447
+ },
+ {
+  "text": "Closing a PostgreSQL connection during a large result could crash the process.",
+  "pin": {
+   "file": "driver/internal/async/bridge_test.go",
+   "line": "func TestBridgeDrainKeepsAConcurrentEnqueue887(t *testing.T) {"
+  },
+  "pr": 1002
+ },
+ {
+  "text": "A deadline over a large result, or a second statement on an open one, could hang for good.",
+  "pin": {
+   "file": "test/conformance/postgres/busy_rows_test.go",
+   "line": "func TestBusyConnSecondStatement(t *testing.T) {"
+  },
+  "pr": 1449
+ },
+ {
+  "text": "Both now return.",
+  "pin": {
+   "file": "test/conformance/postgres/busy_rows_test.go",
+   "line": "func TestBusyConnSecondStatement(t *testing.T) {"
+  },
+  "pr": 1449
+ },
+ {
+  "text": "A connection with more than 256 distinct statements could hang or break.",
+  "pin": {
+   "file": "test/conformance/postgres/evict_regression_test.go",
+   "line": "func TestStatementCacheEvictionRunsToCompletion(t *testing.T) {"
+  },
+  "pr": 1371
+ },
+ {
+  "text": "It now keeps working.",
+  "pin": {
+   "file": "test/conformance/postgres/evict_regression_test.go",
+   "line": "func TestStatementCacheEvictionRunsToCompletion(t *testing.T) {"
+  },
+  "pr": 1371
+ },
+ {
+  "text": "`CopyFrom` with a short deadline could stall the pool for good.",
+  "pin": {
+   "file": "test/conformance/postgres/copy_cancel_wedge_test.go",
+   "line": "func TestCopyFromCancelledOwnPoolsMaxOpen1(t *testing.T) {"
+  },
+  "pr": 1442
+ },
+ {
+  "text": "It now returns.",
+  "pin": {
+   "file": "test/conformance/postgres/copy_cancel_wedge_test.go",
+   "line": "func TestCopyFromCancelledOwnPoolsMaxOpen1(t *testing.T) {"
+  },
+  "pr": 1442
+ },
+ {
+  "text": "A `Connector` on a started server could stop the server answering.",
+  "pin": {
+   "file": "driver/postgres/busy_poll_1228_linux_test.go",
+   "line": "func TestConnectorOnAStartedServerSetsNoBusyPoll(t *testing.T) {"
+  },
+  "pr": 1445
+ },
+ {
+  "text": "It now connects directly.",
+  "pin": {
+   "file": "driver/postgres/busy_poll_1228_linux_test.go",
+   "line": "func TestConnectorOnAStartedServerSetsNoBusyPoll(t *testing.T) {"
+  },
+  "pr": 1445
+ },
+ {
+  "text": "A pool kept a dead connection after a write error.",
+  "pin": {
+   "file": "driver/postgres/direct_write_error_test.go",
+   "line": "func TestPoolRunsOnFreshConnsAfterEveryConnWasKilled(t *testing.T) {"
+  },
+  "pr": 1464
+ },
+ {
+  "text": "It now discards it.",
+  "pin": {
+   "file": "driver/postgres/direct_write_error_test.go",
+   "line": "func TestPoolRunsOnFreshConnsAfterEveryConnWasKilled(t *testing.T) {"
+  },
+  "pr": 1464
+ },
+ {
+  "text": "A `COPY` sent through `Query` or `Exec` could break other callers' queries.",
+  "pin": {
+   "file": "test/conformance/postgres/pg_unexpected_message_test.go",
+   "line": "func TestPGCopyThroughQueryFailsConn(t *testing.T) {"
+  },
+  "pr": 1453
+ },
+ {
+  "text": "Redis pipeline misuse panicked or blocked.",
+  "pin": {
+   "file": "driver/redis/pipeline_failed_exec_race_test.go",
+   "line": "func TestPipelineFailedExecDoesNotRaceWithTheReader(t *testing.T) {"
+  },
+  "pr": 1417
+ },
+ {
+  "text": "It now returns an error.",
+  "pin": {
+   "file": "driver/redis/pipeline_failed_exec_race_test.go",
+   "line": "func TestPipelineFailedExecDoesNotRaceWithTheReader(t *testing.T) {"
+  },
+  "pr": 1417
+ },
+ {
+  "text": "A server that accepted a connection and never answered hung the dial.",
+  "pin": {
+   "file": "driver/postgres/startup_budget_1212_test.go",
+   "line": "func TestStartupHasWhatTheDialLeftOfConnectTimeout1212(t *testing.T) {"
+  },
+  "pr": 1216
+ },
+ {
+  "text": "The dial now times out.",
+  "pin": {
+   "file": "driver/postgres/startup_budget_1212_test.go",
+   "line": "func TestStartupHasWhatTheDialLeftOfConnectTimeout1212(t *testing.T) {"
+  },
+  "pr": 1216
+ },
+ {
+  "text": "A cancel for one PostgreSQL statement could fail the next one on the connection.",
+  "pin": {
+   "file": "driver/postgres/cancel_order_test.go",
+   "line": "func TestCancelFinishesBeforeNextStatement(t *testing.T) {"
+  },
+  "pr": 1373
+ },
+ {
+  "text": "It no longer does.",
+  "pin": {
+   "file": "driver/postgres/cancel_order_test.go",
+   "line": "func TestCancelFinishesBeforeNextStatement(t *testing.T) {"
+  },
+  "pr": 1373
+ },
+ {
+  "text": "A Redis cluster PubSub now follows its channel to another node.",
+  "pin": {
+   "file": "driver/redis/pubsub_reroute_887_test.go",
+   "line": "func TestClusterSubscribeFollowsALostNode887(t *testing.T) {"
+  },
+  "pr": 1154
+ },
+ {
+  "text": "Messages published while it moves are lost.",
+  "pin": {
+   "file": "driver/redis/pubsub_reroute_887_test.go",
+   "line": "func TestClusterSubscribeFollowsALostNode887(t *testing.T) {"
+  },
+  "pr": 1154
+ },
+ {
+  "text": "A Sentinel client now moves on from a lost sentinel to the next address, where it stayed on the lost one.",
+  "pin": {
+   "file": "driver/redis/sentinel_down_887_linux_test.go",
+   "line": "func TestSentinelMovesOnWhenItsSentinelIsGone887(t *testing.T) {"
+  },
+  "pr": 1129
+ },
+ {
+  "text": "Closing a cluster or sentinel client during a failover or refresh no longer leaks a connection or panics.",
+  "pin": {
+   "file": "driver/redis/cluster_close_refresh_1104_test.go",
+   "line": "func TestClusterRefreshAfterCloseDoesNotWriteToTheNodes1104(t *testing.T) {"
+  },
+  "pr": 1141
+ },
+ {
+  "text": "A driver opened right after `Start` no longer panics or races.",
+  "pin": {
+   "file": "test/integration/engine_start_driver_register_linux_test.go",
+   "line": "func TestDriversOpenedRightAfterStart(t *testing.T) {"
+  },
+  "pr": 1372
+ },
+ {
+  "text": "A data race in the Redis cluster client is fixed.",
+  "pin": {
+   "file": "driver/redis/cluster_primary_race_test.go",
+   "line": "func TestClusterTopologyReadDoesNotRaceWithTheRetryPath(t *testing.T) {"
+  },
+  "pr": 1471
+ },
+ {
+  "text": "`database/sql` now accepts `sql.Null*`, `driver.Valuer`, `json.RawMessage` and unsigned or small integers as arguments.",
+  "pin": {
+   "file": "driver/postgres/check_named_value_test.go",
+   "line": "func TestCheckNamedValueAcceptsWhatDatabaseSQLWouldConvert(t *testing.T) {"
+  },
+  "pr": 1340
+ },
+ {
+  "text": "A 64 MiB HTTP/2 response now completes on the Linux engines, where it failed or hung.",
+  "pin": {
+   "file": "test/server/h2_x_net_64mib_vs_std_809_linux_test.go",
+   "line": "func TestH2XNetLargeResponseVsStd809(t *testing.T) {"
+  },
+  "pr": 965
+ },
+ {
+  "text": "A Linux engine HTTP/2 stream that sent only an interim response now gets a final 200.",
+  "pin": {
+   "file": "internal/cutanswer1787test/empty_test.go",
+   "line": "func TestEmptyAnswerCarriesHeaders1788(t *testing.T) {"
+  },
+  "pr": 1829
+ },
+ {
+  "text": "Behind a pooler that shares server connections, a client could run another client's prepared statement.",
+  "pin": {
+   "file": "driver/postgres/stmt_names_1455_test.go",
+   "line": "func TestStmtNamesAreConnectionUnique1455(t *testing.T) {"
+  },
+  "pr": 1456
+ },
+ {
+  "text": "`Server.PauseAccept` and `ResumeAccept` now work on `Adaptive`, the Linux default.",
+  "pin": {
+   "file": "internal/adaptive/accept_control_real_linux_test.go",
+   "line": "func TestAcceptControlReal_PauseAcrossSwitchBothDirections(t *testing.T) {"
+  },
+  "pr": 1525
+ },
+ {
+  "text": "`adapters.ReverseProxy` now sends the backend the peer's address in `X-Forwarded-For`.",
+  "pin": {
+   "file": "middleware/adapters/adapters_test.go",
+   "line": "func TestReverseProxyBehavioral(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Over HTTP/2, a handler now waits once its connection holds 4 MiB that the client has not made room for.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/outbound.go",
+   "line": "const OutboundBudget = 4 << 20"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server never moves a WebSocket or SSE upgrade off the engine by itself.",
+  "pin": {
+   "file": "config.go",
+   "line": "native HTTP/1 engines the classifier never moves a WebSocket or SSE"
+  }
+ },
+ {
+  "text": "A zoned IPv6 address such as `[fe80::1%eth0]:8080` now binds on the Linux engines.",
+  "pin": {
+   "file": "internal/engine/epoll/parse_addr_zone_885_linux_test.go",
+   "line": "func TestListenOnAZonedLinkLocalServes885(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The module now builds for Windows, where `Std` serves for development and testing.",
+  "pin": {
+   "file": ".github/workflows/ci.yml",
+   "line": "- { os: windows, arch: amd64 }"
+  }
+ },
+ {
+  "text": "Those targets are built in CI and not tested.",
+  "pin": {
+   "file": ".github/workflows/ci.yml",
+   "line": "name: Cross-compile (${{ matrix.os }}/${{ matrix.arch }})"
+  }
+ },
+ {
+  "text": "`otel.Config.MetricServerAddress` puts `server.address` back on metrics.",
+  "pin": {
+   "file": "api/middleware/otel.txt",
+   "line": "type Config struct, MetricServerAddress bool"
+  }
+ },
+ {
+  "text": "`protobuf.Config.KeepUnknownFields` keeps fields the message does not know.",
+  "pin": {
+   "file": "api/middleware/protobuf.txt",
+   "line": "type Config struct, KeepUnknownFields bool"
+  }
+ },
+ {
+  "text": "A `StreamWriter` on the Linux engines over HTTP/1.1 now returns an error when the client has gone or the engine refuses the response.",
+  "pin": {
+   "file": "internal/conn/h1_streamwrite_query_884_test.go",
+   "line": "func TestH1StreamWriteQuery884(t *testing.T) {"
+  },
+  "pr": 1067
+ },
+ {
+  "text": "Before, `Write` and `Close` returned nil.",
+  "pin": {
+   "file": "internal/engine/epoll/stream_write_err_884_linux_test.go",
+   "line": "func TestDetachedStreamErr884(t *testing.T) {"
+  },
+  "pr": 1067
+ },
+ {
+  "text": "Before, the Linux engines could run the hooks while handlers were still running.",
+  "pin": {
+   "file": "test/server/shutdown_drain_order_linux_test.go",
+   "line": "func TestShutdownHooksRunAfterTheDrain(t *testing.T) {"
+  },
+  "pr": 746
+ },
+ {
+  "text": "`celeris.Adapt` and `AdaptFunc` now give a `net/http` handler the peer in `RemoteAddr`, which was empty.",
+  "pin": {
+   "file": "test/server/adapt_remote_addr_1545_linux_test.go",
+   "line": "func TestAdaptSeesThePeerAddressOnEveryEngine1545(t *testing.T) {"
+  },
+  "pr": 1551
+ },
+ {
+  "text": "A request without a body has `http.NoBody` instead of nil.",
+  "pin": {
+   "file": "bridge_test.go",
+   "line": "func TestAdaptRequestFields1545(t *testing.T) {"
+  },
+  "pr": 1551
+ },
+ {
+  "text": "File and static range requests now follow RFC 9110.",
+  "pin": {
+   "file": "test/server/range_engines_435_linux_test.go",
+   "line": "func TestFileRangeOnEveryEngine435(t *testing.T) {"
+  },
+  "pr": 834
+ },
+ {
+  "text": "A range that the file cannot satisfy gets 416, and `If-Range` is honoured.",
+  "pin": {
+   "file": "middleware/static/range_435_test.go",
+   "line": "func TestUnsatisfiableRange435(t *testing.T) {"
+  },
+  "pr": 834
+ },
+ {
+  "text": "A cache hit and an idempotency replay now keep the handler's `Content-Type`.",
+  "pin": {
+   "file": "test/server/cache_hit_content_type_1156_linux_test.go",
+   "line": "func TestCacheHitContentTypeOnEveryEngine1156(t *testing.T) {"
+  },
+  "pr": 1279
+ },
+ {
+  "text": "Before, they sent `application/octet-stream`.",
+  "pin": {
+   "file": "middleware/idempotency/replay_content_type_1280_test.go",
+   "line": "func TestReplayKeepsTheContentTypeOfTheFirstResponse1280(t *testing.T) {"
+  },
+  "pr": 1281
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` now record the status of a returned error, where they recorded 200.",
+  "pin": {
+   "file": "middleware/logger/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  },
+  "pr": 1841
+ },
+ {
+  "text": "A PostgreSQL result cut off by a lost connection ended as complete.",
+  "pin": {
+   "file": "driver/postgres/connloss_afterready_test.go",
+   "line": "func TestConnLossPartialReadyIsError(t *testing.T) {"
+  },
+  "pr": 1459
+ },
+ {
+  "text": "`Rows.Err` now returns an error.",
+  "pin": {
+   "file": "driver/postgres/connloss_close_test.go",
+   "line": "func TestConnLossCloseReturnsError(t *testing.T) {"
+  },
+  "pr": 1459
+ },
+ {
+  "text": "`swagger` gains `Config.CDN`, `OAuth2Config.DisablePKCE`, `UIConfig.ValidatorURL` and constants for the pinned versions.",
+  "pin": {
+   "file": "api/middleware/swagger.txt",
+   "line": "type Config struct, CDN bool"
+  }
+ },
+ {
+  "text": "the failed `Commit`",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/pool.go",
+   "line": "// On failure, done is left false so a deferred Rollback can still fire."
+  },
+  "pr": 1452
+ },
+ {
+  "text": "the cut-off result",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/conn.go",
+   "line": "err = io.EOF"
+  },
+  "pr": 1459
+ },
+ {
+  "text": "the statement run behind a pooler",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/conn.go",
+   "line": "return fmt.Sprintf(\"celst_%d\", n)"
+  },
+  "pr": 1456
+ },
+ {
+  "text": "the wrong memcached values",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/memcached/conn.go",
+   "line": "// Return the req so callers can putRequest it back to the pool"
+  },
+  "pr": 1438
+ }
+]

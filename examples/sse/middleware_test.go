@@ -2,12 +2,14 @@ package events_test
 
 import (
 	"io"
+	"net/http"
 	"testing"
 	"time"
 
 	"github.com/goceleris/celeris"
 	"github.com/goceleris/celeris/middleware/cache"
 	"github.com/goceleris/celeris/middleware/etag"
+	"github.com/goceleris/celeris/middleware/idempotency"
 	"github.com/goceleris/celeris/middleware/singleflight"
 	"github.com/goceleris/celeris/middleware/sse"
 	"github.com/goceleris/celeris/middleware/timeout"
@@ -117,6 +119,43 @@ func TestTimeoutEndsAStream(t *testing.T) {
 				}
 				if elapsed < tc.minElapsed || elapsed > tc.maxElapsed {
 					t.Errorf("ended after %v, want between %v and %v", elapsed, tc.minElapsed, tc.maxElapsed)
+				}
+			})
+		}
+	})
+}
+
+// "The middleware buffers the response, so a request it handles cannot stream.
+// Skip the routes that stream." For idempotency, a request that carries a key.
+func TestIdempotencyRefusesAStream(t *testing.T) {
+	harness.EachEngine(t, func(t *testing.T, e celeris.EngineType) {
+		for _, skip := range []bool{false, true} {
+			name := "refused"
+			if skip {
+				name = "skipped"
+			}
+			t.Run(name, func(t *testing.T) {
+				var paths []string
+				if skip {
+					paths = []string{"/e"}
+				}
+				addr := harness.Start(t, celeris.Config{Engine: e}, func(s *celeris.Server) {
+					s.Use(idempotency.New(idempotency.Config{SkipPaths: paths}))
+					s.POST("/e", quiet()).Async()
+				})
+				req, _ := http.NewRequest("POST", "http://"+addr+"/e", nil)
+				req.Header.Set("Idempotency-Key", "k-"+name)
+				res, err := h1().Do(req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer res.Body.Close()
+				want := 500
+				if skip {
+					want = 200
+				}
+				if res.StatusCode != want {
+					t.Errorf("%d, want %d", res.StatusCode, want)
 				}
 			})
 		}

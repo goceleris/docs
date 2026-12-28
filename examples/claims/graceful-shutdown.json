@@ -39,18 +39,6 @@
     ]
   },
   {
-    "text": "On the `epoll`, `io_uring` and `adaptive` engines, a response still being sent when the `ShutdownTimeout` ends is cut off: the client receives a short body.",
-    "tests": [
-      "shutdown.TestResponseBeingSentAtTheDeadline"
-    ]
-  },
-  {
-    "text": "On the `Std` engine, `Start` returns at the `ShutdownTimeout` and a response still being sent finishes in the background.",
-    "tests": [
-      "shutdown.TestResponseBeingSentAtTheDeadline"
-    ]
-  },
-  {
     "text": "While the server drains, a new connection is not answered, so a probe fails.",
     "tests": [
       "shutdown.TestNoAnswerWhileDraining"
@@ -280,5 +268,66 @@
     "tests": [
       "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
     ]
+  },
+  {
+    "text": "| Idle between requests | Closed at once. | Closed at once. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "An idle keep-alive connection, which has no request under way, is closed"
+    }
+  },
+  {
+    "text": "| Half a request head, or a bare CRLF | The server waits for the rest and answers with `Connection: close`, at most until `ReadHeaderTimeout` or `WriteTimeout`. | Closed at once, with no answer. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "until ctx is done. The limits are [Config.ReadHeaderTimeout], 10 s by"
+    }
+  },
+  {
+    "text": "| Half a request head, or a bare CRLF | The server waits for the rest and answers with `Connection: close`, at most until `ReadHeaderTimeout` or `WriteTimeout`. | Closed at once, with no answer. |",
+    "pin": {
+      "file": "server.go",
+      "line": "at one byte per 150 ms was cut at it), and [Config.WriteTimeout], from the"
+    }
+  },
+  {
+    "text": "| A request being handled | Answered with `Connection: close`, then closed. | The same. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "A request in progress, whose head the server has read, is read on and"
+    }
+  },
+  {
+    "text": "| A response being sent | Sent in full to a client that keeps reading. Cut off when `ShutdownTimeout` ends, for one that has stopped. | Sent in full to a client that keeps reading. When `ShutdownTimeout` ends, `Start` returns and the response goes on in the background. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState",
+      "shutdown.TestResponseBeingSentAtTheDeadline"
+    ]
+  },
+  {
+    "text": "| A new connection that has sent nothing | Closed, with no answer. | Not answered. It can hold `Shutdown` for about 5 seconds. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "connects and sends nothing can hold Shutdown on std for about five seconds,"
+    }
+  },
+  {
+    "text": "| A new connection that has sent nothing | Closed, with no answer. | Not answered. It can hold `Shutdown` for about 5 seconds. |",
+    "pin": {
+      "file": "server.go",
+      "line": "connection at once if the engine has accepted it."
+    }
   }
 ]

@@ -364,5 +364,52 @@
    "file": "middleware/cache/replay_status_linux_test.go",
    "line": "func TestCacheUnderPreAnswersEveryRequest(t *testing.T) {"
   }
+ },
+ {
+  "text": "The encoding with the highest `q` wins.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "Of the encodings the client accepts with the highest q-value, the first"
+  }
+ },
+ {
+  "text": "On equal `q` the first of `Encodings` wins, whatever order the client wrote: `gzip`, `zstd`, `br` by default.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "Default: [\"gzip\", \"zstd\", \"br\"] (deflate is opt-in only)."
+  }
+ },
+ {
+  "text": "A `q=0` refuses an encoding, and `deflate` is offered only if you list it.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "A q-value"
+  }
+ },
+ {
+  "text": "A `q=0` refuses an encoding, and `deflate` is offered only if you list it.",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "(deflate is opt-in only)"
+  }
+ },
+ {
+  "text": "Only the first 64 entries of the first `Accept-Encoding` line are read.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/accept_encoding_1335.go",
+   "line": "maxAEEntries  = 64"
+  }
  }
 ]

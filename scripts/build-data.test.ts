@@ -280,6 +280,64 @@ describe("loader (real preserved sample)", () => {
   });
 });
 
+describe("baseline rows of our own earlier release", () => {
+  const rows = (extra: RawServerResult[]): RawServerResult[] => [
+    srv("celeris-epoll-h1-sync", { "get-json": 300 }),
+    srv("fiber", { "get-json": 200 }),
+    ...extra,
+  ];
+  const baseline: RawServerResult = {
+    name: "baseline-celeris-v1511-epoll-h1-sync",
+    category: "celeris-baseline",
+    framework: "celeris-baseline",
+    framework_version: "v1.5.11",
+    language: "go",
+    saturation_mode_rps: { "get-json": 900 },
+  };
+
+  function load(benchmarks: RawServerResult[]): LoadedCell {
+    const tmp = mkdtempSync(join(tmpdir(), "celeris-baseline-"));
+    try {
+      const dir = join(tmp, "results", "v1.6.0", "20261227", "x86_64");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, "summary.json"),
+        JSON.stringify({
+          schema_version: "5.4",
+          host_arch_pair: "linux/amd64",
+          benchmark_config: { duration: 120e9, warmup: 30e9 },
+          benchmarks,
+        }),
+      );
+      const { cell } = loadCell(
+        join(tmp, "results"),
+        { version: "v1.6.0", date: "20261227", arch: "x86_64", runId: "run-1" },
+        { minDurationNs: 30e9 },
+      );
+      return cell!;
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+
+  test("a baseline row changes no rank, count or headline", () => {
+    const without = aggregateVersionArch("v1.6.0", "x86_64", [load(rows([]))], 0);
+    const withRow = aggregateVersionArch("v1.6.0", "x86_64", [load(rows([baseline]))], 0);
+    expect(Object.keys(withRow.servers)).toEqual(Object.keys(without.servers));
+    expect(withRow.meta.adapters).toBe(without.meta.adapters);
+    expect(withRow.headline).toEqual(without.headline);
+    expect(withRow.headline.top_by_scenario["get-json"].server).toBe("celeris-epoll-h1-sync");
+    expect(JSON.stringify(withRow)).not.toContain("baseline-celeris");
+  });
+
+  test("the row is gone from the loaded cell", () => {
+    expect(load(rows([baseline])).summary.benchmarks.map((b) => b.name)).toEqual([
+      "celeris-epoll-h1-sync",
+      "fiber",
+    ]);
+  });
+});
+
 describe("publish gate (build-data --validate-only)", () => {
   const fixture = join(import.meta.dir, "..", "test", "fixtures", "sample-cell");
   const script = join(import.meta.dir, "build-data.ts");

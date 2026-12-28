@@ -16,7 +16,7 @@ This route sends the time until the client leaves:
 
 Import `github.com/goceleris/celeris/middleware/sse`. The context is cancelled when the client goes away, so return then.
 
-Mark the route `Async`. Without it the stream holds an [event loop](/docs/engines) over HTTP/2, so the Linux engines refuse it there with a 500.
+Over HTTP/1.1 the route needs no mark. Over HTTP/2, mark it `Async`: without it the stream holds an [event loop](/docs/engines), so the Linux engines refuse it with a 500. `AsyncHandlers` does not replace the mark.
 
 Signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/middleware/sse).
 

@@ -48,6 +48,8 @@ A missing key is the error `redis.ErrNil`:
 
 A context deadline ends a command that waits for the server, and one client serves any number of goroutines. Its signatures are in the [API reference](https://pkg.go.dev/github.com/goceleris/celeris/driver/redis).
 
+A cancel ends any command on a client with a loop of its own, the default. On a client opened with `WithEngine`, it can end only the blocking ones, such as `BLPOP`, `XREAD` with `BLOCK` or `WAIT`. A deadline ends any command on both.
+
 `NewClient` takes these options:
 
 <!-- table: options -->
@@ -89,7 +91,7 @@ A pipeline sends its commands in one round trip:
 
 ## Transactions
 
-`TxPipeline` queues commands that Redis applies together at `Exec`. `Watch` adds a condition: `Exec` fails with `redis.ErrTxAborted` if a watched key changed.
+`TxPipeline` queues commands that Redis applies together at `Exec`. `Watch` adds a condition: `Exec` fails with `redis.ErrTxAborted` if a watched key changed. A transaction holds its connection until `Exec` or `Discard`, so write `defer tx.Discard()`, which does nothing after `Exec`.
 
 ```go file=redis/redis.go region=watch
 ```

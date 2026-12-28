@@ -31,13 +31,13 @@ A handler that runs on its loop runs on that CPU, and a program it starts inheri
 
 On arm64 hosts with two kinds of core, the loops stay off the little ones. A `Workers` above the number of big cores puts more than one loop on some of them.
 
-With many connections, leaving the little cores out costs some throughput on plain requests. Each request also takes 21 to 36 % less CPU. This is the rate against v1.5.11, which used all 12 CPUs of the same host:
+With many connections, `Epoll` serves fewer plain requests than v1.5.11 on a host like this. Setting `Workers` higher does not bring the rate back. This is the rate against v1.5.11, which used all 12 CPUs of the same host:
 
 | Connections | `Adaptive` | `IOUring` | `Epoll` |
 |---|---|---|---|
-| 256 | 1.10 | 1.07 | 0.95 |
-| 512 | 1.01 | 1.02 | 0.92 |
-| 1,024 | 0.94 | 0.94 | 0.90 |
+| 256 | to fill | to fill | to fill |
+| 512 | to fill | to fill | to fill |
+| 1,024 | to fill | to fill | to fill |
 
 [The measurement](https://github.com/goceleris/probatorium/blob/main/docs/results/plain-get-arm64-main-vs-v1.5.11.md) has every run.
 

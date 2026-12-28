@@ -15,6 +15,12 @@ export const ARCHES = ["x86_64", "arm64"] as const;
 export type Arch = (typeof ARCHES)[number];
 
 export const CELERIS_CATEGORY = "celeris";
+/**
+ * Rows of our own earlier release, kept in a run file only as a yardstick. They
+ * are never a competitor: no rank, no count, no headline. loadCell drops them,
+ * so every reader of a loaded cell sees the same set.
+ */
+export const BASELINE_CATEGORY = "celeris-baseline";
 export const DEFAULT_RUN = "run-1";
 
 const VERSION_RE = /^v\d+\.\d+\.\d+/;

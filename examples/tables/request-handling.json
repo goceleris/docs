@@ -69,7 +69,7 @@
    },
    {
     "name": "RequestHeaders",
-    "text": "All the request headers, as name and value pairs."
+    "text": "All the request headers, as name and value pairs. The slice is read-only and valid until the handler returns."
    },
    {
     "name": "Cookie",

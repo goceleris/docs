@@ -122,5 +122,12 @@
    "file": "config.go",
    "line": "// The engine buffers the whole body in memory before the handler runs, so"
   }
+ },
+ {
+  "text": "| `RequestHeaders` | All the request headers, as name and value pairs. The slice is read-only and valid until the handler returns. |",
+  "pin": {
+   "file": "context_request.go",
+   "line": "// slice as read-only and valid until the handler returns: on HTTP/1.1 it is"
+  }
  }
 ]

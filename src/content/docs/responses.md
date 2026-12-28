@@ -50,7 +50,7 @@ Set the headers before the body, because the body method sends them, and a heade
 
 The response carries one `cache-control`, two `link` lines and `content-disposition: attachment; filename="report.csv"`. Names are sent in lower case, whatever case you give. A line break in a name or a value is removed, so a value cannot add a header of its own.
 
-A response has one `Content-Type` and one `Content-Length`. A `Content-Type` you set replaces the one the body method would send. The length is that of the body the method sends.
+A `Content-Type` you set with `SetHeader` replaces the one the body method would send. The length is that of the body the method sends.
 
 <!-- table: headers -->
 
