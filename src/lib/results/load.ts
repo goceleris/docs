@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { join } from "node:path";
 import type { LoadedCell, RawEnv, RawSummary, RawTimeseries } from "./types";
-import { runDir } from "./walk";
+import { BASELINE_CATEGORY, runDir } from "./walk";
 import { validateEnv, validateSummary, validateTimeseriesDoc, type CellExpect } from "./validate";
 
 export interface LoadResult {
@@ -59,6 +59,10 @@ export function loadCell(
   if (summaryErrs.length) {
     return { cell: null, errors: summaryErrs, warnings };
   }
+
+  // The one place that decides which rows count: a baseline row never enters a
+  // loaded cell, so it cannot rank, be counted as an adapter, or reach a headline.
+  summary.benchmarks = summary.benchmarks.filter((sr) => sr.category !== BASELINE_CATEGORY);
 
   // env.json is optional: absent or unparseable is a warning and the cell still
   // loads from the summary. But a *present and parseable* env.json that

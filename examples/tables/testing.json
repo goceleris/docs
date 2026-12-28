@@ -1,0 +1,65 @@
+[
+ {
+  "id": "options",
+  "package": "celeristest",
+  "funcs": "Option",
+  "headers": [
+   "Option",
+   "What it sets"
+  ],
+  "rows": [
+   {
+    "name": "WithBody",
+    "text": "The request body."
+   },
+   {
+    "name": "WithHeader",
+    "text": "A request header."
+   },
+   {
+    "name": "WithContentType",
+    "text": "The `Content-Type` header."
+   },
+   {
+    "name": "WithQuery",
+    "text": "A query parameter. Each one is added to the query string."
+   },
+   {
+    "name": "WithParam",
+    "text": "A path parameter, which `Context.Param` returns."
+   },
+   {
+    "name": "WithCookie",
+    "text": "A cookie."
+   },
+   {
+    "name": "WithBasicAuth",
+    "text": "The `Authorization` header for basic authentication."
+   },
+   {
+    "name": "WithRemoteAddr",
+    "text": "The address of the peer."
+   },
+   {
+    "name": "WithTrustedProxies",
+    "text": "The networks `ClientIP` trusts to forward the client address."
+   },
+   {
+    "name": "WithFullPath",
+    "text": "The route pattern, which `Context.FullPath` returns."
+   },
+   {
+    "name": "WithScheme",
+    "text": "The scheme, as the `proxy` middleware would set it."
+   },
+   {
+    "name": "WithProtocol",
+    "text": "The protocol version, `1.1` or `2`."
+   },
+   {
+    "name": "WithHandlers",
+    "text": "The handler chain, for testing middleware."
+   }
+  ]
+ }
+]

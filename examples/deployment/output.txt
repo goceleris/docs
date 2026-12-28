@@ -1,0 +1,2 @@
+$ curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/livez
+200

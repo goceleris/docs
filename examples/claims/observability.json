@@ -1,0 +1,647 @@
+[
+ {
+  "text": "The server counts requests itself, and middleware adds logs, IDs, Prometheus metrics and OpenTelemetry traces. This function reads the counters:",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "`metrics` and `otel` are modules of their own, so `go get` them separately.",
+  "pin": {
+   "file": "middleware/metrics/go.mod",
+   "line": "module github.com/goceleris/celeris/middleware/metrics"
+  }
+ },
+ {
+  "text": "`Collector` returns nil when `DisableMetrics` is set.",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "`Snapshot` copies the numbers at that moment, so call it again for newer ones:",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// Snapshot is a point-in-time copy of all collected metrics. All fields are"
+  }
+ },
+ {
+  "text": "| `RequestsTotal` | `uint64` | The number of requests handled. |",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "| `ErrorsTotal` | `uint64` | The number of requests that answered 5xx. |",
+  "tests": [
+   "observability.TestCollector"
+  ]
+ },
+ {
+  "text": "| `ActiveConns` | `int64` | The number of open connections. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// ActiveConns is the number of currently open connections."
+  }
+ },
+ {
+  "text": "| `EngineSwitches` | `uint64` | How many times the `Adaptive` engine has switched. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// EngineSwitches counts how many times the adaptive engine changed strategies."
+  }
+ },
+ {
+  "text": "| `CPUUtilization` | `float64` | The CPU use of the system from 0 to 1, or -1 when it cannot be sampled. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// Returns -1 if no CPU monitor is configured or sampling failed."
+  }
+ },
+ {
+  "text": "The `logger` middleware writes one entry for each request, and `requestid` gives each request an ID that the entry can carry:",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "An entry has the `method`, `path`, `status`, `latency`, `bytes` and `client_ip` of the request, and the header values it redacts.",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "The `authorization`, `cookie`, `set-cookie` and `x-api-key` headers are logged as `[REDACTED]`.",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "Everything else is opt-in:",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "| `LogRoute` | `bool` | Adds `route`, the pattern that matched. |",
+  "tests": [
+   "observability.TestLogs"
+  ]
+ },
+ {
+  "text": "| `MaxCaptureBytes` | `int` | The most bytes of a body that is logged, 4096 by default. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "Default: 4096. This cap prevents OOM on large payloads."
+  }
+ },
+ {
+  "text": "`requestid` reads the ID from the `x-request-id` header and keeps it. A request without one gets a new UUID.",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "The ID is sent back in the response header, and `requestid.FromContext` returns it to a handler.",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "Set `DisableTrustProxy` when clients are not trusted, so that every request gets an ID of the server's own:",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "| `Header` | `string` | The header that carries the ID, `x-request-id` by default. |",
+  "tests": [
+   "observability.TestRequestID"
+  ]
+ },
+ {
+  "text": "`metrics` serves a Prometheus endpoint from the same server:",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "It records `celeris_requests_total`, `celeris_request_duration_seconds`, `celeris_response_size_bytes` and `celeris_active_requests`. The first three carry the `method`, the `path` as the route pattern, and the `status`.",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "| `Path` | `string` | Where the endpoint is served, `/metrics` by default. |",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "| `Namespace` | `string` | The prefix of the metric names, `celeris` by default. |",
+  "tests": [
+   "observability.TestMetricsEndpoint"
+  ]
+ },
+ {
+  "text": "`otel` starts a span for each request, named `METHOD /route`. It reads the trace of the caller only when you give it a propagator, as here:",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "A span carries `http.request.method`, `http.route`, `url.path` and `http.response.status_code`.",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "The client address is not recorded unless `CollectClientIP` is set.",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "| `CollectClientIP` | `bool` | Records `client.address` on the span. Off by default. |",
+  "tests": [
+   "observability.TestOtel"
+  ]
+ },
+ {
+  "text": "| `Level` | function | Maps a status code to a level. The default is Error for 5xx, Warn for 4xx and Info for the rest. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// 4xx to Warn, and everything else to Info."
+  }
+ },
+ {
+  "text": "| `Propagators` | `propagation.TextMapPropagator` | Reads the trace of the caller from the request. The global propagator by default. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// Default: otel.GetTextMapPropagator()."
+  }
+ },
+ {
+  "text": "Both answer only a peer on the machine itself, unless your `AuthFunc` says otherwise:",
+  "tests": [
+   "observability.TestInspect"
+  ]
+ },
+ {
+  "text": "`debug` answers under `/debug/celeris` with `/status`, `/metrics`, `/config`, `/routes`, `/memory`, `/build` and `/runtime`.",
+  "pin": {
+   "file": "middleware/debug/doc.go",
+   "line": "// Endpoints: {prefix}/ (index), /status, /metrics, /config, /routes,"
+  }
+ },
+ {
+  "text": "The `/config` endpoint returns the Go runtime facts, and not the configuration of your application.",
+  "pin": {
+   "file": "middleware/debug/doc.go",
+   "line": "// The /config endpoint returns Go runtime information (go_version, go_os,"
+  }
+ },
+ {
+  "text": "The peer is the raw TCP address, and never `X-Forwarded-For`.",
+  "pin": {
+   "file": "middleware/debug/doc.go",
+   "line": "// ::1) via [Config].AuthFunc. This uses the raw TCP peer address, NOT"
+  }
+ },
+ {
+  "text": "Behind a proxy on the same host, every client is that peer, so set an `AuthFunc` of your own, such as a check of a secret header.",
+  "pin": {
+   "file": "middleware/debug/doc.go",
+   "line": "// that does not rely on RemoteAddr (e.g., shared secret header)."
+  }
+ },
+ {
+  "text": "A profile of `pprof` runs for `?seconds=N`, 30 by default, and has no upper limit.",
+  "pin": {
+   "file": "middleware/pprof/doc.go",
+   "line": "// it waits. \"seconds\" has no upper limit, so one request can hold a worker for"
+  }
+ },
+ {
+  "text": "On a native engine the handler holds the worker that reads the connection, and every other request on that worker waits.",
+  "pin": {
+   "file": "middleware/pprof/doc.go",
+   "line": "// serves no other connection for those N seconds: every request that lands on"
+  }
+ },
+ {
+  "text": "Mount it as an async route, as above, so that it does not.",
+  "pin": {
+   "file": "middleware/pprof/doc.go",
+   "line": "// To keep the workers free, mount the middleware as an async route, whose"
+  }
+ },
+ {
+  "text": "| `Server` | `*celeris.Server` | The server whose routes `/routes` lists. Without it `/routes` returns an empty list. |",
+  "tests": [
+   "observability.TestDebugRoutes"
+  ],
+  "pin": {
+   "file": "middleware/debug/config.go",
+   "line": "// Nil is safe; the /routes endpoint returns an empty list."
+  }
+ },
+ {
+  "text": "| `LatencyBuckets` | `[]uint64` | The request count in each latency bucket. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// LatencyBuckets holds request counts per latency histogram bucket."
+  }
+ },
+ {
+  "text": "| `BucketBounds` | `[]float64` | The upper bound of each bucket, in seconds. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// BucketBounds are the upper-bound thresholds (in seconds) for each bucket."
+  }
+ },
+ {
+  "text": "| `EngineMetrics` | `EngineMetrics` | The counters of the engine itself. |",
+  "pin": {
+   "file": "observe/collector.go",
+   "line": "// EngineMetrics contains the underlying engine's own performance counters."
+  }
+ },
+ {
+  "text": "| `Fields` | function | Adds attributes to an entry, after the handler has run. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// Fields is an optional callback that returns additional slog.Attr"
+  }
+ },
+ {
+  "text": "| `Done` | function | Called after each entry, even when its level is disabled. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// Done is an optional callback invoked after the log entry is written."
+  }
+ },
+ {
+  "text": "| `LogHost` | `bool` | Adds `host`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogHost includes the request Host header as the \"host\" slog attr."
+  }
+ },
+ {
+  "text": "| `LogUserAgent` | `bool` | Adds `user_agent`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogUserAgent includes the User-Agent request header as the"
+  }
+ },
+ {
+  "text": "| `LogReferer` | `bool` | Adds `referer`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogReferer includes the Referer request header as the \"referer\""
+  }
+ },
+ {
+  "text": "| `LogPID` | `bool` | Adds `pid`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogPID includes the process ID (cached at init) as the \"pid\" slog"
+  }
+ },
+ {
+  "text": "| `LogQueryParams` | `bool` | Adds `query`, the raw query string. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogQueryParams includes the raw query string from the request URL"
+  }
+ },
+ {
+  "text": "| `LogFormValues` | `bool` | Adds `form`, the fields of a URL-encoded form. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogFormValues includes URL-encoded form field names and values as"
+  }
+ },
+ {
+  "text": "| `LogCookies` | `bool` | Adds `cookies`, the names without the values. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogCookies includes cookie names (not values, for security) as the"
+  }
+ },
+ {
+  "text": "| `LogBytesIn` | `bool` | Adds `bytes_in`, the `Content-Length` of the request. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogBytesIn includes the request Content-Length as the \"bytes_in\""
+  }
+ },
+ {
+  "text": "| `LogScheme` | `bool` | Adds `scheme`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogScheme includes the request scheme from c.Scheme() (e.g.,"
+  }
+ },
+ {
+  "text": "| `LogContextKeys` | `[]string` | Adds the values you stored on the context, as `ctx.<key>`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// LogContextKeys lists context store keys whose values should be"
+  }
+ },
+ {
+  "text": "| `CaptureRequestBody` | `bool` | Adds `request_body`, cut at `MaxCaptureBytes`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// CaptureRequestBody enables logging of the request body, truncated"
+  }
+ },
+ {
+  "text": "| `CaptureResponseBody` | `bool` | Adds `response_body`, cut at `MaxCaptureBytes`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// CaptureResponseBody enables logging of the response body, truncated"
+  }
+ },
+ {
+  "text": "| `SensitiveFormFields` | `[]string` | Form fields whose values are replaced with `[REDACTED]`. When nil, none are. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// SensitiveFormFields lists form field names whose values should be"
+  }
+ },
+ {
+  "text": "| `TimeZone` | `*time.Location` | The zone of the timestamps. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// TimeZone sets the timezone applied to log timestamps before they"
+  }
+ },
+ {
+  "text": "| `TimeFormat` | `string` | The layout of the timestamps of `FastHandler`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// TimeFormat sets a custom Go time layout string (e.g. time.RFC3339)"
+  }
+ },
+ {
+  "text": "| `DisableColors` | `bool` | Turns off the colours of `FastHandler`. |",
+  "pin": {
+   "file": "middleware/logger/config.go",
+   "line": "// DisableColors overrides the Color flag on FastHandlerOptions. When"
+  }
+ },
+ {
+  "text": "| `Generator` | function | Makes a new ID. A UUID version 4 by default. |",
+  "pin": {
+   "file": "middleware/requestid/config.go",
+   "line": "// Generator returns a new request ID. Default: buffered UUID v4."
+  }
+ },
+ {
+  "text": "| `DisableTrustProxy` | `bool` | Ignores an ID the client sends and always makes a new one. |",
+  "pin": {
+   "file": "middleware/requestid/config.go",
+   "line": "// DisableTrustProxy, when true, ignores inbound request ID headers"
+  }
+ },
+ {
+  "text": "| `EnableStdContext` | `bool` | Also stores the ID in the `context.Context`, for code that has only that. |",
+  "pin": {
+   "file": "middleware/requestid/config.go",
+   "line": "// EnableStdContext, when true, stores the request ID in the stdlib"
+  }
+ },
+ {
+  "text": "| `Subsystem` | `string` | A second prefix. None by default. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// Subsystem is the Prometheus metric subsystem prefix."
+  }
+ },
+ {
+  "text": "| `Buckets` | `[]float64` | The bounds of the latency histogram. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// Buckets defines the histogram bucket boundaries for request duration."
+  }
+ },
+ {
+  "text": "| `SizeBuckets` | `[]float64` | The bounds of the size histograms. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// SizeBuckets defines histogram bucket boundaries for request and"
+  }
+ },
+ {
+  "text": "| `Registry` | `*prometheus.Registry` | The Prometheus registry to use. A new one with the Go runtime and process collectors when it is nil. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// Registry is the Prometheus registry to use for metric registration and"
+  }
+ },
+ {
+  "text": "| `ConstLabels` | `map[string]string` | Labels added to every metric. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// ConstLabels are applied to every metric registration as constant labels"
+  }
+ },
+ {
+  "text": "| `LabelFuncs` | function | Extra labels, each computed from the request after the handler has run. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// LabelFuncs defines custom label dimensions appended to all metric"
+  }
+ },
+ {
+  "text": "| `IgnoreStatusCodes` | `[]int` | Status codes that are not recorded. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// IgnoreStatusCodes excludes requests with matching response status codes"
+  }
+ },
+ {
+  "text": "| `AuthFunc` | function | Decides who may read the endpoint. Without it everyone can. |",
+  "pin": {
+   "file": "middleware/metrics/config.go",
+   "line": "// AuthFunc is an authentication check executed before serving the metrics"
+  }
+ },
+ {
+  "text": "| `TracerProvider` | `trace.TracerProvider` | The tracer provider. The global one by default. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// TracerProvider is the OTel TracerProvider to use."
+  }
+ },
+ {
+  "text": "| `MeterProvider` | `metric.MeterProvider` | The meter provider. The global one by default. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// MeterProvider is the OTel MeterProvider to use."
+  }
+ },
+ {
+  "text": "| `SpanNameFormatter` | function | Replaces the span name, `METHOD /route` by default. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// SpanNameFormatter overrides the default span name (\"METHOD /route\")."
+  }
+ },
+ {
+  "text": "| `CustomAttributes` | function | Adds attributes to each span. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// CustomAttributes is called per-request and appended to the span attributes."
+  }
+ },
+ {
+  "text": "| `CustomMetricAttributes` | function | Adds attributes to each metric. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// CustomMetricAttributes is called per-request and appended to the metric attributes."
+  }
+ },
+ {
+  "text": "| `CollectUserAgent` | `*bool` | Records `user_agent.original` on the span. On by default. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// CollectUserAgent enables recording the User-Agent header in the"
+  }
+ },
+ {
+  "text": "| `ServerPort` | `int` | Adds `server.port` when it is above 0. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// ServerPort, when > 0, adds the \"server.port\" attribute to spans and metrics."
+  }
+ },
+ {
+  "text": "| `MetricServerAddress` | `bool` | Adds `server.address` to the metrics. Off by default, because each different `Host` makes a new series. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// MetricServerAddress adds the \"server.address\" attribute (the"
+  }
+ },
+ {
+  "text": "| `DisableMetrics` | `bool` | Records spans only. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// DisableMetrics skips all metric instrument creation and recording."
+  }
+ },
+ {
+  "text": "| `Filter` | function | Records only the requests it returns true for. |",
+  "pin": {
+   "file": "middleware/otel/config.go",
+   "line": "// Filter provides an allow-list predicate. When non-nil, requests for"
+  }
+ },
+ {
+  "text": "| `Prefix` | `string` | The URL prefix of the endpoints. `/debug/celeris` by default. |",
+  "pin": {
+   "file": "middleware/debug/config.go",
+   "line": "// Prefix is the URL path prefix for debug endpoints."
+  }
+ },
+ {
+  "text": "| `AuthFunc` | function | Decides who may read the endpoints. Only a loopback peer by default. |",
+  "pin": {
+   "file": "middleware/debug/config.go",
+   "line": "// AuthFunc is an authentication check executed before any debug endpoint."
+  }
+ },
+ {
+  "text": "| `Collector` | `*observe.Collector` | The collector that `/metrics` reads. Without it `/metrics` returns 501. |",
+  "pin": {
+   "file": "middleware/debug/config.go",
+   "line": "// Collector provides metrics via Collector.Snapshot()."
+  }
+ },
+ {
+  "text": "| `Endpoints` | `map[string]bool` | Turns single endpoints on or off by name. All are on when it is nil. |",
+  "pin": {
+   "file": "middleware/debug/config.go",
+   "line": "// Endpoints selectively enables or disables individual debug endpoints."
+  }
+ },
+ {
+  "text": "| `Prefix` | `string` | The URL prefix of the endpoints. `/debug/pprof` by default. |",
+  "pin": {
+   "file": "middleware/pprof/config.go",
+   "line": "// Prefix is the URL path prefix for pprof endpoints."
+  }
+ },
+ {
+  "text": "| `AuthFunc` | function | Decides who may read the endpoints. Only a loopback peer by default. |",
+  "pin": {
+   "file": "middleware/pprof/config.go",
+   "line": "// AuthFunc is an authentication check executed before any pprof endpoint."
+  }
+ },
+ {
+  "text": "| `MemStatsTTL` | `time.Duration` | How long `/memory` keeps its result. One second by default. |",
+  "pin": {
+   "file": "middleware/debug/config.go",
+   "line": "// MemStatsTTL controls how long the /memory endpoint caches"
+  }
+ },
+ {
+  "text": "When a handler returns an error and has sent nothing, the entry has the status of that error, or 500.",
+  "tests": [
+   "observability.TestLoggedStatusOfAnError"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "code, _ := errorAnswer(err)"
+  }
+ },
+ {
+  "text": "When a handler returns an error and has sent nothing, the entry has the status of that error, or 500.",
+  "pin": {
+   "file": "middleware/logger/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A custom error handler that sends another status does not change the entry.",
+  "tests": [
+   "observability.TestLoggedStatusOfAnError"
+  ],
+  "pin": {
+   "file": "middleware/logger/doc.go",
+   "line": "// When a custom error handler sends another status than the error names, the"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/metrics/metrics.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/metrics/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/otel/otel.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "The status of a request that failed is recorded as in the log.",
+  "pin": {
+   "file": "middleware/otel/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ }
+]

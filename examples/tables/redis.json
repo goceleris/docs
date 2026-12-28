@@ -1,0 +1,71 @@
+[
+ {
+  "id": "options",
+  "package": "driver/redis",
+  "funcs": "Option",
+  "headers": [
+   "Function",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "WithPassword",
+    "text": "Authenticates with `AUTH`."
+   },
+   {
+    "name": "WithUsername",
+    "text": "The ACL user for `AUTH`, on Redis 6 and later."
+   },
+   {
+    "name": "WithDB",
+    "text": "The database number `SELECT` would pick."
+   },
+   {
+    "name": "WithPoolSize",
+    "text": "Caps the command connections, which the pool never goes past: at the cap a call waits for one."
+   },
+   {
+    "name": "WithMaxIdlePerWorker",
+    "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds."
+   },
+   {
+    "name": "WithMaxLifetime",
+    "text": "Retires a connection that has reached this age."
+   },
+   {
+    "name": "WithMaxIdleTime",
+    "text": "Closes a connection unused for this long."
+   },
+   {
+    "name": "WithHealthCheckInterval",
+    "text": "How often idle connections are checked. 30s unless set, and 0 turns it off."
+   },
+   {
+    "name": "WithDialTimeout",
+    "text": "Bounds the connect and the handshake, each."
+   },
+   {
+    "name": "WithForceRESP2",
+    "text": "Skips `HELLO` and speaks RESP2."
+   },
+   {
+    "name": "WithProto",
+    "text": "Asks for RESP2 or RESP3. RESP3 with fallback unless set."
+   },
+   {
+    "name": "WithOnPush",
+    "text": "Receives RESP3 push frames, such as client-side caching invalidations."
+   },
+   {
+    "name": "WithEngine",
+    "text": "Runs the client on a Celeris server's event loops."
+   }
+  ],
+  "omit": {
+   "WithReadTimeout": "advisory: the driver does not enforce it",
+   "WithWriteTimeout": "advisory: the driver does not enforce it",
+   "WithSocketBusyPoll": "Linux tuning, API reference",
+   "WithWorker": "returns a context"
+  }
+ }
+]

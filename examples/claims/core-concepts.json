@@ -1,0 +1,175 @@
+[
+ {
+  "text": "Call `Use` before the first route, because it panics afterwards.",
+  "tests": [
+   "routing.TestServerUseAfterRoute"
+  ]
+ },
+ {
+  "text": "`Start`, `StartWithContext`, `StartWithListener` and `StartWithListenerAndContext` block until the server stops.",
+  "tests": [
+   "core-concepts.TestLifecycle"
+  ]
+ },
+ {
+  "text": "Starting a server twice returns `ErrAlreadyStarted`. `OnShutdown` hooks run before the start call returns.",
+  "tests": [
+   "core-concepts.TestLifecycle"
+  ]
+ },
+ {
+  "text": "The server speaks HTTP/1.1 and HTTP/2 without TLS on one port, and `Config.Protocol` can restrict it to one.",
+  "tests": [
+   "getting-started.TestHelloSpeaksH2C",
+   "core-concepts.TestProtocolRestricts"
+  ]
+ },
+ {
+  "text": "On Linux it uses its own [engines](/docs/engines), and elsewhere `Std`",
+  "tests": [
+   "getting-started.TestDefaultEngine"
+  ]
+ },
+ {
+  "text": "Without the header the answer is 401 with an empty body.",
+  "tests": [
+   "core-concepts.TestChain",
+   "core-concepts.TestChainCurl"
+  ]
+ },
+ {
+  "text": "`c.Next()` runs the rest of the chain, so code after it runs once the response is decided. A handler that writes nothing and returns `nil` without calling it is followed by the next one anyway.",
+  "tests": [
+   "core-concepts.TestChain",
+   "core-concepts.TestNextReturnsError"
+  ]
+ },
+ {
+  "text": "A handler writes a response.",
+  "tests": [
+   "core-concepts.TestWhatEndsTheChain"
+  ]
+ },
+ {
+  "text": "A handler calls `c.Abort()` or `c.AbortWithStatus(code)`.",
+  "tests": [
+   "core-concepts.TestWhatEndsTheChain",
+   "core-concepts.TestChain"
+  ]
+ },
+ {
+  "text": "A handler returns an error, which becomes the response unless a middleware handles it.",
+  "tests": [
+   "core-concepts.TestNextReturnsError",
+   "error-handling.TestReturnedErrors"
+  ]
+ },
+ {
+  "text": "`c.Set` stores a value for the rest of the request, and `c.Get` reads it:",
+  "tests": [
+   "core-concepts.TestValues"
+  ]
+ },
+ {
+  "text": "On the Linux engines they point into the connection's read buffer, so a value you kept can later read as part of another request.",
+  "tests": [
+   "behaviour.TestKeptParamWithoutCopyChanges"
+  ]
+ },
+ {
+  "text": "A context is valid until its handler returns. To keep writing after that, call `Detach` first. To keep reading the request, call `Copy` before returning and use the copy it gives you.",
+  "pin": {
+   "file": "context.go",
+   "line": "// A Context is valid until its handler returns. To keep writing the response\n// after that, call [Context.Detach] before returning. To keep reading the\n// request, call [Context.Copy] before returning and use the copy."
+  }
+ },
+ {
+  "text": "Outside a race or validation build, the server reuses the context for a later request, and a goroutine that holds the old one can reach that request. In a race or validation build a context is never reused, and any method called on it after its handler returned panics.",
+  "pin": {
+   "file": "context.go",
+   "line": "// validation build it is pooled via sync.Pool and reused for later requests,\n// so it must not be retained after the handler returns."
+  }
+ },
+ {
+  "text": "Outside a race or validation build, the server reuses the context for a later request, and a goroutine that holds the old one can reach that request. In a race or validation build a context is never reused, and any method called on it after its handler returned panics.",
+  "pin": {
+   "file": "context.go",
+   "line": "// In a race or validation build, a Context is never reused, and any method\n// called on it after its handler returned panics."
+  }
+ },
+ {
+  "text": "Outside a race or validation build, the server reuses the context for a later request, and a goroutine that holds the old one can reach that request. In a race or validation build a context is never reused, and any method called on it after its handler returned panics.",
+  "pin": {
+   "file": "context.go",
+   "line": "// called on it after its handler returned panics. In other builds the call is\n// not detected and can act on another request."
+  }
+ },
+ {
+  "text": "To write after the handler has returned, call `Detach`, and call the function it returns when the goroutine is done. This route detaches and writes from a goroutine:",
+  "tests": [
+   "core-concepts.TestDetachThenWrite"
+  ]
+ },
+ {
+  "text": "To use request data later, copy it first, with `strings.Clone` for a string and `BodyCopy` for the body:",
+  "tests": [
+   "core-concepts.TestBackgroundCopies"
+  ]
+ },
+ {
+  "text": "`c.Copy()` returns a read-only copy of the request: the method, path, route pattern, query, route parameters, headers, cookies, values stored with `c.Set`, and `c.Context()`. It does not hold the body, so use `BodyCopy` for that. A value stored with `c.Set` that is not a string is the one you stored, not a copy.",
+  "tests": [
+   "core-concepts.TestCopyKeepsTheRequest"
+  ],
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// The copy holds the method, the path, the route pattern ([Context.FullPath]),"
+  }
+ },
+ {
+  "text": "`c.Copy()` returns a read-only copy of the request: the method, path, route pattern, query, route parameters, headers, cookies, values stored with `c.Set`, and `c.Context()`. It does not hold the body, so use `BodyCopy` for that. A value stored with `c.Set` that is not a string is the one you stored, not a copy.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// The copy does not hold the request body, so that an upload is not held"
+  }
+ },
+ {
+  "text": "`c.Copy()` returns a read-only copy of the request: the method, path, route pattern, query, route parameters, headers, cookies, values stored with `c.Set`, and `c.Context()`. It does not hold the body, so use `BodyCopy` for that. A value stored with `c.Set` that is not a string is the one you stored, not a copy.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "Any other value stored with Set is shared, not cloned"
+  }
+ },
+ {
+  "text": "Over HTTP/2 it is cancelled when the client gives up.",
+  "tests": [
+   "core-concepts.TestContextHTTP2"
+  ]
+ },
+ {
+  "text": "Over HTTP/1.1 it is not, so bound slow work with `context.WithTimeout`.",
+  "tests": [
+   "core-concepts.TestContextHTTP1"
+  ]
+ },
+ {
+  "text": "While it waits for a database or another service, they wait.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ },
+ {
+  "text": "Mark such a route `Async`:",
+  "tests": [
+   "routing.TestDispatch",
+   "core-concepts.TestBlocking",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
+ },
+ {
+  "text": "`Std` gives every request its own goroutine, so the mark changes nothing there.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ }
+]

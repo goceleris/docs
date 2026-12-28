@@ -1,0 +1,301 @@
+[
+ {
+  "id": "network",
+  "struct": "Config",
+  "kind": "entries",
+  "headers": null,
+  "rows": [
+   {
+    "name": "Addr",
+    "text": "The TCP address to listen on. Port 0 asks for a free port, which `Server.Addr` reports once the server runs.",
+    "default": ":8080",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.Addr = \":8080\""
+    }
+   },
+   {
+    "name": "Protocol",
+    "text": "`HTTP1`, `H2C` or `Auto`. `Auto` detects HTTP/1.1 or cleartext HTTP/2 on each connection.",
+    "default": "Auto",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.Protocol = engine.Auto"
+    }
+   },
+   {
+    "name": "Engine",
+    "text": "`Adaptive`, `IOUring`, `Epoll` or `Std`. [Engines](/docs/engines) says what each one does.",
+    "default": "Adaptive on Linux, Std elsewhere",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "return engine.Adaptive"
+    }
+   },
+   {
+    "name": "Workers",
+    "text": "The number of event loops on the native engines. A value you set must be at least 2. On a host with big and little cores the default is at most one loop for each core that is not little.",
+    "default": "`GOMAXPROCS`, lower on a host whose CPUs differ in speed, and on `io_uring` under the locked memory limit ([CPU pinning](/docs/cpu-pinning#how-many-loops))",
+    "pin": {
+     "file": "config.go",
+     "line": "engines). Default: GOMAXPROCS, one loop per CPU: with Workers unset the"
+    }
+   },
+   {
+    "name": "WorkloadHint",
+    "text": "Chooses the engine `Adaptive` starts on. `WorkloadHighConcurrency` starts it on io_uring when the kernel allows and `Protocol` is not `H2C`. Every other value starts it on epoll. [Engines](/docs/engines#choosing-the-start-engine) says when io_uring is used."
+   },
+   {
+    "name": "EnableH2Upgrade",
+    "text": "A `*bool` that decides whether `Upgrade: h2c` on an HTTP/1.1 request is honoured. Unset, it is on for `Auto` and off for `HTTP1` and `H2C`."
+   },
+   {
+    "name": "DisableDeferAccept",
+    "text": "Turns off `TCP_DEFER_ACCEPT` on the listen sockets of the epoll and io_uring engines. A pause of accepting then closes them at once, where it otherwise lingers for about 1.5 seconds."
+   },
+   {
+    "name": "TrustedProxies",
+    "text": "The CIDR ranges of the proxies whose `X-Forwarded-For` and `X-Real-Ip` the server trusts. When it is empty, `ClientIP` returns the address of the peer. [Client address and proxies](/docs/middleware-routing-helpers#client-address-and-proxies) has the rules."
+   },
+   {
+    "name": "ReusePort",
+    "text": "Shares `Addr` with other servers on purpose, on Linux only. Without it a server refuses to start on an address that already has a listener, with an error that matches `ErrAddrInUse`. Connections a stopped server left in TIME_WAIT do not count.\n\nOn the Linux engines only the process that joins needs it, and on `Std` every process on the address. On macOS, Windows and FreeBSD a server with it set fails to start. [Restart without refusing connections](/docs/graceful-shutdown#restart-without-refusing-connections) uses it."
+   }
+  ],
+  "omit": {
+   "*": "the fields this page lists, by group"
+  }
+ },
+ {
+  "id": "timeouts",
+  "struct": "Config",
+  "kind": "entries",
+  "headers": null,
+  "rows": [
+   {
+    "name": "ReadTimeout",
+    "text": "Bounds reading the whole request. `-1` means no timeout.",
+    "default": "60s",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.ReadTimeout = resolveTimeout(c.ReadTimeout, 60*time.Second, c.defaulted)"
+    }
+   },
+   {
+    "name": "ReadHeaderTimeout",
+    "text": "Bounds reading the request line and the headers, so a client that sends them a byte at a time is cut off. `-1` turns it off.\n\nOn the Linux engines, a connection that sends nothing is closed a second later than this. They see a connection only when its first byte arrives or a second has passed. [`DisableDeferAccept`](#disabledeferaccept) removes the wait.",
+    "default": "10s",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.ReadHeaderTimeout = resolveTimeout(c.ReadHeaderTimeout, 10*time.Second, c.defaulted)"
+    }
+   },
+   {
+    "name": "WriteTimeout",
+    "text": "On `Std`, the most time the server may take to write a response, from the request's headers. A client that reads slowly can receive the end of it later. On the Linux engines, it is how long a client may take no byte of a response before the connection closes. A long download to a client that reads as data arrives is not cut by it.\n\n[Write timeouts](#write-timeouts) has the details. A detached stream, such as server-sent events, is not cut by it as a whole.",
+    "default": "60s",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.WriteTimeout = resolveTimeout(c.WriteTimeout, 60*time.Second, c.defaulted)"
+    }
+   },
+   {
+    "name": "IdleTimeout",
+    "text": "How long a keep-alive connection may be idle.",
+    "default": "600s",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.IdleTimeout = resolveTimeout(c.IdleTimeout, 600*time.Second, c.defaulted)"
+    }
+   },
+   {
+    "name": "ShutdownTimeout",
+    "text": "The one deadline for draining the requests in flight and then running the `OnShutdown` hooks, after the context given to `StartWithContext` is cancelled. [Graceful shutdown](/docs/graceful-shutdown) has the sequence.",
+    "default": "30s",
+    "pin": {
+     "file": "server.go",
+     "line": "shutdownTimeout = 30 * time.Second"
+    }
+   }
+  ],
+  "omit": {
+   "*": "the fields this page lists, by group"
+  }
+ },
+ {
+  "id": "limits",
+  "struct": "Config",
+  "kind": "entries",
+  "headers": null,
+  "rows": [
+   {
+    "name": "MaxRequestBodySize",
+    "text": "The largest request body in bytes, for every protocol. A larger body is refused before your handler runs, with 413 on HTTP/1.1. `-1` removes the limit. The engine holds a body in memory, so the limit times the requests in flight is what clients can make the server hold.",
+    "default": "4 MiB",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "const DefaultMaxRequestBodySize int64 = 4 << 20"
+    }
+   },
+   {
+    "name": "MaxFormSize",
+    "text": "The memory limit for parsing a multipart form. It is also bounded by `MaxRequestBodySize`.",
+    "default": "32 MiB",
+    "pin": {
+     "file": "types.go",
+     "line": "const DefaultMaxFormSize int64 = 32 << 20"
+    }
+   },
+   {
+    "name": "MaxHeaderBytes",
+    "text": "The largest header block, applied by the `Std` engine only. The native engines cap an HTTP/1 request head at 64 KiB.",
+    "default": "16 MiB",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.MaxHeaderBytes = 16 << 20"
+    }
+   },
+   {
+    "name": "MaxConns",
+    "text": "The most connections the server keeps open at once, across all its loops and, on the adaptive engine, both of its engines. At the limit a new connection waits in the accept queue of the kernel. Zero means no limit.\n\nAn HTTP connection counts once, however many requests it carries, and a WebSocket or SSE connection for its whole life. With the limit close to the open connections and connections opening and closing all the time, new-connection throughput on io_uring is about 5 % lower."
+   },
+   {
+    "name": "MaxConcurrentStreams",
+    "text": "The most simultaneous HTTP/2 streams on one connection.",
+    "default": "100",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.MaxConcurrentStreams = 100"
+    }
+   },
+   {
+    "name": "MaxFrameSize",
+    "text": "The largest HTTP/2 frame payload, from 16384 to 16777215 bytes.",
+    "default": "1 MiB",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.MaxFrameSize = 1 << 20"
+    }
+   },
+   {
+    "name": "InitialWindowSize",
+    "text": "The initial HTTP/2 flow-control window of a stream, in bytes. The Linux engines advertise it and do not hold clients to it. `Std` raises a value below 65535 to 65535 and keeps net/http's window for the connection.",
+    "default": "1 MiB",
+    "pin": {
+     "file": "internal/resource/config.go",
+     "line": "c.InitialWindowSize = 1 << 20"
+    }
+   }
+  ],
+  "omit": {
+   "*": "the fields this page lists, by group"
+  }
+ },
+ {
+  "id": "sockets",
+  "struct": "Config",
+  "kind": "entries",
+  "headers": null,
+  "rows": [
+   {
+    "name": "DisableKeepAlive",
+    "text": "Gives every request its own connection."
+   },
+   {
+    "name": "BufferSize",
+    "text": "The size of the I/O buffer of each connection, in bytes. Zero is the engine's default."
+   },
+   {
+    "name": "SocketRecvBuf",
+    "text": "Sets `SO_RCVBUF` on the connections the server accepts. Zero is the default of the operating system, and the `Std` engine ignores it."
+   },
+   {
+    "name": "SocketSendBuf",
+    "text": "Sets `SO_SNDBUF` on the connections the server accepts. Zero is the default of the operating system, where the buffer grows on its own."
+   },
+   {
+    "name": "SocketBusyPoll",
+    "text": "Turns on `SO_BUSY_POLL` on the connections the native engines accept. It is off by default, and any positive value behaves alike. The value is 0, or from 1 microsecond to 2147483647 microseconds. Any other value is refused when the server starts."
+   }
+  ],
+  "omit": {
+   "*": "the fields this page lists, by group"
+  }
+ },
+ {
+  "id": "memory",
+  "struct": "Config",
+  "kind": "entries",
+  "headers": null,
+  "rows": [
+   {
+    "name": "MemoryLimitBytes",
+    "text": "A soft heap limit, set with `debug.SetMemoryLimit` when the server starts. Zero leaves the process alone, and the limit is not put back when the server stops."
+   },
+   {
+    "name": "GCPercent",
+    "text": "A garbage-collector target, set with `debug.SetGCPercent` when the server starts, and it wins over `GOGC`. Zero leaves the process alone, and a negative value is refused."
+   }
+  ],
+  "omit": {
+   "*": "the fields this page lists, by group"
+  }
+ },
+ {
+  "id": "behaviour",
+  "struct": "Config",
+  "kind": "entries",
+  "headers": null,
+  "rows": [
+   {
+    "name": "AsyncHandlers",
+    "text": "On the Linux engines, a route with no mark runs on the event loop that read the request. A route marked `Async` always runs on a goroutine of its own.\n\nWith this `true`, an unmarked route also starts on the loop. It moves to a goroutine once a run of it has blocked, and goes back after a few seconds. [Routing](/docs/routing#dispatch-mode-async-sync-usesdriver) marks single routes instead.",
+    "default": "false"
+   },
+   {
+    "name": "DisableMetrics",
+    "text": "Turns off the built-in metrics collector, and `Server.Collector` returns nil."
+   },
+   {
+    "name": "DisableAutoHEAD",
+    "text": "Stops the router answering `HEAD` with the `GET` route. Such a request gets 405 instead.",
+    "default": "false"
+   },
+   {
+    "name": "DisableAutoOPTIONS",
+    "text": "Stops the router answering `OPTIONS` for a path that has routes. Such a request gets 405 instead.",
+    "default": "false"
+   },
+   {
+    "name": "Logger",
+    "text": "The `*slog.Logger` the server writes to."
+   }
+  ],
+  "omit": {
+   "*": "the fields this page lists, by group"
+  }
+ },
+ {
+  "id": "callbacks",
+  "struct": "Config",
+  "kind": "entries",
+  "headers": null,
+  "rows": [
+   {
+    "name": "OnExpectContinue",
+    "text": "Called for an HTTP/1 request that carries `Expect: 100-continue`. Return `false` and the server answers 417 without reading the body. Without it the server always sends `100 Continue`."
+   },
+   {
+    "name": "OnConnect",
+    "text": "Called with the address of the peer when a connection is accepted. It must be fast, because on the native engines it runs on the event loop."
+   },
+   {
+    "name": "OnDisconnect",
+    "text": "Called with the address of the peer when a connection closes. It has the same contract as `OnConnect`. `OnDisconnect` can run after `Start` has returned, for a connection abandoned at the `ShutdownTimeout`, as the driver `onClose` callbacks already do."
+   }
+  ],
+  "omit": {
+   "*": "the fields this page lists, by group"
+  }
+ }
+]

@@ -1,0 +1,300 @@
+[
+ {
+  "text": "`driver/postgres` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// The PostgreSQL driver is in beta: it is tested and usable, and its API or"
+  }
+ },
+ {
+  "text": "There is no TLS. Queries and results cross the network in the clear",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// Current limitations: TLS is not yet supported"
+  }
+ },
+ {
+  "text": "`sslmode` is `disable` unless you set it.",
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "if d.Options.SSLMode == \"\" {\n\t\td.Options.SSLMode = \"disable\""
+  }
+ },
+ {
+  "text": "`require` and the stricter modes are refused. `prefer` and `allow` connect without TLS.",
+  "tests": [
+   "postgres.TestTLSRefused",
+   "postgres.TestPreferConnects"
+  ]
+ },
+ {
+  "text": "Authentication methods are trust, cleartext password, MD5 and SCRAM-SHA-256 without channel binding.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "authentication is limited to trust, cleartext, MD5,"
+  }
+ },
+ {
+  "text": "Use `database/sql` when a library asks for a `*sql.DB`:",
+  "tests": [
+   "postgres.TestDatabaseSQL"
+  ]
+ },
+ {
+  "text": "A context deadline ends a statement that runs too long.",
+  "tests": [
+   "postgres.TestDeadline"
+  ]
+ },
+ {
+  "text": "A server error is a `*postgres.PGError`, and its `Code` is the SQLSTATE.",
+  "tests": [
+   "postgres.TestQuery"
+  ]
+ },
+ {
+  "text": "`QueryRow` reads one row, and `Scan` returns `sql.ErrNoRows` when there is none:",
+  "tests": [
+   "postgres.TestQuery"
+  ]
+ },
+ {
+  "text": "`BeginTx` gives a transaction one connection until you end it:",
+  "tests": [
+   "postgres.TestTx"
+  ]
+ },
+ {
+  "text": "`Commit` and `Rollback` end the transaction whatever they return, and a later call returns `postgres.ErrTxDone`.",
+  "tests": [
+   "postgres.TestTx"
+  ]
+ },
+ {
+  "text": "A `BEGIN` sent with `ExecContext` returns `postgres.ErrTxLeftOpen`, because the next statement could run on another connection.",
+  "tests": [
+   "postgres.TestTxLeftOpen"
+  ]
+ },
+ {
+  "text": "A write or a `Commit` that returns a connection error may have been applied.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied. This\n// holds for [Pool.ExecContext] and [Tx.ExecContext]"
+  }
+ },
+ {
+  "text": "`CopyFrom` loads rows in bulk, and `CopyTo` streams a table out:",
+  "tests": [
+   "postgres.TestCopy"
+  ]
+ },
+ {
+  "text": "| `WithApplication` |",
+  "tests": [
+   "postgres.TestOptions"
+  ]
+ },
+ {
+  "text": "| `WithMaxResultBytes` |",
+  "tests": [
+   "postgres.TestOptions"
+  ]
+ },
+ {
+  "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
+  "tests": [
+   "postgres.TestFromAHandler",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
+ },
+ {
+  "text": "Open it after you register the routes: it reads their settings once, as it opens.",
+  "pin": {
+   "file": "config.go",
+   "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
+  }
+ },
+ {
+  "text": "`connect_timeout` in the address bounds a connect, 10 seconds unless set.",
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "const defaultConnectTimeout = 10 * time.Second"
+  }
+ },
+ {
+  "text": "A server error carries its code, such as the one for a duplicate key:",
+  "tests": [
+   "postgres.TestDuplicate"
+  ]
+ },
+ {
+  "text": "The options further down belong to `postgres.Open`.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "func Open(dsnStr string, opts ...Option) (*Pool, error) {"
+  }
+ },
+ {
+  "text": "The pool opens connections as calls need them, up to `WithMaxOpen`, and a call at that cap waits for one to come back, under its context.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// The pool opens connections on demand, up to MaxOpen ([WithMaxOpen]); at"
+  }
+ },
+ {
+  "text": "When PostgreSQL refuses a new connection for too many clients, SQLSTATE `53300`, a call waits the same way while the pool holds or is opening a connection.",
+  "tests": [
+   "postgres.TestWaitAtServerLimit"
+  ]
+ },
+ {
+  "text": "With nothing open, the server's error is returned.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// refused connection. With no connection open or being"
+  }
+ },
+ {
+  "text": "While calls wait there, the pool asks the server again after 100 ms, then at intervals that double up to 2 s. Each refusal is a line in the server's log.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// connection after 100 ms and then at intervals that double up to 2 s, so a"
+  }
+ },
+ {
+  "text": "A negative `WithMaxOpen` sets no cap, and the pool then returns the refusal instead of waiting, so give a cap at or under the server's limit.",
+  "tests": [
+   "postgres.TestNoCapReturnsRefusal"
+  ]
+ },
+ {
+  "text": "PgBouncer refuses a client over its own limit with a different error, which the pool returns. Keep `WithMaxOpen` within PgBouncer's client limits.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// the pool returns that error to the call. Size MaxOpen within PgBouncer's"
+  }
+ },
+ {
+  "text": "A call still waiting when the pool is closed gets `ErrPoolClosed` and opens no connection.",
+  "tests": [
+   "postgres.TestClosedWhileWaiting"
+  ]
+ },
+ {
+  "text": "| `WithHealthCheck` | `30s` | How often idle connections are checked in the background. 0 means the default, and a negative value turns the check off. |",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// option is not given) means the default of 30 s; a negative value disables the"
+  }
+ },
+ {
+  "text": "`NOTIFY` works, and there is no `LISTEN` or pipeline mode.",
+  "tests": [
+   "postgres.TestNotifyWorksListenDoesNot"
+  ],
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "NOTIFY, which only sends, works on every path"
+  }
+ },
+ {
+  "text": "`NOTIFY` works, and there is no `LISTEN` or pipeline mode.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "NOTIFY works, and there is no"
+  }
+ },
+ {
+  "text": "| `WithMaxOpen` | 4 × the I/O workers | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |",
+  "tests": [
+   "postgres.TestPoolHoldsItsCap",
+   "postgres.TestMaxOpenDefault"
+  ],
+  "pin": {
+   "file": "driver/internal/async/pool.go",
+   "line": "// slot that finds no idle connection dials only while fewer than MaxOpen"
+  }
+ },
+ {
+  "text": "| `WithMaxOpen` | 4 × the I/O workers | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "o.cfg.MaxOpen = nw * 4"
+  }
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. A worker is an event loop: one per CPU of the machine, or per loop of the server you give to `WithEngine`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "tests": [
+   "postgres.TestMaxOpenDefault"
+  ],
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// of ceil(MaxOpen, or its default, / the number of workers) and 2."
+  }
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. A worker is an event loop: one per CPU of the machine, or per loop of the server you give to `WithEngine`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "pin": {
+   "file": "driver/internal/eventloop/loop.go",
+   "line": "workers = runtime.NumCPU()"
+  }
+ },
+ {
+  "text": "The health check counts as a use, so set `WithHealthCheck` longer than this.",
+  "tests": [
+   "postgres.TestMaxIdleTimeNeedsALongerHealthCheck"
+  ],
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "func (c *pgConn) IsIdleTooLong(now time.Time) bool {"
+  }
+ },
+ {
+  "text": "0 means 256, and does not turn the cache off. `auto_cache_statements=false` in the address does.",
+  "tests": [
+   "postgres.TestStatementCacheSizeZeroDoesNotDisableTheCache"
+  ],
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "d.Options.StatementCacheSize = defaultCacheSz"
+  }
+ },
+ {
+  "text": "A connection keeps its session state when it goes back to the pool: a `SET`, a temporary table or an advisory lock.",
+  "tests": [
+   "postgres.TestSessionStateStaysOnAPooledConnection"
+  ],
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "release: session state a call sets persists on the connection and is seen by"
+  }
+ },
+ {
+  "text": "A connection keeps its session state when it goes back to the pool: a `SET`, a temporary table or an advisory lock.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "is_local false, temporary tables, PREPARE, LISTEN and session-level advisory"
+  }
+ },
+ {
+  "text": "Use `SET LOCAL` inside a transaction, which ends with it.",
+  "tests": [
+   "postgres.TestSessionStateStaysOnAPooledConnection"
+  ]
+ },
+ {
+  "text": "If the context ends during `CopyFrom`, the rows may already be committed. Check the table before you load them again.",
+  "pin": {
+   "file": "driver/postgres/copy.go",
+   "line": "committed: the call returns ctx.Err() on one path and the server's"
+  }
+ },
+ {
+  "text": "If the context ends during `CopyFrom`, the rows may already be committed. Check the table before you load them again.",
+  "pin": {
+   "file": "driver/postgres/copy.go",
+   "line": "already have committed the rows. Do not retry a CopyFrom that returned a"
+  }
+ }
+]

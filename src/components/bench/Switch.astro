@@ -1,0 +1,49 @@
+---
+/** A segmented radio selector. `name` is also the URL parameter. */
+interface Props {
+  name: "arch" | "scope";
+  legend: string;
+  options: { value: string; label: string; count?: number }[];
+  /** Show the legend as a visible caption. */
+  caption?: boolean;
+}
+const { name, legend, options, caption = false } = Astro.props;
+---
+
+{options.length > 1 && (
+  <fieldset class={`switch ${name}-switch`}>
+    <legend class={caption ? "cap" : "sr-only"}>{legend}</legend>
+    <div class="switch-row">
+      {options.map((o, i) => (
+        <label>
+          <input type="radio" name={name} value={o.value} id={`${name}-${o.value}`} data-idx={i} checked={i === 0} />
+          <span>{o.label}{o.count != null && <i> {o.count}<b class="sr-only"> servers</b></i>}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+)}
+
+<script>
+  import { carrySwitches } from "../../lib/bench/switches";
+  carrySwitches();
+</script>
+
+<style is:global>
+  .switch { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .switch legend.cap { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--text-faint); padding: 0; margin-bottom: 0.35rem; }
+  .switch-row { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; gap: 2px; border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+  .switch label { position: relative; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch span { display: block; padding: 0.35rem 0.8rem; border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-muted); white-space: nowrap; }
+  .switch input:checked + span { background: var(--text); color: var(--canvas); }
+  .switch span i { font-style: normal; font-weight: var(--fw-normal); font-family: var(--font-mono); margin-left: 0.15em; }
+  .switch input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+  /* Show only the checked architecture and scope. */
+  .bench:not(:has(.arch-switch input[data-idx="1"]:checked)) [data-arch-idx="1"] { display: none !important; }
+  .bench:has(.arch-switch input[data-idx="1"]:checked) [data-arch-idx="0"] { display: none !important; }
+  /* data-s: belongs to one scope. data-in: shown in these scopes. */
+  .bench:not(:has(.scope-switch input[value="all"]:checked)) :is([data-s="all"], [data-in]:not([data-in~="go"])) { display: none !important; }
+  .bench:has(.scope-switch input[value="all"]:checked) :is([data-s="go"], [data-in]:not([data-in~="all"])) { display: none !important; }
+</style>

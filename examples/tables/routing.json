@@ -1,0 +1,163 @@
+[
+  {
+    "id": "register",
+    "methods": "Server",
+    "returns": "Route",
+    "headers": [
+      "Method of `Server`",
+      "What it registers"
+    ],
+    "rows": [
+      {
+        "name": "GET",
+        "text": "One route for the method of the same name.",
+        "same": [
+          "POST",
+          "PUT",
+          "DELETE",
+          "PATCH",
+          "HEAD",
+          "OPTIONS"
+        ]
+      },
+      {
+        "name": "Any",
+        "text": "One call, seven routes: all the methods above."
+      },
+      {
+        "name": "Handle",
+        "text": "Takes the method as a string, such as `PROPFIND`."
+      },
+      {
+        "name": "Static",
+        "text": "A `GET` route for the files under a directory. See [Static files](/docs/static-files)."
+      }
+    ]
+  },
+  {
+    "id": "auto-methods",
+    "struct": "Config",
+    "match": "^DisableAuto",
+    "headers": [
+      "`Config` field",
+      "Default",
+      "Description"
+    ],
+    "rows": [
+      {
+        "name": "DisableAutoHEAD",
+        "default": "false",
+        "text": "Set it to `true` to stop a `GET` route answering `HEAD`."
+      },
+      {
+        "name": "DisableAutoOPTIONS",
+        "default": "false",
+        "text": "Set it to `true` to stop the router answering `OPTIONS`."
+      }
+    ]
+  },
+  {
+    "id": "params",
+    "methods": "Context",
+    "match": "^(Param|FullPath)",
+    "headers": [
+      "Method of `Context`",
+      "Gives"
+    ],
+    "rows": [
+      {
+        "name": "Param",
+        "text": "The value as a string, `\"\"` when the pattern has no such name."
+      },
+      {
+        "name": "ParamDefault",
+        "text": "Falls back to your value when the parameter is absent or empty."
+      },
+      {
+        "name": "ParamInt",
+        "text": "Parses an `int`, with an error you can answer with 400.",
+        "same": [
+          "ParamInt64"
+        ]
+      },
+      {
+        "name": "FullPath",
+        "text": "The pattern that matched, such as `/users/:id`, for logs and metrics."
+      }
+    ]
+  },
+  {
+    "id": "route-names",
+    "methods": "Route",
+    "headers": [
+      "Method of `Route`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Name",
+        "text": "Panics when another route already has the name."
+      },
+      {
+        "name": "TryName",
+        "text": "Returns `ErrDuplicateRouteName` in that case."
+      }
+    ],
+    "omit": {
+      "Use": "described under Register routes",
+      "Async": "in the route-dispatch table",
+      "Sync": "in the route-dispatch table",
+      "UsesDriver": "in the route-dispatch table"
+    }
+  },
+  {
+    "id": "route-dispatch",
+    "methods": "Route",
+    "headers": [
+      "Method of `Route`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Async",
+        "text": "The handlers run on a goroutine of their own, where they may block."
+      },
+      {
+        "name": "Sync",
+        "text": "The handlers run on the event loop, whatever the group or server default says."
+      },
+      {
+        "name": "UsesDriver",
+        "text": "The same as `Async`. The name records that the handler calls a data store."
+      }
+    ],
+    "omit": {
+      "Use": "described under Register routes",
+      "Name": "in the route-names table",
+      "TryName": "in the route-names table"
+    }
+  },
+  {
+    "id": "route-info",
+    "struct": "RouteInfo",
+    "headers": [
+      "`RouteInfo` field",
+      "Type",
+      "Description"
+    ],
+    "rows": [
+      {
+        "name": "Method",
+        "text": "`GET`, `POST` and so on."
+      },
+      {
+        "name": "Path",
+        "text": "The pattern as registered."
+      },
+      {
+        "name": "HandlerCount",
+        "text": "Middleware and handler together."
+      }
+    ]
+  }
+]

@@ -1,0 +1,279 @@
+[
+  {
+    "id": "conn",
+    "package": "middleware/websocket",
+    "methods": "Conn",
+    "headers": [
+      "Method of `websocket.Conn`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "ReadMessage",
+        "text": "Returns a copy of the next message, yours to keep."
+      },
+      {
+        "name": "ReadMessageReuse",
+        "text": "Avoids the copy: the buffer is overwritten by the next read."
+      },
+      {
+        "name": "ReadJSON",
+        "text": "Reads a message and decodes it."
+      },
+      {
+        "name": "NextReader",
+        "text": "An `io.Reader` over the next message."
+      },
+      {
+        "name": "WriteMessage",
+        "text": "Sends one message of the type you give."
+      },
+      {
+        "name": "WriteText",
+        "text": "The two common types.",
+        "same": [
+          "WriteBinary"
+        ]
+      },
+      {
+        "name": "WriteJSON",
+        "text": "Encodes a value as a text message."
+      },
+      {
+        "name": "NextWriter",
+        "text": "Writes one message in pieces. Nothing is complete until `Close`."
+      },
+      {
+        "name": "WritePreparedMessage",
+        "text": "A message encoded once, for sending to many connections."
+      },
+      {
+        "name": "WritePing",
+        "text": "Sends a ping. Pings from the client are answered for you."
+      },
+      {
+        "name": "WriteControl",
+        "text": "A ping, pong or close frame with a write deadline."
+      },
+      {
+        "name": "GracefulClose",
+        "text": "Sends a close frame with a code and waits for the client's."
+      },
+      {
+        "name": "Close",
+        "text": "Drops the connection without the close handshake."
+      },
+      {
+        "name": "Context",
+        "text": "Cancelled when the connection ends."
+      },
+      {
+        "name": "Param",
+        "text": "What the upgrade request carried, readable for the whole connection.",
+        "same": [
+          "Query",
+          "Header"
+        ]
+      },
+      {
+        "name": "Locals",
+        "text": "Values you keep on the connection.",
+        "same": [
+          "SetLocals"
+        ]
+      },
+      {
+        "name": "Subprotocol",
+        "text": "The one agreed in the handshake."
+      },
+      {
+        "name": "IP",
+        "text": "The peer address, without and with its port.",
+        "same": [
+          "RemoteAddr"
+        ]
+      },
+      {
+        "name": "SetReadLimit",
+        "text": "Replaces `ReadLimit` for this connection."
+      },
+      {
+        "name": "SetPingHandler",
+        "text": "Replace the default handling of control frames.",
+        "same": [
+          "SetPongHandler",
+          "SetCloseHandler"
+        ]
+      },
+      {
+        "name": "EnableWriteCompression",
+        "text": "Compression of later writes, when it was negotiated.",
+        "same": [
+          "SetCompressionLevel"
+        ]
+      }
+    ],
+    "omit": {
+      "LocalAddr": "API reference",
+      "BackpressureDropped": "API reference",
+      "NetConn": "nil on the Linux engines",
+      "SetReadDeadline": "described in the warning",
+      "SetWriteDeadline": "API reference",
+      "PingHandler": "getter",
+      "PongHandler": "getter",
+      "CloseHandler": "getter"
+    }
+  },
+  {
+    "id": "config",
+    "package": "middleware/websocket",
+    "struct": "Config",
+    "headers": [
+      "`websocket.Config` field",
+      "Default",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Handler",
+        "text": "Runs for each connection. `New` panics without it."
+      },
+      {
+        "name": "CheckOrigin",
+        "text": "Accepts or refuses the upgrade, instead of the same-origin rule."
+      },
+      {
+        "name": "Subprotocols",
+        "text": "Lists the subprotocols the server speaks, in order of preference."
+      },
+      {
+        "name": "IdleTimeout",
+        "text": "Closes a connection that sends nothing for this long."
+      },
+      {
+        "name": "ReadLimit",
+        "text": "Sets the largest message.",
+        "default": "64MB"
+      },
+      {
+        "name": "ReadBufferSize",
+        "text": "Sets the read buffer, in bytes.",
+        "default": "4096"
+      },
+      {
+        "name": "WriteBufferSize",
+        "text": "Sets the write buffer, in bytes.",
+        "default": "4096"
+      },
+      {
+        "name": "WriteBufferPool",
+        "text": "Shares write buffers between connections."
+      },
+      {
+        "name": "HandshakeTimeout",
+        "text": "Limits the time for the upgrade.",
+        "default": "0"
+      },
+      {
+        "name": "EnableCompression",
+        "text": "Offers `permessage-deflate`."
+      },
+      {
+        "name": "CompressionLevel",
+        "text": "Sets the compression level.",
+        "default": "1"
+      },
+      {
+        "name": "CompressionThreshold",
+        "text": "Sends smaller messages uncompressed.",
+        "default": "128"
+      },
+      {
+        "name": "MaxBackpressureBuffer",
+        "text": "Buffers this many inbound chunks on the Linux engines.",
+        "default": "256"
+      },
+      {
+        "name": "BackpressureHighPct",
+        "text": "Pauses reading when the buffer is this full.",
+        "default": "75"
+      },
+      {
+        "name": "BackpressureLowPct",
+        "text": "Resumes reading when the buffer falls to this.",
+        "default": "25"
+      },
+      {
+        "name": "OnConnect",
+        "text": "Runs after the upgrade. An error closes the connection."
+      },
+      {
+        "name": "OnDisconnect",
+        "text": "Runs after `Handler` returns."
+      },
+      {
+        "name": "Skip",
+        "text": "Skips the middleware for the requests it returns `true` for."
+      },
+      {
+        "name": "SkipPaths",
+        "text": "Skips the middleware for these exact paths."
+      }
+    ]
+  },
+  {
+    "id": "hub",
+    "package": "middleware/websocket",
+    "methods": "Hub",
+    "headers": [
+      "Method of `websocket.Hub`",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Register",
+        "text": "Adds a connection and returns the function that removes it: defer it."
+      },
+      {
+        "name": "Broadcast",
+        "text": "Encodes once and sends to all. A failed write goes to `OnSlowConn`."
+      },
+      {
+        "name": "BroadcastPrepared",
+        "text": "For a message you send again and again."
+      },
+      {
+        "name": "BroadcastFilter",
+        "text": "Sends where your function returns `true`, as for a room."
+      },
+      {
+        "name": "Len",
+        "text": "The number registered now."
+      },
+      {
+        "name": "Close",
+        "text": "Closes every registered connection, and the hub takes no more."
+      }
+    ]
+  },
+  {
+    "id": "hub-config",
+    "package": "middleware/websocket",
+    "struct": "HubConfig",
+    "headers": [
+      "`websocket.HubConfig` field",
+      "Default",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "OnSlowConn",
+        "text": "Decides what happens to a connection a write fails on. Without it the connection is closed."
+      },
+      {
+        "name": "MaxConcurrency",
+        "text": "Limits the writes in progress at once. Zero means four per CPU."
+      }
+    ]
+  }
+]

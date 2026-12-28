@@ -1,0 +1,278 @@
+[
+ {
+  "text": "A handler answers with one call that sends the status, the headers and the body together.",
+  "tests": [
+   "responses.TestJSON"
+  ]
+ },
+ {
+  "text": "`GET /users/7` gets `{\"id\":7,\"name\":\"Ada\"}` with status 200 and `Content-Type: application/json`.",
+  "tests": [
+   "responses.TestJSON"
+  ]
+ },
+ {
+  "text": "A line break in a name or a value is removed, so a value cannot add a header of its own.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// CRLF characters are stripped to prevent header injection."
+  },
+  "tests": [
+   "responses.TestSetHeaderLeavesOneValue"
+  ]
+ },
+ {
+  "text": "| `SetHeader` | Sets a header to one value, replacing every value it had. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// exactly one value is left, in the place of the first one, and the values"
+  },
+  "tests": [
+   "responses.TestSetHeaderLeavesOneValue"
+  ]
+ },
+ {
+  "text": "| `AddHeader` | Adds a value, for a header sent more than once. |",
+  "tests": [
+   "responses.TestHeaders"
+  ]
+ },
+ {
+  "text": "| `Attachment` | Asks the client to download the body under a file name. |",
+  "tests": [
+   "responses.TestHeaders"
+  ]
+ },
+ {
+  "text": "`SetCookie` adds a `Set-Cookie` line, and `DeleteCookie` tells the client to drop one. Give `DeleteCookie` the path the cookie was set with:",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// the named cookie. The path must match the original cookie's path."
+  },
+  "tests": [
+   "responses.TestCookies"
+  ]
+ },
+ {
+  "text": "The first route sends `theme=dark; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax`. The second sends `Max-Age=0` for the same name and path.",
+  "tests": [
+   "responses.TestCookies"
+  ]
+ },
+ {
+  "text": "A semicolon in a name, a value, a path or a domain is removed.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Semicolons in Name, Value, Path, and Domain are stripped to prevent"
+  }
+ },
+ {
+  "text": "`Redirect` sends a status and a `Location` header:",
+  "tests": [
+   "responses.TestRedirect"
+  ]
+ },
+ {
+  "text": "A code outside 300 to 308 returns `ErrInvalidRedirectCode`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Returns [ErrInvalidRedirectCode] if code is not in the range 300–308."
+  },
+  "tests": [
+   "responses.TestRedirect"
+  ]
+ },
+ {
+  "text": "`Respond` picks JSON, XML or text from the client's `Accept` header, and falls back to JSON.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Falls back to JSON if no match. Like [Context.Negotiate], it names Accept"
+  },
+  "tests": [
+   "responses.TestNegotiation"
+  ]
+ },
+ {
+  "text": "`Negotiate` returns the best of the types you offer, or an empty string when none fits:",
+  "tests": [
+   "responses.TestNegotiation"
+  ]
+ },
+ {
+  "text": "A client that accepts only `image/png` gets JSON from `/me` and 406 from `/page`. Both methods add `Accept` to the `Vary` header, so a cache keeps one copy for each kind of client.",
+  "tests": [
+   "responses.TestNegotiation"
+  ]
+ },
+ {
+  "text": "`Negotiate` weighs `q` values, and a more specific range wins over `*/*`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// from the provided offers. Returns \"\" if no match. Supports quality values (q=):"
+  }
+ },
+ {
+  "text": "| `Path` | `string` | The paths the cookie is sent for. |",
+  "pin": {
+   "file": "types.go",
+   "line": "// Path limits the scope of the cookie to the given URL path."
+  }
+ },
+ {
+  "text": "| `Domain` | `string` | The domain the cookie is sent for. |",
+  "pin": {
+   "file": "types.go",
+   "line": "// Domain limits the scope of the cookie to the given domain."
+  }
+ },
+ {
+  "text": "| `Expires` | `time.Time` | An expiry date, for old clients. `MaxAge` is the one to use. |",
+  "pin": {
+   "file": "types.go",
+   "line": "// Expires sets the Expires attribute for legacy client compatibility"
+  }
+ },
+ {
+  "text": "| `Secure` | `bool` | Sends the cookie over HTTPS only. |",
+  "pin": {
+   "file": "types.go",
+   "line": "// Secure flags the cookie for HTTPS-only transmission."
+  }
+ },
+ {
+  "text": "| `HTTPOnly` | `bool` | Keeps the cookie from scripts. |",
+  "pin": {
+   "file": "types.go",
+   "line": "// HTTPOnly prevents client-side scripts from accessing the cookie."
+  }
+ },
+ {
+  "text": "Each body method sends the whole response, and a handler calls one of them once. A second call returns `ErrResponseWritten`, and the first answer stands.",
+  "tests": [
+   "responses.TestOneResponse"
+  ]
+ },
+ {
+  "text": "`String` formats as `fmt.Sprintf` does. `HTML` sends the string as it is, without escaping, so build a page from user input with `html/template`.",
+  "tests": [
+   "responses.TestWriters"
+  ]
+ },
+ {
+  "text": "`Status` sets the status that `StatusJSON`, `StatusXML`, `StatusString` and `StatusBlob` then use, and the last route answers 201.",
+  "tests": [
+   "responses.TestWriters",
+   "responses.TestStatusChain"
+  ]
+ },
+ {
+  "text": "Set the headers before the body, because the body method sends them, and a header set after it is not sent.",
+  "tests": [
+   "responses.TestLateHeader"
+  ]
+ },
+ {
+  "text": "`SetHeader` leaves one value for a name, and `AddHeader` adds another line:",
+  "tests": [
+   "responses.TestHeaders",
+   "responses.TestSetHeaderLeavesOneValue"
+  ]
+ },
+ {
+  "text": "The response carries one `cache-control`, two `link` lines and `content-disposition: attachment; filename=\"report.csv\"`.",
+  "tests": [
+   "responses.TestHeaders"
+  ]
+ },
+ {
+  "text": "Names are sent in lower case, whatever case you give.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Keys are lowercased for HTTP/2 compliance (RFC 7540 §8.1.2)."
+  },
+  "tests": [
+   "responses.TestSetHeaderLeavesOneValue"
+  ]
+ },
+ {
+  "text": "For a cookie set with a `Domain`, call `SetCookie` with the same name, path and domain and a negative `MaxAge`, which sends `Max-Age=0` too.",
+  "tests": [
+   "responses.TestDeleteWithDomain"
+  ]
+ },
+ {
+  "text": "Text is the value formatted with `%v`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Falls back to JSON if no match. Like [Context.Negotiate], it names Accept"
+  },
+  "tests": [
+   "responses.TestNegotiation"
+  ]
+ },
+ {
+  "text": "| `JSON` | Encodes a value with `encoding/json`, as `application/json`. |",
+  "tests": [
+   "responses.TestJSON"
+  ]
+ },
+ {
+  "text": "| `XML` | Encodes a value with `encoding/xml`, as `application/xml`. |",
+  "tests": [
+   "responses.TestWriters"
+  ]
+ },
+ {
+  "text": "| `HTML` | Sends a string as `text/html`, without escaping it. |",
+  "tests": [
+   "responses.TestWriters"
+  ]
+ },
+ {
+  "text": "| `MaxAge` | `int` | Seconds the cookie lives. 0 sends no `Max-Age`, and a negative value sends `Max-Age=0`, which deletes it. |",
+  "pin": {
+   "file": "types.go",
+   "line": "\t// MaxAge=0 means no Max-Age attribute is sent. Negative value means"
+  },
+  "tests": [
+   "responses.TestDeleteWithDomain"
+  ]
+ },
+ {
+  "text": "| `SameSite` | `SameSite` | `SameSiteLaxMode`, `SameSiteStrictMode` or `SameSiteNoneMode`. Browsers drop a `None` cookie without `Secure`, and the server does not check it. |",
+  "pin": {
+   "file": "types.go",
+   "line": "\t// SameSite controls cross-site request cookie behavior."
+  },
+  "tests": [
+   "responses.TestCookies"
+  ]
+ },
+ {
+  "text": "| `Name`, `Value` | `string` | The cookie, its value sent as it is: encode it yourself if it needs it. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Cookie values are sent as-is without encoding (per RFC 6265)."
+  }
+ },
+ {
+  "text": "A `Content-Type` you set with `SetHeader` replaces the one the body method would send.",
+  "tests": [
+   "responses.TestOneContentTypeAndLength"
+  ],
+  "pin": {
+   "file": "internal/protocol/h2/stream/onefield.go",
+   "line": "//   - content-type: the last one, so a type the handler set wins over the"
+  }
+ },
+ {
+  "text": "The length is that of the body the method sends.",
+  "tests": [
+   "responses.TestOneContentTypeAndLength"
+  ],
+  "pin": {
+   "file": "internal/protocol/h2/stream/onefield.go",
+   "line": "//   - content-length: the first one, the writer's own, which is the body's."
+  }
+ }
+]

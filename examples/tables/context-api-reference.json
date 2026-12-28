@@ -1,0 +1,606 @@
+[
+ {
+  "id": "request",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(Method|Path|RawQuery|FullPath|Param|ParamDefault|ParamInt|ParamInt64|Query|QueryDefault|QueryInt|QueryInt64|QueryBool|QueryValues|QueryParams)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Method",
+    "text": "The method."
+   },
+   {
+    "name": "Path",
+    "text": "The path, without the query."
+   },
+   {
+    "name": "RawQuery",
+    "text": "The query string, without `?`."
+   },
+   {
+    "name": "FullPath",
+    "text": "The route pattern that matched, such as `/users/:id`."
+   },
+   {
+    "name": "Param",
+    "text": "A path parameter, or an empty string."
+   },
+   {
+    "name": "ParamDefault",
+    "text": "A path parameter, or your default when it is absent or empty."
+   },
+   {
+    "name": "ParamInt",
+    "text": "A path parameter as an `int`, or an error when it is missing or not a number."
+   },
+   {
+    "name": "ParamInt64",
+    "text": "The same for an `int64`."
+   },
+   {
+    "name": "Query",
+    "text": "The first value of a query parameter, or an empty string."
+   },
+   {
+    "name": "QueryDefault",
+    "text": "A query parameter, or your default when it is absent or empty."
+   },
+   {
+    "name": "QueryInt",
+    "text": "A query parameter as an `int`, or your default."
+   },
+   {
+    "name": "QueryInt64",
+    "text": "The same for an `int64`."
+   },
+   {
+    "name": "QueryBool",
+    "text": "A query parameter as a `bool`, or your default."
+   },
+   {
+    "name": "QueryValues",
+    "text": "Every value of a query parameter."
+   },
+   {
+    "name": "QueryParams",
+    "text": "All the query parameters, as `url.Values`."
+   }
+  ]
+ },
+ {
+  "id": "headers",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(Header|RequestHeaders|Cookie|BasicAuth|ContentLength|Body|BodyCopy|BodyReader|AcceptsEncodings|AcceptsLanguages)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Header",
+    "text": "A request header, by a name in any case."
+   },
+   {
+    "name": "RequestHeaders",
+    "text": "All the request headers, as name and value pairs."
+   },
+   {
+    "name": "Cookie",
+    "text": "A cookie's value, or `ErrNoCookie`."
+   },
+   {
+    "name": "BasicAuth",
+    "text": "The user and password of `Authorization: Basic`, and whether there were any."
+   },
+   {
+    "name": "ContentLength",
+    "text": "The declared length of the body, or -1 when the header is absent or not a number."
+   },
+   {
+    "name": "Body",
+    "text": "The body, valid until the handler returns."
+   },
+   {
+    "name": "BodyCopy",
+    "text": "A copy of the body you may keep."
+   },
+   {
+    "name": "BodyReader",
+    "text": "An `io.Reader` over the body."
+   },
+   {
+    "name": "AcceptsEncodings",
+    "text": "The best of your encodings for `Accept-Encoding`, or an empty string."
+   },
+   {
+    "name": "AcceptsLanguages",
+    "text": "The best of your languages for `Accept-Language`, or an empty string."
+   }
+  ]
+ },
+ {
+  "id": "forms",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(FormValue|FormValueOK|FormValues|FormFile|MultipartForm|Bind|BindJSON|BindXML|BindParams|BindQuery|BindHeader|BindForm|BindAll|BindAndValidate|Validate)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "FormValue",
+    "text": "The first value of a form field."
+   },
+   {
+    "name": "FormValueOK",
+    "text": "The value, and whether the field was there."
+   },
+   {
+    "name": "FormValues",
+    "text": "Every value of a form field."
+   },
+   {
+    "name": "FormFile",
+    "text": "An uploaded file and its header."
+   },
+   {
+    "name": "MultipartForm",
+    "text": "The whole parsed multipart form."
+   },
+   {
+    "name": "Bind",
+    "text": "Decodes the body as JSON, or as XML when the `Content-Type` says so."
+   },
+   {
+    "name": "BindJSON",
+    "text": "Decodes the body as JSON."
+   },
+   {
+    "name": "BindXML",
+    "text": "Decodes the body as XML."
+   },
+   {
+    "name": "BindParams",
+    "text": "Fills a struct from the path parameters."
+   },
+   {
+    "name": "BindQuery",
+    "text": "Fills a struct from the query."
+   },
+   {
+    "name": "BindHeader",
+    "text": "Fills a struct from the headers."
+   },
+   {
+    "name": "BindForm",
+    "text": "Fills a struct from a form."
+   },
+   {
+    "name": "BindAll",
+    "text": "Fills a struct from every source, the body last."
+   },
+   {
+    "name": "BindAndValidate",
+    "text": "`BindAll`, then the installed validator."
+   },
+   {
+    "name": "Validate",
+    "text": "Runs the installed validator, or returns `ErrNoValidator`."
+   }
+  ]
+ },
+ {
+  "id": "connection",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(Host|Scheme|Protocol|IsTLS|IsWebSocket|RemoteAddr|ClientIP|RequestID|WorkerID|StartTime)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Host",
+    "text": "The host the client asked for."
+   },
+   {
+    "name": "Scheme",
+    "text": "`http` or `https`."
+   },
+   {
+    "name": "Protocol",
+    "text": "`1.1` or `2`."
+   },
+   {
+    "name": "IsTLS",
+    "text": "Whether the request came over TLS."
+   },
+   {
+    "name": "IsWebSocket",
+    "text": "Whether the request asks for a WebSocket upgrade."
+   },
+   {
+    "name": "RemoteAddr",
+    "text": "The address of the TCP peer."
+   },
+   {
+    "name": "ClientIP",
+    "text": "The client's address, from the forwarded headers when the peer is a trusted proxy."
+   },
+   {
+    "name": "RequestID",
+    "text": "The request ID, which `middleware/requestid` sets. Empty without it."
+   },
+   {
+    "name": "WorkerID",
+    "text": "The number of the event loop that serves the request, or -1 on `Std`."
+   },
+   {
+    "name": "StartTime",
+    "text": "When the server began on the request."
+   }
+  ]
+ },
+ {
+  "id": "rewrite",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(SetMethod|SetPath|SetRawQuery|SetHost|SetScheme|SetClientIP|SetRequestID)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "SetMethod",
+    "text": "Replaces the method."
+   },
+   {
+    "name": "SetPath",
+    "text": "Replaces the path."
+   },
+   {
+    "name": "SetRawQuery",
+    "text": "Replaces the query string."
+   },
+   {
+    "name": "SetHost",
+    "text": "Replaces what `Host` returns."
+   },
+   {
+    "name": "SetScheme",
+    "text": "Replaces what `Scheme` returns."
+   },
+   {
+    "name": "SetClientIP",
+    "text": "Replaces what `ClientIP` returns."
+   },
+   {
+    "name": "SetRequestID",
+    "text": "Stores the request ID."
+   }
+  ]
+ },
+ {
+  "id": "respond",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(JSON|XML|HTML|String|Blob|NoContent|Status|StatusJSON|StatusXML|StatusString|StatusBlob|Redirect|Respond|Negotiate|StreamReader|File|FileFromDir|FileFromFS)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "JSON",
+    "text": "Sends a value as JSON."
+   },
+   {
+    "name": "XML",
+    "text": "Sends a value as XML."
+   },
+   {
+    "name": "HTML",
+    "text": "Sends an HTML string."
+   },
+   {
+    "name": "String",
+    "text": "Sends formatted text."
+   },
+   {
+    "name": "Blob",
+    "text": "Sends bytes with a content type."
+   },
+   {
+    "name": "NoContent",
+    "text": "Sends a status with no body."
+   },
+   {
+    "name": "Status",
+    "text": "Sets the status the `Status...` methods use, and returns the context."
+   },
+   {
+    "name": "StatusJSON",
+    "text": "`JSON` with the status `Status` set."
+   },
+   {
+    "name": "StatusXML",
+    "text": "`XML` with the status `Status` set."
+   },
+   {
+    "name": "StatusString",
+    "text": "Text with the status `Status` set."
+   },
+   {
+    "name": "StatusBlob",
+    "text": "`Blob` with the status `Status` set."
+   },
+   {
+    "name": "Redirect",
+    "text": "Sends a redirect with a 3xx status."
+   },
+   {
+    "name": "Respond",
+    "text": "Sends JSON, XML or text, by the `Accept` header."
+   },
+   {
+    "name": "Negotiate",
+    "text": "The best of your content types for the `Accept` header."
+   },
+   {
+    "name": "StreamReader",
+    "text": "Sends what an `io.Reader` gives. Over 100 MB it answers 413."
+   },
+   {
+    "name": "File",
+    "text": "Sends a file."
+   },
+   {
+    "name": "FileFromDir",
+    "text": "Sends a file from inside a directory, refusing a path that leaves it."
+   },
+   {
+    "name": "FileFromFS",
+    "text": "Sends a file from an `fs.FS`."
+   }
+  ]
+ },
+ {
+  "id": "respheaders",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(SetHeader|AddHeader|ResponseHeaders|Attachment|Inline|SetCookie|DeleteCookie)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "SetHeader",
+    "text": "Sets a header to one value."
+   },
+   {
+    "name": "AddHeader",
+    "text": "Adds a value to a header."
+   },
+   {
+    "name": "ResponseHeaders",
+    "text": "The headers set so far."
+   },
+   {
+    "name": "Attachment",
+    "text": "Asks the client to download the body under a file name."
+   },
+   {
+    "name": "Inline",
+    "text": "Asks the client to show the body, under a file name."
+   },
+   {
+    "name": "SetCookie",
+    "text": "Adds a `Set-Cookie` line."
+   },
+   {
+    "name": "DeleteCookie",
+    "text": "Tells the client to drop a cookie."
+   }
+  ]
+ },
+ {
+  "id": "flow",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(Next|Abort|AbortWithStatus|IsAborted)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Next",
+    "text": "Runs the rest of the chain and returns its first error."
+   },
+   {
+    "name": "Abort",
+    "text": "Stops the handlers that have not run yet."
+   },
+   {
+    "name": "AbortWithStatus",
+    "text": "`Abort`, and sends a status with no body."
+   },
+   {
+    "name": "IsAborted",
+    "text": "Whether the chain was stopped."
+   }
+  ]
+ },
+ {
+  "id": "store",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(Set|Get|SetString|GetString|Keys|Context|SetContext|OnRelease)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Set",
+    "text": "Stores a value for the handlers after this one."
+   },
+   {
+    "name": "Get",
+    "text": "Reads a stored value, and whether it was there."
+   },
+   {
+    "name": "SetString",
+    "text": "Stores a string."
+   },
+   {
+    "name": "GetString",
+    "text": "Reads a stored string, and whether it was there."
+   },
+   {
+    "name": "Keys",
+    "text": "A copy of the stored values."
+   },
+   {
+    "name": "Context",
+    "text": "The request's `context.Context`."
+   },
+   {
+    "name": "SetContext",
+    "text": "Replaces the request's `context.Context`."
+   },
+   {
+    "name": "OnRelease",
+    "text": "Registers a function to run when the context goes back to the pool, in the reverse order of registration."
+   }
+  ]
+ },
+ {
+  "id": "stream",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(StreamWriter|Detach|EngineSupportsAsyncDetach|Hijack)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "StreamWriter",
+    "text": "A writer for a response sent in pieces."
+   },
+   {
+    "name": "Detach",
+    "text": "Keeps the context after the handler returns, until you call the function it returns."
+   },
+   {
+    "name": "EngineSupportsAsyncDetach",
+    "text": "Whether the [engine](/docs/engines) can keep the stream going after the handler returns."
+   },
+   {
+    "name": "Hijack",
+    "text": "Takes over the TCP connection."
+   }
+  ]
+ },
+ {
+  "id": "middleware",
+  "methods": "Context",
+  "link": "https://pkg.go.dev/github.com/goceleris/celeris#Context.{name}",
+  "match": "^(IsWritten|StatusCode|BytesWritten|BufferResponse|FlushResponse|DiscardBufferedResponse|CaptureResponse|ResponseStatus|ResponseBody|ResponseContentType|SetResponseBody|SetResponseHeaders|SetHeaderTrust|AppendRespHeader|UpgradeWebSocket|WSRawWriteFn|WSReadPauser|SetWSDetachClose|SetWSErrorHandler|SetWSIdleDeadline)$",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "IsWritten",
+    "text": "Whether the response has been sent."
+   },
+   {
+    "name": "StatusCode",
+    "text": "The status of the response the handler sent."
+   },
+   {
+    "name": "BytesWritten",
+    "text": "The size of the body that was sent."
+   },
+   {
+    "name": "BufferResponse",
+    "text": "Holds the next response back instead of sending it, until `FlushResponse`."
+   },
+   {
+    "name": "FlushResponse",
+    "text": "Sends the captured response."
+   },
+   {
+    "name": "DiscardBufferedResponse",
+    "text": "Drops the captured response."
+   },
+   {
+    "name": "CaptureResponse",
+    "text": "Sends the response and keeps a copy of its body, for a logger."
+   },
+   {
+    "name": "ResponseStatus",
+    "text": "The status of the held or captured response."
+   },
+   {
+    "name": "ResponseBody",
+    "text": "The body of the held or captured response."
+   },
+   {
+    "name": "ResponseContentType",
+    "text": "The content type of the held or captured response."
+   },
+   {
+    "name": "SetResponseBody",
+    "text": "Replaces the body of the held response."
+   },
+   {
+    "name": "SetResponseHeaders",
+    "text": "Replaces the response headers."
+   },
+   {
+    "name": "SetHeaderTrust",
+    "text": "`SetHeader` without checking the name and value, for names and values already known to be clean."
+   },
+   {
+    "name": "AppendRespHeader",
+    "text": "Adds a header without checking it or looking for an earlier value."
+   },
+   {
+    "name": "UpgradeWebSocket",
+    "text": "Hands the connection's data to a WebSocket implementation."
+   },
+   {
+    "name": "WSRawWriteFn",
+    "text": "The engine's raw write function for WebSocket frames."
+   },
+   {
+    "name": "WSReadPauser",
+    "text": "The engine's functions that pause and resume reading."
+   },
+   {
+    "name": "SetWSDetachClose",
+    "text": "A function the engine calls when it closes a detached connection."
+   },
+   {
+    "name": "SetWSErrorHandler",
+    "text": "A function the engine calls with the cause when an error ends the connection. On epoll and io_uring it is called for a receive error, the peer's EOF and a send error, whether or not the connection has detached."
+   },
+   {
+    "name": "SetWSIdleDeadline",
+    "text": "When the engine closes an idle detached connection."
+   }
+  ]
+ }
+]

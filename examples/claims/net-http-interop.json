@@ -1,0 +1,141 @@
+[
+ {
+  "text": "Celeris runs a net/http handler as a route, and a net/http server runs a Celeris handler.",
+  "tests": [
+   "interop.TestAdapt",
+   "interop.TestToHandler"
+  ]
+ },
+ {
+  "text": "`celeris.Adapt` turns an `http.Handler` into a route handler. This one mounts a `ServeMux` under `/legacy`:",
+  "tests": [
+   "interop.TestAdapt"
+  ]
+ },
+ {
+  "text": "`GET /legacy/hello` answers `hello from 127.0.0.1:` and the port, and a `POST` gets the mux's 405.",
+  "tests": [
+   "interop.TestAdapt"
+  ]
+ },
+ {
+  "text": "`RemoteAddr` is the address of the TCP peer, as on a net/http server.",
+  "pin": {
+   "file": "bridge.go",
+   "line": "// form, as net/http sets it on a server request, and it is the same value"
+  },
+  "tests": [
+   "interop.TestAdapt"
+  ]
+ },
+ {
+  "text": "`TLS` is nil.",
+  "pin": {
+   "file": "bridge.go",
+   "line": "// TLS is nil: the bridge does not see the connection's TLS state."
+  }
+ },
+ {
+  "text": "The response is buffered in memory, up to 100 MB, and then sent.",
+  "pin": {
+   "file": "bridge.go",
+   "line": "// is buffered in memory, capped at 100MB."
+  }
+ },
+ {
+  "text": "A header the handler sets replaces one that a middleware set before it under the same name.",
+  "tests": [
+   "interop.TestAdaptHeaderRule"
+  ]
+ },
+ {
+  "text": "`Set-Cookie`, `Vary`, `Link`, `Warning`, `WWW-Authenticate`, `Proxy-Authenticate`, `Via` and `Server-Timing` are added instead, so a cookie or a `Vary` value set earlier stays.",
+  "tests": [
+   "interop.TestAdaptHeaderRule"
+  ]
+ },
+ {
+  "text": "The engine sends the length of the body that goes out, and not the handler's `Content-Length`.",
+  "pin": {
+   "file": "bridge.go",
+   "line": "// The handler's Content-Length is not copied: the engine sends the length of"
+  }
+ },
+ {
+  "text": "Without a `Content-Type` from anyone, the type is detected from the body, as net/http does.",
+  "tests": [
+   "interop.TestAdaptHeaderRule"
+  ]
+ },
+ {
+  "text": "When it calls `next`, the chain goes on. When it answers without calling `next`, its response is sent and the chain stops:",
+  "tests": [
+   "interop.TestWrapMiddleware"
+  ]
+ },
+ {
+  "text": "A request without `x-office` gets 403 and `office only`, and one with it reaches the handler.",
+  "tests": [
+   "interop.TestWrapMiddleware"
+  ]
+ },
+ {
+  "text": "Headers the middleware sets before it calls `next` stay on the response.",
+  "pin": {
+   "file": "middleware/adapters/adapters.go",
+   "line": "// celeris handler chain continues via c.Next(). Any headers the stdlib"
+  }
+ },
+ {
+  "text": "`celeris.ToHandler` turns a Celeris handler into an `http.Handler`, for a net/http router or for tests with `httptest`:",
+  "tests": [
+   "interop.TestToHandler"
+  ]
+ },
+ {
+  "text": "The handler's `Context()` ends with the request's context, so a client that goes away cancels it.",
+  "pin": {
+   "file": "stdlib.go",
+   "line": "// The handler's [Context.Context] ends with the request's context"
+  }
+ },
+ {
+  "text": "An error the handler returns is answered as a Celeris server answers it: an `HTTPError` with its code, a binding error with 400 and anything else with 500.",
+  "tests": [
+   "interop.TestToHandler"
+  ]
+ },
+ {
+  "text": "No `OnError` runs, because there is no server.",
+  "pin": {
+   "file": "stdlib.go",
+   "line": "// here, so no custom error handler ([Server.OnError]) runs."
+  }
+ },
+ {
+  "text": "The request body is read into memory, up to 100 MB.",
+  "pin": {
+   "file": "stdlib.go",
+   "line": "// it stays at 100 MB when that default drops to 4 MiB (v1.6.0)."
+  }
+ },
+ {
+  "text": "`adapters.ReverseProxy` forwards requests to a backend with `httputil.ReverseProxy`, and sets `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`:",
+  "tests": [
+   "interop.TestReverseProxy"
+  ]
+ },
+ {
+  "text": "`GET /api/users` reaches the backend at the same path.",
+  "tests": [
+   "interop.TestReverseProxy"
+  ]
+ },
+ {
+  "text": "To keep the middleware's value, delete the backend's header in `WithModifyResponse`.",
+  "pin": {
+   "file": "middleware/adapters/adapters.go",
+   "line": "// header in [WithModifyResponse]:"
+  }
+ }
+]

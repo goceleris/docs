@@ -1,0 +1,279 @@
+[
+ {
+  "id": "client",
+  "package": "driver/memcached",
+  "methods": "Client",
+  "headers": [
+   "Method",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Get",
+    "text": "Returns a value as a string, or `ErrCacheMiss`."
+   },
+   {
+    "name": "GetMulti",
+    "text": "Fetches several keys in one round trip. A key with no value is absent from the map."
+   },
+   {
+    "name": "Gets",
+    "text": "Returns a value with its CAS token."
+   },
+   {
+    "name": "Set",
+    "text": "Stores a value whether or not the key exists."
+   },
+   {
+    "name": "Add",
+    "text": "Stores only if the key does not exist, and returns `ErrNotStored` if it does."
+   },
+   {
+    "name": "Replace",
+    "text": "Stores only if the key exists, and returns `ErrNotStored` if it does not."
+   },
+   {
+    "name": "CAS",
+    "text": "Returns `true` when it stored. Otherwise `false`, with `ErrCASConflict` if the value changed or `ErrCacheMiss` if it is gone."
+   },
+   {
+    "name": "GetBytes",
+    "text": "The same calls, taking and returning `[]byte`.",
+    "same": [
+     "GetMultiBytes",
+     "SetBytes",
+     "AddBytes",
+     "ReplaceBytes",
+     "CASBytes"
+    ]
+   },
+   {
+    "name": "Append",
+    "text": "Add text after or before a value that exists, without reading it.",
+    "same": [
+     "Prepend"
+    ]
+   },
+   {
+    "name": "Incr",
+    "text": "Add to or subtract from an unsigned counter on the server and return it. `Decr` stops at zero.",
+    "same": [
+     "Decr"
+    ]
+   },
+   {
+    "name": "Delete",
+    "text": "Removes a key, and returns `ErrCacheMiss` if there was none."
+   },
+   {
+    "name": "Touch",
+    "text": "Sets a new time to live without reading the value."
+   },
+   {
+    "name": "Flush",
+    "text": "Invalidate every key on the server, now or after a delay.",
+    "same": [
+     "FlushAfter"
+    ]
+   },
+   {
+    "name": "Ping",
+    "text": "A round trip to the server, for health checks."
+   },
+   {
+    "name": "Version",
+    "text": "The server's version, or its `stats` counters as a map.",
+    "same": [
+     "Stats"
+    ]
+   }
+  ],
+  "omit": {
+   "Close": "shown in the program",
+   "PoolStats": "API reference",
+   "Protocol": "API reference",
+   "IdleConnWorkers": "API reference"
+  }
+ },
+ {
+  "id": "options",
+  "package": "driver/memcached",
+  "funcs": "Option",
+  "headers": [
+   "Option",
+   "Default",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "WithProtocol",
+    "text": "`ProtocolBinary` switches to the binary protocol.",
+    "default": "the text protocol",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "func WithProtocol(p Protocol) Option"
+    }
+   },
+   {
+    "name": "WithMaxOpen",
+    "text": "Caps the connections to the server, which the pool never goes past: at the cap a call waits for one.",
+    "default": "4 × `GOMAXPROCS`",
+    "pin": {
+     "file": "driver/memcached/pool.go",
+     "line": "maxOpen = nw * 4"
+    }
+   },
+   {
+    "name": "WithMaxIdlePerWorker",
+    "text": "Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds.",
+    "default": "the cap ÷ workers, rounded up, and at least 2",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "\t// larger of ceil(MaxOpen, or its default, / the number of workers) and 2."
+    }
+   },
+   {
+    "name": "WithTimeout",
+    "text": "Bounds one operation on an open connection, waiting for the reply included.",
+    "default": "3s",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "defaultTimeout          = 3 * time.Second"
+    }
+   },
+   {
+    "name": "WithDialTimeout",
+    "text": "Bounds a new connection: the TCP connect, and the handshake of the binary protocol.",
+    "default": "5s",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "defaultDialTimeout      = 5 * time.Second"
+    }
+   },
+   {
+    "name": "WithMaxLifetime",
+    "text": "Retires a connection that has reached this age.",
+    "default": "30m",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "defaultMaxLifetime      = 30 * time.Minute"
+    }
+   },
+   {
+    "name": "WithMaxIdleTime",
+    "text": "Closes a connection unused for this long.",
+    "default": "5m",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "defaultMaxIdleTime      = 5 * time.Minute"
+    }
+   },
+   {
+    "name": "WithHealthCheckInterval",
+    "text": "How often idle connections are checked in the background.",
+    "default": "30s",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "defaultHealthCheck      = 30 * time.Second"
+    }
+   },
+   {
+    "name": "WithEngine",
+    "text": "Runs the client on a Celeris server's event loops."
+   }
+  ]
+ },
+ {
+  "id": "cluster",
+  "package": "driver/memcached",
+  "struct": "ClusterConfig",
+  "headers": [
+   "`ClusterConfig` field",
+   "Default",
+   "What it sets"
+  ],
+  "rows": [
+   {
+    "name": "Addrs",
+    "text": "The servers, as `host:port`.",
+    "default": "required",
+    "pin": {
+     "file": "driver/memcached/cluster.go",
+     "line": "// across. At least one address is required."
+    }
+   },
+   {
+    "name": "Weights",
+    "text": "Each server's share of the keys.",
+    "default": "equal shares",
+    "pin": {
+     "file": "driver/memcached/cluster.go",
+     "line": "// by position in Addrs. A nil or empty slice means equal weight."
+    }
+   },
+   {
+    "name": "Protocol",
+    "text": "Text or binary, for every server.",
+    "default": "the text protocol",
+    "pin": {
+     "file": "driver/memcached/cluster.go",
+     "line": "// semantics as [Config.Protocol]; default text."
+    }
+   },
+   {
+    "name": "MaxOpen",
+    "text": "The connection cap for each server.",
+    "default": "4 × `GOMAXPROCS`",
+    "pin": {
+     "file": "driver/memcached/cluster.go",
+     "line": "// [Config.MaxOpen]; zero means NumWorkers * 4 per node."
+    }
+   },
+   {
+    "name": "Timeout",
+    "text": "Bounds one operation.",
+    "default": "3s",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "defaultTimeout          = 3 * time.Second"
+    }
+   },
+   {
+    "name": "DialTimeout",
+    "text": "Bounds a connect.",
+    "default": "5s",
+    "pin": {
+     "file": "driver/memcached/options.go",
+     "line": "defaultDialTimeout      = 5 * time.Second"
+    }
+   },
+   {
+    "name": "Engine",
+    "text": "The Celeris server whose event loops to use."
+   },
+   {
+    "name": "FailureThreshold",
+    "text": "Consecutive failures after which a server is ejected.",
+    "default": "2",
+    "pin": {
+     "file": "driver/memcached/cluster.go",
+     "line": "defaultFailureThreshold    uint32        = 2"
+    }
+   },
+   {
+    "name": "HealthProbeInterval",
+    "text": "How often an ejected server is probed.",
+    "default": "5s",
+    "pin": {
+     "file": "driver/memcached/cluster.go",
+     "line": "defaultHealthProbeInterval time.Duration = 5 * time.Second"
+    }
+   },
+   {
+    "name": "MaxFailoverHops",
+    "text": "How many servers are tried for a key.",
+    "default": "len(Addrs)"
+   }
+  ]
+ }
+]

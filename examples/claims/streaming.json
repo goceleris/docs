@@ -1,0 +1,636 @@
+[
+ {
+  "text": "`StreamWriter` sends a response while your handler is still producing it.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ]
+ },
+ {
+  "text": "It returns `nil` behind a middleware that buffers the response",
+  "tests": [
+   "streaming.TestStreamBehindBuffer"
+  ]
+ },
+ {
+  "text": "`c.Detach()` hands the request over to your code.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ]
+ },
+ {
+  "text": "It is `false` on `Std` and over HTTP/2, where the handler sends the stream itself.",
+  "tests": [
+   "streaming.TestAsyncDetachSupport"
+  ]
+ },
+ {
+  "text": "A write fails once the client has gone.",
+  "tests": [
+   "streaming.TestStreamSeesDisconnect"
+  ]
+ },
+ {
+  "text": "Over HTTP/2 on the Linux engines the handler runs for as long as the stream, and without the mark it holds an event loop.",
+  "pin": {
+   "file": "router.go",
+   "line": "// for as long as the stream does, on the event loop thread unless the route is\n// async, and holds that loop: every other connection of the loop waits."
+  }
+ },
+ {
+  "text": "Mark the route `Async`.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
+ },
+ {
+  "text": "`WriteTimeout` does not cut a detached stream whose client reads as data arrives.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ]
+ },
+ {
+  "text": "`WriteTimeout` does not cut a detached stream whose client reads as data arrives.",
+  "pin": {
+   "file": "config.go",
+   "line": "A peer that reads as data arrives\n\t// is not closed."
+  }
+ },
+ {
+  "text": "It cannot copy a string you read before the call, or a value stored with `c.Set`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// the call (a string, a Body slice, a BodyReader), values stored with\n// [Context.Set]"
+  }
+ },
+ {
+  "text": "each `Write` after `Detach` goes to the connection at once and `Flush` adds nothing.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// not a guarantee, and on HTTP/1.1 on epoll, io_uring and Adaptive (the Linux\n// default, which runs on the first two) it sends nothing"
+  }
+ },
+ {
+  "text": "Before `Detach`, `Flush` returns only an error that an earlier write or `Close` returned.",
+  "tests": [
+   "upgrading.TestFlushBeforeDetachReportsOnlyAnEarlierError"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// wrapping [net.ErrClosed]. Before Detach, Flush returns only the error that an\n// earlier WriteHeader, Write or Close already returned"
+  }
+ },
+ {
+  "text": "After `Detach` it also reports a client that has gone.",
+  "tests": [
+   "upgrading.TestWriteAndCloseReportAGoneClient"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "After Detach, Flush reports it too."
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, `Write` and `Close` return an error that matches `net.ErrClosed` once the client has gone.",
+  "tests": [
+   "streaming.TestGoneClientErrorMatchesErrClosed"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On those engines Write and Close report a connection the engine has torn\n// down, as net/http does: after the peer has gone away they return an error\n// wrapping [net.ErrClosed]."
+  }
+ },
+ {
+  "text": "An error returned before the first use of the writer is answered as [any error](/docs/error-handling) is.",
+  "tests": [
+   "streaming.TestErrorBeforeFirstWrite"
+  ]
+ },
+ {
+  "text": "It reads the whole reader into memory and then sends it.",
+  "tests": [
+   "streaming.TestStreamReaderBuffers"
+  ]
+ },
+ {
+  "text": "A reader of more than 100 MiB is answered with 413.",
+  "tests": [
+   "streaming.TestStreamReaderCap"
+  ]
+ },
+ {
+  "text": "On HTTP/1.1, `Hijack` hands you the `net.Conn`, and the server stops using it:",
+  "tests": [
+   "streaming.TestHijack"
+  ]
+ },
+ {
+  "text": "Over HTTP/2 it returns `celeris.ErrHijackNotSupported`.",
+  "tests": [
+   "streaming.TestHijack"
+  ]
+ },
+ {
+  "text": "A context is valid until its handler returns, so call `Detach` before it returns to keep writing, as the route above does.",
+  "tests": [
+   "streaming.TestStreamArrivesAsItIsSent"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After Detach, the Context will not be released when the handler returns."
+  }
+ },
+ {
+  "text": "`Detach` copies the request values the context holds. It cannot copy a string you read before the call, or a value stored with `c.Set`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// the call (a string, a Body slice, a BodyReader), values stored with"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1 `Write` queues the bytes and returns, so a handler can produce faster than its client reads.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// engines, where [StreamWriter.Write] queues and returns: write a chunk or a"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1 `Write` queues the bytes and returns, so a handler can produce faster than its client reads.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On HTTP/1.1 on epoll, io_uring and Adaptive the figure is what the 64 MiB\n// limit of [ErrStreamRefused] is measured against"
+  }
+ },
+ {
+  "text": "A stream with more than 64 MiB unsent is cut.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// of [ErrStreamRefused] as before."
+  }
+ },
+ {
+  "text": "A stream with more than 64 MiB unsent is cut.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "A detached connection whose peer stopped reading is closed\n// once more than 64 MiB are unsent"
+  }
+ },
+ {
+  "text": "`Unsent` says how much is queued, and `WaitDrain` waits until the client has taken enough:",
+  "tests": [
+   "streaming.TestWaitDrainKeepsSlowClient"
+  ]
+ },
+ {
+  "text": "With the wait, a client that reads slowly gets all 96 MiB, on every engine.",
+  "tests": [
+   "streaming.TestWaitDrainKeepsSlowClient"
+  ]
+ },
+ {
+  "text": "On `Std` the write itself waits for the kernel, so `Unsent` is 0 and `WaitDrain` returns at once.",
+  "tests": [
+   "streaming.TestWaitBeforeDetach"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "//\tstd (HTTP/1.1, HTTP/2)           0 (Write blocks in the       nil at once"
+  }
+ },
+ {
+  "text": "Called before `Detach` on a Linux engine, it returns `ErrWaitBeforeDetach` at once, and on an event loop `ErrWaitOnLoop`.",
+  "tests": [
+   "streaming.TestWaitBeforeDetach"
+  ]
+ },
+ {
+  "text": "A wait ends when the client has caught up, when the connection ends or when the context is done.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// most maxUnsent, the connection ends, or ctx is done. It is how a handler"
+  }
+ },
+ {
+  "text": "A client that takes nothing for `WriteTimeout`, 60 seconds by default, is disconnected, which ends the wait too.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// WriteTimeout (60 s unless set) closes a detached connection whose peer takes"
+  }
+ },
+ {
+  "text": "| `Unsent` | Bytes written and not yet handed to the kernel. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Unsent reports how many bytes of the response the engine has accepted from"
+  }
+ },
+ {
+  "text": "| `WaitDrain` | Waits until at most the given number of bytes are unsent. |",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// WaitDrain blocks the calling goroutine until [StreamWriter.Unsent] is at"
+  }
+ },
+ {
+  "text": "On `Std` and over HTTP/2 the stream ends with the handler, and a write after that returns `ErrStreamEnded` and sends nothing.",
+  "tests": [
+   "streaming.TestLateWriteEnded"
+  ],
+  "pin": {
+   "file": "errors.go",
+   "line": "// ErrStreamEnded is what a [StreamWriter] call returns when the response"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, call `Detach` first and start the goroutines that write to the stream after it, as the route above does.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On native engines (epoll, io_uring), the caller must call [Context.Detach]\n// before spawning a goroutine that uses the StreamWriter."
+  }
+ },
+ {
+  "text": "Before `Detach` nothing is sent, so a stream that writes 64 MiB without `Detach` is refused there: `Write` returns `ErrStreamRefused` and the connection closes.",
+  "tests": [
+   "streaming.TestOverCapWithoutDetach"
+  ]
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "//\tHTTP/2, route marked Async       bytes buffered for the       nil at once (Write\n//\t                                 peer's window, normally 0    already waited for the"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "test/server/h2_window_wait_bound_893_linux_test.go",
+   "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, `Write` on an `Async` route waits for the client's flow-control window instead of queueing.",
+  "pin": {
+   "file": "internal/engine/epoll/conn.go",
+   "line": "waits for the window instead of queueing past it"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "the socket); WriteTimeout bounds its stream in its own right, as a\n\t// minimum rate, on the native engines"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "in each WriteTimeout window a stream\n\t// that holds bytes waiting for the window, buffered or still held by a handler\n\t// on the worker pool that is blocked in its write, must have had at least\n\t// 64 KiB of them (or all it held, if less) sent"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "test/server/h2_write_deadline_889_linux_test.go",
+   "line": "func TestH2WriteRateFloor889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "test/server/h2_window_wait_bound_893_linux_test.go",
+   "line": "func TestH2HandlerWaitingForWindowIsBoundedByWriteTimeout893(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After a `Close` that returned nil, nothing more is sent.",
+  "pin": {
+   "file": "internal/swclose1766test/cells_test.go",
+   "line": "func TestStreamWriterAfterClose1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After a `Close` that returned nil, nothing more is sent.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After a Close that returned nil the response is over, on every engine and\n// protocol."
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
+  "pin": {
+   "file": "internal/swclose1766test/cells_test.go",
+   "line": "func TestStreamWriterAfterClose1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteHeader` returns `ErrStreamEnded`.",
+  "pin": {
+   "file": "internal/swclose1766test/cells_test.go",
+   "line": "func TestStreamWriterAfterClose1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// the empty 200 that a handler which sends nothing gets. While the request lasts,\n// Write, Flush and Close then send nothing and return a nil error, and"
+  }
+ },
+ {
+  "text": "`WriteHeader` returns `ErrStreamEnded`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// sends nothing and returns [ErrStreamEnded]. A StreamWriter taken on the same"
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
+  "pin": {
+   "file": "stream_writer_test.go",
+   "line": "func TestStreamWriterClosedReturns1766(t *testing.T) {"
+  }
+ },
+ {
+  "text": "While the request lasts, a later `Write` drops its bytes and returns no error, also when the client has gone.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// After a Close that returned nil: sent nowhere, counted, as the\n\t\t// native HTTP/1 writer always did"
+  }
+ },
+ {
+  "text": "| `Write` | Appends to the body. Before `Close`, it fails once the client has gone. |",
+  "tests": [
+   "streaming.TestStreamSeesDisconnect"
+  ]
+ },
+ {
+  "text": "Call the function it returns on every path, also when the handler returns an error.",
+  "tests": [
+   "streaming.TestDetachFailureAnswerWaitsForTheFunction"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// Call it on every path, also when the handler returns an error."
+  }
+ },
+ {
+  "text": "Call the function it returns on every path, also when the handler returns an error.",
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureIsAnswered(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Finish every write before that call, and close a stream that wraps the writer, such as a compressed one.",
+  "pin": {
+   "file": "internal/implicithead1770test/rulings_test.go",
+   "line": "func TestWritesAfterDoneAreRefused1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Finish every write before that call, and close a stream that wraps the writer, such as a compressed one.",
+  "pin": {
+   "file": "middleware/compress/stream_after_done_1770_test.go",
+   "line": "func TestCompressedStreamClosedAfterDone1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the response ends when the handler has returned and the function has been called.",
+  "pin": {
+   "file": "internal/implicithead1770test/done_test.go",
+   "line": "func TestDoneCompletes1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the response ends when the handler has returned and the function has been called.",
+  "pin": {
+   "file": "internal/implicithead1770test/endorder_test.go",
+   "line": "func TestDoneBesideTheReturn1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the response ends when the handler has returned and the function has been called.",
+  "pin": {
+   "file": "detach_test.go",
+   "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Then the server closes the connection.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Then the server closes the connection.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedStdKeepsTheConnection1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Without the call, a client there can wait until the server shuts down.",
+  "tests": [
+   "streaming.TestDetachWithoutTheFunctionLeavesTheClientWaiting"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "\t\t\t<-c.detachDone"
+  }
+ },
+ {
+  "text": "If the handler fails after `Detach` and nothing has been sent, the client gets the status of the error, or 500.",
+  "tests": [
+   "streaming.TestDetachFailureAnswerWaitsForTheFunction"
+  ],
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureIsAnswered(t *testing.T) {"
+  }
+ },
+ {
+  "text": "If nothing failed and nothing was sent, it gets an empty 200.",
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureLeavesBegunAndSuccess(t *testing.T) {"
+  }
+ },
+ {
+  "text": "If nothing failed and nothing was sent, it gets an empty 200.",
+  "pin": {
+   "file": "internal/cutanswer1787test/empty_test.go",
+   "line": "func TestEmptyAnswerCarriesHeaders1788(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The stream carries the response headers you set before `Detach`, such as those of the CORS middleware.",
+  "pin": {
+   "file": "internal/implicithead1770test/headcopy_test.go",
+   "line": "func TestDetachedHeadSendsHeadersSetBeforeDetach1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The stream carries the response headers you set before `Detach`, such as those of the CORS middleware.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A header you give to `WriteHeader` replaces one of the same name.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A header you give to `WriteHeader` replaces one of the same name.",
+  "pin": {
+   "file": "internal/implicithead1770test/mergecase_test.go",
+   "line": "func TestMergeCaseInsensitive1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Set-Cookie` and `Vary` keep both.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Set-Cookie` and `Vary` keep both.",
+  "pin": {
+   "file": "middleware/compress/stream_vary_1770_test.go",
+   "line": "func TestCompressedStreamKeepsContextVary1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `WriteHeader` | Sends the status and headers, once, before the body. Without it, the first write sends a 200. |",
+  "pin": {
+   "file": "internal/implicithead1770test/second_head_test.go",
+   "line": "func TestSecondWriteHeader1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `WriteHeader` | Sends the status and headers, once, before the body. Without it, the first write sends a 200. |",
+  "pin": {
+   "file": "internal/implicithead1770test/cells_test.go",
+   "line": "func TestImplicitHeadFirstCall1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |",
+  "pin": {
+   "file": "detach_test.go",
+   "line": "func TestDoneCompletesABegunResponse1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestWholeResponseStaysWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "| `Close` | Marks the body complete. Without it, the response is completed when the request ends without an error. |",
+  "pin": {
+   "file": "test/server/h2_handler_return_889_linux_test.go",
+   "line": "func TestH2HandlerReturnWithoutClosingEndsTheStream889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After `Detach`, `Close` can return that error although the response arrived whole, because the client may close the connection first.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "the response arrived whole. A client may close the connection as soon as it"
+  }
+ },
+ {
+  "text": "After `Detach`, `Close` can return that error although the response arrived whole, because the client may close the connection first.",
+  "pin": {
+   "file": "middleware/compress/stream_after_done_1770_test.go",
+   "line": "func TestCompressedStreamClosedAfterDone1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After that the response belongs to the stream, and an error cuts it short unless `Close` has returned nil.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestCutResponseIsNotWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "After that the response belongs to the stream, and an error cuts it short unless `Close` has returned nil.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestWholeResponseStaysWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, a detached request is the last one on its connection.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, a detached request is the last one on its connection.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedNextRequestOfAClientSucceeds1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "If the client sends more before you call the function `Detach` gave you, the rest of the response can be lost.",
+  "pin": {
+   "file": "internal/conn/h1.go",
+   "line": "A peer sending here is violating the contract, so close rather"
+  }
+ },
+ {
+  "text": "If the client sends more before you call the function `Detach` gave you, the rest of the response can be lost.",
+  "pin": {
+   "file": "test/server/h1_stream_return_889_linux_test.go",
+   "line": "func TestH1LiveDetachedStreamWhileBytesArrive889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Without `Async`, the handler does not wait for the window. What the client's window refuses is kept in memory, so put a large response on an `Async` route.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/outbound_budget_893_test.go",
+   "line": "func TestTryBufferOutboundRespectsTheBudget893(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Without `Async`, the handler does not wait for the window. What the client's window refuses is kept in memory, so put a large response on an `Async` route.",
+  "pin": {
+   "file": "test/server/h2_handler_return_889_linux_test.go",
+   "line": "func TestH2UnclosedInlineWriterWithBufferedTail889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On HTTP/2, `Detach` copies neither the headers nor the body, so a goroutine that needs them reads them before the handler returns.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "after the handler returns (on HTTP/2 the headers and the body are the"
+  }
+ },
+ {
+  "text": "On HTTP/2, `Detach` copies neither the headers nor the body, so a goroutine that needs them reads them before the handler returns.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "request reads them before the handler returns."
+  }
+ }
+]

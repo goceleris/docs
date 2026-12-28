@@ -1,0 +1,683 @@
+[
+ {
+  "text": "A failure answers 401 with `WWW-Authenticate: Basic realm=\"admin\"`.",
+  "tests": [
+   "auth.TestBasic"
+  ]
+ },
+ {
+  "text": "The answer also carries `Cache-Control` and `Vary`, so a cache does not keep it.",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// Default: 401 with WWW-Authenticate + Cache-Control + Vary headers."
+  }
+ },
+ {
+  "text": "takes the key from the place that `KeyLookup` names, `header:X-API-Key` by default, and passes it to your `Validator`.",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "\t// Default: \"header:X-API-Key\"."
+  },
+  "tests": [
+   "auth.TestKeys"
+  ]
+ },
+ {
+  "text": "`StaticKeys` is a validator that compares in constant time against a list of keys:",
+  "tests": [
+   "auth.TestKeys"
+  ]
+ },
+ {
+  "text": "The sources are `header`, `query`, `cookie`, `form` and `param`. A comma separates sources that are tried in order.",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "\t// Supported sources: header, query, cookie, form, param."
+  }
+ },
+ {
+  "text": "A missing key returns `ErrMissingKey`, and a key that does not validate returns `ErrUnauthorized`.",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "\t// (ErrMissingKey or ErrUnauthorized) and returns the error to propagate."
+  }
+ },
+ {
+  "text": "Both answer 401 with a `WWW-Authenticate` header whose scheme is `ApiKey` unless you set `AuthScheme`.",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "\t// header (e.g. \"Bearer\"). When empty, \"ApiKey\" is used as the scheme."
+  },
+  "tests": [
+   "auth.TestKeys"
+  ]
+ },
+ {
+  "text": "reads a token from `Authorization: Bearer` by default, checks its signature and its times, and stores the claims for the handler.",
+  "tests": [
+   "auth.TestTokens"
+  ]
+ },
+ {
+  "text": "`SigningKey` is the secret of an HMAC token, or the public key of an RSA or ECDSA token:",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\t// SigningKey is the key used to verify tokens. For HMAC this is a"
+  }
+ },
+ {
+  "text": "`ClaimsFromContext` returns the claims as the type you give it, here `MapClaims`. A token that is missing, malformed, expired or signed with another key is answered with 401. A signing method other than the one you configured is refused, so a token cannot choose its own algorithm.",
+  "tests": [
+   "auth.TestTokens"
+  ]
+ },
+ {
+  "text": "`TokenFromContext` returns the parsed token.",
+  "pin": {
+   "file": "middleware/jwt/jwt.go",
+   "line": "func TokenFromContext(c *celeris.Context) *jwtparse.Token {"
+  },
+  "tests": [
+   "auth.TestStacked"
+  ]
+ },
+ {
+  "text": "`SignToken` makes a token, for tests or for a service that issues its own:",
+  "tests": [
+   "auth.TestTokens"
+  ]
+ },
+ {
+  "text": "`JWKSURLs` lists several providers, tried in order.",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\t// next URL's keys are tried in order. If JWKSURL is also set, it"
+  }
+ },
+ {
+  "text": "The URL must use HTTPS, except on localhost.",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\tpanic(\"jwt: JWKS URL must use HTTPS (HTTP allowed only for localhost)\")"
+  }
+ },
+ {
+  "text": "`SigningKeys` maps each `kid` to a key you hold yourself.",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\t// SigningKeys maps kid (Key ID) to verification key for key rotation."
+  }
+ },
+ {
+  "text": "`Skip` and `SkipPaths` leave requests out, and `SkipPaths` is matched exactly.",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// SkipPaths lists paths to skip (exact match)."
+  }
+ },
+ {
+  "text": "The sentinel `ErrUnauthorized` is the same error in each package, so one `errors.Is` matches a failure from any of them.",
+  "pin": {
+   "file": "middleware/basicauth/basicauth.go",
+   "line": "var ErrUnauthorized = celeris.ErrUnauthorized"
+  }
+ },
+ {
+  "text": "keeps data on the server, and the client holds only a cookie with the session ID.",
+  "tests": [
+   "auth.TestSessions"
+  ]
+ },
+ {
+  "text": "Change the session before you write the response, because the cookie goes out with the headers.",
+  "pin": {
+   "file": "middleware/session/doc.go",
+   "line": "// Mutate the session before writing the response body:"
+  }
+ },
+ {
+  "text": "Call `Regenerate` at login, so that an ID given out before the login does not become a signed-in one:",
+  "pin": {
+   "file": "middleware/session/session.go",
+   "line": "// (e.g., login, privilege escalation) to prevent session fixation attacks."
+  },
+  "tests": [
+   "auth.TestSessions"
+  ]
+ },
+ {
+  "text": "`WriteBehind` moves the write after the response: faster, and an update is lost if the process dies in between.",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "\t// the response and the deferred write loses that one update. A graceful"
+  }
+ },
+ {
+  "text": "The example closes the middleware at shutdown with the closer that `NewWithCloser` returns, so that queued writes finish.",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "\t// io.Closer returned by [NewWithCloser]) drains every in-flight and"
+  }
+ },
+ {
+  "text": "The store keeps values as JSON, so a later request reads a number back as `float64`.",
+  "pin": {
+   "file": "middleware/session/doc.go",
+   "line": "// from the store, [Session.Get] returns float64 for every number, string for"
+  }
+ },
+ {
+  "text": "`GetInt`, `GetFloat64`, `GetString` and `GetBool` return the same value in the request that set it and in a later one.",
+  "tests": [
+   "auth.TestSessions",
+   "behaviour.TestSessionGetIntAfterStore"
+  ]
+ },
+ {
+  "text": "Store an integer above 2^53, such as a 64-bit ID, as a string.",
+  "pin": {
+   "file": "middleware/session/doc.go",
+   "line": "// 2^53; store a larger one, such as a 64-bit ID, as a string."
+  }
+ },
+ {
+  "text": "The store is in memory unless you set `Store`.",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "\t// Store is the session backend. Default: [NewMemoryStore]."
+  }
+ },
+ {
+  "text": "| `Users` | `map[string]string` | Plain passwords by username. Checked in constant time. |",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "// Users maps usernames to passwords. When set and Validator is nil,"
+  }
+ },
+ {
+  "text": "| `HashedUsers` | `map[string]string` | Hashes by username. A hash from `HashPasswordPBKDF2` needs no function. |",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "// HashedUsers maps usernames to opaque hash strings. The format is"
+  }
+ },
+ {
+  "text": "| `HashedUsersFunc` | function | Checks a password against a stored hash. Needed for hashes of another kind. |",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "// HashedUsersFunc receives the stored hash string and the plaintext"
+  }
+ },
+ {
+  "text": "| `ValidatorWithContext` | function | Like `Validator`, with the request. It takes precedence. |",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "// ValidatorWithContext checks credentials with access to the request context."
+  }
+ },
+ {
+  "text": "| `SuccessHandler` | function | Runs after a successful check, before the rest of the chain. |",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "// SuccessHandler is called after successful credential validation,"
+  }
+ },
+ {
+  "text": "| `KeyLookup` | `string` | Where the key is read from. `header:X-API-Key` by default. |",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "// KeyLookup defines where to extract the API key."
+  }
+ },
+ {
+  "text": "| `Validator` | function | Checks the key. Required. |",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "// Validator checks the extracted key. Required -- panics if nil."
+  }
+ },
+ {
+  "text": "| `Realm` | `string` | The realm in `WWW-Authenticate`. `Restricted` by default. |",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "// Realm is the realm value used in the WWW-Authenticate header on 401."
+  }
+ },
+ {
+  "text": "| `AuthScheme` | `string` | The scheme in `WWW-Authenticate`. `ApiKey` when it is empty. |",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "// AuthScheme is the authentication scheme used in the WWW-Authenticate"
+  }
+ },
+ {
+  "text": "| `SuccessHandler` | function | Runs after a valid key, before the rest of the chain. |",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "// SuccessHandler is called after a key is successfully validated,"
+  }
+ },
+ {
+  "text": "| `ContinueOnIgnoredError` | `bool` | Goes on to the next handler when `ErrorHandler` returns nil. |",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "// ContinueOnIgnoredError, when true, allows the request to proceed"
+  }
+ },
+ {
+  "text": "| `Store` | `store.KV` | Where sessions are kept. In memory by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// Store is the session backend. Default: [NewMemoryStore]."
+  }
+ },
+ {
+  "text": "| `Extractor` | `Extractor` | Where the session ID is read from. The cookie by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// Extractor extracts the session ID from the request. Default:"
+  }
+ },
+ {
+  "text": "| `CookieName` | `string` | The name of the cookie. `celeris_session` by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// CookieName is the session cookie name. Default: \"celeris_session\"."
+  }
+ },
+ {
+  "text": "| `CookiePath` | `string` | The `Path` of the cookie. `/` by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// CookiePath is the cookie Path attribute. Default: \"/\"."
+  }
+ },
+ {
+  "text": "| `CookieDomain` | `string` | The `Domain` of the cookie. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// CookieDomain is the cookie Domain attribute."
+  }
+ },
+ {
+  "text": "| `CookieSameSite` | `celeris.SameSite` | The `SameSite` of the cookie. `Lax` by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// CookieSameSite controls cross-site request cookie behavior."
+  }
+ },
+ {
+  "text": "| `IdleTimeout` | `time.Duration` | How long a session may go unused. 30 minutes by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// IdleTimeout is how long a session can be idle before expiring."
+  }
+ },
+ {
+  "text": "| `AbsoluteTimeout` | `time.Duration` | How long a session lives in all. 24 hours by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// AbsoluteTimeout is the maximum lifetime of a session regardless of"
+  }
+ },
+ {
+  "text": "| `KeyGenerator` | function | Makes a new session ID. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// KeyGenerator generates new session IDs. Default: 32-byte crypto/rand hex."
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Answers a failed store operation. Unset, the error goes up the chain. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "\t// is returned up the middleware chain."
+  }
+ },
+ {
+  "text": "| `WriteBehind` | `bool` | Writes to the store after the response, from a queue. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// WriteBehind moves the session store write OFF the response critical path."
+  }
+ },
+ {
+  "text": "| `SaveUnmodified` | `bool` | Saves a new session, and sends its cookie, even when the handler does not change it. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// SaveUnmodified forces eager persistence of fresh, unmodified sessions."
+  }
+ },
+ {
+  "text": "| `Realm` | `string` | The realm in `WWW-Authenticate`. `Restricted` by default. |",
+  "tests": [
+   "auth.TestBasic"
+  ],
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// Realm is the authentication realm. Default: \"Restricted\"."
+  }
+ },
+ {
+  "text": "`basicauth`, `keyauth` and `jwt` answer 401 to a caller without a valid password, API key or signed token, before your handler runs.",
+  "tests": [
+   "auth.TestBasic",
+   "auth.TestKeys",
+   "auth.TestTokens"
+  ]
+ },
+ {
+  "text": "`HashedUsers` keeps a hash for each user. `basicauth.HashPasswordPBKDF2(password)` returns the string to store with your configuration. A handler reads the name of the caller with `UsernameFromContext`:",
+  "tests": [
+   "auth.TestBasic"
+  ]
+ },
+ {
+  "text": "Give one source of credentials: `Users`, `HashedUsers`, `Validator` or `ValidatorWithContext`, and `New` panics without one.",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// Validator checks credentials. Required if Users is nil -- panics if both are nil."
+  },
+  "tests": [
+   "auth.TestBasic"
+  ]
+ },
+ {
+  "text": "`Validator` is a `func(user, pass string) bool`, and `ValidatorWithContext` adds the `*celeris.Context` in front.",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\tValidatorWithContext func(c *celeris.Context, user, pass string) bool"
+  }
+ },
+ {
+  "text": "For a hash of another kind, such as bcrypt or argon2id, set `HashedUsersFunc`, a `func(hash, password string) bool`, and make it take the same time for every input.",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// IMPORTANT: The function MUST take constant time for any input,"
+  }
+ },
+ {
+  "text": "A validator of your own is a `func(c *celeris.Context, key string) (bool, error)`.",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "\tValidator func(c *celeris.Context, key string) (bool, error)"
+  }
+ },
+ {
+  "text": "Set `JWKSURL` and the middleware fetches the keys, picks one by the `kid` of the token and fetches them again every `JWKSRefresh`.",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\t// JWKSRefresh is the interval for re-fetching the JWKS keyset."
+  }
+ },
+ {
+  "text": "A route can accept a token or a key.",
+  "tests": [
+   "auth.TestStacked"
+  ]
+ },
+ {
+  "text": "The `jwt` middleware lets a bad token through when its `ErrorHandler` returns nil and `ContinueOnIgnoredError` is set. With the flag, it calls `Next` itself, so errors from later handlers come back through it.",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\t// explicitly call c.Next() and propagate downstream errors."
+  },
+  "tests": [
+   "auth.TestStacked"
+  ]
+ },
+ {
+  "text": "The `keyauth` after it uses `Skip`, a `func(c *celeris.Context) bool` that every package takes, to step aside when a token was accepted:",
+  "tests": [
+   "auth.TestStacked"
+  ]
+ },
+ {
+  "text": "A valid token passes `jwt`, and `keyauth` skips the request. A request with a valid key passes, with or without a bad token. A wrong key, a bad token with no key and a request with neither are answered with 401.",
+  "tests": [
+   "auth.TestStacked"
+  ]
+ },
+ {
+  "text": "A failure reaches `ErrorHandler`, a `func(c *celeris.Context, err error) error`, and what it returns is answered.",
+  "pin": {
+   "file": "middleware/keyauth/config.go",
+   "line": "\tErrorHandler func(c *celeris.Context, err error) error"
+  }
+ },
+ {
+  "text": "Unset, the failure is answered with 401.",
+  "tests": [
+   "auth.TestBasic",
+   "auth.TestKeys",
+   "auth.TestTokens"
+  ]
+ },
+ {
+  "text": "`SuccessHandler`, a `func(c *celeris.Context)`, runs after a successful check and before the rest of the chain.",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// SuccessHandler is called after successful credential validation,"
+  }
+ },
+ {
+  "text": "`/me` answers 401 until then, and again after `/logout`, where `Destroy` removes the session and clears the cookie.",
+  "tests": [
+   "auth.TestSessions"
+  ]
+ },
+ {
+  "text": "The change a request makes is in the store before its response reaches the client, so the next request finds it, however slow the store is.",
+  "tests": [
+   "behaviour.TestSessionSavedBeforeResponse"
+  ]
+ },
+ {
+  "text": "| `Validator` | function | Checks a username and a password. |",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "// Validator checks credentials. Required if Users is nil -- panics if both are nil."
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Turns a failure into the answer. 401 when unset. |",
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "// ErrorHandler handles authentication failures. The err parameter is"
+  }
+ },
+ {
+  "text": "| `SigningKey` | `any` | The key that verifies tokens. A secret for HMAC, the public key for RSA or ECDSA. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// SigningKey is the key used to verify tokens. For HMAC this is a"
+  }
+ },
+ {
+  "text": "| `SigningKeys` | `map[string]any` | Verification keys by `kid`, for key rotation. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// SigningKeys maps kid (Key ID) to verification key for key rotation."
+  }
+ },
+ {
+  "text": "| `SigningMethod` | `jwtparse.SigningMethod` | The algorithm you expect. HS256 by default. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// SigningMethod is the expected signing algorithm."
+  }
+ },
+ {
+  "text": "| `ValidMethods` | `[]string` | The algorithms that are accepted. The one of `SigningMethod` by default. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// ValidMethods restricts the allowed signing algorithms."
+  }
+ },
+ {
+  "text": "| `TokenLookup` | `string` | Where the token is read from. `header:Authorization:Bearer ` by default. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// TokenLookup defines where to extract the token. Comma-separated"
+  }
+ },
+ {
+  "text": "| `Claims` | `jwtparse.Claims` | The type of the claims. `MapClaims` by default. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// Claims is the template for the claims type. The middleware clones"
+  }
+ },
+ {
+  "text": "| `ClaimsFactory` | function | Makes a new claims value for each request. It takes precedence over `Claims`. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// ClaimsFactory creates a fresh Claims instance per request. When set,"
+  }
+ },
+ {
+  "text": "| `KeyFunc` | `jwtparse.Keyfunc` | Chooses the key itself. It overrides `SigningKey` and `SigningKeys`. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// KeyFunc is a custom key function that overrides SigningKey/SigningKeys."
+  }
+ },
+ {
+  "text": "| `JWKSURL` | `string` | The URL of a JWKS endpoint. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// JWKSURL is a URL for JWKS auto-discovery (e.g. Auth0, Keycloak)."
+  }
+ },
+ {
+  "text": "| `JWKSURLs` | `[]string` | Several JWKS endpoints, tried in order. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// JWKSURLs is a list of JWKS URLs for multi-provider federation."
+  }
+ },
+ {
+  "text": "| `JWKSRefresh` | `time.Duration` | How often the keys are fetched again. One hour by default. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// JWKSRefresh is the interval for re-fetching the JWKS keyset."
+  }
+ },
+ {
+  "text": "| `ParseOptions` | `[]jwtparse.ParserOption` | Further parser options, such as a leeway, an issuer or an audience. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// ParseOptions provides additional parser options (e.g., WithLeeway,"
+  }
+ },
+ {
+  "text": "| `SuccessHandler` | function | Runs after a valid token, before the rest of the chain. |",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "// SuccessHandler is called after successful token validation, before"
+  }
+ },
+ {
+  "text": "| `CookieMaxAge` | `*int` | The `Max-Age` of the cookie, in seconds. 86400, one day, by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// CookieMaxAge is the cookie Max-Age in seconds."
+  }
+ },
+ {
+  "text": "| `CookieSecure` | `bool` | Sends the cookie over HTTPS only. Off by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// CookieSecure flags the cookie for HTTPS-only transmission."
+  }
+ },
+ {
+  "text": "| `CookieHTTPOnly` | `*bool` | Keeps the cookie from scripts. On by default. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// CookieHTTPOnly prevents client-side scripts from accessing the cookie."
+  }
+ },
+ {
+  "text": "When several are set, `ValidatorWithContext` wins, then `Validator`, then `Users`, then `HashedUsers`.",
+  "tests": [
+   "auth.TestValidatorErrorAndPrecedence"
+  ],
+  "pin": {
+   "file": "middleware/basicauth/config.go",
+   "line": "\t// Takes precedence over Validator when set."
+  }
+ },
+ {
+  "text": "The error is the answer, with status 500 unless it is an `HTTPError`.",
+  "tests": [
+   "auth.TestValidatorErrorAndPrecedence"
+  ]
+ },
+ {
+  "text": "A token without `exp` does not expire and is accepted, so set `exp` when you issue one.",
+  "tests": [
+   "auth.TestNoExpiry"
+  ]
+ },
+ {
+  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims` by value. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
+  "tests": [
+   "auth.TestTyped",
+   "behaviour.TestJWTIssuerWithClaimsStruct"
+  ]
+ },
+ {
+  "text": "For claims of your own type, give `ClaimsFactory` a function that returns a new value of a struct that embeds `jwt.RegisteredClaims` by value. `ParseOptions` adds checks, such as `jwt.WithIssuer` and `jwt.WithAudience`.",
+  "pin": {
+   "file": "middleware/jwt/doc.go",
+   "line": "// A token that carries no registered claims meets the claims type's Valid\n// first. Without [WithIssuer], [WithAudience] or [WithSubject], an own Valid\n// decides, and the Valid promoted from [RegisteredClaims] accepts the token\n// when the struct embeds [RegisteredClaims] by value but refuses it with a 401"
+  }
+ },
+ {
+  "text": "A token from `https://auth.example` for `api` reaches the handler, which reads `Subject` and `Role`.",
+  "tests": [
+   "auth.TestTyped",
+   "behaviour.TestJWTIssuerWithClaimsStruct"
+  ]
+ },
+ {
+  "text": "A token from another issuer or signed with another key is refused.",
+  "tests": [
+   "auth.TestTyped"
+  ]
+ },
+ {
+  "text": "Without the flag, the request also goes on, but errors from later handlers do not pass back through `jwt`.",
+  "pin": {
+   "file": "middleware/jwt/config.go",
+   "line": "\t// outer handler loop then runs downstream handlers independently;"
+  }
+ },
+ {
+  "text": "`/login` checks the password with your function before it signs the client in.",
+  "tests": [
+   "auth.TestSessions"
+  ]
+ },
+ {
+  "text": "`CookieSecure` is off by default, so set it when the site is served over HTTPS.",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "\t// CookieSecure flags the cookie for HTTPS-only transmission."
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Answers a failed store operation. Unset, the error goes up the chain. |",
+  "pin": {
+   "file": "middleware/session/config.go",
+   "line": "// ErrorHandler is called when a store operation fails. If nil, the error"
+  }
+ },
+ {
+  "text": "With one of these options, a claims type that does not embed `jwt.RegisteredClaims` makes `jwt.New` panic at start-up.",
+  "tests": [
+   "auth.TestClaimsWithoutRegisteredPanics"
+  ]
+ }
+]

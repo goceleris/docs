@@ -1,0 +1,118 @@
+[
+ {
+  "id": "body",
+  "methods": "Context",
+  "match": "^(JSON|XML|HTML|String|Blob|NoContent|StreamReader)$",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "JSON",
+    "text": "Encodes a value with `encoding/json`, as `application/json`."
+   },
+   {
+    "name": "XML",
+    "text": "Encodes a value with `encoding/xml`, as `application/xml`."
+   },
+   {
+    "name": "HTML",
+    "text": "Sends a string as `text/html`, without escaping it."
+   },
+   {
+    "name": "String",
+    "text": "Sends text, formatted as `fmt.Sprintf` does."
+   },
+   {
+    "name": "Blob",
+    "text": "Sends bytes with the content type you give."
+   },
+   {
+    "name": "NoContent",
+    "text": "Sends a status with no body."
+   },
+   {
+    "name": "StreamReader",
+    "text": "Sends what an `io.Reader` gives, up to 100 MB. [Streaming](/docs/streaming#sending-an-ioreader) has the details."
+   }
+  ]
+ },
+ {
+  "id": "headers",
+  "methods": "Context",
+  "match": "^(SetHeader|AddHeader|ResponseHeaders|Attachment|Inline)$",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "SetHeader",
+    "text": "Sets a header to one value, replacing every value it had."
+   },
+   {
+    "name": "AddHeader",
+    "text": "Adds a value, for a header sent more than once."
+   },
+   {
+    "name": "ResponseHeaders",
+    "text": "The headers set so far, to read and not to change."
+   },
+   {
+    "name": "Attachment",
+    "text": "Asks the client to download the body under a file name."
+   },
+   {
+    "name": "Inline",
+    "text": "Asks the client to show the body, under a file name."
+   }
+  ]
+ },
+ {
+  "id": "cookie",
+  "struct": "Cookie",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Name",
+    "same": [
+     "Value"
+    ],
+    "text": "The cookie, its value sent as it is: encode it yourself if it needs it."
+   },
+   {
+    "name": "Path",
+    "text": "The paths the cookie is sent for."
+   },
+   {
+    "name": "Domain",
+    "text": "The domain the cookie is sent for."
+   },
+   {
+    "name": "MaxAge",
+    "text": "Seconds the cookie lives. 0 sends no `Max-Age`, and a negative value sends `Max-Age=0`, which deletes it."
+   },
+   {
+    "name": "Expires",
+    "text": "An expiry date, for old clients. `MaxAge` is the one to use."
+   },
+   {
+    "name": "Secure",
+    "text": "Sends the cookie over HTTPS only."
+   },
+   {
+    "name": "HTTPOnly",
+    "text": "Keeps the cookie from scripts."
+   },
+   {
+    "name": "SameSite",
+    "text": "`SameSiteLaxMode`, `SameSiteStrictMode` or `SameSiteNoneMode`. Browsers drop a `None` cookie without `Secure`, and the server does not check it."
+   }
+  ]
+ }
+]

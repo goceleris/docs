@@ -1,0 +1,68 @@
+[
+  {
+    "id": "limits",
+    "struct": "Config",
+    "match": "Timeout$|^MaxRequestBodySize$",
+    "headers": [
+      "`Config` field",
+      "Default",
+      "What it cuts off"
+    ],
+    "rows": [
+      {
+        "name": "ReadHeaderTimeout",
+        "default": "10s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.ReadHeaderTimeout = resolveTimeout(c.ReadHeaderTimeout, 10*time.Second, c.defaulted)"
+        },
+        "text": "A client that is slow to send its headers."
+      },
+      {
+        "name": "ReadTimeout",
+        "default": "60s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.ReadTimeout = resolveTimeout(c.ReadTimeout, 60*time.Second, c.defaulted)"
+        },
+        "text": "A request that takes this long to arrive."
+      },
+      {
+        "name": "WriteTimeout",
+        "default": "60s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.WriteTimeout = resolveTimeout(c.WriteTimeout, 60*time.Second, c.defaulted)"
+        },
+        "text": "A response the client takes this long to accept."
+      },
+      {
+        "name": "IdleTimeout",
+        "default": "600s",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "c.IdleTimeout = resolveTimeout(c.IdleTimeout, 600*time.Second, c.defaulted)"
+        },
+        "text": "A keep-alive connection with no requests."
+      },
+      {
+        "name": "MaxRequestBodySize",
+        "default": "4 MiB",
+        "pin": {
+          "file": "internal/resource/config.go",
+          "line": "const DefaultMaxRequestBodySize int64 = 4 << 20"
+        },
+        "text": "Larger bodies are refused."
+      },
+      {
+        "name": "ShutdownTimeout",
+        "default": "30s",
+        "pin": {
+          "file": "server.go",
+          "line": "shutdownTimeout = 30 * time.Second"
+        },
+        "text": "How long shutdown waits for requests in flight."
+      }
+    ]
+  }
+]

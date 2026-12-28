@@ -1,0 +1,84 @@
+[
+  {
+    "id": "http-error",
+    "struct": "HTTPError",
+    "headers": [
+      "`HTTPError` field",
+      "Type",
+      "What it holds"
+    ],
+    "rows": [
+      {
+        "name": "Code",
+        "text": "Becomes the response status."
+      },
+      {
+        "name": "Message",
+        "text": "Becomes the response body, as plain text."
+      },
+      {
+        "name": "Err",
+        "text": "Kept for `errors.Is` and logs. It is not sent."
+      }
+    ]
+  },
+  {
+    "id": "recovery",
+    "package": "middleware/recovery",
+    "struct": "Config",
+    "headers": [
+      "`recovery.Config` field",
+      "Default",
+      "What it does"
+    ],
+    "rows": [
+      {
+        "name": "Skip",
+        "text": "Skips the middleware for the requests it returns `true` for."
+      },
+      {
+        "name": "SkipPaths",
+        "text": "Skips the middleware for these exact paths."
+      },
+      {
+        "name": "ErrorHandler",
+        "default": "a JSON 500",
+        "text": "Answers the request after a panic."
+      },
+      {
+        "name": "BrokenPipeHandler",
+        "text": "Handles a panic caused by a closed connection."
+      },
+      {
+        "name": "StackSize",
+        "default": "4096",
+        "text": "Limits the stack trace, in bytes."
+      },
+      {
+        "name": "DisableLogStack",
+        "default": "false",
+        "text": "Drops the log entry that carries the stack trace."
+      },
+      {
+        "name": "StackAll",
+        "default": "false",
+        "text": "Records the stacks of all goroutines."
+      },
+      {
+        "name": "DisableBrokenPipeLog",
+        "default": "false",
+        "text": "Drops the warning for a closed connection."
+      },
+      {
+        "name": "Logger",
+        "default": "slog.Default()",
+        "text": "Receives the log entries."
+      },
+      {
+        "name": "LogLevel",
+        "default": "slog.LevelError",
+        "text": "Sets the level of the entries for a panic."
+      }
+    ]
+  }
+]

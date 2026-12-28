@@ -141,18 +141,15 @@ reviews:
           prefers-reduced-motion respected.
         - Script in components ships to every page. Flag client-side JavaScript that could be static
           HTML/CSS, and any third-party request (fonts and assets are self-hosted on purpose).
-    - path: "src/dashboard/**/*.{ts,tsx}"
+    - path: "src/lib/bench/**/*.ts"
       instructions: |
-        The benchmark dashboard: one Preact island (@astrojs/preact with compat: false, so
-        react/react-dom imports do not resolve) using @preact/signals and uPlot.
-        - Correctness of what is displayed: statuses not_applicable and dnf must never render as a
-          zero or a number, and suspect cells must never be shown as a winner (see
-          methodology.astro). Units, percentile labels and "higher/lower is better" must match the
-          metric.
-        - Accessibility: charts need a text alternative or data table, controls need accessible
-          names and keyboard support, and colour must not be the only way to tell series apart.
-        - TypeScript strict mode (astro/tsconfigs/strict). Flag `any`, non-null assertions on data
-          that can be missing, and effects or subscriptions that are never cleaned up.
+        The counting rule and view model of the benchmarks and landing pages.
+        - Every number and name of a version or date must come from the results data.
+        - A workload with no rival is never counted; a suspect Celeris result never claims a lead;
+          latency is shown and never ranked; per-scenario and column-wide memory figures are never
+          shown as the same quantity. See methodology.astro.
+        - Missing data stays missing and is labelled ("not run", "not recorded"), never blank or zero.
+        - Behaviour changes need a matching test in scripts/bench-rules.test.ts.
     - path: "src/lib/results/**/*.ts"
       instructions: |
         The typed data layer that walks, validates and aggregates benchmark cells. It is the
@@ -167,7 +164,7 @@ reviews:
         - Behaviour changes need a matching test in scripts/build-data.test.ts.
     - path: "scripts/build-data.ts"
       instructions: |
-        Builds the dashboard assets and, with --validate-only, is the benchmark-data gate that CI
+        Builds the benchmark assets and, with --validate-only, is the benchmark-data gate that CI
         and sync-benchmarks.yml run.
         - The gate must stay strict: a malformed cell exits non-zero, and examining zero cells
           exits with status 2. Flag any change that could make it pass without inspecting cells.

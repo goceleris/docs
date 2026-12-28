@@ -1,0 +1,92 @@
+[
+ {
+  "text": "You need Go 1.27.4 or newer.",
+  "pin": {
+   "file": "go.mod",
+   "line": "go 1.27.4"
+  }
+ },
+ {
+  "text": "The same code runs on Celeris's io_uring and epoll engines on Linux, and on `net/http` on macOS and Windows.",
+  "tests": [
+   "getting-started.TestDefaultEngine"
+  ]
+ },
+ {
+  "text": "`c.String` writes a plain-text response.",
+  "tests": [
+   "getting-started.TestHello"
+  ]
+ },
+ {
+  "text": "An error made with `NewHTTPError` becomes the response, here status 400 and the message.",
+  "tests": [
+   "getting-started.TestApp"
+  ]
+ },
+ {
+  "text": "On Ctrl-C or `SIGTERM` the server finishes the requests in flight, closes its connections and returns.",
+  "tests": [
+   "getting-started.TestAppStopsOnInterrupt",
+   "getting-started.TestShutdownWaitsForRequestsInFlight"
+  ]
+ },
+ {
+  "text": "The port serves HTTP/1.1 and HTTP/2 without TLS (h2c).",
+  "tests": [
+   "getting-started.TestHello",
+   "getting-started.TestHelloSpeaksH2C"
+  ]
+ },
+ {
+  "text": "is `Adaptive` on Linux and `Std` elsewhere.",
+  "tests": [
+   "getting-started.TestDefaultEngine"
+  ]
+ },
+ {
+  "text": "A panic in a handler is answered with 500, and the server keeps serving.",
+  "tests": [
+   "getting-started.TestPanicAnswers500"
+  ]
+ },
+ {
+  "text": "A request body over `MaxRequestBodySize` is refused before the handler runs.",
+  "tests": [
+   "getting-started.TestBodyLimit"
+  ]
+ },
+ {
+  "text": "| `ReadHeaderTimeout` |",
+  "tests": [
+   "getting-started.TestSlowHeadersAreCutOff"
+  ]
+ },
+ {
+  "text": "`:id` matches one segment of the path.",
+  "tests": [
+   "routing.TestParameterAndCatchAll",
+   "getting-started.TestApp"
+  ]
+ },
+ {
+  "text": "To stop without cutting off requests, give `StartWithContext` a context that a signal cancels.",
+  "tests": [
+   "getting-started.TestAppStopsOnInterrupt",
+   "getting-started.TestShutdownWaitsForRequestsInFlight"
+  ]
+ },
+ {
+  "text": "The server logs the engine and the address it is listening on, then waits.",
+  "tests": [
+   "getting-started.TestStartIsLogged"
+  ]
+ },
+ {
+  "text": "On Linux, mark a handler that blocks as [`Async`]",
+  "tests": [
+   "routing.TestDispatch",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
+ }
+]

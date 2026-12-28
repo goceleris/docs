@@ -1,0 +1,186 @@
+[
+ {
+  "text": "This server answers the probes, fails readiness before it drains, and shows at `/whoami` what a handler sees:",
+  "tests": [
+   "deployment.TestProduction"
+  ]
+ },
+ {
+  "text": "The server has no TLS settings and no method that starts TLS.",
+  "tests": [
+   "deployment.TestNoTLS"
+  ]
+ },
+ {
+  "text": "This nginx configuration keeps connections to the server open, and forwards the host and the client address:",
+  "tests": [
+   "deploy.TestNginxKeepsConnections",
+   "deploy.TestNginxForwardsHost",
+   "deploy.TestNginxClientAddress"
+  ]
+ },
+ {
+  "text": "Behind it, the handler sees the host the client asked for.",
+  "tests": [
+   "deploy.TestNginxForwardsHost"
+  ]
+ },
+ {
+  "text": "For nginx on the same host that is `127.0.0.0/8`,",
+  "tests": [
+   "deploy.TestNginxClientAddress"
+  ]
+ },
+ {
+  "text": "When the peer is inside one of them, the server reads `X-Forwarded-For` from right to left. It returns the first address outside them, so an address a client puts at the front is ignored.",
+  "tests": [
+   "deployment.TestForwardedForRules",
+   "deploy.TestNginxClientAddress"
+  ]
+ },
+ {
+  "text": "A network that holds more than your proxies lets other hosts in it set any client address.",
+  "tests": [
+   "deployment.TestForwardedForRules"
+  ]
+ },
+ {
+  "text": "Without `TrustedProxies`, `ClientIP` returns the address of the peer and ignores forwarding headers.",
+  "tests": [
+   "deployment.TestClientIPWithoutProxies"
+  ]
+ },
+ {
+  "text": "middleware answers `/livez`, `/readyz` and `/startupz`.",
+  "tests": [
+   "deployment.TestProduction",
+   "behaviour.TestHealthcheckKeepsDefaultPaths"
+  ]
+ },
+ {
+  "text": "A `ReadyChecker` that returns false makes `/readyz` answer 503.",
+  "tests": [
+   "deployment.TestReadyChecker"
+  ]
+ },
+ {
+  "text": "The example above therefore fails `/readyz` first, keeps serving for `notice`, and only then stops accepting connections.",
+  "tests": [
+   "deployment.TestProduction"
+  ]
+ },
+ {
+  "text": "After that a new connection is not answered,",
+  "tests": [
+   "shutdown.TestNoAnswerWhileDraining"
+  ]
+ },
+ {
+  "text": "which is 25 seconds in the example.",
+  "tests": [
+   "deploy.TestImageStopsOnSIGTERM"
+  ]
+ },
+ {
+  "text": "This `main.go`, in `cmd/server`, takes its settings from environment variables, and `production` gets them as arguments. `NOTICE` defaults to 5 seconds:",
+  "tests": [
+   "deploy.TestImageAnswers",
+   "deploy.TestImageStopsOnSIGTERM"
+  ]
+ },
+ {
+  "text": "This Dockerfile builds that server and runs it as an unprivileged user:",
+  "tests": [
+   "deploy.TestImageAnswers"
+  ]
+ },
+ {
+  "text": "The probe then answers:",
+  "tests": [
+   "deploy.TestImageAnswers"
+  ]
+ },
+ {
+  "text": "The default engine, `Adaptive`, needs no change in a container. With Docker's default seccomp profile `IOUring` does not start, and `Epoll` and `Adaptive` serve.",
+  "tests": [
+   "container.TestDefaultSeccomp",
+   "getting-started.TestDefaultEngine"
+  ]
+ },
+ {
+  "text": "A seccomp profile that allows io_uring, or `--security-opt seccomp=unconfined`, lets every engine serve.",
+  "tests": [
+   "container.TestUnconfinedSeccomp"
+  ]
+ },
+ {
+  "text": "`IOUring` needs 12 MiB of locked memory for each loop.",
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "const minMemlockPerWorker = 12 * 1024 * 1024"
+  }
+ },
+ {
+  "text": "With a lower limit it starts fewer loops and logs a warning, so the usual 8 MiB of a container gives one loop.",
+  "tests": [
+   "container.TestSmallMemlock"
+  ],
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "logger.Warn(\"io_uring workers capped by RLIMIT_MEMLOCK\","
+  }
+ },
+ {
+  "text": "With a lower limit it starts fewer loops and logs a warning, so the usual 8 MiB of a container gives one loop.",
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "// A bottom of 1 worker is enforced"
+  }
+ },
+ {
+  "text": "With a lower limit it starts fewer loops and logs a warning, so the usual 8 MiB of a container gives one loop.",
+  "pin": {
+   "file": "internal/engine/iouring/plan_memlock_1036_linux_test.go",
+   "line": "func TestPlanIsCappedByMemlockNotTheRequest1036(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The kernel can also refuse the start, with an error that names `RLIMIT_MEMLOCK`.",
+  "pin": {
+   "file": "internal/engine/iouring/ring.go",
+   "line": "\"(likely RLIMIT_MEMLOCK; current=%s; \"+"
+  }
+ },
+ {
+  "text": "With its default settings, `Adaptive` serves in either case.",
+  "tests": [
+   "container.TestSmallMemlock",
+   "container.TestAdaptiveNeedsMemlock"
+  ]
+ },
+ {
+  "text": "`docker run --ulimit memlock=-1:-1` removes the limit, and so does `LimitMEMLOCK=infinity` under systemd.",
+  "tests": [
+   "container.TestUnlimitedMemlock"
+  ]
+ },
+ {
+  "text": "In a container with a CPU limit, `GOMAXPROCS` is the limit, and `Workers` defaults to it.",
+  "tests": [
+   "container.TestCPULimit"
+  ]
+ },
+ {
+  "text": "On a host without containers, this unit starts the binary, restarts it when it fails, and lifts the locked-memory limit that `IOUring` needs:",
+  "tests": [
+   "deploy.TestUnitVerifies"
+  ]
+ },
+ {
+  "text": "`TimeoutStopSec` is above the 5 seconds of `notice` and the 20 of `ShutdownTimeout`, so that systemd waits for the drain.",
+  "tests": [
+   "deploy.TestUnitVerifies",
+   "deploy.TestImageStopsOnSIGTERM"
+  ]
+ }
+]

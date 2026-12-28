@@ -195,7 +195,9 @@
   border: 1px solid var(--border);
   padding: 7px 10px;
   text-align: left;
-  overflow-wrap: anywhere;
+  /* Not "anywhere": that splits identifiers mid-word to narrow a column. A
+     table that does not fit scrolls inside its box instead. */
+  overflow-wrap: break-word;
 }
 .prose th {
   background: var(--surface-2);
@@ -232,6 +234,12 @@
 }
 .docs-toc a:hover {
   color: var(--text);
+}
+
+/* The same table of contents, folded above the article where the side column
+   is hidden (below 1024 px), so a long page can be jumped through on a phone. */
+.docs-toc-fold {
+  display: none;
 }
 
 /* ---- prev/next ---- */
@@ -303,6 +311,74 @@
     transform: none;
   }
 }
+.prose code,
+.prose pre {
+  /* Code reads as typed: no "!=" drawn as one sign, no fused "//". */
+  font-variant-ligatures: none;
+}
+/* A page has at most one blockquote, and it is a warning: lost data, a
+   security hole or a crash. */
+.prose blockquote {
+  border-left-color: var(--warn);
+  color: var(--text);
+}
+.prose blockquote::before {
+  content: "Warning";
+  display: block;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  color: var(--warn);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-eyebrow);
+}
+/* On a phone a table stacks: each row is a block, each cell a line, and a cell
+   between the first and the description says which column it is. Nothing is
+   clipped and the table never scrolls. */
+@media (max-width: 760px) {
+  .prose table,
+  .prose tbody,
+  .prose tr,
+  .prose td {
+    display: block;
+    width: 100%;
+  }
+  .prose table {
+    overflow-x: visible;
+  }
+  .prose thead {
+    display: none;
+  }
+  .prose tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .prose td {
+    border: 0;
+    padding: 2px 0;
+    overflow-wrap: anywhere;
+  }
+  .prose td code {
+    white-space: normal;
+  }
+  /* A long import path in a sentence wraps rather than widening the page. */
+  .prose p code,
+  .prose li code,
+  .prose blockquote code {
+    overflow-wrap: anywhere;
+  }
+  /* Room for the copy button above the first line of code. */
+  .prose pre {
+    padding-top: 2.5rem;
+  }
+  .prose td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--text-muted);
+  }
+}
+.docs-nav .dir,
+.docs-nav .t {
+  display: block;
+}
 .docs-nav .dir {
   font-family: var(--font-mono);
   font-size: var(--fs-3xs);
@@ -328,6 +404,50 @@
   }
   .docs-toc {
     display: none;
+  }
+  .docs-toc-fold {
+    display: block;
+    margin-bottom: var(--sp-4);
+  }
+  .docs-toc-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    list-style: none;
+    cursor: pointer;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-1);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+  }
+  .docs-toc-fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .docs-toc-fold > summary::after {
+    content: "▾";
+    color: var(--text-faint);
+  }
+  .docs-toc-fold[open] > summary::after {
+    transform: rotate(180deg);
+  }
+  .docs-toc-fold > nav {
+    margin-top: var(--sp-3);
+    padding: 0 0.9rem;
+    font-size: var(--fs-2xs);
+  }
+  .docs-toc-fold > nav a {
+    display: block;
+    color: var(--text-muted);
+    padding: 6px 0;
+  }
+  .docs-toc-fold > nav a.d3 {
+    padding-left: var(--sp-3);
   }
 }
 @media (max-width: 760px) {

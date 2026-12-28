@@ -1,0 +1,333 @@
+[
+  {
+    "text": "Give `StartWithContext` a context that a signal cancels, and register the cleanup you need with `OnShutdown`. This server closes its database when it stops, and `main` passes it to `run`:",
+    "tests": [
+      "shutdown.TestSignalContext",
+      "shutdown.TestRunStopsOnSIGTERM"
+    ]
+  },
+  {
+    "text": "When the context is cancelled, the server stops accepting connections and finishes the requests in flight. Then it runs the hooks in the order you registered them, and `StartWithContext` returns nil.",
+    "tests": [
+      "shutdown.TestSignalContext",
+      "shutdown.TestDrainAndHooks"
+    ]
+  },
+  {
+    "text": "The server closes the idle connections and answers a request already in progress.",
+    "tests": [
+      "shutdown.TestDrainAndHooks"
+    ]
+  },
+  {
+    "text": "The hooks run last, and they share one deadline with the drain,",
+    "tests": [
+      "shutdown.TestDrainAndHooks"
+    ]
+  },
+  {
+    "text": "30 seconds by default.",
+    "pin": {
+      "file": "server.go",
+      "line": "shutdownTimeout = 30 * time.Second"
+    }
+  },
+  {
+    "text": "When that deadline passes, `StartWithContext` returns even if a request is still running, and the handler is not stopped.",
+    "tests": [
+      "shutdown.TestDeadlineReturnsWithRequestsRunning"
+    ]
+  },
+  {
+    "text": "While the server drains, a new connection is not answered, so a probe fails.",
+    "tests": [
+      "shutdown.TestNoAnswerWhileDraining"
+    ]
+  },
+  {
+    "text": "A running server can also be stopped from any goroutine:",
+    "tests": [
+      "shutdown.TestShutdownMethod"
+    ]
+  },
+  {
+    "text": "`Shutdown` returns nil once the requests in flight are done. If its context ends first, it returns the error of that context. It runs the hooks with that context, so `ShutdownTimeout` does not apply to it.",
+    "tests": [
+      "shutdown.TestShutdownMethod",
+      "shutdown.TestShutdownRunsHooks"
+    ]
+  },
+  {
+    "text": "`PauseAccept` stops new connections and keeps the open ones.",
+    "tests": [
+      "shutdown.TestPauseAccept"
+    ]
+  },
+  {
+    "text": "`ResumeAccept` undoes it:",
+    "tests": [
+      "shutdown.TestPauseAccept"
+    ]
+  },
+  {
+    "text": "A connection made during the pause is not served.",
+    "tests": [
+      "shutdown.TestPauseAccept"
+    ]
+  },
+  {
+    "text": "A client that connected before the pause and has not sent its request yet is still served. To allow for it, `PauseAccept` blocks for about 1.5 seconds on the native engines.",
+    "tests": [
+      "shutdown.TestPauseWait"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// Clients that completed their TCP handshake before the pause but had not"
+    }
+  },
+  {
+    "text": "removes that wait.",
+    "tests": [
+      "shutdown.TestPauseWait"
+    ]
+  },
+  {
+    "text": "The `Std` engine cannot pause, and returns `ErrAcceptControlNotSupported`.",
+    "tests": [
+      "shutdown.TestPauseAccept"
+    ]
+  },
+  {
+    "text": "The new process calls `InheritListener` with the name of the variable, which returns the listener, or nil when the variable is not set.",
+    "tests": [
+      "shutdown.TestHandOff",
+      "shutdown.TestInheritListener"
+    ]
+  },
+  {
+    "text": "`start` falls back to a listener of its own, which is what the first start needs, and gives either one to a `Std` server:",
+    "tests": [
+      "shutdown.TestStartWithoutInheritance"
+    ]
+  },
+  {
+    "text": "Leave `Config.Addr` empty, because an address that differs from the listener's is a configuration error.",
+    "tests": [
+      "shutdown.TestListenerAndAddr"
+    ]
+  },
+  {
+    "text": "Do not accept on or close the listener yourself.",
+    "pin": {
+      "file": "server.go",
+      "line": "// In both cases, the caller must not Accept on or close the supplied"
+    }
+  },
+  {
+    "text": "`ResumeAccept` returns before the workers listen again, so a connection made at that moment can be refused.",
+    "pin": {
+      "file": "server.go",
+      "line": "// It wakes the engine's workers and returns; each worker binds its listen"
+    }
+  },
+  {
+    "text": "A client that retries gets through.",
+    "tests": [
+      "shutdown.TestPauseAccept"
+    ]
+  },
+  {
+    "text": "On the Linux engines the server first answers the connections already waiting on its listener, with `Connection: close`, and takes none past `MaxConns`.",
+    "pin": {
+      "file": "server.go",
+      "line": "// On epoll, io_uring and adaptive, each listener empties its accept queue once"
+    }
+  },
+  {
+    "text": "On the Linux engines, start the new process on the same address with `Config.ReusePort`, and stop the old one once the new one answers:",
+    "tests": [
+      "shutdown.TestNativeRestartWithReusePort"
+    ]
+  },
+  {
+    "text": "New connections are not refused across the switch.",
+    "tests": [
+      "shutdown.TestNativeRestartWithReusePort"
+    ]
+  },
+  {
+    "text": "A request already on its way on a kept-alive connection when the old process closes it gets no answer.",
+    "pin": {
+      "file": "config.go",
+      "line": "\t// its way on a kept-alive connection when the old process closes it gets"
+    }
+  },
+  {
+    "text": "On `Std`, the old process hands its listening socket to the new one. It starts its successor with a copy of the socket as descriptor 3, and names that number in an environment variable.",
+    "tests": [
+      "shutdown.TestHandOff"
+    ]
+  },
+  {
+    "text": "The Linux engines cannot serve a socket that is still open in another process, as with systemd socket activation or a descriptor from a parent. There the start fails with `ErrAddrInUse`.",
+    "pin": {
+      "file": "server.go",
+      "line": "// kept, or one [net.TCPListener.File] made) cannot be served by the native"
+    },
+    "tests": [
+      "shutdown.TestSharedSocketOnStdOnly"
+    ]
+  },
+  {
+    "text": "On the Linux engines, `StartWithListener` closes the listener it is given and binds its address again.",
+    "tests": [
+      "shutdown.TestNativeClosesTheListener"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// extracted from ln and the listener is closed so the engine workers can"
+    }
+  },
+  {
+    "text": "If another socket takes the port in that moment, the start fails with `ErrAddrInUse`.",
+    "tests": [
+      "shutdown.TestNativePortTakenAtTheHandOver"
+    ]
+  },
+  {
+    "text": "The Linux engines let an HTTP/2 client finish reading a response that is already sent.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownDeliversWhole1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "The Linux engines let an HTTP/2 client finish reading a response that is already sent.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownKeepsSendingDelivered1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "The Linux engines let an HTTP/2 client finish reading a response that is already sent.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownProtocolShapes1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A client that has stopped reading can hold the shutdown until `WriteTimeout` has passed or the deadline, whichever comes first.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownBoundedByLinger1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "A client that has stopped reading can hold the shutdown until `WriteTimeout` has passed or the deadline, whichever comes first.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownStoppedReaderBounded1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1` it is 5 seconds.",
+    "pin": {
+      "file": "test/server/h2_shutdown_linger_1796_linux_test.go",
+      "line": "func TestH2ShutdownBoundedByLinger1796(t *testing.T) {"
+    }
+  },
+  {
+    "text": "With `WriteTimeout` at `-1` it is 5 seconds.",
+    "pin": {
+      "file": "internal/engine/epoll/loop.go",
+      "line": "const closingDrainFloor = 5 * time.Second"
+    }
+  },
+  {
+    "text": "On the Linux engines over HTTP/1.1, the server does not wait for a request you took over with `Detach`.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// On epoll, io_uring and Adaptive, Shutdown does not wait for a detached"
+    }
+  },
+  {
+    "text": "It sends what is queued and closes the connection, so a response still being written is cut.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "// HTTP/1.1 request. It sends what is queued and closes the connection, so a"
+    }
+  },
+  {
+    "text": "Finish such work before you stop the server.",
+    "tests": [
+      "shutdown.TestShutdownDoesNotWaitForADetachedRequest"
+    ]
+  },
+  {
+    "text": "| Idle between requests | Closed at once. | Closed at once. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "An idle keep-alive connection, which has no request under way, is closed"
+    }
+  },
+  {
+    "text": "| Half a request head, or a bare CRLF | The server waits for the rest and answers with `Connection: close`, at most until `ReadHeaderTimeout` or `WriteTimeout`. | Closed at once, with no answer. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "until ctx is done. The limits are [Config.ReadHeaderTimeout], 10 s by"
+    }
+  },
+  {
+    "text": "| Half a request head, or a bare CRLF | The server waits for the rest and answers with `Connection: close`, at most until `ReadHeaderTimeout` or `WriteTimeout`. | Closed at once, with no answer. |",
+    "pin": {
+      "file": "server.go",
+      "line": "at one byte per 150 ms was cut at it), and [Config.WriteTimeout], from the"
+    }
+  },
+  {
+    "text": "| A request being handled | Answered with `Connection: close`, then closed. | The same. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "A request in progress, whose head the server has read, is read on and"
+    }
+  },
+  {
+    "text": "| A response being sent | Sent in full to a client that keeps reading. Cut off when `ShutdownTimeout` ends, for one that has stopped. | Sent in full to a client that keeps reading. When `ShutdownTimeout` ends, `Start` returns and the response goes on in the background. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState",
+      "shutdown.TestResponseBeingSentAtTheDeadline"
+    ]
+  },
+  {
+    "text": "| A new connection that has sent nothing | Closed, with no answer. | Not answered. It can hold `Shutdown` for about 5 seconds. |",
+    "tests": [
+      "shutdown.TestShutdownByConnectionState"
+    ],
+    "pin": {
+      "file": "server.go",
+      "line": "connects and sends nothing can hold Shutdown on std for about five seconds,"
+    }
+  },
+  {
+    "text": "| A new connection that has sent nothing | Closed, with no answer. | Not answered. It can hold `Shutdown` for about 5 seconds. |",
+    "pin": {
+      "file": "server.go",
+      "line": "connection at once if the engine has accepted it."
+    }
+  }
+]

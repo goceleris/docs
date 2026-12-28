@@ -1,0 +1,164 @@
+[
+ {
+  "text": "`driver/redis` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// The Redis driver is in beta: it is tested and usable, and its API or"
+  }
+ },
+ {
+  "text": "A missing key is the error `redis.ErrNil`:",
+  "tests": [
+   "redis.TestConnect"
+  ]
+ },
+ {
+  "text": "A context deadline ends a command that waits for the server",
+  "tests": [
+   "redis.TestDeadline"
+  ]
+ },
+ {
+  "text": "There is no TLS: a `rediss://` address is refused.",
+  "tests": [
+   "redis.TestNoTLS"
+  ]
+ },
+ {
+  "text": "`Do` and its typed forms run any other command:",
+  "tests": [
+   "redis.TestConnect"
+  ]
+ },
+ {
+  "text": "A write that returns a connection error may have been applied.",
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
+  }
+ },
+ {
+  "text": "`Exec` returns an error if a command failed, so check the one you care about.",
+  "tests": [
+   "redis.TestPipeline"
+  ]
+ },
+ {
+  "text": "Values read from a pipeline are valid until `Release`.",
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// are copies, safe to retain. Values read from a [Pipeline] (its typed Cmds)\n// are valid until [Pipeline.Release] or [Pipeline.Discard]"
+  }
+ },
+ {
+  "text": "`TxPipeline` queues commands that Redis applies together at `Exec`.",
+  "tests": [
+   "redis.TestTxPipeline"
+  ]
+ },
+ {
+  "text": "`Exec` fails with `redis.ErrTxAborted` if a watched key changed.",
+  "tests": [
+   "redis.TestWatch"
+  ]
+ },
+ {
+  "text": "`Publish` sends a message to a channel.",
+  "tests": [
+   "redis.TestSubscribe"
+  ]
+ },
+ {
+  "text": "The client sends each command to the node that holds its key.",
+  "tests": [
+   "redis.TestCluster"
+  ]
+ },
+ {
+  "text": "The client asks the sentinels which node is the primary and connects to it:",
+  "tests": [
+   "redis.TestSentinel"
+  ]
+ },
+ {
+  "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
+  "tests": [
+   "redis.TestFromAHandler",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
+ },
+ {
+  "text": "`go run .` prints the value, then the error for a missing key:",
+  "tests": [
+   "redis.TestFirstProgram"
+  ]
+ },
+ {
+  "text": "| `WithPoolSize` | Caps the command connections, which the pool never goes past: at the cap a call waits for one. |",
+  "pin": {
+   "file": "driver/internal/async/pool.go",
+   "line": "// slot that finds no idle connection dials only while fewer than MaxOpen"
+  }
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "pin": {
+   "file": "driver/redis/options.go",
+   "line": "\t// larger of ceil(PoolSize, or its default, / the number of workers) and 2."
+  }
+ },
+ {
+  "text": "A cancel ends any command on a client with a loop of its own, the default.",
+  "tests": [
+   "redis.TestCancelEndsOnlyBlockingCommands"
+  ],
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// loop returns at the cancel in all these cases). A context that cannot end"
+  }
+ },
+ {
+  "text": "On a client opened with `WithEngine`, it can end only the blocking ones, such as `BLPOP`, `XREAD` with `BLOCK` or `WAIT`.",
+  "tests": [
+   "redis.TestCancelEndsOnlyBlockingCommands"
+  ],
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "context.Canceled, when the context has no deadline. On a direct-mode conn nothing"
+  }
+ },
+ {
+  "text": "On a client opened with `WithEngine`, it can end only the blocking ones, such as `BLPOP`, `XREAD` with `BLOCK` or `WAIT`.",
+  "pin": {
+   "file": "driver/redis/conn.go",
+   "line": "watch := isBlockingCommand(args) && ctx.Done() != nil"
+  }
+ },
+ {
+  "text": "A deadline ends any command on both.",
+  "tests": [
+   "redis.TestCancelEndsOnlyBlockingCommands"
+  ],
+  "pin": {
+   "file": "driver/redis/doc.go",
+   "line": "// A context with a deadline ends a command, a [Pipeline.Exec] or a [Tx.Exec] that"
+  }
+ },
+ {
+  "text": "A transaction holds its connection until `Exec` or `Discard`, so write `defer tx.Discard()`, which does nothing after `Exec`.",
+  "tests": [
+   "redis.TestTxNeedsExecOrDiscard"
+  ],
+  "pin": {
+   "file": "driver/redis/tx.go",
+   "line": "Forgetting to call either leaks the"
+  }
+ },
+ {
+  "text": "A transaction holds its connection until `Exec` or `Discard`, so write `defer tx.Discard()`, which does nothing after `Exec`.",
+  "pin": {
+   "file": "driver/redis/tx.go",
+   "line": "recommended: Discard is a no-op after Exec."
+  }
+ }
+]

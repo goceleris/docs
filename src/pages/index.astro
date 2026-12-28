@@ -1,24 +1,44 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CodeWindow from "../components/CodeWindow.astro";
-import { heroStat, heroBars, fmtRpsShort, fmtMs, SITE_URL } from "../lib/site";
+import { heroStat, heroBars, fmtRpsShort, SITE_URL } from "../lib/site";
+import { archName } from "../lib/bench/format";
+import { barList } from "../lib/bench/chart";
+import { libTag } from "../lib/bench/explore";
+import * as f from "../lib/bench/format";
+import "../styles/bench-charts.css";
 
 const stat = heroStat();
 const bench = heroBars();
 const maxRps = bench ? bench.bars[0].rps : 0;
 
-// Latency view (back of the flip card): p99 latency under full load, lower is
-// better. Sorted honestly by p99 so every framework sits in its true rank — the
-// actual fastest is highlighted, whoever it is (Celeris is never pinned above a
-// rival that beat it). Bar length is proportional to latency.
-const latBars = bench ? bench.bars.filter((b) => b.p99 != null).sort((a, b) => (a.p99 as number) - (b.p99 as number)) : [];
-const maxP99 = latBars.length ? Math.max(...latBars.map((b) => b.p99 as number)) : 0;
-const latLeader = latBars[0] ?? null;
-const celP99 = latBars.find((b) => b.isCeleris)?.p99 ?? null;
-const hasLatency = latBars.length >= 3;
+// One list, two measures: throughput, and p99 at full load in the SAME order.
+// Latency is shown, never ranked (the load generator's latency passes have a
+// known limit), so the rows do not move when the measure changes.
+const maxP99 = Math.max(0, ...(bench?.bars ?? []).map((b) => b.p99 ?? 0));
+const hasLatency = (bench?.bars ?? []).filter((b) => b.p99 != null).length >= 3;
+const p99Decimals = f.msDecimals(maxP99);
+const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const chart = bench
+  ? barList(
+      bench.bars.map((b) => ({
+        cls: b.isDefault ? "me def" : b.isCeleris ? "me" : b.lib ? "lib" : undefined,
+        attrs: ` data-p99="${maxP99 && b.p99 != null ? (b.p99 / maxP99).toFixed(4) : 0}"`,
+        who: `<span class="nm" title="${esc(b.name)}">${esc(b.name)}</span>${b.lang || b.lib ? `<span class="meta">${b.lib === "stdlib" ? "" : esc(b.lang)}${libTag(b.lib)}</span>` : ""}`,
+        value: b.rps,
+        shown: `<span class="m-rps">${fmtRpsShort(b.rps)}</span><span class="m-p99">${f.msAt(b.p99, p99Decimals)}</span>`,
+      })),
+      {
+        max: maxRps,
+        head: { who: "Server", value: "req/s" },
+        line: bench.bars.find((b) => b.isCeleris && !b.isDefault)?.rps,
+        rank: false,
+      },
+    )
+  : "";
 
-// Real anchors for the "net/http ceiling" chart (same scenario, get-simple-1024c).
-const celBar = bench?.bars.find((b) => b.isCeleris) ?? null;
+// Real anchors for the "net/http ceiling" chart (same workload as the hero chart).
+const celBar = bench?.bars.find((b) => b.isCeleris && !b.isDefault) ?? null;
 const netBar = bench?.bars.find((b) => /net\/http/i.test(b.name)) ?? null;
 const showCeiling = !!(celBar && netBar);
 const celLabel = celBar ? fmtRpsShort(celBar.rps) : "";
@@ -54,12 +74,12 @@ api.POST("/users", createUser).Async()`;
 const engines = [
   {
     name: "io_uring",
-    tag: "Linux 5.10+",
-    body: "Completion-based async I/O with multishot accept/recv, provided buffer rings and zero-copy sendfile. The lowest-latency path on modern kernels.",
+    tag: "Linux 5.19+",
+    body: "Completion-based async I/O with multishot accept and, on 6.0 and later, zero-copy send. The lowest-latency path on modern kernels.",
   },
   {
     name: "epoll",
-    tag: "Linux 3.10+",
+    tag: "Linux 5.10+",
     body: "Edge-triggered, per-core event loops with CPU pinning. Proven, broad kernel support — and at throughput parity with io_uring.",
   },
   {
@@ -111,7 +131,7 @@ const jsonLd = [
       <div class="hero-copy">
         <a class="pill" href="/benchmarks">
           <span class="dot"></span>
-          {stat ? <>Fastest Go framework in <b>{stat.goWinRate}</b> scenarios</> : <>Continuously benchmarked across frameworks</>}
+          <span>{stat ? <>Ahead of Go frameworks on <b>{stat.goAhead} of {stat.goCounted}</b> HTTP workloads</> : <>Continuously benchmarked across frameworks</>}</span>
           <svg class="arr" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </a>
 
@@ -135,55 +155,23 @@ const jsonLd = [
       </div>
 
       {bench && (
-        <figure class="bench" aria-label={`Sustained requests per second: ${bench.bars.map((b) => `${b.name} ${b.rps.toLocaleString()}`).join(", ")}`}>
+        <figure class="bench viz" aria-label={`Requests per second, ${bench.workload}: ${bench.bars.map((b) => `${b.name} ${b.rps.toLocaleString("en-US")}`).join(", ")}`}>
           {hasLatency && (
-            <button type="button" class="bench-flip" data-bench-flip aria-pressed="false" aria-label="Flip to p99 latency">
+            <button type="button" class="bench-flip" data-bench-flip aria-pressed="false" aria-label="Show p99 latency">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2v6h-6" /><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M3 22v-6h6" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /></svg>
             </button>
           )}
-          <div class="bench-3d">
-            <div class="bench-face bench-front">
-              <figcaption class="bench-cap">
-                <span class="bench-kicker">sustained req/s</span>
-                <span class="bench-sub">across the frameworks you know</span>
-              </figcaption>
-              <div class="bench-bars">
-                {bench.bars.map((b) => (
-                  <div class:list={["bench-row", { win: b === bench.bars[0] }]}>
-                    <span class="bench-name"><span class="bn">{b.name}</span>{b.lang && <span class="bl">{b.lang}</span>}</span>
-                    <span class="bench-track"><span class="bench-fill" style={`--w:${Math.max(2, Math.round((b.rps / maxRps) * 100))}%`}></span></span>
-                    <span class="bench-val">{fmtRpsShort(b.rps)}</span>
-                  </div>
-                ))}
-              </div>
-              {stat && (
-                <div class="bench-kpi">
-                  <span class="kpi-n" data-countup data-to={stat.peakRps}>{fmtRpsShort(stat.peakRps)}</span>
-                  <span class="kpi-l">peak req/s · {stat.version}</span>
-                </div>
-              )}
-            </div>
-            {hasLatency && (
-              <div class="bench-face bench-back">
-                <figcaption class="bench-cap">
-                  <span class="bench-kicker">p99 latency</span>
-                  <span class="bench-sub">lower is better · under full load</span>
-                </figcaption>
-                <div class="bench-bars">
-                  {latBars.map((b) => (
-                    <div class:list={["bench-row", { win: b === latLeader }]}>
-                      <span class="bench-name"><span class="bn">{b.name}</span>{b.lang && <span class="bl">{b.lang}</span>}</span>
-                      <span class="bench-track"><span class="bench-fill" style={`--w:${Math.max(2, Math.round(((b.p99 as number) / maxP99) * 100))}%`}></span></span>
-                      <span class="bench-val">{fmtMs(b.p99 as number)}</span>
-                    </div>
-                  ))}
-                </div>
-                {celP99 != null && (
-                  <div class="bench-kpi">
-                    <span class="kpi-n">{fmtMs(celP99)}</span>
-                    <span class="kpi-l">Celeris p99 · {stat?.version}</span>
-                  </div>
-                )}
+          <div class="bench-face">
+            <figcaption class="bench-cap">
+              <span class="bench-kicker"><span class="m-rps">req/s</span><span class="m-p99">p99</span></span>
+              <span class="bench-sub">{bench.workload}</span>
+            </figcaption>
+            <Fragment set:html={chart} />
+            <p class="bench-note">{archName(bench.arch)}, Celeris {stat?.version}. Each server at its fastest setting.</p>
+            {stat && (
+              <div class="bench-kpi">
+                <span class="kpi-n">{fmtRpsShort(stat.peakRps)}</span>
+                <span class="kpi-l">peak req/s · {stat.version}</span>
               </div>
             )}
           </div>
@@ -195,18 +183,19 @@ const jsonLd = [
       <div class="stats">
         {stat ? (
           <>
-            <div class="stat" title={`Celeris is the fastest Go framework in ${stat.goWinRate} benchmarked scenarios.`}><div class="n">{stat.goWinRate}</div><div class="l">Go scenarios won</div></div>
+            <div class="stat" title={`Against Go web frameworks, on the HTTP server: ahead on ${stat.goAhead}, level on ${stat.goLevel}, behind on ${stat.goBehind} of ${stat.goCounted} workloads.`}><div class="n">{stat.goAhead}/{stat.goCounted}</div><div class="l">ahead of Go frameworks</div></div>
             {stat.goMaxMarginPct != null && (
               <div
                 class="stat"
-                title={`Up to +${stat.goMaxMarginPct}% higher throughput than the next-fastest full Go framework — on ${stat.goMaxMarginScenario}. Median lead across wins is +${stat.goWinMarginPct}%.`}
+                title={`Up to +${stat.goMaxMarginPct}% over the next-fastest Go web framework, on ${stat.goMaxMarginScenario}.`}
               >
                 <div class="n"><span class="upto">up to</span>+{stat.goMaxMarginPct}%</div>
-                <div class="l">vs next framework</div>
+                <div class="l">vs next Go framework</div>
               </div>
             )}
             <div class="stat"><div class="n">0</div><div class="l">hot-path allocs</div></div>
-            <div class="stat"><div class="n">{stat.totalAdapters}</div><div class="l">servers benchmarked</div></div>
+            <div class="stat"><div class="n">{stat.totalAdapters}</div><div class="l">server configurations</div></div>
+            <a class="how" href="/methodology">How these numbers are made</a>
           </>
         ) : (
           <>
@@ -259,7 +248,7 @@ const jsonLd = [
       <figure
         class="cf"
         role="img"
-        aria-label={`net/http plateaus at ${netLabel} req/s; Celeris keeps climbing to ${celLabel} req/s — ${ratioLabel} more headroom. Illustrative shape, real measured peaks at 1024 connections.`}
+        aria-label={`net/http plateaus at ${netLabel} req/s; Celeris keeps climbing to ${celLabel} req/s — ${ratioLabel} more headroom. Illustrative shape, real measured peaks on ${bench!.workload}.`}
       >
         <svg class="cv" viewBox="0 0 500 220" aria-hidden="true">
           <defs>
@@ -369,19 +358,19 @@ const jsonLd = [
         <span class="idx">04 · benchmarked &amp; validated</span>
         <h2>Numbers you can re-run.</h2>
         <p class="muted">
-          <a href="https://github.com/goceleris/probatorium" target="_blank" rel="noopener">probatorium</a>
+          <a href="https://github.com/goceleris/probatorium" target="_blank" rel="noopener">probatorium</a>{" "}
           benchmarks Celeris on a dedicated cluster — weekly and on demand — against a broad field of
-          frameworks and scenarios; browse every result here, averaged across runs. Separately, nightly
+          frameworks and scenarios; browse <a href="/benchmarks/all/">every number</a>, averaged across runs. Separately, nightly
           and weekend-soak validation hammers it with realistic traffic, fuzzing and connection &amp;
           WebSocket torture.
         </p>
-        <a class="btn primary" href="/benchmarks">Open the dashboard →</a>
+        <a class="btn primary" href="/benchmarks">See the benchmarks →</a>
       </div>
       <div class="validate-stat">
         {stat ? (
           <>
             <div class="big">{fmtRpsShort(stat.peakRps)}</div>
-            <div class="muted">peak req/s · {stat.version} · averaged over all runs</div>
+            <div class="muted">peak req/s · {stat.version}</div>
           </>
         ) : (
           <>
@@ -403,39 +392,7 @@ const jsonLd = [
   </section>
   </main>
 
-  {/* Count-up for the hero KPI — sub-1KB, reduced-motion aware, final value on reduce. */}
-  <script is:inline>
-    (function () {
-      var el = document.querySelector("[data-countup]");
-      if (!el) return;
-      function fmt(n) {
-        if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
-        if (n >= 1e3) return Math.round(n / 1e3) + "k";
-        return "" + Math.round(n);
-      }
-      var to = parseFloat(el.getAttribute("data-to") || "0");
-      if (!to || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-      function run() {
-        var start = Math.round(to * 0.4), dur = 900, t0 = 0;
-        function step(ts) {
-          if (!t0) t0 = ts;
-          var p = Math.min(1, (ts - t0) / dur);
-          var eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = fmt(start + (to - start) * eased);
-          if (p < 1) requestAnimationFrame(step);
-          else el.textContent = fmt(to);
-        }
-        requestAnimationFrame(step);
-      }
-      if ("IntersectionObserver" in window) {
-        var io = new IntersectionObserver(function (es) {
-          es.forEach(function (e) { if (e.isIntersecting) { run(); io.disconnect(); } });
-        }, { threshold: 0.4 });
-        io.observe(el);
-      } else { run(); }
-    })();
-  </script>
-
+  
   {/* Install command copy — mirrors the code-block copy button. */}
   <script is:inline>
     (function () {
@@ -491,16 +448,31 @@ const jsonLd = [
     })();
   </script>
 
-  {/* Bench flip card: toggle throughput <-> p99 latency. */}
+  {/* Landing chart: the bars race from zero; the button swaps throughput for p99 in place. */}
   <script is:inline>
     (function () {
-      var fig = document.querySelector(".bench");
-      var btn = document.querySelector("[data-bench-flip]");
-      if (!fig || !btn) return;
+      var fig = document.querySelector("figure.bench");
+      if (!fig) return;
+      var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var rows = fig.querySelectorAll(".ranks li");
+      var rps = Array.prototype.map.call(rows, function (li) { return li.style.getPropertyValue("--v"); });
+      function race() {
+        if (still) return;
+        fig.classList.remove("race");
+        void fig.offsetWidth;
+        fig.classList.add("race");
+      }
+      race();
+      var btn = fig.querySelector("[data-bench-flip]");
+      if (!btn) return;
       btn.addEventListener("click", function () {
-        var flipped = fig.classList.toggle("flipped");
-        btn.setAttribute("aria-pressed", String(flipped));
-        btn.setAttribute("aria-label", flipped ? "Flip to throughput" : "Flip to p99 latency");
+        var p99 = fig.getAttribute("data-metric") !== "p99";
+        fig.classList.remove("race");
+        fig.setAttribute("data-metric", p99 ? "p99" : "rps");
+        rows.forEach(function (li, i) { li.style.setProperty("--v", p99 ? li.getAttribute("data-p99") : rps[i]); });
+        btn.setAttribute("aria-pressed", String(p99));
+        btn.setAttribute("aria-label", p99 ? "Show throughput" : "Show p99 latency");
+        if (!p99) race();
       });
     })();
   </script>
@@ -629,16 +601,10 @@ const jsonLd = [
     position: relative; perspective: 1600px;
   }
   @media (max-width: 880px) { .bench { grid-column: 1 / -1; margin-right: 0; max-width: 560px; } }
-  .bench-3d { position: relative; width: 100%; transition: transform var(--dur-3) var(--ease); transform-style: preserve-3d; }
-  .bench.flipped .bench-3d { transform: rotateY(180deg); }
   .bench-face {
     padding: clamp(1.1rem, 2.5vw, 1.6rem); border: 1px solid var(--border-strong); border-radius: var(--r-lg);
     background: var(--surface-1); box-shadow: var(--shadow-2), var(--edge-highlight);
-    -webkit-backface-visibility: hidden; backface-visibility: hidden;
   }
-  .bench-front { position: relative; }
-  .bench-back { position: absolute; inset: 0; transform: rotateY(180deg); }
-  @media (prefers-reduced-motion: reduce) { .bench-3d { transition: none; } }
   .bench-flip {
     position: absolute; top: 0.85rem; right: 0.85rem; z-index: 5;
     display: inline-grid; place-items: center; width: 30px; height: 30px;
@@ -655,44 +621,16 @@ const jsonLd = [
   .bench-cap { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-4); padding-bottom: var(--sp-3); padding-right: 2.2rem; border-bottom: 1px solid var(--border); }
   .bench-kicker { font-family: var(--font-mono); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: var(--tracking-eyebrow); color: var(--text-muted); }
   .bench-sub { font-size: var(--fs-2xs); color: var(--text-muted); }
-  .bench-bars { display: flex; flex-direction: column; gap: 0.6rem; }
-  .bench-row { display: grid; grid-template-columns: 6.25rem 1fr 3.4rem; align-items: center; gap: var(--sp-3); font-size: var(--fs-xs); transition: opacity var(--dur-1) var(--ease); }
-  /* hover-to-focus: spotlight the hovered row, recede the rest */
-  .bench-bars:hover .bench-row { opacity: 0.5; }
-  .bench-bars:hover .bench-row:hover { opacity: 1; }
-  .bench-name { display: flex; align-items: baseline; gap: 0.45ch; min-width: 0; color: var(--text-muted); }
-  .bench-name .bn { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bench-name .bl { flex: none; font-size: var(--fs-3xs); color: var(--text-muted); }
-  .bench-row.win .bench-name .bn { color: var(--accent-text); font-weight: var(--fw-semibold); }
-  .bench-row.win .bench-name .bl { color: var(--accent-text); }
-  .bench-track { position: relative; height: 22px; background: var(--surface-3); border-radius: var(--r-xs); overflow: hidden; }
-  .bench-fill { position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: var(--r-xs); background: var(--bar-neutral); transform-origin: left; overflow: hidden; transition: filter var(--dur-1) var(--ease); }
-  .bench-row:hover .bench-fill { filter: brightness(1.12); }
-  .bench-row.win .bench-fill { background: linear-gradient(90deg, var(--accent-dim), var(--accent-bright)); box-shadow: 0 0 18px var(--accent-glow); }
-  /* light sheen sweeping the winning bar — subtle sign of life */
-  .bench-row.win .bench-fill::after {
-    content: ""; position: absolute; inset: 0; border-radius: inherit;
-    background: linear-gradient(105deg, transparent 30%, oklch(1 0 0 / 0.4) 50%, transparent 70%);
-    transform: translateX(-100%);
-    animation: bench-sheen 3.4s ease-in-out infinite;
-  }
-  @keyframes bench-sheen { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-  @media (prefers-reduced-motion: reduce) { .bench-row.win .bench-fill::after { display: none; } }
-  .bench-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-weight: var(--fw-medium); }
-  .bench-row.win .bench-val { color: var(--accent-text); font-weight: var(--fw-bold); }
+  .bench-note { margin-top: var(--sp-3); font-size: var(--fs-3xs); line-height: 1.45; color: var(--text-muted); }
   .bench-kpi { display: flex; align-items: baseline; gap: 0.6rem; margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
-  .kpi-n { font-size: var(--fs-2xl); font-weight: var(--fw-bold); color: var(--accent-text); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1; }
+  .kpi-n { font-size: var(--fs-4xl); font-weight: var(--fw-bold); color: var(--accent-text); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1; }
   .kpi-l { font-size: var(--fs-2xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .bench-fill { animation: growx linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-    }
-  }
-  @keyframes growx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   /* ---------- stats ---------- */
   .hero-foot { position: relative; z-index: 1; }
+  .stats .how { align-self: flex-end; font-size: var(--fs-xs); color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+  .stats .how:hover { color: var(--accent-text); }
   .stats { display: flex; gap: clamp(1.5rem, 5vw, 3.5rem); margin-top: var(--sp-7); flex-wrap: wrap; }
   .stat .n { font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
   .stat .n .upto { font-size: 0.5em; font-weight: var(--fw-medium); color: var(--text-faint); letter-spacing: 0; margin-right: 0.35em; vertical-align: 0.25em; text-transform: uppercase; }

@@ -1,0 +1,252 @@
+[
+ {
+  "id": "basicauth",
+  "package": "middleware/basicauth",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Users",
+    "text": "Plain passwords by username. Checked in constant time."
+   },
+   {
+    "name": "HashedUsers",
+    "text": "Hashes by username. A hash from `HashPasswordPBKDF2` needs no function."
+   },
+   {
+    "name": "HashedUsersFunc",
+    "text": "Checks a password against a stored hash. Needed for hashes of another kind."
+   },
+   {
+    "name": "Validator",
+    "text": "Checks a username and a password."
+   },
+   {
+    "name": "ValidatorWithContext",
+    "text": "Like `Validator`, with the request. It takes precedence."
+   },
+   {
+    "name": "Realm",
+    "text": "The realm in `WWW-Authenticate`. `Restricted` by default."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Turns a failure into the answer. 401 when unset."
+   },
+   {
+    "name": "SuccessHandler",
+    "text": "Runs after a successful check, before the rest of the chain."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "keyauth",
+  "package": "middleware/keyauth",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "KeyLookup",
+    "text": "Where the key is read from. `header:X-API-Key` by default."
+   },
+   {
+    "name": "Validator",
+    "text": "Checks the key. Required."
+   },
+   {
+    "name": "Realm",
+    "text": "The realm in `WWW-Authenticate`. `Restricted` by default."
+   },
+   {
+    "name": "AuthScheme",
+    "text": "The scheme in `WWW-Authenticate`. `ApiKey` when it is empty."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Turns a failure into the answer. 401 when unset."
+   },
+   {
+    "name": "SuccessHandler",
+    "text": "Runs after a valid key, before the rest of the chain."
+   },
+   {
+    "name": "ContinueOnIgnoredError",
+    "text": "Goes on to the next handler when `ErrorHandler` returns nil."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once",
+   "ChallengeParams": "rarely needed; the API reference has it"
+  }
+ },
+ {
+  "id": "jwt",
+  "package": "middleware/jwt",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "SigningKey",
+    "text": "The key that verifies tokens. A secret for HMAC, the public key for RSA or ECDSA."
+   },
+   {
+    "name": "SigningKeys",
+    "text": "Verification keys by `kid`, for key rotation."
+   },
+   {
+    "name": "SigningMethod",
+    "text": "The algorithm you expect. HS256 by default."
+   },
+   {
+    "name": "ValidMethods",
+    "text": "The algorithms that are accepted. The one of `SigningMethod` by default."
+   },
+   {
+    "name": "TokenLookup",
+    "text": "Where the token is read from. `header:Authorization:Bearer ` by default."
+   },
+   {
+    "name": "Claims",
+    "text": "The type of the claims. `MapClaims` by default."
+   },
+   {
+    "name": "ClaimsFactory",
+    "text": "Makes a new claims value for each request. It takes precedence over `Claims`."
+   },
+   {
+    "name": "KeyFunc",
+    "text": "Chooses the key itself. It overrides `SigningKey` and `SigningKeys`."
+   },
+   {
+    "name": "JWKSURL",
+    "text": "The URL of a JWKS endpoint."
+   },
+   {
+    "name": "JWKSURLs",
+    "text": "Several JWKS endpoints, tried in order."
+   },
+   {
+    "name": "JWKSRefresh",
+    "text": "How often the keys are fetched again. One hour by default."
+   },
+   {
+    "name": "ParseOptions",
+    "text": "Further parser options, such as a leeway, an issuer or an audience."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Turns a failure into the answer. 401 when unset."
+   },
+   {
+    "name": "SuccessHandler",
+    "text": "Runs after a valid token, before the rest of the chain."
+   },
+   {
+    "name": "ContinueOnIgnoredError",
+    "text": "Goes on to the next handler when `ErrorHandler` returns nil."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once",
+   "TokenContextKey": "the default key suits; the API reference has it",
+   "ClaimsContextKey": "the default key suits; the API reference has it",
+   "JWKSCache": "rarely needed; the API reference has it",
+   "TokenProcessorFunc": "rarely needed; the API reference has it",
+   "JWKSPreload": "rarely needed; the API reference has it"
+  }
+ },
+ {
+  "id": "session",
+  "package": "middleware/session",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Store",
+    "text": "Where sessions are kept. In memory by default."
+   },
+   {
+    "name": "Extractor",
+    "text": "Where the session ID is read from. The cookie by default."
+   },
+   {
+    "name": "CookieName",
+    "text": "The name of the cookie. `celeris_session` by default."
+   },
+   {
+    "name": "CookiePath",
+    "text": "The `Path` of the cookie. `/` by default."
+   },
+   {
+    "name": "CookieDomain",
+    "text": "The `Domain` of the cookie."
+   },
+   {
+    "name": "CookieMaxAge",
+    "text": "The `Max-Age` of the cookie, in seconds. 86400, one day, by default."
+   },
+   {
+    "name": "CookieSecure",
+    "text": "Sends the cookie over HTTPS only. Off by default."
+   },
+   {
+    "name": "CookieHTTPOnly",
+    "text": "Keeps the cookie from scripts. On by default."
+   },
+   {
+    "name": "CookieSameSite",
+    "text": "The `SameSite` of the cookie. `Lax` by default."
+   },
+   {
+    "name": "IdleTimeout",
+    "text": "How long a session may go unused. 30 minutes by default."
+   },
+   {
+    "name": "AbsoluteTimeout",
+    "text": "How long a session lives in all. 24 hours by default."
+   },
+   {
+    "name": "KeyGenerator",
+    "text": "Makes a new session ID."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Answers a failed store operation. Unset, the error goes up the chain."
+   },
+   {
+    "name": "WriteBehind",
+    "text": "Writes to the store after the response, from a queue."
+   },
+   {
+    "name": "SaveUnmodified",
+    "text": "Saves a new session, and sends its cookie, even when the handler does not change it."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ }
+]

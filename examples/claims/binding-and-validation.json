@@ -1,0 +1,214 @@
+[
+ {
+  "text": "`Bind` decodes the request body into a struct, and `BindAll` fills one struct from the path, the query, the headers, a form and the body.",
+  "tests": [
+   "binding.TestBindBody",
+   "binding.TestBindAll"
+  ]
+ },
+ {
+  "text": "A value or a body that does not fit gives your handler an error with status 400, for it to return.",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "`Bind` reads XML when the `Content-Type` is `application/xml` or `text/xml`, and JSON otherwise. The media type is compared without regard to case or parameters such as `charset`:",
+  "tests": [
+   "binding.TestBindBody"
+  ]
+ },
+ {
+  "text": "`BindJSON` and `BindXML` read one format whatever the header says.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "// BindJSON deserializes the JSON request body into v."
+  }
+ },
+ {
+  "text": "An empty body returns `ErrEmptyBody`, and the default error handler answers it with 400. A body that does not decode is an `HTTPError` with status 400 that wraps the decoder's error.",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "A `default` tag gives the value when no source has the key. `BindAll` reads every source, and the body last:",
+  "tests": [
+   "binding.TestBindAll",
+   "behaviour.TestBindDefaultOnlyWhenAbsent"
+  ]
+ },
+ {
+  "text": "`GET /orgs/acme/search?q=gophers` with an `X-Trace-Id: t1` header gives `{\"Org\":\"acme\",\"Query\":\"gophers\",\"Page\":1,\"Trace\":\"t1\"}`.",
+  "tests": [
+   "binding.TestBindAll"
+  ]
+ },
+ {
+  "text": "When two sources have the same key, the later one wins, in the order param, query, header, then form or body.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "//\t  param, then query, then header, then form or body. The default applies only"
+  }
+ },
+ {
+  "text": "Each applies the defaults for its own missing keys. So a second one on the same struct replaces a value the first set with a default, when its own source lacks the key.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "// binder set: use [Context.BindAll] to combine sources."
+  }
+ },
+ {
+  "text": "A key with an empty value, as in `?page=`, counts as absent for a field that is neither a string nor a bool, and the default applies. A string field gets the empty string.",
+  "tests": [
+   "binding.TestBindAll"
+  ]
+ },
+ {
+  "text": "A `bool` takes what `strconv.ParseBool` takes. A bare `?debug` or `?debug=` is true.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "//\t  \"?debug\", \"?debug=\" and \"debug=\" in a form are true (url.Values reads them"
+  }
+ },
+ {
+  "text": "A key given twice fills every element of a slice. A string or a bool takes the first value, and any other field the first value that is not empty.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "//\t  first value even when it is empty (\"?name=&name=bob\" binds \"\", \"?f=&f=false\""
+  },
+  "tests": [
+   "binding.TestBindAll"
+  ]
+ },
+ {
+  "text": "A string field set from the path, the query, a header or a form holds the request's own bytes, valid until the handler returns. Copy it with `strings.Clone` before a goroutine or a cache keeps it.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "// A string field set by a source is the request string itself, valid until"
+  }
+ },
+ {
+  "text": "| A value that does not convert, such as `n=abc` for an `int` | 400 |",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "| A query string that does not decode, such as `n=%zz` | 400 |",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "| A form body that does not parse | 400 |",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "| A JSON or XML body that does not decode | 400 |",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "| An empty body, to `Bind` | 400 |",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "| A body over `MaxRequestBodySize` | 413 |",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "| A field type the binders cannot fill, or a `default` that does not convert | 500 |",
+  "tests": [
+   "binding.TestStatusTable"
+  ]
+ },
+ {
+  "text": "The 500 cases are mistakes in your code, not in the request.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "//\t  tag, and a v that is not a non-nil struct pointer. They are mistakes in the"
+  }
+ },
+ {
+  "text": "A 413 is answered before your handler runs.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "//\t  Answered 413: a body over Config.MaxRequestBodySize, before the handler runs."
+  }
+ },
+ {
+  "text": "`BindAll` reports a malformed query string or form only when the struct has a field for that source.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "//\t  A malformed source is reported only if the struct binds from it. Context.BindQuery"
+  }
+ },
+ {
+  "text": "A tracking parameter it never reads does not fail the request.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "//\t  never reads (a tracking parameter) does not fail the request."
+  }
+ },
+ {
+  "text": "A value that does not convert wraps a `BindError`, whose `Field`, `Source`, `Key` and `Value` name what failed.",
+  "tests": [
+   "binding.TestBindError"
+  ]
+ },
+ {
+  "text": "`GET /items?limit=ten` gets `{\"field\":\"limit\",\"value\":\"ten\"}` with 400.",
+  "tests": [
+   "binding.TestBindError"
+  ]
+ },
+ {
+  "text": "Celeris ships no validator. Install one with `SetValidator`, once for the process, and `BindAndValidate` runs `BindAll` and then the validator:",
+  "tests": [
+   "binding.TestValidate"
+  ]
+ },
+ {
+  "text": "The validator's error is the answer, here 422 for an address without `@`.",
+  "tests": [
+   "binding.TestValidate"
+  ]
+ },
+ {
+  "text": "Without one installed, `BindAndValidate` returns `ErrNoValidator`, answered with 500. A missing call to `SetValidator` fails every request instead of passing it.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "// Returns [ErrNoValidator] if none is installed — silently succeeding would"
+  },
+  "tests": [
+   "binding.TestValidate"
+  ]
+ },
+ {
+  "text": "The body fills the fields by their `json` or `xml` tags, and a form by its `form` tags, urlencoded or multipart. This route takes the ID from the path and the name from either:",
+  "tests": [
+   "binding.TestPathAndBody"
+  ]
+ },
+ {
+  "text": "A validator is anything with a `Validate(any) error` method, the `celeris.Validator` interface, so a wrapper around a library such as `go-playground/validator` fits.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "type Validator interface {"
+  }
+ },
+ {
+  "text": "Header keys match without regard to case.",
+  "tests": [
+   "binding.TestBindAll"
+  ]
+ }
+]

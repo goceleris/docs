@@ -1,0 +1,2 @@
+$ curl -H 'Authorization: Bearer secret' http://localhost:8080/
+ok

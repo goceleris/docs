@@ -1,0 +1,415 @@
+[
+ {
+  "text": "| `MinLength` | `int` | The smallest response body that is compressed, in bytes. 256 by default. |",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "// MinLength is the minimum response body size (in bytes) required for"
+  }
+ },
+ {
+  "text": "| `Encodings` | `[]string` | The encodings to offer, in the order of the server's preference. |",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "// Encodings lists the supported encodings in server-side priority order."
+  }
+ },
+ {
+  "text": "| `GzipLevel` | `Level` | The gzip level. |",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "// GzipLevel sets the gzip compression level."
+  }
+ },
+ {
+  "text": "| `BrotliLevel` | `Level` | The brotli level. |",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "// BrotliLevel sets the brotli compression level."
+  }
+ },
+ {
+  "text": "| `ZstdLevel` | `Level` | The zstd level. |",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "// ZstdLevel sets the zstd compression level."
+  }
+ },
+ {
+  "text": "| `DeflateLevel` | `Level` | The deflate level. |",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "// DeflateLevel sets the deflate (raw DEFLATE, RFC 1951) compression level."
+  }
+ },
+ {
+  "text": "| `ExcludedContentTypes` | `[]string` | The content type prefixes that are never compressed. |",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "// ExcludedContentTypes lists content-type prefixes that should not be"
+  }
+ },
+ {
+  "text": "| `Strong` | `bool` | Sends strong tags instead of weak ones. |",
+  "pin": {
+   "file": "middleware/etag/config.go",
+   "line": "// Strong controls whether ETags use the strong format \"xxxxxxxx\"."
+  }
+ },
+ {
+  "text": "| `HashFunc` | function | Computes the tag from the body. |",
+  "pin": {
+   "file": "middleware/etag/config.go",
+   "line": "// HashFunc computes a custom ETag from the response body."
+  }
+ },
+ {
+  "text": "| `Store` | `store.KV` | The backend that keeps the responses. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// Store is the cache backend. Default: [NewMemoryStore]."
+  }
+ },
+ {
+  "text": "| `TTL` | `time.Duration` | How long a response is kept. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// TTL is the default cache entry lifetime. Default: 1 minute."
+  }
+ },
+ {
+  "text": "| `KeyGenerator` | function | Derives the cache key from a request. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// KeyGenerator derives the cache key from a request. When nil, the"
+  }
+ },
+ {
+  "text": "| `Methods` | `[]string` | The methods that can be cached. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// Methods lists HTTP methods eligible for caching. Default: GET, HEAD."
+  }
+ },
+ {
+  "text": "| `StatusFilter` | function | Decides which responses are stored. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// StatusFilter decides whether a computed response should be stored."
+  }
+ },
+ {
+  "text": "| `VaryHeaders` | `[]string` | The request headers that are part of the default key. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// VaryHeaders are included in the default cache key. Callers who"
+  }
+ },
+ {
+  "text": "| `HeaderName` | `string` | The response header that holds `HIT` or `MISS`. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// HeaderName is the response header populated with \"HIT\" or \"MISS\"."
+  }
+ },
+ {
+  "text": "| `MaxBodyBytes` | `int` | The largest body that is stored. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// MaxBodyBytes caps the response body size eligible for caching."
+  }
+ },
+ {
+  "text": "| `IncludeHeaders` | `[]string` | The response headers that are stored. When it is set, no others are. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// IncludeHeaders, when non-empty, whitelists response headers that"
+  }
+ },
+ {
+  "text": "| `ExcludeHeaders` | `[]string` | The response headers that are not stored. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// ExcludeHeaders, when non-empty, is subtracted from the stored"
+  }
+ },
+ {
+  "text": "| `IgnoreCacheControl` | `bool` | Stores responses whatever their `Cache-Control` says. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// IgnoreCacheControl, when true, stores responses whatever their"
+  }
+ },
+ {
+  "text": "| `DisableSingleflight` | `bool` | Does not coalesce concurrent misses. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// DisableSingleflight turns off the coalescing of concurrent cache"
+  }
+ },
+ {
+  "text": "| `SetTimeout` | `time.Duration` | How long to wait for the store to save a response. |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// SetTimeout bounds how long the middleware waits for each Store.Set it"
+  }
+ },
+ {
+  "text": "| `MarshalOptions` | `proto.MarshalOptions` | The options for writing messages. |",
+  "pin": {
+   "file": "middleware/protobuf/config.go",
+   "line": "// MarshalOptions controls proto marshaling behavior."
+  }
+ },
+ {
+  "text": "| `UnmarshalOptions` | `proto.UnmarshalOptions` | The options for reading messages. |",
+  "pin": {
+   "file": "middleware/protobuf/config.go",
+   "line": "// UnmarshalOptions controls proto unmarshaling behavior."
+  }
+ },
+ {
+  "text": "| `KeepUnknownFields` | `bool` | Lets `UnmarshalOptions.DiscardUnknown` decide what happens to fields the message does not define. |",
+  "pin": {
+   "file": "middleware/protobuf/config.go",
+   "line": "// KeepUnknownFields lets UnmarshalOptions.DiscardUnknown decide what"
+  }
+ },
+ {
+  "text": "| `BasePath` | `string` | The URL prefix of the endpoints. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// BasePath is the URL prefix for the swagger endpoints."
+  }
+ },
+ {
+  "text": "| `SpecContent` | `[]byte` | The OpenAPI specification, as JSON or YAML. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// SpecContent is the raw OpenAPI specification content (JSON or YAML)."
+  }
+ },
+ {
+  "text": "| `SpecURL` | `string` | The URL of a specification that is hosted elsewhere. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// SpecURL is a URL to an externally hosted spec file. When set,"
+  }
+ },
+ {
+  "text": "| `SpecFile` | `string` | The file name of the specification. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// SpecFile is the original filename of the spec (e.g. \"openapi.yaml\")."
+  }
+ },
+ {
+  "text": "| `Renderer` | `UIRenderer` | The viewer: Swagger UI, Scalar or ReDoc. Swagger UI by default. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// Renderer selects the UI renderer. Default: RendererSwaggerUI."
+  }
+ },
+ {
+  "text": "| `UI` | `UIConfig` | The settings of the Swagger UI viewer. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// UI controls the appearance and behavior of the UI renderer."
+  }
+ },
+ {
+  "text": "| `Options` | `map[string]any` | The settings of the ReDoc and Scalar viewers. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// Options provides renderer-specific configuration as a JSON-serializable"
+  }
+ },
+ {
+  "text": "| `AssetsPath` | `string` | Loads the viewer's files from a URL prefix that you serve. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// AssetsPath, when set, makes the page load the renderer's files from"
+  }
+ },
+ {
+  "text": "| `CDN` | `bool` | Loads the viewer's files from jsDelivr instead of the copy in the package. |",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "// CDN, when true, makes the page load the renderer's files from the"
+  }
+ },
+ {
+  "text": "This one compresses a response of 512 bytes or more for a client that accepts gzip, brotli or zstd:",
+  "tests": [
+   "content.TestCompress"
+  ]
+ },
+ {
+  "text": "`compress` and `protobuf` are modules of their own, so `go get` them separately.",
+  "pin": {
+   "file": "middleware/compress/go.mod",
+   "line": "module github.com/goceleris/celeris/middleware/compress"
+  }
+ },
+ {
+  "text": "picks an encoding from `Accept-Encoding`. A response below `MinLength`, an excluded content type such as an image, and a client that accepts no encoding get the bytes as they are:",
+  "tests": [
+   "content.TestCompress"
+  ],
+  "pin": {
+   "file": "middleware/compress/doc.go",
+   "line": "// It negotiates an encoding from the Accept-Encoding request header and"
+  }
+ },
+ {
+  "text": "adds a weak `ETag` to a `GET` response. A request that sends the tag back in `If-None-Match` gets 304 with no body. Install it after `compress`, so that the tag is computed on the bytes before they are compressed:",
+  "tests": [
+   "content.TestETag"
+  ],
+  "pin": {
+   "file": "middleware/etag/doc.go",
+   "line": "// Because the body is buffered to compute the tag, etag should run INSIDE"
+  }
+ },
+ {
+  "text": "stores a response, and answers the next request for the same key without running the handler. The `X-Cache` header says `MISS` or `HIT`:",
+  "tests": [
+   "content.TestCache"
+  ]
+ },
+ {
+  "text": "serves a viewer for your OpenAPI specification at its base path, and the specification itself at `/spec` beside it. The base path without its slash redirects to the one with it:",
+  "tests": [
+   "content.TestSwagger"
+  ]
+ },
+ {
+  "text": "Concurrent misses on one key wait for a single run of the handler, unless `DisableSingleflight` is set.",
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// By default concurrent requests that miss on the same key coalesce: one"
+  }
+ },
+ {
+  "text": "So put `.Async()` on the route, as here: on a native engine a route without it waits on the event loop, which serves no other connection meanwhile.",
+  "tests": [
+   "behaviour.TestCoalescingInlineHoldsLoops"
+  ]
+ },
+ {
+  "text": "With `.Async()`, eight misses that came during a 600 ms run all took its response, and other requests were answered at once.",
+  "tests": [
+   "behaviour.TestCoalescingAsync"
+  ]
+ },
+ {
+  "text": "The middleware buffers the response, so a request it handles cannot stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "The middleware buffers the response, so a request it handles cannot stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/etag/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Skip the routes that stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Skip the routes that stream.",
+  "tests": [
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/etag/doc.go",
+   "line": "// It buffers the response of a request it acts on, so such a request cannot"
+  }
+ },
+ {
+  "text": "Install it with `Use`, or on a group or route.",
+  "tests": [
+   "content.TestCache"
+  ],
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// Install it with Server.Use, or on a group or route: under Server.Pre"
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// it cannot see the handler's response, and nothing is stored."
+  }
+ },
+ {
+  "text": "In `Pre` it cannot see the response of the handler.",
+  "pin": {
+   "file": "middleware/cache/replay_status_linux_test.go",
+   "line": "func TestCacheUnderPreAnswersEveryRequest(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The encoding with the highest `q` wins.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "Of the encodings the client accepts with the highest q-value, the first"
+  }
+ },
+ {
+  "text": "On equal `q` the first of `Encodings` wins, whatever order the client wrote: `gzip`, `zstd`, `br` by default.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "Default: [\"gzip\", \"zstd\", \"br\"] (deflate is opt-in only)."
+  }
+ },
+ {
+  "text": "A `q=0` refuses an encoding, and `deflate` is offered only if you list it.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "A q-value"
+  }
+ },
+ {
+  "text": "A `q=0` refuses an encoding, and `deflate` is offered only if you list it.",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "(deflate is opt-in only)"
+  }
+ },
+ {
+  "text": "Only the first 64 entries of the first `Accept-Encoding` line are read.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/accept_encoding_1335.go",
+   "line": "maxAEEntries  = 64"
+  }
+ }
+]

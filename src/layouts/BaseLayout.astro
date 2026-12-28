@@ -12,10 +12,6 @@ interface Props {
   type?: "website" | "article";
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
-  /** When false, omit the global header/footer (used by the full-screen dashboard). */
-  chrome?: boolean;
-  /** Extra class on <body> for page-specific layout (e.g. the dvh-locked dashboard). */
-  bodyClass?: string;
 }
 
 const {
@@ -25,8 +21,6 @@ const {
   type,
   jsonLd,
   noindex = false,
-  chrome = true,
-  bodyClass = "",
 } = Astro.props;
 ---
 
@@ -38,6 +32,7 @@ const {
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16181d" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f9fa" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/celeris-avatar-512.png" />
     <meta name="generator" content={Astro.generator} />
     <Font cssVariable="--font-inter" preload />
     <Font cssVariable="--font-jetbrains-mono" />
@@ -54,11 +49,11 @@ const {
       })();
     </script>
   </head>
-  <body class={bodyClass}>
+  <body>
     <a href="#main" class="skip-link">Skip to content</a>
-    {chrome && <Header />}
+    <Header />
     <slot />
-    {chrome && <Footer />}
+    <Footer />
 
     {/* Add a copy button (custom SVG) to every Shiki code block. */}
     <script is:inline>

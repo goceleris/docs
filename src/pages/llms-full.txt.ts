@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getCollection, type CollectionEntry } from "astro:content";
+import { expandIncludes } from "../lib/includes";
 
 // /llms-full.txt — the entire user documentation concatenated as Markdown, so an
 // LLM or agent can ingest the whole corpus in a single fetch. Built from the
@@ -54,7 +55,7 @@ export const GET: APIRoute = async () => {
     }
     out.push(`Source: ${SITE}/docs/${d.id}`);
     out.push("");
-    out.push((d.body ?? "").trim());
+    out.push(expandIncludes(d.body ?? "").trim());
     out.push("");
   }
 

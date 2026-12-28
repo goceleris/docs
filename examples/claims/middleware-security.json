@@ -1,0 +1,430 @@
+[
+ {
+  "text": "| `XContentTypeOptions` | `string` | The value of `X-Content-Type-Options`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// XContentTypeOptions sets the X-Content-Type-Options header."
+  }
+ },
+ {
+  "text": "| `XFrameOptions` | `string` | The value of `X-Frame-Options`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// XFrameOptions sets the X-Frame-Options header."
+  }
+ },
+ {
+  "text": "| `XSSProtection` | `string` | The value of `X-XSS-Protection`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// XSSProtection sets the X-XSS-Protection header."
+  }
+ },
+ {
+  "text": "| `ReferrerPolicy` | `string` | The value of `Referrer-Policy`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// ReferrerPolicy sets the Referrer-Policy header."
+  }
+ },
+ {
+  "text": "| `CrossOriginOpenerPolicy` | `string` | The value of `Cross-Origin-Opener-Policy`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// CrossOriginOpenerPolicy sets the Cross-Origin-Opener-Policy header."
+  }
+ },
+ {
+  "text": "| `CrossOriginResourcePolicy` | `string` | The value of `Cross-Origin-Resource-Policy`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// CrossOriginResourcePolicy sets the Cross-Origin-Resource-Policy header."
+  }
+ },
+ {
+  "text": "| `CrossOriginEmbedderPolicy` | `string` | The value of `Cross-Origin-Embedder-Policy`. Off by default. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// CrossOriginEmbedderPolicy sets the Cross-Origin-Embedder-Policy header."
+  }
+ },
+ {
+  "text": "| `XDNSPrefetchControl` | `string` | The value of `X-DNS-Prefetch-Control`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// XDNSPrefetchControl sets the X-DNS-Prefetch-Control header."
+  }
+ },
+ {
+  "text": "| `XPermittedCrossDomain` | `string` | The value of `X-Permitted-Cross-Domain-Policies`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// XPermittedCrossDomain sets the X-Permitted-Cross-Domain-Policies header."
+  }
+ },
+ {
+  "text": "| `OriginAgentCluster` | `string` | The value of `Origin-Agent-Cluster`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// OriginAgentCluster sets the Origin-Agent-Cluster header."
+  }
+ },
+ {
+  "text": "| `XDownloadOptions` | `string` | The value of `X-Download-Options`. Off by default. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// XDownloadOptions sets the X-Download-Options header."
+  }
+ },
+ {
+  "text": "| `ContentSecurityPolicy` | `string` | The value of `Content-Security-Policy`. Not sent when empty. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// ContentSecurityPolicy sets the Content-Security-Policy header."
+  }
+ },
+ {
+  "text": "| `CSPReportOnly` | `bool` | Sends `Content-Security-Policy-Report-Only` instead. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// CSPReportOnly uses Content-Security-Policy-Report-Only instead of"
+  }
+ },
+ {
+  "text": "| `PermissionsPolicy` | `string` | The value of `Permissions-Policy`. Not sent when empty. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// PermissionsPolicy sets the Permissions-Policy header."
+  }
+ },
+ {
+  "text": "| `HSTSMaxAge` | `int` | The `max-age` of `Strict-Transport-Security`, in seconds. 63072000, two years, by default. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// HSTSMaxAge sets the max-age directive of Strict-Transport-Security in seconds."
+  }
+ },
+ {
+  "text": "| `HSTSExcludeSubdomains` | `bool` | Leaves `includeSubDomains` out of that header. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// HSTSExcludeSubdomains opts out of includeSubDomains in the HSTS header."
+  }
+ },
+ {
+  "text": "| `HSTSPreload` | `bool` | Adds `preload` to that header. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// HSTSPreload adds preload to the HSTS header."
+  }
+ },
+ {
+  "text": "| `DisableHSTS` | `bool` | Does not send `Strict-Transport-Security`. |",
+  "pin": {
+   "file": "middleware/secure/config.go",
+   "line": "// DisableHSTS omits the Strict-Transport-Security header entirely."
+  }
+ },
+ {
+  "text": "| `AllowOriginsFunc` | function | Decides whether an origin is allowed. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// AllowOriginsFunc is a custom function to validate origins."
+  }
+ },
+ {
+  "text": "| `AllowOriginRequestFunc` | function | Decides with the whole request in hand. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// AllowOriginRequestFunc validates origins with access to the full request context."
+  }
+ },
+ {
+  "text": "| `AllowMethods` | `[]string` | The allowed methods. `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` by default. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// AllowMethods lists allowed HTTP methods."
+  }
+ },
+ {
+  "text": "| `AllowHeaders` | `[]string` | The allowed request headers. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// AllowHeaders lists allowed request headers."
+  }
+ },
+ {
+  "text": "| `MirrorRequestHeaders` | `bool` | Answers a preflight with the headers it asked for. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// MirrorRequestHeaders, when true, causes the middleware to reflect"
+  }
+ },
+ {
+  "text": "| `ExposeHeaders` | `[]string` | The response headers a browser may read. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// ExposeHeaders lists headers the browser can access."
+  }
+ },
+ {
+  "text": "| `UnsafeAllowCredentialsWithWildcard` | `bool` | Allows credentials with a wildcard origin, which otherwise panics. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// UnsafeAllowCredentialsWithWildcard suppresses the panic that fires when"
+  }
+ },
+ {
+  "text": "| `AllowPrivateNetwork` | `bool` | Answers the private network preflight. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// AllowPrivateNetwork enables the Private Network Access spec."
+  }
+ },
+ {
+  "text": "| `MaxAge` | `int` | How long a browser may cache a preflight, in seconds. |",
+  "pin": {
+   "file": "middleware/cors/config.go",
+   "line": "// MaxAge is the preflight cache duration in seconds. Default: 0 (no cache)."
+  }
+ },
+ {
+  "text": "| `TokenLookup` | `string` | Where a token is read from on an unsafe method: `header`, `form` or `query`, with a name. `header:X-CSRF-Token` by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// TokenLookup defines the source(s) for extracting the CSRF token on"
+  }
+ },
+ {
+  "text": "| `CookieName` | `string` | The name of the cookie. `_csrf` by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// CookieName is the name of the CSRF cookie. Default: \"_csrf\"."
+  }
+ },
+ {
+  "text": "| `CookiePath` | `string` | The path of the cookie. `/` by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// CookiePath is the path attribute of the CSRF cookie. Default: \"/\"."
+  }
+ },
+ {
+  "text": "| `CookieDomain` | `string` | The domain of the cookie. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// CookieDomain is the domain attribute of the CSRF cookie."
+  }
+ },
+ {
+  "text": "| `CookieMaxAge` | `int` | The age of the cookie, in seconds. 86400 by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// CookieMaxAge is the max-age of the CSRF cookie in seconds. Zero"
+  }
+ },
+ {
+  "text": "| `CookieSecure` | `bool` | Sends the cookie over HTTPS only. Off by default, so set it in production. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// CookieSecure flags the cookie for HTTPS-only transmission."
+  }
+ },
+ {
+  "text": "| `CookieHTTPOnly` | `bool` | The `HttpOnly` flag. It is always set. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// CookieHTTPOnly controls the HttpOnly flag on the CSRF cookie."
+  }
+ },
+ {
+  "text": "| `CookieSameSite` | `celeris.SameSite` | The `SameSite` of the cookie. `Lax` by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// CookieSameSite controls the SameSite attribute of the CSRF cookie."
+  }
+ },
+ {
+  "text": "| `SafeMethods` | `[]string` | The methods that need no token. `GET`, `HEAD`, `OPTIONS` and `TRACE` by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// SafeMethods lists HTTP methods that do not require token validation."
+  }
+ },
+ {
+  "text": "| `TrustedOrigins` | `[]string` | Other origins whose requests are accepted. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// TrustedOrigins lists additional origins that are allowed for"
+  }
+ },
+ {
+  "text": "| `TokenLength` | `int` | The random bytes in a token. 32 by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// TokenLength is the number of random bytes used to generate the token."
+  }
+ },
+ {
+  "text": "| `KeyGenerator` | function | Makes the tokens. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// KeyGenerator provides a custom token generation function."
+  }
+ },
+ {
+  "text": "| `Storage` | `store.KV` | Keeps tokens on the server, so that they are signed. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// Storage enables server-side token storage (signed double-submit)."
+  }
+ },
+ {
+  "text": "| `Expiration` | `time.Duration` | How long a stored token lives. One hour by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// Expiration is the token lifetime in server-side storage."
+  }
+ },
+ {
+  "text": "| `SingleUseToken` | `bool` | Deletes a stored token after it has been used once. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// SingleUseToken, when true and Storage is set, deletes the token"
+  }
+ },
+ {
+  "text": "| `ContextKey` | `string` | The key under which the token is stored on the context. `csrf_token` by default. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// ContextKey is the key used to store the CSRF token in the"
+  }
+ },
+ {
+  "text": "| `ErrorHandler` | function | Writes the response for a failed check. |",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "// ErrorHandler handles CSRF validation failures. When nil, the"
+  }
+ },
+ {
+  "text": "This one sets a content security policy and a stricter frame option:",
+  "tests": [
+   "security.TestSecureHeaders"
+  ]
+ },
+ {
+  "text": "sets these headers on every response. A field you set replaces its default, and `-` leaves that header out:",
+  "tests": [
+   "security.TestSecureHeaders",
+   "security.TestDefaultHeadersTable"
+  ],
+  "pin": {
+   "file": "middleware/secure/doc.go",
+   "line": "// Set any string field to [Suppress] (\"-\") to omit that individual header."
+  }
+ },
+ {
+  "text": "| `X-Content-Type-Options` | `nosniff` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `X-Frame-Options` | `SAMEORIGIN` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `X-XSS-Protection` | `0` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `Referrer-Policy` | `strict-origin-when-cross-origin` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `Cross-Origin-Opener-Policy` | `same-origin` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `Cross-Origin-Resource-Policy` | `same-origin` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `X-DNS-Prefetch-Control` | `off` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `X-Permitted-Cross-Domain-Policies` | `none` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "| `Origin-Agent-Cluster` | `?1` |",
+  "tests": [
+   "security.TestDefaultHeadersTable"
+  ]
+ },
+ {
+  "text": "`Strict-Transport-Security` is sent on HTTPS only, with two years and `includeSubDomains`. `Content-Security-Policy` and `Permissions-Policy` are sent only when you set them.",
+  "pin": {
+   "file": "middleware/secure/doc.go",
+   "line": "//   - Strict-Transport-Security (HTTPS only, 2-year max-age, includeSubDomains)"
+  }
+ },
+ {
+  "text": "answers a preflight from an allowed origin with the allow headers, and gives an origin that is not allowed none. Without a configuration every origin is allowed:",
+  "tests": [
+   "security.TestCORS"
+  ],
+  "pin": {
+   "file": "middleware/cors/doc.go",
+   "line": "// With no arguments, all origins are allowed (AllowOrigins: [\"*\"])."
+  }
+ },
+ {
+  "text": "Credentials with a `*` origin panic when the middleware is built.",
+  "tests": [
+   "security.TestCORSCredentialsWithWildcardPanics"
+  ]
+ },
+ {
+  "text": "| `AllowOrigins` | `[]string` | The allowed origins. `*` by default. A subdomain wildcard such as `https://*.example.com` is allowed. |",
+  "tests": [
+   "security.TestCORS"
+  ],
+  "pin": {
+   "file": "middleware/cors/doc.go",
+   "line": "//   - AllowOrigins: static origin list; supports subdomain wildcards (\"https://*.example.com\")."
+  }
+ },
+ {
+  "text": "| `AllowCredentials` | `bool` | Sends `Access-Control-Allow-Credentials`. |",
+  "tests": [
+   "security.TestCORS"
+  ],
+  "pin": {
+   "file": "middleware/cors/doc.go",
+   "line": "//   - AllowCredentials: set true to emit Access-Control-Allow-Credentials."
+  }
+ },
+ {
+  "text": "sets a token cookie on a safe request and gives the handler the token. An unsafe request must send the token back, in the header `X-CSRF-Token` by default, and without it the answer is 403:",
+  "tests": [
+   "security.TestCSRF"
+  ]
+ }
+]

@@ -1,0 +1,40 @@
+[
+ {
+  "id": "stream-writer",
+  "methods": "StreamWriter",
+  "headers": [
+   "Method of `StreamWriter`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "WriteHeader",
+    "text": "Sends the status and headers, once, before the body. Without it, the first write sends a 200."
+   },
+   {
+    "name": "Write",
+    "text": "Appends to the body. Before `Close`, it fails once the client has gone."
+   },
+   {
+    "name": "Flush",
+    "text": "Pushes what you wrote towards the client."
+   },
+   {
+    "name": "Close",
+    "text": "Marks the body complete. Without it, the response is completed when the request ends without an error."
+   },
+   {
+    "name": "BytesWritten",
+    "text": "Body bytes so far."
+   },
+   {
+    "name": "Unsent",
+    "text": "Bytes written and not yet handed to the kernel."
+   },
+   {
+    "name": "WaitDrain",
+    "text": "Waits until at most the given number of bytes are unsent."
+   }
+  ]
+ }
+]

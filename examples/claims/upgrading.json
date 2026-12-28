@@ -1,0 +1,2263 @@
+[
+ {
+  "text": "It needs Go 1.27.4 or newer.",
+  "pin": {
+   "file": "go.mod",
+   "line": "go 1.27.4"
+  }
+ },
+ {
+  "text": "`ClientIP` returns the address of the peer. It reads `X-Forwarded-For` and `X-Real-Ip` only from a [trusted proxy](/docs/deployment#the-proxy).",
+  "tests": [
+   "upgrading.TestSettingsOfV15",
+   "deployment.TestClientIPWithoutProxies"
+  ],
+  "pin": {
+   "file": "context_request.go",
+   "line": "if c.trustedNets == nil || !c.trustedIP(net.ParseIP(peer)) {"
+  }
+ },
+ {
+  "text": "Rate limiting and logs follow `ClientIP`. Behind a load balancer all clients share one limit until you name it in `TrustedProxies`.",
+  "tests": [
+   "deployment.TestClientIPWithoutProxies"
+  ],
+  "pin": {
+   "file": "context_request.go",
+   "line": "if c.trustedNets == nil || !c.trustedIP(net.ParseIP(peer)) {"
+  }
+ },
+ {
+  "text": "`ratelimit` counts each client address. In v1.5.11, without a proxy header, it counted each connection by itself. To count each connection again, set `KeyFunc` to return `c.RemoteAddr()`.",
+  "tests": [
+   "traffic.TestRateLimit"
+  ],
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "return c.ClientIP()"
+  }
+ },
+ {
+  "text": "`ratelimit` counts each client address. In v1.5.11, without a proxy header, it counted each connection by itself. To count each connection again, set `KeyFunc` to return `c.RemoteAddr()`.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "// RemoteAddr returns the TCP peer address (e.g. \"192.168.1.1:54321\").\n// Returns empty string if unavailable."
+  }
+ },
+ {
+  "text": "`ratelimit` counts each client address. In v1.5.11, without a proxy header, it counted each connection by itself. To count each connection again, set `KeyFunc` to return `c.RemoteAddr()`.",
+  "pin": {
+   "file": "context_request.go",
+   "line": "// result is the host part of the connection's peer address and the"
+  }
+ },
+ {
+  "text": "`ratelimit` counts each client address. In v1.5.11, without a proxy header, it counted each connection by itself. To count each connection again, set `KeyFunc` to return `c.RemoteAddr()`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/ratelimit/config.go",
+   "line": "if ip := c.ClientIP(); ip != \"\" {"
+  }
+ },
+ {
+  "text": "`ratelimit` counts each client address. In v1.5.11, without a proxy header, it counted each connection by itself. To count each connection again, set `KeyFunc` to return `c.RemoteAddr()`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/ratelimit/config.go",
+   "line": "return c.RemoteAddr()"
+  }
+ },
+ {
+  "text": "A request body over 4 MiB is refused with 413, or with a stream reset over HTTP/2 on the Linux engines. v1.5 allowed 100 MiB. To remove the limit, set `MaxRequestBodySize` to -1. `ToHandler` keeps its own limit of 100 MiB.",
+  "tests": [
+   "upgrading.TestSettingsOfV15",
+   "configuration.TestBodyLimit"
+  ],
+  "pin": {
+   "file": "config.go",
+   "line": "// with 413 on HTTP/1.1 and on HTTP/2 under the std engine, with"
+  }
+ },
+ {
+  "text": "A request body over 4 MiB is refused with 413, or with a stream reset over HTTP/2 on the Linux engines. v1.5 allowed 100 MiB. To remove the limit, set `MaxRequestBodySize` to -1. `ToHandler` keeps its own limit of 100 MiB.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// across all protocols (H1, H2, bridge). 0 uses the default (4 MiB; it\n\t// was 100 MB before v1.6.0). Set to -1 to disable the limit (unlimited); a"
+  }
+ },
+ {
+  "text": "A request body over 4 MiB is refused with 413, or with a stream reset over HTTP/2 on the Linux engines. v1.5 allowed 100 MiB. To remove the limit, set `MaxRequestBodySize` to -1. `ToHandler` keeps its own limit of 100 MiB.",
+  "pin": {
+   "file": "stdlib.go",
+   "line": "// it stays at 100 MB when that default drops to 4 MiB (v1.6.0)."
+  }
+ },
+ {
+  "text": "A `HEAD` request to a `GET` route is now answered, where v1.5 answered 405.",
+  "tests": [
+   "upgrading.TestSettingsOfV15",
+   "routing.TestHEADAndOPTIONS"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "if c.method == \"OPTIONS\" && !a.server.router.noAutoOPTIONS {"
+  }
+ },
+ {
+  "text": "An `OPTIONS` request to a path with routes now gets 200 with an `Allow` header listing its methods, `HEAD` included, where v1.5.11 answered 405. Set `Config.DisableAutoOPTIONS` to turn this off.",
+  "tests": [
+   "upgrading.TestAutoOptionsAllow",
+   "upgrading.TestSettingsOfV15",
+   "routing.TestHEADAndOPTIONS"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "if c.method == \"OPTIONS\" && !a.server.router.noAutoOPTIONS {"
+  }
+ },
+ {
+  "text": "Busy polling of sockets is off.",
+  "pin": {
+   "file": "server.go",
+   "line": "// put on the connections they accept: [Config.SocketBusyPoll], 0 (off) by"
+  }
+ },
+ {
+  "text": "In v1.6.0, middleware added with `Server.Use` runs for every request that reaches the router, including one that matches no route. That is a 404, a 405 and the automatic `OPTIONS` answer. An auth, rate-limit, logging or metrics middleware sees them too. A `pprof`, `debug` or `metrics` endpoint mounted that way answers without a route, so check who may reach it.",
+  "tests": [
+   "upgrading.TestUseSeesEveryRequest",
+   "routing.TestUnmatched"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "a.notFoundChain = newUnmatchedChain(s.middleware, s.notFoundHandler, builtinNotFound)"
+  }
+ },
+ {
+  "text": "Once a handler has written the response and returned, the handlers after it do not run. Call `c.Next()` before you write if a later one must.",
+  "tests": [
+   "core-concepts.TestWhatEndsTheChain"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "return c.written || c.buffered || c.detached"
+  }
+ },
+ {
+  "text": "`MaxConns` now limits the open connections of the server. v1.5 accepted it and ignored it, so check any value you set.",
+  "tests": [
+   "behaviour.TestMaxConnsIsEnforced"
+  ],
+  "pin": {
+   "file": "config.go",
+   "line": "// Config.MaxConns now limits open connections server-wide; in v1.5.x it was"
+  }
+ },
+ {
+  "text": "`Start` fails with `ErrAddrInUse` when something else listens on the address. To share a port on purpose, set [`ReusePort`](/docs/configuration#reuseport).",
+  "tests": [
+   "configuration.TestAddrInUse"
+  ],
+  "pin": {
+   "file": "internal/portcheck/portcheck.go",
+   "line": "return head + \"; set Config.ReusePort to share the address on purpose\""
+  }
+ },
+ {
+  "text": "A binding error is now answered 400, not 500, and arrives wrapped. Match it with `errors.As`:",
+  "tests": [
+   "upgrading.TestBindErrorIsWrapped",
+   "binding.TestStatusTable"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "return 400, ErrEmptyBody.Error()"
+  }
+ },
+ {
+  "text": "| `Async(true)` on a route or group | `Async()` |",
+  "tests": [
+   "routing.TestDispatch"
+  ],
+  "pin": {
+   "file": "router.go",
+   "line": "func (r *Route) Async() *Route {"
+  }
+ },
+ {
+  "text": "| `Async(false)` | `Sync()` |",
+  "tests": [
+   "routing.TestDispatch"
+  ],
+  "pin": {
+   "file": "router.go",
+   "line": "func (r *Route) Sync() *Route {"
+  }
+ },
+ {
+  "text": "| `Context.Stream` | `Context.StreamReader`, with the same arguments |",
+  "tests": [
+   "streaming.TestStreamReaderBuffers"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "func (c *Context) StreamReader(code int, contentType string, r io.Reader) error {"
+  }
+ },
+ {
+  "text": "| `FormValueOk` | `FormValueOK` |",
+  "tests": [
+   "requesthandling.TestForm"
+  ],
+  "pin": {
+   "file": "context_request.go",
+   "line": "func (c *Context) FormValueOK(name string) (string, bool) {"
+  }
+ },
+ {
+  "text": "| `EngineMetrics.Throughput`, which always read 0 | two readings of `RequestCount`, divided by the time between them |",
+  "pin": {
+   "file": "observe/engine_metrics.go",
+   "line": "// v1.6.0: Throughput was removed (celeris#653, celeris#830). It was"
+  }
+ },
+ {
+  "text": "| `csrf.Storage`, `session.Store` | `store.KV` |",
+  "pin": {
+   "file": "middleware/csrf/storage.go",
+   "line": "func NewMemoryStorage(config ...store.MemoryKVConfig) *store.MemoryKV {"
+  }
+ },
+ {
+  "text": "| `csrf.MemoryStorageConfig`, `session.MemoryStoreConfig` | `store.MemoryKVConfig` |",
+  "pin": {
+   "file": "middleware/csrf/storage.go",
+   "line": "func NewMemoryStorage(config ...store.MemoryKVConfig) *store.MemoryKV {"
+  }
+ },
+ {
+  "text": "| `ratelimit.Config.LimitReached` | `ErrorHandler` |",
+  "pin": {
+   "file": "middleware/ratelimit/config.go",
+   "line": "ErrorHandler func(c *celeris.Context, err error) error"
+  }
+ },
+ {
+  "text": "| `recovery.Config.ErrorHandlerErr`, or an `ErrorHandler` that takes `any` | `ErrorHandler`, which takes an `error` |",
+  "tests": [
+   "error-handling.TestRecoveryHandler"
+  ],
+  "pin": {
+   "file": "middleware/recovery/recovery.go",
+   "line": "return typedFn(c, fmt.Errorf(\"%w: %s\", ErrPanic, safefmt.Sprint(r)))"
+  }
+ },
+ {
+  "text": "| `recovery.Config.LogLevel` read as a `slog.Level` | `LogLevel.Level()` |",
+  "tests": [
+   "error-handling.TestRecoveryOptions"
+  ],
+  "pin": {
+   "file": "middleware/recovery/config.go",
+   "line": "LogLevel slog.Leveler"
+  }
+ },
+ {
+  "text": "| `basicauth.HashPassword` | `HashPasswordPBKDF2` to store a password, `VerifyPassword` to check one |",
+  "tests": [
+   "auth.TestBasic"
+  ],
+  "pin": {
+   "file": "middleware/basicauth/pbkdf2.go",
+   "line": "func HashPasswordPBKDF2(password string) string {"
+  }
+ },
+ {
+  "text": "| `cache.Config.Singleflight` | `DisableSingleflight`, with the opposite meaning |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "DisableSingleflight bool"
+  }
+ },
+ {
+  "text": "| `cache.Config.RespectCacheControl` | nothing: delete it, since `false` had no effect |",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "DisableSingleflight bool"
+  }
+ },
+ {
+  "text": "| `swagger.OAuth2Config.UsePKCE` | `DisablePKCE`, since PKCE is now on |",
+  "pin": {
+   "file": "middleware/swagger/swagger.go",
+   "line": "if !oa.DisablePKCE {"
+  }
+ },
+ {
+  "text": "| `AcquireTestContext` and the other test hooks of the root package | `celeristest.NewContext` and its `With` functions |",
+  "tests": [
+   "testing.TestEveryOption"
+  ],
+  "pin": {
+   "file": "celeristest/celeristest.go",
+   "line": "func NewContext(method, path string, opts ...Option) (*celeris.Context, *ResponseRecorder) {"
+  }
+ },
+ {
+  "text": "| `TestStream` and `SetTestStartTime` of the root package | nothing: they have no replacement |",
+  "pin": {
+   "file": "context.go",
+   "line": "// are not exported: init registers them in internal/testhooks, which"
+  }
+ },
+ {
+  "text": "| `TestStream` and `SetTestStartTime` of the root package | nothing: they have no replacement |",
+  "pin": {
+   "file": "context.go",
+   "line": "func setTestStartTime(c *Context, t time.Time) { c.startTime = t }"
+  }
+ },
+ {
+  "text": "| `TestStream` and `SetTestStartTime` of the root package | nothing: they have no replacement |",
+  "pin": {
+   "file": "celeristest/celeristest.go",
+   "line": "\ttesthooks.SetStartTime(ctx, time.Now())"
+  }
+ },
+ {
+  "text": "| `TestStream` and `SetTestStartTime` of the root package | nothing: they have no replacement |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context.go",
+   "line": "func TestStream(c *Context) *stream.Stream { return c.stream }"
+  }
+ },
+ {
+  "text": "| `TestStream` and `SetTestStartTime` of the root package | nothing: they have no replacement |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context.go",
+   "line": "func SetTestStartTime(c *Context, t time.Time) { c.startTime = t }"
+  }
+ },
+ {
+  "text": "| `postgres.ErrNoLastInsertId` | `postgres.ErrNoLastInsertID` |",
+  "pin": {
+   "file": "driver/redis/names.go",
+   "line": "type Value = protocol.Value"
+  }
+ },
+ {
+  "text": "| `ReplayStore` of `sse.Config` | `ReplayStore` of `sse.BrokerConfig`, on the `Broker` the client subscribes to |",
+  "tests": [
+   "sse.TestReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// ReplayStore makes the Broker resumable: it records what [Broker.Publish]\n\t// publishes"
+  }
+ },
+ {
+  "text": "| `ReplayStore` of `sse.Config` | `ReplayStore` of `sse.BrokerConfig`, on the `Broker` the client subscribes to |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/config.go",
+   "line": "\t// ReplayStore persists events for Last-Event-ID resume. When nil"
+  }
+ },
+ {
+  "text": "| `ReplayStore` of `sse.Config` | `ReplayStore` of `sse.BrokerConfig`, on the `Broker` the client subscribes to |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/config.go",
+   "line": "\tReplayStore ReplayStore"
+  }
+ },
+ {
+  "text": "| `sse.KVReplayStoreConfig.AsyncAppend`, `AsyncAppendConcurrency` and `sse.DefaultAsyncAppendConcurrency` | nothing: the store writes each event before `Append` returns |",
+  "pin": {
+   "file": "middleware/sse/replay_kv.go",
+   "line": "\tif err := s.kv.Set(ctx, s.eventKey(id), blob, s.ttl); err != nil {\n\t\treturn \"\", err"
+  }
+ },
+ {
+  "text": "| `sse.KVReplayStoreConfig.AsyncAppend`, `AsyncAppendConcurrency` and `sse.DefaultAsyncAppendConcurrency` | nothing: the store writes each event before `Append` returns |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/replay_kv.go",
+   "line": "const DefaultAsyncAppendConcurrency = 64"
+  }
+ },
+ {
+  "text": "| `sse.KVReplayStoreConfig.AsyncAppend`, `AsyncAppendConcurrency` and `sse.DefaultAsyncAppendConcurrency` | nothing: the store writes each event before `Append` returns |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/replay_kv.go",
+   "line": "\tAsyncAppend bool"
+  }
+ },
+ {
+  "text": "| `sse.KVReplayStoreConfig.AsyncAppend`, `AsyncAppendConcurrency` and `sse.DefaultAsyncAppendConcurrency` | nothing: the store writes each event before `Append` returns |",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/replay_kv.go",
+   "line": "\tAsyncAppendConcurrency int"
+  }
+ },
+ {
+  "text": "| the reply types of the `redis/protocol` and `postgres/protocol` packages | `redis.Value`, `redis.KV`, `redis.Type`, `postgres.PGError` |",
+  "pin": {
+   "file": "driver/redis/names.go",
+   "line": "type Value = protocol.Value"
+  }
+ },
+ {
+  "text": "The engine, adaptive, probe, resource and protocol packages moved under `internal` and cannot be imported. Choose an engine with `Config.Engine`. Detecting kernel features and building an engine directly have no replacement.",
+  "pin": {
+   "file": "config.go",
+   "line": "type EngineMetrics = observe.EngineMetrics"
+  }
+ },
+ {
+  "text": "The engine, adaptive, probe, resource and protocol packages moved under `internal` and cannot be imported. Choose an engine with `Config.Engine`. Detecting kernel features and building an engine directly have no replacement.",
+  "pin": {
+   "file": "internal/probe/doc.go",
+   "line": "// Package probe provides kernel capability detection for the io_uring engine."
+  }
+ },
+ {
+  "text": "`Start` refuses a timeout or size limit below -1, and a negative `Workers`, `MaxConns` or buffer size. Write `ReadTimeout: -1` for none.",
+  "tests": [
+   "behaviour.TestNegativeValuesAreRefused"
+  ],
+  "pin": {
+   "file": "internal/resource/config.go",
+   "line": "errs = append(errs, fmt.Errorf(\"readTimeout must be >= -1, got %v\", c.ReadTimeout))"
+  }
+ },
+ {
+  "text": "On the Linux engines, `StartWithListener` refuses a listener that is not a `*net.TCPListener`. Use `Std` for a wrapped one.",
+  "tests": [
+   "knownlimits.TestTLSListenerRefusedOnLinuxEngines"
+  ],
+  "pin": {
+   "file": "engine_linux.go",
+   "line": "\tif _, ok := ln.(*net.TCPListener); ok {\n\t\treturn nil\n\t}"
+  }
+ },
+ {
+  "text": "On the Linux engines, `StartWithListener` refuses a listener that is not a `*net.TCPListener`. Use `Std` for a wrapped one.",
+  "pin": {
+   "file": "server.go",
+   "line": "// serve the raw TCP socket only, and accept only a *[net.TCPListener], the\n// type [net.Listen] and [net.FileListener] return for TCP: they take its"
+  }
+ },
+ {
+  "text": "`Shutdown` waits for the requests in flight on every engine until its context ends, and then runs the `OnShutdown` hooks. It does not wait for a detached one over HTTP/1.1 on the Linux engines.",
+  "tests": [
+   "shutdown.TestShutdownDoesNotWaitForADetachedRequest",
+   "getting-started.TestShutdownWaitsForRequestsInFlight"
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "if werr := s.waitListen(ctx); werr != nil {"
+  }
+ },
+ {
+  "text": "`Shutdown` waits for the requests in flight on every engine until its context ends, and then runs the `OnShutdown` hooks. It does not wait for a detached one over HTTP/1.1 on the Linux engines.",
+  "pin": {
+   "file": "server.go",
+   "line": "// On epoll, io_uring and Adaptive, Shutdown does not wait for a detached"
+  }
+ },
+ {
+  "text": "`StartWithContext` and `Shutdown` return when the deadline passes on every engine, with a handler still running or not. The handler is not stopped.",
+  "tests": [
+   "shutdown.TestDeadlineReturnsWithRequestsRunning",
+   "getting-started.TestShutdownWaitsForRequestsInFlight"
+  ],
+  "pin": {
+   "file": "server.go",
+   "line": "On every engine it returns at the deadline of that shutdown, plus the time"
+  }
+ },
+ {
+  "text": "`PauseAccept` works on `Adaptive`. Only `Std` returns `ErrAcceptControlNotSupported`.",
+  "tests": [
+   "behaviour.TestPauseAccept"
+  ],
+  "pin": {
+   "file": "internal/adaptive/accept.go",
+   "line": "func (e *Engine) PauseAccept() error {"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestSwitchBackThresholdsAsShipped98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "pin": {
+   "file": "internal/adaptive/switchback_98_linux_test.go",
+   "line": "func TestNewTurnsTheSwitchBackOn98(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "\te.ctrl.loadDownRevert = true"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "adaptive/controller.go",
+   "line": "// Load-driven down-revert is disabled in production: pinned conns"
+  }
+ },
+ {
+  "text": "`Adaptive` goes back to epoll when the load falls. In v1.5.11 a server that had switched to io_uring stayed there unless io_uring failed.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "adaptive/controller.go",
+   "line": "// It is OFF in production: because pinned conns never migrate, reverting on"
+  }
+ },
+ {
+  "text": "`io_uring` needs Linux 5.19 by version number, also on a vendor kernel that carries the newer features.",
+  "pin": {
+   "file": "internal/engine/iouring/engine.go",
+   "line": "fromFloor := profile.KernelMajor > 5 || (profile.KernelMajor == 5 && profile.KernelMinor >= 19)"
+  }
+ },
+ {
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
+  "pin": {
+   "file": "config.go",
+   "line": "native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer"
+  }
+ },
+ {
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
+  "pin": {
+   "file": "config.go",
+   "line": "RLIMIT_MEMLOCK. The loops started are Metrics.Workers of"
+  }
+ },
+ {
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
+  "pin": {
+   "file": "config.go",
+   "line": "cap. A Workers you set is honoured as asked (on a big.LITTLE host a"
+  }
+ },
+ {
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// WithMaxOpen sets the total connection cap. Default: NumWorkers * 4."
+  }
+ },
+ {
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "config.go",
+   "line": "Workers is the number of I/O worker goroutines (default GOMAXPROCS)."
+  }
+ },
+ {
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "resource/preset.go",
+   "line": "numCPU := runtime.GOMAXPROCS(0)"
+  }
+ },
+ {
+  "text": "On a host whose CPUs differ in speed, the default `Workers` can be lower than in v1.5.11, which started `GOMAXPROCS` loops. `EngineInfo().Metrics.Workers` and the driver pools sized from it are then smaller. Set `Workers` to keep the old count.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/pool.go",
+   "line": "// WithMaxOpen sets the total connection cap. Default: NumWorkers * 4."
+  }
+ },
+ {
+  "text": "A `Workers` above the number of big cores puts more than one loop on a fast core.",
+  "pin": {
+   "file": "internal/platform/cpuplan_1036_linux_test.go",
+   "line": "func TestPlanHeterogeneousWorkerCountRegimes1036(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A `Workers` above the number of big cores puts more than one loop on a fast core.",
+  "pin": {
+   "file": "config.go",
+   "line": "the extra loops wrap"
+  }
+ },
+ {
+  "text": "`AsyncHandlers` answers true on a server that has `Async` routes and no `Engine` set.",
+  "pin": {
+   "file": "server.go",
+   "line": "switch s.config.toResourceConfig().WithDefaults().Engine {"
+  }
+ },
+ {
+  "text": "With `Config.AsyncHandlers` set or an `Async` route, a chain that blocks on unmatched requests no longer holds an engine worker for each of them. [Middleware](/docs/middleware) says when the router moves it. [The measurement lists each case.](https://github.com/goceleris/probatorium/blob/4e8e76057370b7114f8aaa32f9840565a40c8d10/docs/results/unmatched-adaptive-cost-v1.6.0.md)",
+  "tests": [
+   "upgrading.TestBlockingUnmatchedChainLeavesTheWorker"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "if rt := a.server.router; rt.unmatchedAdaptive && rt.adaptiveLearning(unmatchedAdaptiveKey) {"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "pin": {
+   "file": "internal/keepalive1786test/engines_linux_test.go",
+   "line": "func TestAcceptedSocketsCarryKeepAlive(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "pin": {
+   "file": "internal/keepalive1786test/vanished_linux_test.go",
+   "line": "func TestVanishedPeerIsClosed(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "pin": {
+   "file": "config.go",
+   "line": "// TCP keep-alive is separate from all these timeouts and has no field. An"
+  }
+ },
+ {
+  "text": "The Linux engines send TCP keep-alive probes, as `Std` does. v1.5.11 kept the connection of a client that vanished from an idle stream until the server stopped.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/sockopts/sockopts_linux.go",
+   "line": "if opts.TCPQuickAck {"
+  }
+ },
+ {
+  "text": "`SetHeader` leaves one value for its name. Use `AddHeader` for several.",
+  "tests": [
+   "responses.TestSetHeaderLeavesOneValue"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// exactly one value is left, in the place of the first one, and the values"
+  }
+ },
+ {
+  "text": "A `Content-Type` or `Content-Length` set with `SetHeader` no longer adds a second line to the one of the body method.",
+  "tests": [
+   "responses.TestOneContentTypeAndLength"
+  ],
+  "pin": {
+   "file": "test/server/one_framing_1811_test.go",
+   "line": "func TestOneContentTypeAndLength1811(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A `Content-Type` or `Content-Length` set with `SetHeader` no longer adds a second line to the one of the body method.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/onefield.go",
+   "line": "func OneOfEach(headers [][2]string, head bool) [][2]string {"
+  }
+ },
+ {
+  "text": "A `Content-Type` or `Content-Length` set with `SetHeader` no longer adds a second line to the one of the body method.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context_response.go",
+   "line": "\t\theaders = append(headers, [2]string{\"content-type\", ct})\n\t\theaders = append(headers, [2]string{\"content-length\", itoa(len(data))})\n\t\theaders = append(headers, tmp[:nUser]...)"
+  }
+ },
+ {
+  "text": "`Hijack` after `Detach` returns `ErrHijackAfterDetach`. Hijack first.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "return nil, ErrHijackAfterDetach"
+  }
+ },
+ {
+  "text": "With `MaxConns` set, `Hijack` returns a wrapper, so an assertion to `*net.TCPConn` fails. Assert to `interface{ NetConn() net.Conn }` and take the connection from that.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// With [Config.MaxConns] set the returned net.Conn is a wrapper that holds the\n// connection's slot until it is closed (or garbage collected, if it is dropped\n// without a Close), and a type assertion to *net.TCPConn on it fails; its\n// NetConn method returns the connection the engine accepted, a *net.TCPConn"
+  }
+ },
+ {
+  "text": "With `MaxConns` set, `Hijack` returns a wrapper, so an assertion to `*net.TCPConn` fails. Assert to `interface{ NetConn() net.Conn }` and take the connection from that.",
+  "pin": {
+   "file": "internal/limit/conn.go",
+   "line": "func (c *Conn) NetConn() net.Conn { return c.Conn }"
+  }
+ },
+ {
+  "text": "Several `Cookie` lines arrive as one header, joined with `\"; \"`. Read cookies with `c.Cookie`.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/stream.go",
+   "line": "hdrs = joinCookieFields(hdrs, first)"
+  }
+ },
+ {
+  "text": "`Scheme` returns `http` or `https` and nothing else a client sends. Behind a proxy that ends TLS, set it with the [proxy middleware](/docs/middleware-routing-helpers).",
+  "pin": {
+   "file": "context_request.go",
+   "line": "if scheme := c.Header(\":scheme\"); scheme == \"https\" || len(scheme) == 5 && strings.EqualFold(scheme, \"https\") {"
+  }
+ },
+ {
+  "text": "A handler run through `Adapt` sees the peer in `RemoteAddr`, which was empty, and a `Body` that is never nil.",
+  "tests": [
+   "interop.TestAdapt"
+  ],
+  "pin": {
+   "file": "bridge.go",
+   "line": "req.RemoteAddr = c.RemoteAddr()"
+  }
+ },
+ {
+  "text": "A header that a handler run through `Adapt` or `adapters.ReverseProxy` sets replaces the one a middleware had set. `Set-Cookie`, `Vary` and `Link` are among those that are added instead.",
+  "tests": [
+   "interop.TestAdaptHeaderRule"
+  ],
+  "pin": {
+   "file": "middleware/adapters/adapters.go",
+   "line": "return celeris.Adapt(proxy)"
+  }
+ },
+ {
+  "text": "A header that a handler run through `Adapt` or `adapters.ReverseProxy` sets replaces the one a middleware had set. `Set-Cookie`, `Vary` and `Link` are among those that are added instead.",
+  "pin": {
+   "file": "bridge.go",
+   "line": "contentType := hdrcopy.Copy(c, rw.header, true)"
+  }
+ },
+ {
+  "text": "`ToHandler` waits for a handler that called `Detach`: `ServeHTTP` returns once the function `Detach` gave you is called, and the `Context` is released only then. A function that is never called keeps `ServeHTTP` from returning.",
+  "pin": {
+   "file": "stdlib.go",
+   "line": "the returned handler's ServeHTTP does not return until done is called,"
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "tests": [
+   "upgrading.TestKeptStreamWriterIsRefused"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// A StreamWriter call made after its request has ended (its handler returned\n// without [Context.Detach]) returns an error and sends nothing, on every engine."
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "pin": {
+   "file": "errors.go",
+   "line": "// ErrStreamEnded is what a [StreamWriter] call returns when the response\n// belongs to a handler that has returned"
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write(chunk)\n\treturn nil\n}"
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "return nil // write() is synchronous"
+  }
+ },
+ {
+  "text": "A write to a `StreamWriter` after the handler returned without `Detach` returns `ErrStreamEnded` and sends nothing, on every engine. On epoll, io_uring and Adaptive over HTTP/1.1, v1.5.11 returned nil.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write([]byte(\"0\\r\\n\\r\\n\"))\n\treturn nil"
+  }
+ },
+ {
+  "text": "In a race or validation build, a `Context` is never reused, and a method called on one after its handler returned panics. v1.5.11 reused it in every build. `Context.Copy` keeps a read-only copy of the request for a goroutine that outlives the handler.",
+  "tests": [
+   "core-concepts.TestCopyKeepsTheRequest"
+  ],
+  "pin": {
+   "file": "context.go",
+   "line": "// In a race or validation build, a Context is never reused, and any method\n// called on it after its handler returned panics."
+  }
+ },
+ {
+  "text": "In a race or validation build, a `Context` is never reused, and a method called on one after its handler returned panics. v1.5.11 reused it in every build. `Context.Copy` keeps a read-only copy of the request for a goroutine that outlives the handler.",
+  "pin": {
+   "file": "context_copy.go",
+   "line": "// RequestCopy is a read-only copy of a request's values, made by\n// [Context.Copy] for a goroutine that keeps reading the request after the\n// handler returns."
+  }
+ },
+ {
+  "text": "In a race or validation build, a `Context` is never reused, and a method called on one after its handler returned panics. v1.5.11 reused it in every build. `Context.Copy` keeps a read-only copy of the request for a goroutine that outlives the handler.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context.go",
+   "line": "// Context is the request context passed to handlers. It is pooled via sync.Pool."
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "tests": [
+   "upgrading.TestWriteAndCloseReportAGoneClient",
+   "upgrading.TestFlushBeforeDetachReportsOnlyAnEarlierError"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On those engines Write and Close report a connection the engine has torn\n// down, as net/http does"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// wrapping [net.ErrClosed]. Before Detach, Flush returns only the error that an\n// earlier WriteHeader, Write or Close already returned"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "engine, so a close made since that call is reported by the next Write or\n// Close."
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write(chunk)\n\treturn nil\n}"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "return nil // write() is synchronous"
+  }
+ },
+ {
+  "text": "On epoll, io_uring and Adaptive over HTTP/1.1, `Write` and `Close` return an error once the client has gone, where v1.5.11 returned nil. Before `Detach`, `Flush` returns only an error that an earlier write returned. A client that left since that write is reported by the next `Write` or `Close`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "internal/conn/response.go",
+   "line": "\ta.write([]byte(\"0\\r\\n\\r\\n\"))\n\treturn nil"
+  }
+ },
+ {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "tests": [
+   "streaming.TestDetachFailureAnswerWaitsForTheFunction",
+   "streaming.TestDetachWithoutTheFunctionLeavesTheClientWaiting"
+  ],
+  "pin": {
+   "file": "context_response.go",
+   "line": "c.answerFailureOnDone(snap.fail)"
+  }
+ },
+ {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "pin": {
+   "file": "internal/cutanswer1787test/detachfail_test.go",
+   "line": "func TestDetachedFailureNativeH1NothingWritten(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "func (a *routerAdapter) handleError(c *Context, s *stream.Stream, err error) {\n\tif err == nil || c.written {"
+  }
+ },
+ {
+  "text": "A handler that calls `Detach` and returns an error must still call the function it got. v1.5.11 sent the error when the handler returned. On the Linux engines over HTTP/1.1, the answer now waits for that call.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "\t\t\t<-c.detachDone\n\t\t\tif a.server.collector != nil {"
+  }
+ },
+ {
+  "text": "`WriteHeader` on a `StreamWriter` also sends, with a final status, the response headers set on the context. v1.5.11 dropped them.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeHeadersOnce1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteHeader` on a `StreamWriter` also sends, with a final status, the response headers set on the context. v1.5.11 dropped them.",
+  "pin": {
+   "file": "internal/implicithead1770test/merge_test.go",
+   "line": "func TestMergeInterim1770(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteHeader` on a `StreamWriter` also sends, with a final status, the response headers set on the context. v1.5.11 dropped them.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "context_response.go",
+   "line": "func (sw *StreamWriter) WriteHeader(status int, headers [][2]string) error {\n\treturn sw.streamer.WriteHeader(sw.stream, status, headers)"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server closes the connection after the response of a detached request. v1.5.11 left it open.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedRequestClosesAfterDone1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server closes the connection after the response of a detached request. v1.5.11 left it open.",
+  "pin": {
+   "file": "external_linux_test.go",
+   "line": "func TestDetachedStdKeepsTheConnection1768(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, the server closes the connection after the response of a detached request. v1.5.11 left it open.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "\t\t\t\ta.server.collector.RecordRequestSharded(uint32(c.workerID), elapsed, status)\n\t\t\t}\n\t\t\treleaseContext(c)"
+  }
+ },
+ {
+  "text": "On `Std`, a handler that fails after its stream began cuts the response. v1.5.11 ended it as if it were whole.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestCutResponseIsNotWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On `Std`, a handler that fails after its stream began cuts the response. v1.5.11 ended it as if it were whole.",
+  "pin": {
+   "file": "internal/cutanswer1787test/cut_test.go",
+   "line": "func TestWholeResponseStaysWhole1787(t *testing.T) {"
+  }
+ },
+ {
+  "text": "On `Std`, a handler that fails after its stream began cuts the response. v1.5.11 ended it as if it were whole.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "handler.go",
+   "line": "func (a *routerAdapter) handleError(c *Context, s *stream.Stream, err error) {\n\tif err == nil || c.written {\n\t\treturn"
+  }
+ },
+ {
+  "text": "On the Linux engines `ReadTimeout` applies to each request. A request that is not complete in time gets 408, so raise it for slow uploads.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/write_deadline.go",
+   "line": "const writeMinRelease = 64 << 10"
+  }
+ },
+ {
+  "text": "A response whose client takes less than 64 KiB of what waits in one `WriteTimeout` is reset.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/write_deadline.go",
+   "line": "const writeMinRelease = 64 << 10"
+  }
+ },
+ {
+  "text": "`EnableH2Upgrade` set to false now turns the upgrade off when `Protocol` is `Auto`.",
+  "pin": {
+   "file": "config.go",
+   "line": "rc.SetH2Upgrade(enableH2Upgrade)"
+  }
+ },
+ {
+  "text": "On `Std` with `Protocol: H2C`, an `Upgrade: h2c` request is upgraded only when `EnableH2Upgrade` is set to true.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t//\tH2C       no    no      101"
+  }
+ },
+ {
+  "text": "On `Std` with `Protocol: H2C`, an `Upgrade: h2c` request is upgraded only when `EnableH2Upgrade` is set to true.",
+  "pin": {
+   "file": "internal/engine/std/engine.go",
+   "line": "\t//\tH2C       yes              only if EnableH2Upgrade (&true)"
+  }
+ },
+ {
+  "text": "An `h2c` upgrade needs exactly one `HTTP2-Settings` header that decodes. Any other request is served as HTTP/1.1.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// header is missing, repeated or not such a payload is not upgraded: it\n\t// is served as plain HTTP/1.1, never answered with an error status."
+  }
+ },
+ {
+  "text": "An `h2c` upgrade needs exactly one `HTTP2-Settings` header that decodes. Any other request is served as HTTP/1.1.",
+  "pin": {
+   "file": "internal/engine/std/h2c.go",
+   "line": "\t// without exactly one that decodes is not upgraded, and goes on to next"
+  }
+ },
+ {
+  "text": "An HTTP/2 response no longer carries `Connection`, `Keep-Alive`, `Proxy-Connection`, `Transfer-Encoding`, `Upgrade`, or `TE` with a value other than `trailers`. It carries no field that a `Connection` value names, in any letter case. A handler that set one used to produce a response that clients treat as malformed.",
+  "tests": [
+   "upgrading.TestHTTP2ResponseDropsConnectionFields"
+  ],
+  "pin": {
+   "file": "internal/protocol/h2/stream/connfields.go",
+   "line": "// which make a response malformed (a client resets the stream). \"te\" is allowed"
+  }
+ },
+ {
+  "text": "On `Std`, a handler's own `Connection: close` no longer starts a GOAWAY on HTTP/2.",
+  "tests": [
+   "upgrading.TestHandlerConnectionCloseKeepsTheHTTP2Connection"
+  ],
+  "pin": {
+   "file": "internal/engine/std/bridge.go",
+   "line": "// no longer ends the HTTP/2 connection. The callers use it for HTTP/2 only; an"
+  }
+ },
+ {
+  "text": "`Std` applies `InitialWindowSize`, and raises a value below 65,535 to that.",
+  "pin": {
+   "file": "internal/engine/std/engine.go",
+   "line": "h2Window := max(cfg.InitialWindowSize, h2MinStreamWindow)"
+  }
+ },
+ {
+  "text": "A path that stops inside a static prefix matches the parameter route. With `/search` and `/:name`, `GET /se` reaches `/:name` instead of getting 404.",
+  "tests": [
+   "behaviour.TestStaticPrefixFallsBackToParameter"
+  ],
+  "pin": {
+   "file": "router_tree.go",
+   "line": "// This node takes the whole request but holds no route, as the"
+  }
+ },
+ {
+  "text": "`GET /` reaches a root catch-all when no `/` route exists.",
+  "pin": {
+   "file": "router.go",
+   "line": "return findRootCatchAll(root, params)"
+  }
+ },
+ {
+  "text": "A trailing slash is never removed. `/users/42//` is `/users/42/`, which is a 404 unless you register it.",
+  "tests": [
+   "behaviour.TestTrailingSlashIsKept"
+  ],
+  "pin": {
+   "file": "router_tree.go",
+   "line": "// cleanPath collapses consecutive slashes: \"//a///b\" becomes \"/a/b\". It never"
+  }
+ },
+ {
+  "text": "A catch-all at its own prefix has the value `\"/\"`, not `\"\"`.",
+  "tests": [
+   "routing.TestParameterAndCatchAll"
+  ],
+  "pin": {
+   "file": "router_tree.go",
+   "line": "*params = append(*params, Param{Key: gc.paramKey, Value: \"/\"})"
+  }
+ },
+ {
+  "text": "Two routes of one method that name a parameter differently at one position, such as `/u/:id/:x` and `/u/:name/edit`, panic.",
+  "tests": [
+   "routing.TestMorePanics"
+  ],
+  "pin": {
+   "file": "router.go",
+   "line": "panic(fmt.Sprintf(\"celeris: route %s %s conflicts with route %s %s: parameters :%s and :%s at the same position, give them one name\","
+  }
+ },
+ {
+  "text": "A pattern with `//`, or with `*` inside a segment, panics when you register it.",
+  "tests": [
+   "routing.TestMorePanics"
+  ],
+  "pin": {
+   "file": "router_tree.go",
+   "line": "panic(fmt.Sprintf(\"celeris: route %q has a catch-all inside a segment: a catch-all is a whole last segment (/*name)\", path))"
+  }
+ },
+ {
+  "text": "A directory under `Static` is a 404, not a 400. The [static middleware](/docs/static-files) serves an index file.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "if errors.Is(err, ctxkit.ErrHidden) || errors.Is(err, ctxkit.ErrNotRegular) || errors.Is(err, ctxkit.ErrEscapes) || errors.Is(err, ctxkit.ErrIsDir) ||"
+  }
+ },
+ {
+  "text": "A catch-all registered twice takes the second name.",
+  "tests": [
+   "behaviour.TestSecondCatchAllTakesTheNewName"
+  ],
+  "pin": {
+   "file": "router_tree.go",
+   "line": "ch.paramKey = key"
+  }
+ },
+ {
+  "text": "`BindAll` applies a `default` only when no source supplied the field. In v1.5 it could replace a value from the path.",
+  "tests": [
+   "behaviour.TestBindDefaultOnlyWhenAbsent"
+  ],
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "if err := applyDefaults(rv, p); err != nil {"
+  }
+ },
+ {
+  "text": "`BindQuery` after `BindParams` can still replace that value, so use `BindAll` to combine sources.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "binder set: use [Context.BindAll] to combine sources."
+  }
+ },
+ {
+  "text": "`BindQuery` and `BindForm` return a 400 for input that does not decode. v1.5 returned nil.",
+  "tests": [
+   "behaviour.TestBindFormRefusesBadBody"
+  ],
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "return NewHTTPError(400, \"celeris: invalid query string\").WithError(c.queryErr)"
+  }
+ },
+ {
+  "text": "An empty query or form value counts as absent, except for a string or a bool. An empty path parameter or header is always absent.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "if k := t.Kind(); k == reflect.String || k == reflect.Bool {"
+  }
+ },
+ {
+  "text": "`ErrEmptyBody` is answered 400. Match it with `errors.Is`.",
+  "tests": [
+   "binding.TestStatusTable"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "return 400, ErrEmptyBody.Error()"
+  }
+ },
+ {
+  "text": "The fields of embedded structs now bind. A `-` tag on the embedded struct leaves its fields out of the source it names, and the other sources still bind them.",
+  "tests": [
+   "upgrading.TestEmbeddedStructTagLeavesFieldsOut"
+  ],
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "embedded{index, ft, from &^ excludedSources(sf.Tag)}"
+  }
+ },
+ {
+  "text": "A tag such as `query:\"id,omitempty\"` binds the name `id`.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "key, _, _ := strings.Cut(v, \",\")"
+  }
+ },
+ {
+  "text": "A `default` that does not fit its field fails the request with 500. With `BindAll` that is every request that binds the struct.",
+  "pin": {
+   "file": "bind_struct.go",
+   "line": "return &BindError{Field: f.name, Source: tagName, Key: key, Value: f.def, Err: err}"
+  }
+ },
+ {
+  "text": "Through `ToHandler`, a returned `HTTPError`, a binding failure among them, is answered with its own status, not 500.",
+  "tests": [
+   "interop.TestToHandler"
+  ],
+  "pin": {
+   "file": "handler.go",
+   "line": "\tcase errors.As(err, &he):"
+  }
+ },
+ {
+  "text": "Through `ToHandler`, a returned `HTTPError`, a binding failure among them, is answered with its own status, not 500.",
+  "pin": {
+   "file": "handler.go",
+   "line": "\t\treturn he.Code, he.Message"
+  }
+ },
+ {
+  "text": "Through `ToHandler`, a returned `HTTPError`, a binding failure among them, is answered with its own status, not 500.",
+  "pin": {
+   "file": "stdlib.go",
+   "line": "\t\t\t\t// error is answered as the default error handling answers it,"
+  }
+ },
+ {
+  "text": "Through `ToHandler`, a returned `HTTPError`, a binding failure among them, is answered with its own status, not 500.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "stdlib.go",
+   "line": "\t\t\t\thttp.Error(w, \"Internal Server Error\", http.StatusInternalServerError)"
+  }
+ },
+ {
+  "text": "`healthcheck`: an empty path keeps its usual value, and `New` panics when two probes end up with one path. Turn a probe off with `DisableLive`, `DisableReady` or `DisableStart`.",
+  "tests": [
+   "behaviour.TestHealthcheckKeepsDefaultPaths"
+  ],
+  "pin": {
+   "file": "middleware/healthcheck/config.go",
+   "line": "case cfg.LivePath == \"\":"
+  }
+ },
+ {
+  "text": "`healthcheck`: an empty path keeps its usual value, and `New` panics when two probes end up with one path. Turn a probe off with `DisableLive`, `DisableReady` or `DisableStart`.",
+  "pin": {
+   "file": "middleware/healthcheck/config.go",
+   "line": "\t\tpanic(fmt.Sprintf(\"healthcheck: LivePath and ReadyPath must differ, both are %q\", cfg.LivePath))"
+  }
+ },
+ {
+  "text": "`recovery`: a `StackSize` of 0 means 4096. `DisableLogStack` drops the whole `panic recovered` log entry, not only the stack.",
+  "tests": [
+   "error-handling.TestRecoveryOptions"
+  ],
+  "pin": {
+   "file": "middleware/recovery/config.go",
+   "line": "// DisableLogStack turns off the \"panic recovered\" entry, the one that"
+  }
+ },
+ {
+  "text": "`csrf`: a `CookieMaxAge` of 0 means one day. Use -1 for a session cookie, which 0 used to mean.",
+  "pin": {
+   "file": "middleware/csrf/config.go",
+   "line": "if cfg.CookieMaxAge == 0 {"
+  }
+ },
+ {
+  "text": "`compress`: a `MinLength` of 0 means 256, and the preferred order is `gzip`, `zstd`, `br`. Your own `Encodings` order decides between encodings of equal weight.",
+  "tests": [
+   "content.TestCompressChoice"
+  ],
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "if cfg.MinLength == 0 {"
+  }
+ },
+ {
+  "text": "`compress`: a `MinLength` of 0 means 256, and the preferred order is `gzip`, `zstd`, `br`. Your own `Encodings` order decides between encodings of equal weight.",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "Encodings:            []string{\"gzip\", \"zstd\", \"br\"},"
+  }
+ },
+ {
+  "text": "`compress`: a `MinLength` of 0 means 256, and the preferred order is `gzip`, `zstd`, `br`. Your own `Encodings` order decides between encodings of equal weight.",
+  "pin": {
+   "file": "middleware/compress/config.go",
+   "line": "\t// Encodings lists the supported encodings in server-side priority order."
+  }
+ },
+ {
+  "text": "`compress`: a `MinLength` of 0 means 256, and the preferred order is `gzip`, `zstd`, `br`. Your own `Encodings` order decides between encodings of equal weight.",
+  "pin": {
+   "file": "middleware/compress/accept_encoding_1335.go",
+   "line": "\t\t// Strictly greater: an earlier offer keeps a tie."
+  }
+ },
+ {
+  "text": "A wildcard in `Negotiate`, `AcceptsEncodings` and `AcceptsLanguages` matches only what the header does not list. Only the first 64 entries are read.",
+  "pin": {
+   "file": "internal/negotiate/negotiate.go",
+   "line": "// \"*\" matches whatever is not listed elsewhere in the field). So \"gzip, *;q=0\""
+  }
+ },
+ {
+  "text": "A wildcard in `Negotiate`, `AcceptsEncodings` and `AcceptsLanguages` matches only what the header does not list. Only the first 64 entries are read.",
+  "pin": {
+   "file": "internal/negotiate/negotiate.go",
+   "line": "// Only the first 64 entries of the header count (see [ParseInto])."
+  }
+ },
+ {
+  "text": "`ratelimit` with `SlidingWindow` admits the configured limit per window under steady demand. v1.5 admitted one fewer.",
+  "pin": {
+   "file": "middleware/ratelimit/shard.go",
+   "line": "Admit while the weighted count is below the limit."
+  }
+ },
+ {
+  "text": "`cache` now shares one handler run among concurrent misses unless you set `DisableSingleflight`.",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "DisableSingleflight bool"
+  }
+ },
+ {
+  "text": "Do not replace `RespectCacheControl: false` with `IgnoreCacheControl: true`. That stores responses marked `private` or `no-store`, and serves them to others.",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "// IgnoreCacheControl, when true, stores responses whatever their"
+  }
+ },
+ {
+  "text": "`cache` no longer stores a response marked `no-cache` or `max-age=0`, or one whose `Cache-Control` it cannot read. `IgnoreCacheControl` turns that off.",
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "//   - no-store, private, no-cache → the response is not cached"
+  }
+ },
+ {
+  "text": "`cache` no longer stores a response marked `no-cache` or `max-age=0`, or one whose `Cache-Control` it cannot read. `IgnoreCacheControl` turns that off.",
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "//   - max-age=0                   → the response is not cached"
+  }
+ },
+ {
+  "text": "`cache` no longer stores a response marked `no-cache` or `max-age=0`, or one whose `Cache-Control` it cannot read. `IgnoreCacheControl` turns that off.",
+  "pin": {
+   "file": "middleware/cache/doc.go",
+   "line": "// stored either: a value the cache cannot read with certainty is not guessed"
+  }
+ },
+ {
+  "text": "`cache` no longer stores a response marked `no-cache` or `max-age=0`, or one whose `Cache-Control` it cannot read. `IgnoreCacheControl` turns that off.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/cache/cache.go",
+   "line": "\t\t\t\t\tif strings.Contains(v, \"no-store\") || strings.Contains(v, \"private\") {"
+  }
+ },
+ {
+  "text": "`cache` gives its store 1 second to save a response. Raise `SetTimeout` for a slow remote store.",
+  "pin": {
+   "file": "middleware/cache/config.go",
+   "line": "const defaultSetTimeout = time.Second"
+  }
+ },
+ {
+  "text": "`singleflight` puts `Accept-Encoding` in its key and does not share conditional writes. Compare the error a waiter gets with `errors.Is`.",
+  "pin": {
+   "file": "middleware/singleflight/singleflight.go",
+   "line": "if conditional && !safeToCoalesce(c.Method()) {"
+  }
+ },
+ {
+  "text": "`circuitbreaker` ignores requests that match no route. Set `CountUnmatched` if a `NotFound` handler calls the service it protects.",
+  "pin": {
+   "file": "middleware/circuitbreaker/circuitbreaker.go",
+   "line": "if skip.ShouldSkip(c) || (!countUnmatched && unmatched(c)) {"
+  }
+ },
+ {
+  "text": "`timeout`: `Deadline` reports an earlier deadline of the parent. A handler that returns after it gets 503, unless it has already written its response.",
+  "pin": {
+   "file": "middleware/timeout/lazyctx.go",
+   "line": "if pd, ok := parent.Deadline(); ok && pd.Before(deadline) {"
+  }
+ },
+ {
+  "text": "`basicauth`: `VerifyPassword` does not accept SHA-256 digests, so hash the passwords again. Never compare two hashes, because each one has a new salt.",
+  "pin": {
+   "file": "middleware/basicauth/pbkdf2.go",
+   "line": "salt := make([]byte, pbkdf2SaltLen)"
+  }
+ },
+ {
+  "text": "`session` saves before the response leaves. If the save fails, your `ErrorHandler` answers and no new session cookie is sent. With `WriteBehind` it saves later.",
+  "tests": [
+   "behaviour.TestSessionSavedBeforeResponse"
+  ],
+  "pin": {
+   "file": "middleware/session/doc.go",
+   "line": "any other error. A loaded session's own id stays on the response: it is still"
+  }
+ },
+ {
+  "text": "`jwt` now applies `WithIssuer`, `WithAudience` and `WithSubject` to claims structs of your own, so check that your tokens carry those values.",
+  "tests": [
+   "behaviour.TestJWTIssuerWithClaimsStruct"
+  ],
+  "pin": {
+   "file": "middleware/jwt/internal/jwtparse/token.go",
+   "line": "func RegisteredOf(claims Claims) (rc *RegisteredClaims, ok bool) {"
+  }
+ },
+ {
+  "text": "`jwt.New` panics if you set one of those and your claims struct does not embed `jwt.RegisteredClaims`.",
+  "pin": {
+   "file": "middleware/jwt/jwt.go",
+   "line": "panic(\"jwt: \" + err.Error())"
+  }
+ },
+ {
+  "text": "`static` and `Static` treat dot files as missing, except `.well-known`. In the middleware, `DotfilesAllow` serves them.",
+  "tests": [
+   "static-files.TestFallThroughAndOptions"
+  ],
+  "pin": {
+   "file": "middleware/static/config.go",
+   "line": "DotfilesIgnore DotfilesPolicy = iota"
+  }
+ },
+ {
+  "text": "Both now panic when their root resolves to `/`, as `.` does when the working directory is `/`.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "celeris: Static root %q resolves to the filesystem root %q"
+  }
+ },
+ {
+  "text": "With `Compress`, `static` sends the `ETag`, 304 and range of the variant it serves. The `ETag` of an uncompressed file read from `FS` is a hash of its content.",
+  "pin": {
+   "file": "middleware/static/doc.go",
+   "line": "// mtime+size ETag. With [Config].Compress the validators, the 304 and the"
+  }
+ },
+ {
+  "text": "With `Compress`, `static` sends the `ETag`, 304 and range of the variant it serves. The `ETag` of an uncompressed file read from `FS` is a hash of its content.",
+  "pin": {
+   "file": "middleware/static/doc.go",
+   "line": "// range are those of the .br/.gz variant served, not of the original file it"
+  }
+ },
+ {
+  "text": "With `Compress`, `static` sends the `ETag`, 304 and range of the variant it serves. The `ETag` of an uncompressed file read from `FS` is a hash of its content.",
+  "pin": {
+   "file": "middleware/static/doc.go",
+   "line": "// ETag is weak (mtime+size). With [Config].FS the ETag of a file is strong, a"
+  }
+ },
+ {
+  "text": "`swagger` serves its page from the binary. For Scalar or ReDoc, set `CDN` or `AssetsPath`.",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "if cfg.AssetsPath == \"\" && !cfg.CDN {"
+  }
+ },
+ {
+  "text": "The default `swagger` page loads its files from `{BasePath}/assets/`, so those requests must reach the middleware.",
+  "pin": {
+   "file": "middleware/swagger/doc.go",
+   "line": "// Requests under {BasePath}/assets/ must reach the middleware"
+  }
+ },
+ {
+  "text": "The default `swagger` page loads its files from `{BasePath}/assets/`, so those requests must reach the middleware.",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "\t// Every one of these requests must reach the middleware: a router"
+  }
+ },
+ {
+  "text": "With `CDN` set, `swagger` loads from `cdn.jsdelivr.net`, which your content security policy must allow.",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "\t// package was built against. The page then needs cdn.jsdelivr.net in"
+  }
+ },
+ {
+  "text": "With `CDN` set, `swagger` loads from `cdn.jsdelivr.net`, which your content security policy must allow.",
+  "pin": {
+   "file": "middleware/swagger/config.go",
+   "line": "\t// its Content-Security-Policy and the viewer's browser needs Internet"
+  }
+ },
+ {
+  "text": "With `CDN` set, `swagger` loads from `cdn.jsdelivr.net`, which your content security policy must allow.",
+  "pin": {
+   "file": "middleware/swagger/assets.go",
+   "line": "\tcdnBase = \"https://cdn.jsdelivr.net/npm/\""
+  }
+ },
+ {
+  "text": "`otel` leaves `server.address` off metrics unless you set `MetricServerAddress`.",
+  "pin": {
+   "file": "middleware/otel/otel.go",
+   "line": "if metricServerAddress {"
+  }
+ },
+ {
+  "text": "`protobuf` drops unknown fields unless you set `KeepUnknownFields`.",
+  "pin": {
+   "file": "middleware/protobuf/config.go",
+   "line": "if !cfg.KeepUnknownFields {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "tests": [
+   "observability.TestLoggedStatusOfAnError"
+  ],
+  "pin": {
+   "file": "middleware/logger/logger.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/metrics/metrics.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/otel/otel.go",
+   "line": "status = ctxkit.RecordedStatus(c, err)"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/logger/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/metrics/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "pin": {
+   "file": "middleware/otel/recorded_status_test.go",
+   "line": "func TestRecordedStatusAfterAnError(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/logger/logger.go",
+   "line": "status := c.StatusCode()"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "../celeris/middleware/metrics@v1.5.11/metrics.go",
+   "line": "status := c.StatusCode()"
+  }
+ },
+ {
+  "text": "`logger`, `metrics` and `otel` record the status of the error a handler returned. v1.5.11 recorded 200.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "../celeris/middleware/otel@v1.5.11/otel.go",
+   "line": "status := c.StatusCode()"
+  }
+ },
+ {
+  "text": "An `idempotency` retry whose first response cannot be given again gets 409. v1.5.11 gave it a broken or empty response.",
+  "tests": [
+   "traffic.TestIdempotencyRetryOfAResponseThatCannotBeGivenAgain"
+  ],
+  "pin": {
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "// handler took over the connection), a retry gets OnConflict."
+  }
+ },
+ {
+  "text": "An `idempotency` retry whose first response cannot be given again gets 409. v1.5.11 gave it a broken or empty response.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "status := c.ResponseStatus()"
+  }
+ },
+ {
+  "text": "An `idempotency` retry whose first response cannot be given again gets 409. v1.5.11 gave it a broken or empty response.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/idempotency/idempotency.go",
+   "line": "return c.Blob(rep.Status, ct, rep.Body)"
+  }
+ },
+ {
+  "text": "An SSE route reached over HTTP/2 on a Linux engine needs `Async`, or the request gets 500.",
+  "tests": [
+   "sse.TestHTTP2WithoutAsync"
+  ],
+  "pin": {
+   "file": "loop_stream_guard.go",
+   "line": "return NewHTTPError(500, msg)"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, `Send` without a queue waits for a client that is more than 4 MiB behind.",
+  "tests": [
+   "sse.TestPacedSlowClient"
+  ],
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "if err := c.waitRoom(); err != nil {"
+  }
+ },
+ {
+  "text": "A `Broker` subscriber that reads slowly now fills its queue, so its slow subscriber policy runs.",
+  "tests": [
+   "sse.TestPacedSlowClient"
+  ],
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "if err := c.waitRoom(); err != nil {"
+  }
+ },
+ {
+  "text": "`Publish` does not wait for a slow client, but it can wait for your `OnSlowSubscriber` function.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// Total slow-path latency is therefore approximately max(callback)"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, a `Send`, `SendComment`, `WritePreparedEvent` or heartbeat to a `Broker` subscriber can wait behind a client that is more than 4 MiB behind.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// lock: off an event loop thread a [Client.Send], [Client.SendComment],\n// [Client.WritePreparedEvent] or heartbeat write of that Client queues behind"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1, a `Send`, `SendComment`, `WritePreparedEvent` or heartbeat to a `Broker` subscriber can wait behind a client that is more than 4 MiB behind.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// slow-subscriber policy runs. On epoll, io_uring and Adaptive over HTTP/1.1 a\n// write queues and returns, so the drain waits for the client itself: once per"
+  }
+ },
+ {
+  "text": "The unsubscribe function of `Broker.Subscribe` can wait until the client has read what is queued. Return when `Client.Context` is done, and keep `WriteTimeout` finite.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// client's pace, so the unsubscribe can last until the client has read it, until\n// WriteTimeout ends it (60 s by default; unbounded with WriteTimeout -1) or until"
+  }
+ },
+ {
+  "text": "The unsubscribe function of `Broker.Subscribe` can wait until the client has read what is queued. Return when `Client.Context` is done, and keep `WriteTimeout` finite.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "// Handler MUST return when client.Context() is done or when Send returns"
+  }
+ },
+ {
+  "text": "What you send from `OnConnect` is held and written after the response headers.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ],
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "return celeris.ErrWaitBeforeDetach"
+  }
+ },
+ {
+  "text": "A client's own `Send` is no longer recorded or replayed. The `Broker` records what it publishes.",
+  "tests": [
+   "sse.TestSendAndPublishPreparedAreNotRecorded"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log"
+  }
+ },
+ {
+  "text": "A client's own `Send` is no longer recorded or replayed. The `Broker` records what it publishes.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/config.go",
+   "line": "\t//   - wraps Send so each call also Appends to the store, rewriting"
+  }
+ },
+ {
+  "text": "`Client.Send` writes the ID you give. A stream that no `Broker` replays has no resume, so read `LastEventID` and send what was missed.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "// Send writes e to this client only and records it nowhere: it is never in the\n// log of a [BrokerConfig.ReplayStore], and a client that reconnects with a\n// Last-Event-ID is not sent it again. e.ID is written as given. In a handler"
+  }
+ },
+ {
+  "text": "`Client.Send` writes the ID you give. A stream that no `Broker` replays has no resume, so read `LastEventID` and send what was missed.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "func (c *Client) LastEventID() string {"
+  }
+ },
+ {
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` now closes a slow subscriber, and the client is caught up from the store when it reconnects. To keep dropping events, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
+  }
+ },
+ {
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` now closes a slow subscriber, and the client is caught up from the store when it reconnects. To keep dropping events, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// a reconnect replays from after the hole. To keep Drop on a Broker with a\n\t// store, set a callback that returns [BrokerPolicyDrop]."
+  }
+ },
+ {
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` now closes a slow subscriber, and the client is caught up from the store when it reconnects. To keep dropping events, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When nil, [BrokerPolicyDrop] is used. The Drop"
+  }
+ },
+ {
+  "text": "A `websocket` connection allows one open `NextWriter` at a time. Close it before you ask for the next.",
+  "tests": [
+   "websocket.TestNextWriterOneAtATime"
+  ],
+  "pin": {
+   "file": "middleware/websocket/writer.go",
+   "line": "return nil, errors.New(\"websocket: cannot call NextWriter while another NextWriter is active\")"
+  }
+ },
+ {
+  "text": "After the server drops a WebSocket client that is too far behind, the next write returns an error. It matches `websocket.ErrWriteClosed` with `errors.Is`.",
+  "tests": [
+   "websocket.TestRefusedWrite"
+  ],
+  "pin": {
+   "file": "middleware/websocket/conn.go",
+   "line": "var errWriteRefused = fmt.Errorf(\"%w: %w\", ErrWriteClosed, celeris.ErrStreamRefused)"
+  }
+ },
+ {
+  "text": "`database/sql` now opens direct connections, where each caller reads its own result. `WithStreaming` on the `Connector`, or `streaming=true` in the connection string, keeps the event loop of v1.5.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "return &Connector{dsn: parsed, streaming: parsed.Options.streaming}, nil"
+  }
+ },
+ {
+  "text": "A `Connector` bound with `WithEngine` to a Linux engine server that has started is direct all the same.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "// One case cannot stream: a Connector bound with [Connector.WithEngine] to a"
+  }
+ },
+ {
+  "text": "The whole result is read before the first row, and a result over 64 MiB fails with `ErrResultTooBig`. `WithMaxResultBytes` raises the limit.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "// the cap (64 MiB by default, see [Connector.WithMaxResultBytes]), so there is"
+  }
+ },
+ {
+  "text": "The whole result is read before the first row, and a result over 64 MiB fails with `ErrResultTooBig`. `WithMaxResultBytes` raises the limit.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "// SQLSTATE 57014; a result is read whole and fails with [ErrResultTooBig] past"
+  }
+ },
+ {
+  "text": "`LISTEN` and `UNLISTEN` return `ErrDirectModeUnsupported`.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "// no row streaming; LISTEN and UNLISTEN fail with [ErrDirectModeUnsupported]; and"
+  }
+ },
+ {
+  "text": "A statement ended by its context returns the error of the context, such as `context.DeadlineExceeded`, not SQLSTATE 57014.",
+  "tests": [
+   "postgres.TestDeadline"
+  ],
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "// error (context.DeadlineExceeded, context.Canceled), not a *PGError with"
+  }
+ },
+ {
+  "text": "A statement ended by its context returns the error of the context, such as `context.DeadlineExceeded`, not SQLSTATE 57014.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// A call whose context ends asks the server to cancel the statement, and\n// returns the context's error (on the event loop it can return instead the"
+  }
+ },
+ {
+  "text": "A statement ended by its context returns the error of the context, such as `context.DeadlineExceeded`, not SQLSTATE 57014.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// On a connection in direct mode (the mode of a Pool opened without an engine,"
+  }
+ },
+ {
+  "text": "After the server restarts, the first statement on each idle connection fails with SQLSTATE 57P01. A running statement can too, so check a write before you repeat it.",
+  "pin": {
+   "file": "driver/postgres/doc.go",
+   "line": "// connection failure. This is a known limit (celeris#1470). Do not blindly retry"
+  }
+ },
+ {
+  "text": "`WithEngine` and `WithSocketBusyPoll` on the `Connector` do nothing without `WithStreaming`.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "// WithEngine then has no effect on them."
+  }
+ },
+ {
+  "text": "`WithEngine` and `WithSocketBusyPoll` on the `Connector` do nothing without `WithStreaming`.",
+  "pin": {
+   "file": "driver/postgres/connector.go",
+   "line": "// Busy polling applies to this path only: [Connector.WithSocketBusyPoll], and the"
+  }
+ },
+ {
+  "text": "After `Commit` or `Rollback`, a `Tx` returns `ErrTxDone`. `Commit` of a transaction the server rolled back returns `ErrTxCommitRollback`.",
+  "tests": [
+   "postgres.TestTx"
+  ],
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "return ErrTxDone"
+  }
+ },
+ {
+  "text": "After `Commit` or `Rollback`, a `Tx` returns `ErrTxDone`. `Commit` of a transaction the server rolled back returns `ErrTxCommitRollback`.",
+  "pin": {
+   "file": "driver/postgres/tx.go",
+   "line": "return ErrTxCommitRollback"
+  }
+ },
+ {
+  "text": "`Exec(\"BEGIN\")` on a `Pool` returns `ErrTxLeftOpen`. On a `*sql.DB` it drops the connection without an error. Use `BeginTx`.",
+  "tests": [
+   "postgres.TestTxLeftOpen"
+  ],
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "var ErrTxLeftOpen = errors.New(\"celeris-postgres: the statement left a transaction open on a pooled connection; \" +"
+  }
+ },
+ {
+  "text": "A query in which two statements return rows is an error, and so is `COPY` through `Query` or `Exec`. Use `CopyFrom` and `CopyTo`.",
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "var errMultiResultSets = errors.New(\"celeris-postgres: multiple result sets are not supported; the server has executed the statements\")"
+  }
+ },
+ {
+  "text": "A query in which two statements return rows is an error, and so is `COPY` through `Query` or `Exec`. Use `CopyFrom` and `CopyTo`.",
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "\"), which cannot run through Query, QueryRow, Exec or Prepare; use Pool.CopyTo for COPY ... TO STDOUT \" +"
+  }
+ },
+ {
+  "text": "`Rows.Close` returns the error the result ended with, so check it.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "err = inner.Close()"
+  }
+ },
+ {
+  "text": "A statement that fails with SQLSTATE 0A000 on its first call, because the schema changed before its bind, is dropped from the cache. That call returns the server's error, and the next call prepares the statement again.",
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "dropChangedPlan drops a statement the server refused with SQLSTATE 0A000"
+  }
+ },
+ {
+  "text": "A statement started while streamed rows are open returns `ErrRowsOpen`.",
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "var ErrRowsOpen = errors.New(\"celeris-postgres: a Rows is still open on this connection; close it, or read it to the end, before the next statement\")"
+  }
+ },
+ {
+  "text": "A `Pool` without `WithEngine`, or on a server with `Async` routes or a running Linux engine, stops a result at 64 MiB too. `Rows.Err` returns `ErrResultTooBig`.",
+  "tests": [
+   "postgres.TestOptions"
+  ],
+  "pin": {
+   "file": "driver/postgres/errors.go",
+   "line": "// sql.Open), a direct-mode [Pool] (a bare [Open](dsn), or [WithEngine] on a"
+  }
+ },
+ {
+  "text": "Each running statement holds its own result, so many large reads at once hold many times 64 MiB.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// have, as a number of bytes. A direct-mode connection reads a reply whole into"
+  }
+ },
+ {
+  "text": "Each running statement holds its own result, so many large reads at once hold many times 64 MiB.",
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "// maxDirectResultBytes is the default of the per-query result buffer cap (the"
+  }
+ },
+ {
+  "text": "`connect_timeout` bounds the dial and the startup together. Without it a connect ends after 10 seconds, where v1.5.11 set no limit.",
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "\t// ConnectTimeout bounds the dial and the startup together: the TCP connect,"
+  }
+ },
+ {
+  "text": "`connect_timeout` bounds the dial and the startup together. Without it a connect ends after 10 seconds, where v1.5.11 set no limit.",
+  "pin": {
+   "file": "driver/postgres/dsn.go",
+   "line": "const defaultConnectTimeout = 10 * time.Second"
+  }
+ },
+ {
+  "text": "`connect_timeout` bounds the dial and the startup together. Without it a connect ends after 10 seconds, where v1.5.11 set no limit.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/dsn.go",
+   "line": "\t// ConnectTimeout bounds dial + startup. Zero means no client-side timeout."
+  }
+ },
+ {
+  "text": "`connect_timeout` bounds the dial and the startup together. Without it a connect ends after 10 seconds, where v1.5.11 set no limit.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/conn.go",
+   "line": "\tdialer := net.Dialer{Timeout: dsn.Options.ConnectTimeout}"
+  }
+ },
+ {
+  "text": "A pool no longer opens more than `MaxOpen` connections. A call waits for a free one instead.",
+  "tests": [
+   "postgres.TestPoolHoldsItsCap"
+  ],
+  "pin": {
+   "file": "driver/internal/async/maxopen.go",
+   "line": "// closes (ErrPoolClosed) or its context ends; it never dials past MaxOpen."
+  }
+ },
+ {
+  "text": "A call still waiting when the pool is closed returns `ErrPoolClosed`.",
+  "tests": [
+   "postgres.TestClosedWhileWaiting"
+  ],
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "async.WaitAtRefusal(p.inner, isConnLimitRefusal, ErrPoolClosed)"
+  }
+ },
+ {
+  "text": "`time`, `timetz`, `interval`, `inet`, `cidr`, `macaddr`, `macaddr8` and `oid` are decoded. A `Scanner` of your own now gets a string, or an int64 for `oid`.",
+  "tests": [
+   "postgrestypes.TestDecodedToText"
+  ],
+  "pin": {
+   "file": "driver/postgres/doc_limits.go",
+   "line": "// type as on a query with arguments: an *any, a custom sql.Scanner and a"
+  }
+ },
+ {
+  "text": "Through `database/sql`, `macaddr` no longer scans into a `net.HardwareAddr`. Scan a string and parse it.",
+  "tests": [
+   "postgrestypes.TestMACThroughDatabaseSQL"
+  ],
+  "pin": {
+   "file": "driver/postgres/doc_limits.go",
+   "line": "// Scanning into a net.HardwareAddr (or a net.IP, or any named []byte type) fails"
+  }
+ },
+ {
+  "text": "Other built-in types the driver cannot decode, such as `money` and `point`, now arrive as the server's text.",
+  "tests": [
+   "postgrestypes.TestNoDecoderCached"
+  ],
+  "pin": {
+   "file": "driver/postgres/conn.go",
+   "line": "out[i] = protocol.FormatText"
+  }
+ },
+ {
+  "text": "On a `Pool`, scanning NULL into `*float64`, `*time.Time`, `*any` or `**T` now clears it, and a destination the driver does not support is an error.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// A NULL cell never leaves its dest as it was, so a variable reused across"
+  }
+ },
+ {
+  "text": "On a `Pool`, scanning NULL into `*float64`, `*time.Time`, `*any` or `**T` now clears it, and a destination the driver does not support is an error.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "// apart from a zero value. A dest Scan does not support fails for NULL with\n// the same \"unsupported scan dest type\" error as for any other value."
+  }
+ },
+ {
+  "text": "On a `Pool`, scanning NULL into `*float64`, `*time.Time`, `*any` or `**T` now clears it, and a destination the driver does not support is an error.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/pool.go",
+   "line": "\tif v == nil {\n\t\treturn nil"
+  }
+ },
+ {
+  "text": "A `*string` now gets the text of a value, not its binary bytes. A `bytea` read without arguments returns its bytes, not the hex text.",
+  "tests": [
+   "postgrestypes.TestPoolBytesAreTheWireBytes",
+   "postgrestypes.TestDecodedToText"
+  ],
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "\t\t// whose binary form is the value itself; jsonb / jsonpath carry a\n\t\t// version byte, int4 / uuid / timestamp / ... are fixed-width binary."
+  }
+ },
+ {
+  "text": "A `*string` now gets the text of a value, not its binary bytes. A `bytea` read without arguments returns its bytes, not the hex text.",
+  "pin": {
+   "file": "driver/postgres/pool.go",
+   "line": "\t\t\treturn false, nil // text form is the hex escape, not the value"
+  }
+ },
+ {
+  "text": "A `*string` now gets the text of a value, not its binary bytes. A `bytea` read without arguments returns its bytes, not the hex text.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/pool.go",
+   "line": "\tcase *string:\n\t\t*d = string(raw)\n\t\treturn true, nil\n\tcase *[]byte:"
+  }
+ },
+ {
+  "text": "On a query with arguments, an array of more than one dimension is an error, where v1.5.11 flattened it. Cast it with `::text`.",
+  "tests": [
+   "postgrestypes.TestTwoDimensions"
+  ],
+  "pin": {
+   "file": "internal/driver/postgres/protocol/types_array.go",
+   "line": "\t// A flat slice would silently drop the dimensions: refuse instead.\n\tif len(arr.Dims) > 1 {"
+  }
+ },
+ {
+  "text": "On a query with arguments, an array of more than one dimension is an error, where v1.5.11 flattened it. Cast it with `::text`.",
+  "pin": {
+   "file": "internal/driver/postgres/protocol/types_array.go",
+   "line": "// multi-dimensional array cannot be represented that way without losing its"
+  }
+ },
+ {
+  "text": "On a query with arguments, an array of more than one dimension is an error, where v1.5.11 flattened it. Cast it with `::text`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/postgres/protocol/types_array.go",
+   "line": "// Multi-dimensional arrays are decoded into a flat slice with dimension"
+  }
+ },
+ {
+  "text": "With `auto_cache_statements=false`, a query with arguments still gets them in binary, and scanning one into a string is an error. Cast it with `::text`.",
+  "pin": {
+   "file": "driver/postgres/uncoded.go",
+   "line": "if name, ok := binaryOnlyTypes[col.TypeOID]; ok {"
+  }
+ },
+ {
+  "text": "Reading a pipeline result before `Exec` is an error. After a successful `Exec`, call `Discard` before you queue the next batch.",
+  "pin": {
+   "file": "driver/redis/pipeline.go",
+   "line": "var errPipelineExecuted = errors.New("
+  }
+ },
+ {
+  "text": "After a failed `Exec`, every command of the batch returns that error.",
+  "pin": {
+   "file": "driver/redis/pipeline.go",
+   "line": "// After a failed Exec every command of the batch reports the Exec's error,"
+  }
+ },
+ {
+  "text": "`DoString`, `DoInt` and `DoBool` read a double or a boolean as RESP2 sends it. `DoSlice` returns an error for a nested reply instead of an empty string.",
+  "tests": [
+   "redisreplies.TestDoSlice"
+  ],
+  "pin": {
+   "file": "driver/redis/client.go",
+   "line": "// an error that names its type, never an empty string."
+  }
+ },
+ {
+  "text": "A call on a closed Redis client returns an error that matches `redis.ErrClosed`.",
+  "pin": {
+   "file": "driver/redis/pool.go",
+   "line": "return fmt.Errorf(\"%w: %w\", ErrClosed, err)"
+  }
+ },
+ {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "pin": {
+   "file": "driver/redis/cluster.go",
+   "line": "//   - Returned to the caller: any other error that is not a server reply, such\n//     as a connection closed or a timeout after the command was written. The\n//     primary may have applied the command, so running Incr, Decr or another"
+  }
+ },
+ {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "pin": {
+   "file": "driver/redis/cluster.go",
+   "line": "//     failing and the slot map is read again before the error is returned, so\n//     the next command goes to the primary that now owns the slot."
+  }
+ },
+ {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "pin": {
+   "file": "driver/redis/cluster.go",
+   "line": "//   - Run again on the primary that now owns the slot: a refusal before the\n//     write (a topology refresh closed the node's Client under the command)\n//     and a failed dial of a new connection to the node"
+  }
+ },
+ {
+  "text": "A `ClusterClient` no longer runs a command again on a lost primary's successor once the command may have been sent. It returns the error, and the next command goes to the new primary. The client still runs a command again when nothing was sent: a refusal before the write, or a failed dial of a new connection.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/redis/cluster.go",
+   "line": "\t\t\t// the node failing, force a synchronous refresh, and retry\n\t\t\t// on whichever primary now owns the slot."
+  }
+ },
+ {
+  "text": "An error of a closed memcached connection matches `memcached.ErrClosed`.",
+  "pin": {
+   "file": "driver/memcached/conn.go",
+   "line": "return fmt.Errorf(\"%w: %w\", ErrClosed, err)"
+  }
+ },
+ {
+  "text": "`ClusterClient.SSubscribe` with channels in more than one slot returns a nil `PubSub` and `ErrCrossSlot`.",
+  "pin": {
+   "file": "driver/redis/cluster.go",
+   "line": "\t\t\treturn nil, ErrCrossSlot"
+  }
+ },
+ {
+  "text": "`ClusterClient.SSubscribe` with channels in more than one slot returns a nil `PubSub` and `ErrCrossSlot`.",
+  "pin": {
+   "file": "driver/redis/errors.go",
+   "line": "// It is also returned by [ClusterClient.SSubscribe] and by [PubSub.SSubscribe]\n// on the PubSub of a [ClusterClient] when the channels of one call span slots."
+  }
+ },
+ {
+  "text": "`ClusterClient.SSubscribe` with channels in more than one slot returns a nil `PubSub` and `ErrCrossSlot`.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/redis/cluster.go",
+   "line": "// SHOULD hash to the same slot (use hash tags); mixing slots in one PubSub is\n// undefined behavior in cluster mode."
+  }
+ },
+ {
+  "text": "A command queued on a `Tx` after `Exec` or `Discard` is not sent, and its `Result` returns an error.",
+  "pin": {
+   "file": "driver/redis/tx.go",
+   "line": "// recommended: Discard is a no-op after Exec. A command queued after Exec or\n// Discard is not sent, and its Result reports an error."
+  }
+ },
+ {
+  "text": "A command queued on a `Tx` after `Exec` or `Discard` is not sent, and its `Result` returns an error.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/redis/tx.go",
+   "line": "\t\treturn errors.New(\"celeris-redis: Tx already executed\")"
+  }
+ },
+ {
+  "text": "A failed dial on a Redis client returns a wrapper around the cause. Use `errors.Is` or `errors.As` on it, not a type assertion to the cause.",
+  "pin": {
+   "file": "driver/redis/errors.go",
+   "line": "func (e *dialError) Unwrap() error { return e.err }"
+  }
+ },
+ {
+  "text": "A failed dial on a Redis client returns a wrapper around the cause. Use `errors.Is` or `errors.As` on it, not a type assertion to the cause.",
+  "pin": {
+   "file": "driver/redis/errors.go",
+   "line": "// Error and Unwrap are those of the dial's own error, so errors.Is and\n// errors.As see the cause as before."
+  }
+ },
+ {
+  "text": "`NewSentinelClient` bounds each sentinel by `DialTimeout`, so a sentinel that answers more slowly is skipped.",
+  "pin": {
+   "file": "driver/redis/sentinel.go",
+   "line": "// sentinels (15 s for two at the default 5 s), and a sentinel that is slower than\n// DialTimeout to answer is skipped."
+  }
+ },
+ {
+  "text": "`NewSentinelClient` bounds each sentinel by `DialTimeout`, so a sentinel that answers more slowly is skipped.",
+  "pin": {
+   "file": "driver/redis/sentinel.go",
+   "line": "// next address is tried, so construction takes at most (N+1) x DialTimeout for N"
+  }
+ },
+ {
+  "text": "`NewSentinelClient` bounds each sentinel by `DialTimeout`, so a sentinel that answers more slowly is skipped.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/redis/sentinel.go",
+   "line": "\tv, err := c.Do(context.Background(), \"SENTINEL\", \"get-master-addr-by-name\", s.cfg.MasterName)"
+  }
+ },
+ {
+  "text": "`DialTimeout` bounds the handshake as well as the connect, so a server that accepts and stays silent fails the dial. The memcached driver has a handshake only with the binary protocol.",
+  "pin": {
+   "file": "driver/redis/options.go",
+   "line": "\t// its handshake (HELLO, then AUTH and SELECT); default 5s. A server that"
+  }
+ },
+ {
+  "text": "`DialTimeout` bounds the handshake as well as the connect, so a server that accepts and stays silent fails the dial. The memcached driver has a handshake only with the binary protocol.",
+  "pin": {
+   "file": "driver/memcached/options.go",
+   "line": "\t// DialTimeout bounds the TCP dial and, separately, the binary-protocol"
+  }
+ },
+ {
+  "text": "memcached `Timeout`, 3 seconds by default, now applies to every operation. A negative value turns it off.",
+  "pin": {
+   "file": "driver/memcached/commands.go",
+   "line": "// opTimeout is the per-operation bound of the client: Config.Timeout, the default\n// (3 s) when it is zero, none when it is negative."
+  }
+ },
+ {
+  "text": "memcached `Timeout`, 3 seconds by default, now applies to every operation. A negative value turns it off.",
+  "pin": {
+   "file": "driver/memcached/options.go",
+   "line": "\t// [Config.DialTimeout]'s). Zero means the default, 3s; a negative value turns"
+  }
+ },
+ {
+  "text": "memcached `Timeout`, 3 seconds by default, now applies to every operation. A negative value turns it off.",
+  "before": {
+   "version": "v1.5.11",
+   "file": "driver/memcached/options.go",
+   "line": "\t// Timeout is the advisory per-op deadline used when the caller's context"
+  }
+ },
+ {
+  "text": "With the binary protocol, `Add` on a stored key and `Replace` on a missing one return `ErrNotStored`.",
+  "tests": [
+   "memcachedbehaviour.TestBinaryStoreErrors"
+  ],
+  "pin": {
+   "file": "driver/memcached/commands.go",
+   "line": "case protocol.OpReplace, protocol.OpAppend, protocol.OpPrepend:"
+  }
+ }
+]

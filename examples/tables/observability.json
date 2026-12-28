@@ -1,0 +1,378 @@
+[
+ {
+  "id": "snapshot",
+  "package": "observe",
+  "struct": "Snapshot",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "RequestsTotal",
+    "text": "The number of requests handled."
+   },
+   {
+    "name": "ErrorsTotal",
+    "text": "The number of requests that answered 5xx."
+   },
+   {
+    "name": "ActiveConns",
+    "text": "The number of open connections."
+   },
+   {
+    "name": "EngineSwitches",
+    "text": "How many times the `Adaptive` engine has switched."
+   },
+   {
+    "name": "LatencyBuckets",
+    "text": "The request count in each latency bucket."
+   },
+   {
+    "name": "BucketBounds",
+    "text": "The upper bound of each bucket, in seconds."
+   },
+   {
+    "name": "EngineMetrics",
+    "text": "The counters of the engine itself."
+   },
+   {
+    "name": "CPUUtilization",
+    "text": "The CPU use of the system from 0 to 1, or -1 when it cannot be sampled."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "logger",
+  "package": "middleware/logger",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Output",
+    "text": "The `*slog.Logger` that receives the entries. `slog.Default()` when it is nil."
+   },
+   {
+    "name": "Level",
+    "text": "Maps a status code to a level. The default is Error for 5xx, Warn for 4xx and Info for the rest."
+   },
+   {
+    "name": "Fields",
+    "text": "Adds attributes to an entry, after the handler has run."
+   },
+   {
+    "name": "Done",
+    "text": "Called after each entry, even when its level is disabled."
+   },
+   {
+    "name": "LogHost",
+    "text": "Adds `host`."
+   },
+   {
+    "name": "LogUserAgent",
+    "text": "Adds `user_agent`."
+   },
+   {
+    "name": "LogReferer",
+    "text": "Adds `referer`."
+   },
+   {
+    "name": "LogRoute",
+    "text": "Adds `route`, the pattern that matched."
+   },
+   {
+    "name": "LogPID",
+    "text": "Adds `pid`."
+   },
+   {
+    "name": "LogQueryParams",
+    "text": "Adds `query`, the raw query string."
+   },
+   {
+    "name": "LogFormValues",
+    "text": "Adds `form`, the fields of a URL-encoded form."
+   },
+   {
+    "name": "LogCookies",
+    "text": "Adds `cookies`, the names without the values."
+   },
+   {
+    "name": "LogBytesIn",
+    "text": "Adds `bytes_in`, the `Content-Length` of the request."
+   },
+   {
+    "name": "LogScheme",
+    "text": "Adds `scheme`."
+   },
+   {
+    "name": "LogResponseHeaders",
+    "text": "Adds the response headers you name, as `resp_header.<name>`."
+   },
+   {
+    "name": "LogContextKeys",
+    "text": "Adds the values you stored on the context, as `ctx.<key>`."
+   },
+   {
+    "name": "CaptureRequestBody",
+    "text": "Adds `request_body`, cut at `MaxCaptureBytes`."
+   },
+   {
+    "name": "CaptureResponseBody",
+    "text": "Adds `response_body`, cut at `MaxCaptureBytes`."
+   },
+   {
+    "name": "MaxCaptureBytes",
+    "text": "The most bytes of a body that is logged, 4096 by default."
+   },
+   {
+    "name": "SensitiveHeaders",
+    "text": "Headers whose values are replaced with `[REDACTED]`. When nil, `authorization`, `cookie`, `set-cookie` and `x-api-key`. An empty slice turns redaction off."
+   },
+   {
+    "name": "SensitiveFormFields",
+    "text": "Form fields whose values are replaced with `[REDACTED]`. When nil, none are."
+   },
+   {
+    "name": "TimeZone",
+    "text": "The zone of the timestamps."
+   },
+   {
+    "name": "TimeFormat",
+    "text": "The layout of the timestamps of `FastHandler`."
+   },
+   {
+    "name": "DisableColors",
+    "text": "Turns off the colours of `FastHandler`."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "requestid",
+  "package": "middleware/requestid",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Generator",
+    "text": "Makes a new ID. A UUID version 4 by default."
+   },
+   {
+    "name": "Header",
+    "text": "The header that carries the ID, `x-request-id` by default."
+   },
+   {
+    "name": "DisableTrustProxy",
+    "text": "Ignores an ID the client sends and always makes a new one."
+   },
+   {
+    "name": "EnableStdContext",
+    "text": "Also stores the ID in the `context.Context`, for code that has only that."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "metrics",
+  "package": "middleware/metrics",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Path",
+    "text": "Where the endpoint is served, `/metrics` by default."
+   },
+   {
+    "name": "Namespace",
+    "text": "The prefix of the metric names, `celeris` by default."
+   },
+   {
+    "name": "Subsystem",
+    "text": "A second prefix. None by default."
+   },
+   {
+    "name": "Buckets",
+    "text": "The bounds of the latency histogram."
+   },
+   {
+    "name": "SizeBuckets",
+    "text": "The bounds of the size histograms."
+   },
+   {
+    "name": "Registry",
+    "text": "The Prometheus registry to use. A new one with the Go runtime and process collectors when it is nil."
+   },
+   {
+    "name": "ConstLabels",
+    "text": "Labels added to every metric."
+   },
+   {
+    "name": "LabelFuncs",
+    "text": "Extra labels, each computed from the request after the handler has run."
+   },
+   {
+    "name": "IgnoreStatusCodes",
+    "text": "Status codes that are not recorded."
+   },
+   {
+    "name": "AuthFunc",
+    "text": "Decides who may read the endpoint. Without it everyone can."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "otel",
+  "package": "middleware/otel",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "TracerProvider",
+    "text": "The tracer provider. The global one by default."
+   },
+   {
+    "name": "MeterProvider",
+    "text": "The meter provider. The global one by default."
+   },
+   {
+    "name": "Propagators",
+    "text": "Reads the trace of the caller from the request. The global propagator by default."
+   },
+   {
+    "name": "SpanNameFormatter",
+    "text": "Replaces the span name, `METHOD /route` by default."
+   },
+   {
+    "name": "CustomAttributes",
+    "text": "Adds attributes to each span."
+   },
+   {
+    "name": "CustomMetricAttributes",
+    "text": "Adds attributes to each metric."
+   },
+   {
+    "name": "CollectClientIP",
+    "text": "Records `client.address` on the span. Off by default."
+   },
+   {
+    "name": "CollectUserAgent",
+    "text": "Records `user_agent.original` on the span. On by default."
+   },
+   {
+    "name": "ServerPort",
+    "text": "Adds `server.port` when it is above 0."
+   },
+   {
+    "name": "MetricServerAddress",
+    "text": "Adds `server.address` to the metrics. Off by default, because each different `Host` makes a new series."
+   },
+   {
+    "name": "DisableMetrics",
+    "text": "Records spans only."
+   },
+   {
+    "name": "Filter",
+    "text": "Records only the requests it returns true for."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "debug",
+  "package": "middleware/debug",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Prefix",
+    "text": "The URL prefix of the endpoints. `/debug/celeris` by default."
+   },
+   {
+    "name": "AuthFunc",
+    "text": "Decides who may read the endpoints. Only a loopback peer by default."
+   },
+   {
+    "name": "Server",
+    "text": "The server whose routes `/routes` lists. Without it `/routes` returns an empty list."
+   },
+   {
+    "name": "Collector",
+    "text": "The collector that `/metrics` reads. Without it `/metrics` returns 501."
+   },
+   {
+    "name": "Endpoints",
+    "text": "Turns single endpoints on or off by name. All are on when it is nil."
+   },
+   {
+    "name": "MemStatsTTL",
+    "text": "How long `/memory` keeps its result. One second by default."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "pprof",
+  "package": "middleware/pprof",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Prefix",
+    "text": "The URL prefix of the endpoints. `/debug/pprof` by default."
+   },
+   {
+    "name": "AuthFunc",
+    "text": "Decides who may read the endpoints. Only a loopback peer by default."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ }
+]

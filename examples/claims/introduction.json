@@ -1,0 +1,34 @@
+[
+ {
+  "text": "This is a complete server:",
+  "tests": [
+   "getting-started.TestHello"
+  ]
+ },
+ {
+  "text": "On Linux, Celeris reads and writes sockets itself, through io_uring or epoll, and `Adaptive` is the default engine. On every other platform it runs on `net/http`.",
+  "tests": [
+   "getting-started.TestDefaultEngine"
+  ]
+ },
+ {
+  "text": "Celeris needs Go 1.27.4 or later.",
+  "pin": {
+   "file": "go.mod",
+   "line": "go 1.27.4"
+  }
+ },
+ {
+  "text": "It serves cleartext HTTP/1.1 and HTTP/2, so a proxy in front of it terminates TLS,",
+  "tests": [
+   "engines.TestProtocolTable",
+   "deployment.TestNoTLS"
+  ]
+ },
+ {
+  "text": "The same handlers, router and middleware run on all of them.",
+  "tests": [
+   "routing.TestDispatch"
+  ]
+ }
+]

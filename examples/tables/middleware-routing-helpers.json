@@ -1,0 +1,245 @@
+[
+ {
+  "id": "proxy",
+  "package": "middleware/proxy",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "TrustedProxies",
+    "text": "The CIDRs or addresses of the proxies whose forwarded headers are trusted. Empty, the middleware does nothing."
+   },
+   {
+    "name": "TrustedHeaders",
+    "text": "The headers that carry the client address. `x-forwarded-for` and `x-real-ip` by default."
+   },
+   {
+    "name": "DisableForwardedProto",
+    "text": "Ignores `X-Forwarded-Proto`."
+   },
+   {
+    "name": "DisableForwardedHost",
+    "text": "Ignores `X-Forwarded-Host`."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "redirects",
+  "package": "middleware/redirect",
+  "funcs": "celeris.HandlerFunc",
+  "headers": [
+   "Function",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "HTTPSRedirect",
+    "text": "Redirects HTTP to HTTPS."
+   },
+   {
+    "name": "WWWRedirect",
+    "text": "Redirects a host without `www` to the one with it."
+   },
+   {
+    "name": "NonWWWRedirect",
+    "text": "Redirects a `www` host to the one without it."
+   },
+   {
+    "name": "HTTPSWWWRedirect",
+    "text": "Redirects to HTTPS and `www` in one step."
+   },
+   {
+    "name": "HTTPSNonWWWRedirect",
+    "text": "Redirects to HTTPS and no `www` in one step."
+   },
+   {
+    "name": "TrailingSlashRedirect",
+    "text": "Redirects a path to the same path with a trailing slash."
+   },
+   {
+    "name": "RemoveTrailingSlashRedirect",
+    "text": "Redirects a path to the same path without its trailing slash."
+   },
+   {
+    "name": "TrailingSlashRewrite",
+    "text": "Adds the trailing slash in place, without a redirect."
+   },
+   {
+    "name": "RemoveTrailingSlashRewrite",
+    "text": "Removes the trailing slash in place, without a redirect."
+   }
+  ]
+ },
+ {
+  "id": "redirect",
+  "package": "middleware/redirect",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Code",
+    "text": "The redirect status code, 301 by default."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "rewrite",
+  "package": "middleware/rewrite",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Rules",
+    "text": "The rules, tried in order. The first match wins."
+   },
+   {
+    "name": "RedirectCode",
+    "text": "0 rewrites the path in place. A redirect status, 301, 302, 303, 307 or 308, redirects instead."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "rule",
+  "package": "middleware/rewrite",
+  "struct": "Rule",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Pattern",
+    "text": "A regular expression matched against the path."
+   },
+   {
+    "name": "Replacement",
+    "text": "The new path. `$1`, `$2` and so on insert the captured groups."
+   },
+   {
+    "name": "Methods",
+    "text": "The methods the rule applies to. All by default."
+   },
+   {
+    "name": "Host",
+    "text": "The host the rule applies to. All by default."
+   },
+   {
+    "name": "RedirectCode",
+    "text": "Overrides the `RedirectCode` of the middleware for this rule. 0 uses the middleware's."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "methodoverride",
+  "package": "middleware/methodoverride",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "AllowedMethods",
+    "text": "The methods that may be overridden. `POST` by default."
+   },
+   {
+    "name": "TargetMethods",
+    "text": "The methods a request may be overridden to. `PUT`, `DELETE` and `PATCH` by default."
+   },
+   {
+    "name": "Getter",
+    "text": "Reads the override from the request. The `_method` form field, then the `X-HTTP-Method-Override` header, by default."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "healthcheck",
+  "package": "middleware/healthcheck",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "LivePath",
+    "text": "The path of the liveness probe, `/livez` by default."
+   },
+   {
+    "name": "ReadyPath",
+    "text": "The path of the readiness probe, `/readyz` by default."
+   },
+   {
+    "name": "StartPath",
+    "text": "The path of the startup probe, `/startupz` by default."
+   },
+   {
+    "name": "LiveChecker",
+    "text": "Says whether the process is alive."
+   },
+   {
+    "name": "ReadyChecker",
+    "text": "Says whether the service can take traffic."
+   },
+   {
+    "name": "StartChecker",
+    "text": "Says whether startup has finished."
+   },
+   {
+    "name": "DisableLive",
+    "text": "Turns the liveness probe off."
+   },
+   {
+    "name": "DisableReady",
+    "text": "Turns the readiness probe off."
+   },
+   {
+    "name": "DisableStart",
+    "text": "Turns the startup probe off."
+   },
+   {
+    "name": "CheckerTimeout",
+    "text": "How long a checker may take, 5 seconds by default."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ }
+]

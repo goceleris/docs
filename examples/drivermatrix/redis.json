@@ -1,0 +1,327 @@
+{
+  "celeris": "v1.5.12-0.20261205171953-2fde70186117 provisional 528964e6c9554",
+  "command": "go test -count=1 -tags 'redis redisrtbugs' -run '^(TestDocsDump|TestRESP.*)$' -json ./test/conformance/redis/",
+  "sections": [
+    {
+      "id": "reply-types",
+      "rows": [
+        {
+          "id": "simple-string",
+          "label": "Simple string (+OK)",
+          "returns": "`Value.Type` is `TySimple`, the payload is in `Value.Str`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "integer",
+          "label": "Integer",
+          "returns": "`Value.Type` is `TyInt`, the payload is in `Value.Int`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "bulk-string",
+          "label": "Bulk string",
+          "returns": "`Value.Type` is `TyBulk`, the payload is in `Value.Str`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "null",
+          "label": "Null",
+          "returns": "`Value.Type` is `TyNull`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "array",
+          "label": "Array (also nested, empty, with nulls)",
+          "returns": "`Value.Type` is `TyArray`, the payload is in `Value.Array`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "map",
+          "label": "Map (RESP3)",
+          "returns": "`Value.Type` is `TyMap`, the payload is in `Value.Map`; on RESP2 the server sends `TyArray` instead, with the payload in `Value.Array`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "set",
+          "label": "Set (RESP3)",
+          "returns": "`Value.Type` is `TySet`, the payload is in `Value.Array`; on RESP2 the server sends `TyArray` instead, with the payload in `Value.Array`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "double",
+          "label": "Double (RESP3)",
+          "returns": "`Value.Type` is `TyDouble`, the payload is in `Value.Float`; on RESP2 the server sends `TyBulk` instead, with the payload in `Value.Str`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "boolean",
+          "label": "Boolean (RESP3)",
+          "returns": "`Value.Type` is `TyBool`, the payload is in `Value.Bool`; on RESP2 the server sends `TyInt` instead, with the payload in `Value.Int`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "big-number",
+          "label": "Big number (RESP3)",
+          "returns": "`Value.Type` is `TyBigInt`, the payload is in `Value.BigN`; on RESP2 the server sends `TyBulk` instead, with the payload in `Value.Str`",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "verbatim-string",
+          "label": "Verbatim string (RESP3)",
+          "returns": "`Value.Type` is `TyVerbatim`, the payload is in `Value.Str`; on RESP2 the server sends `TyBulk` instead, with the payload in `Value.Str`",
+          "works": [
+            "Do"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "typed-helpers",
+      "rows": [
+        {
+          "id": "helpers-bulk",
+          "label": "Bulk string",
+          "works": [
+            "DoString"
+          ],
+          "by_design": [
+            "DoInt",
+            "DoBool",
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-integer",
+          "label": "Integer",
+          "works": [
+            "DoString",
+            "DoInt",
+            "DoBool"
+          ],
+          "by_design": [
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-status",
+          "label": "Simple string",
+          "works": [
+            "DoString"
+          ],
+          "by_design": [
+            "DoInt",
+            "DoBool",
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-double",
+          "label": "Double (RESP3)",
+          "works": [
+            "DoString"
+          ],
+          "by_design": [
+            "DoInt",
+            "DoBool",
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-bool-true",
+          "label": "Boolean true (RESP3)",
+          "works": [
+            "DoString",
+            "DoInt",
+            "DoBool"
+          ],
+          "by_design": [
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-bool-false",
+          "label": "Boolean false (RESP3)",
+          "works": [
+            "DoString",
+            "DoInt",
+            "DoBool"
+          ],
+          "by_design": [
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-big-number",
+          "label": "Big number (RESP3)",
+          "works": [
+            "DoString"
+          ],
+          "by_design": [
+            "DoInt",
+            "DoBool",
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-verbatim",
+          "label": "Verbatim string (RESP3)",
+          "works": [
+            "DoString"
+          ],
+          "by_design": [
+            "DoInt",
+            "DoBool",
+            "DoSlice"
+          ]
+        },
+        {
+          "id": "helpers-set",
+          "label": "Set (RESP3)",
+          "works": [
+            "DoSlice"
+          ],
+          "by_design": [
+            "DoString",
+            "DoInt",
+            "DoBool"
+          ]
+        },
+        {
+          "id": "helpers-array-of-bulk",
+          "label": "Array of bulk strings",
+          "works": [
+            "DoSlice"
+          ],
+          "by_design": [
+            "DoString",
+            "DoInt",
+            "DoBool"
+          ]
+        },
+        {
+          "id": "helpers-array-of-int",
+          "label": "Array of integers (an EVAL reply)",
+          "works": [
+            "DoSlice"
+          ],
+          "by_design": [
+            "DoString",
+            "DoInt",
+            "DoBool"
+          ]
+        },
+        {
+          "id": "helpers-map-flat-on-resp2",
+          "label": "Map (RESP3), a flat array on RESP2",
+          "works": [
+            "DoSlice"
+          ],
+          "by_design": [
+            "DoString",
+            "DoInt",
+            "DoBool"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "rows": [
+        {
+          "id": "large-values",
+          "label": "Values up to 3 MiB, and values that contain CRLF, $, + or any byte",
+          "returns": "the same bytes back",
+          "works": [
+            "Set",
+            "SetBytes",
+            "Get",
+            "GetBytes",
+            "Do"
+          ]
+        },
+        {
+          "id": "huge-values",
+          "label": "Values of 4 MiB and more",
+          "works": [],
+          "fails": [
+            {
+              "dest": "Set",
+              "gap": "R3",
+              "scope": [
+                "linux"
+              ]
+            },
+            {
+              "dest": "SetBytes",
+              "gap": "R3",
+              "scope": [
+                "linux"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "error-replies",
+          "label": "Error replies",
+          "returns": "a `*RedisError` whose `Prefix` is the first word (`WRONGTYPE`, `ERR`, or your script's own); the connection stays usable",
+          "works": [
+            "Do"
+          ]
+        },
+        {
+          "id": "typed-doubles",
+          "label": "Commands that reply with a number with a fraction",
+          "returns": "`float64`, infinities included, the same on RESP2 and RESP3",
+          "works": [
+            "ZScore",
+            "IncrByFloat",
+            "HIncrByFloat",
+            "ZIncrBy"
+          ]
+        },
+        {
+          "id": "typed-aggregates",
+          "label": "Hashes, sets, lists and MGet",
+          "returns": "`map[string]string` or `[]string`; a missing key gives an empty map or slice; fields and members may be empty or not ASCII",
+          "works": [
+            "HGetAll",
+            "SMembers",
+            "SIsMember",
+            "LRange",
+            "MGet"
+          ]
+        },
+        {
+          "id": "push",
+          "label": "Push messages on a command connection (client-side caching)",
+          "returns": "delivered to the `WithOnPush` callback; the replies are not disturbed",
+          "works": [
+            "WithOnPush"
+          ]
+        }
+      ]
+    }
+  ],
+  "disagrees_with_supported_json": null,
+  "supported_json_version": 2
+}

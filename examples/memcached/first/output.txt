@@ -1,0 +1,3 @@
+$ go run .
+hello
+celeris-memcached: cache miss

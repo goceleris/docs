@@ -1,0 +1,141 @@
+[
+  {
+    "text": "A missing file is a 404. A path that leads out of the directory, through `..` or a symlink, is not served.",
+    "tests": [
+      "static-files.TestStaticRoute",
+      "static-files.TestSymlinkOut"
+    ]
+  },
+  {
+    "text": "Files and directories whose names start with a dot, such as `.env` and `.git`, are a 404. `.well-known` is the exception.",
+    "tests": [
+      "static-files.TestStaticRoute"
+    ]
+  },
+  {
+    "text": "It answers `GET` and `HEAD`, sets `ETag` and `Last-Modified`, and answers 304 to a client that already has the file.",
+    "tests": [
+      "static-files.TestMiddleware",
+      "static-files.TestOtherMethodsPass"
+    ]
+  },
+  {
+    "text": "A path with no file goes on to your routes.",
+    "tests": [
+      "static-files.TestFallThroughAndOptions"
+    ]
+  },
+  {
+    "text": "With `SPA` on it gets `index.html` instead, even where a route matches.",
+    "tests": [
+      "static-files.TestSPAAndRoutes"
+    ]
+  },
+  {
+    "text": "| `Compress` |",
+    "tests": [
+      "static-files.TestMiddleware"
+    ]
+  },
+  {
+    "text": "| `MaxAge` |",
+    "tests": [
+      "static-files.TestMiddleware"
+    ]
+  },
+  {
+    "text": "| `Browse` |",
+    "tests": [
+      "static-files.TestFallThroughAndOptions"
+    ]
+  },
+  {
+    "text": "| `Dotfiles` |",
+    "tests": [
+      "static-files.TestFallThroughAndOptions"
+    ]
+  },
+  {
+    "text": "| `Prefix` |",
+    "tests": [
+      "static-files.TestFallThroughAndOptions"
+    ]
+  },
+  {
+    "text": "| `SkipPaths` |",
+    "tests": [
+      "static-files.TestFallThroughAndOptions"
+    ]
+  },
+  {
+    "text": "`New` panics without `Root` or `FS`, and on a `Root` that is the whole filesystem unless `AllowFilesystemRoot` is set.",
+    "tests": [
+      "static-files.TestMiddlewarePanics"
+    ]
+  },
+  {
+    "text": "| `FileFromDir` | Joins it to your directory. | Is refused with 400. |",
+    "tests": [
+      "static-files.TestSingleFiles"
+    ]
+  },
+  {
+    "text": "It serves hidden files too",
+    "tests": [
+      "static-files.TestHandlerServesHidden"
+    ]
+  },
+  {
+    "text": "`Attachment` asks the browser to download the response",
+    "tests": [
+      "static-files.TestSingleFiles"
+    ]
+  },
+  {
+    "text": "These methods, `Static` and the middleware send files up to 100 MiB. A larger file is refused with 413.",
+    "tests": [
+      "static-files.TestSizeCap"
+    ]
+  },
+  {
+    "text": "A request for one byte range gets 206 and that part. A range outside the file gets 416. A request for several ranges gets the whole file.",
+    "tests": [
+      "static-files.TestSingleFiles"
+    ]
+  },
+  {
+    "text": "The file and its validators are opened and checked beneath the `Root`, so a link or a directory swap cannot serve or describe a file outside it.",
+    "pin": {
+      "file": "internal/rootfs/rootfs.go",
+      "line": "There is no fallback to an open or a stat by name."
+    }
+  },
+  {
+    "text": "The file and its validators are opened and checked beneath the `Root`, so a link or a directory swap cannot serve or describe a file outside it.",
+    "pin": {
+      "file": "internal/rootfs/rootfs.go",
+      "line": "the directory, and what is returned (the descriptor, or the size and mtime)"
+    }
+  },
+  {
+    "text": "an absolute link takes a slower path on every request.",
+    "pin": {
+      "file": "internal/rootfs/rootfs.go",
+      "line": "It also refuses every absolute symlink, wherever it points."
+    }
+  },
+  {
+    "text": "an absolute link takes a slower path on every request.",
+    "pin": {
+      "file": "internal/rootfs/rootfs.go",
+      "line": "Everything else is [os.Root]: whatever the fast call does not answer for"
+    }
+  },
+  {
+    "text": "an absolute link takes a slower path on every request.",
+    "pin": {
+      "file": "middleware/static/static.go",
+      "line": "serveOSFile calls it when lookup had no answer: on Linux an absolute"
+    }
+  }
+]

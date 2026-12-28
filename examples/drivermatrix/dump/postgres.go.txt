@@ -1,0 +1,66 @@
+//go:build postgres
+
+package postgres_test
+
+import (
+	"encoding/json"
+	"os"
+	"testing"
+)
+
+// TestDocsDump writes which table row each matrix case belongs to, using the
+// same functions TestSupportTable uses.
+func TestDocsDump(t *testing.T) {
+	type typeCase struct {
+		Case, Row, Label, Returns, Null string
+		Native                          []string
+		Str, Bytes, Arg                 bool
+	}
+	type argCase struct {
+		Case, Row, Label, Column string
+		Gaps                     map[string]string
+	}
+	var out struct {
+		Types []typeCase
+		Args  []argCase
+	}
+	for _, c := range rtCases() {
+		label := rtRowLabel(&c)
+		d := typeCase{
+			Case: c.name, Row: rtSlug(label), Label: label, Returns: rtCode(rtReturns[label]),
+			Str:   c.text != "" || c.kind == "text",
+			Bytes: c.text != "" || c.raw != nil,
+			Arg:   c.arg != nil,
+		}
+		for _, mk := range c.nat {
+			dest, _ := mk()
+			d.Native = append(d.Native, rtDestName(dest))
+		}
+		if c.null != nil {
+			dest, _ := c.null()
+			d.Null = rtDestName(dest)
+		}
+		out.Types = append(out.Types, d)
+	}
+	for _, c := range rtArgCases() {
+		label := rtArgLabel(c.arg)
+		if c.null && c.arg != nil {
+			label += " holding NULL"
+		}
+		column := c.typ
+		if c.qualifier != "" {
+			column += " (" + c.qualifier + ")"
+		}
+		out.Args = append(out.Args, argCase{
+			Case: c.name, Row: rtSlug(label), Label: label, Column: column,
+			Gaps: map[string]string{"sql": rtArgGap(c.bug, "sql"), "pool": rtArgGap(c.bug, "pool")},
+		})
+	}
+	raw, err := json.Marshal(out)
+	if err == nil {
+		err = os.WriteFile(os.Getenv("DOCS_DUMP"), raw, 0o600)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+}

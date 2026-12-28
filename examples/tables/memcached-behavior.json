@@ -1,0 +1,157 @@
+[
+ {
+  "id": "missing",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": [
+   "Call",
+   "On a missing key"
+  ],
+  "rows": [
+   {
+    "id": "missing-key",
+    "name": "`Get`, `GetBytes`, `Gets`, `Touch`, `Delete`, `CAS`, `Incr`, `Decr`",
+    "text": "`ErrCacheMiss`"
+   },
+   {
+    "id": "missing-key",
+    "name": "`Replace`, `Append`, `Prepend`",
+    "text": "`ErrNotStored`"
+   },
+   {
+    "id": "multi-get",
+    "name": "`GetMulti`",
+    "text": "leaves the key out of the map, with no error"
+   }
+  ]
+ },
+ {
+  "id": "values",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": [
+   "Value",
+   "Result"
+  ],
+  "rows": [
+   {
+    "id": "values",
+    "name": "Any bytes up to the item limit, empty included",
+    "text": "read back unchanged, protocol text such as `END` included"
+   },
+   {
+    "id": "set-kinds",
+    "name": "A number",
+    "text": "stored as its decimal text"
+   },
+   {
+    "id": "set-kinds",
+    "name": "`true` and `false`",
+    "text": "stored as `1` and `0`"
+   },
+   {
+    "id": "too-large",
+    "name": "A value over the item limit, 1 MiB by default",
+    "text": "a `*memcached.MemcachedError`"
+   }
+  ]
+ },
+ {
+  "id": "keys",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": [
+   "Key",
+   "Result"
+  ],
+  "rows": [
+   {
+    "id": "keys",
+    "name": "1 to 250 bytes, UTF-8 included",
+    "text": "accepted"
+   },
+   {
+    "id": "keys",
+    "name": "Empty, or over 250 bytes",
+    "text": "`ErrMalformedKey`"
+   },
+   {
+    "id": "keys",
+    "name": "With a space, a line break or a control character",
+    "text": "`ErrMalformedKey`"
+   }
+  ]
+ },
+ {
+  "id": "counters",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": [
+   "Case",
+   "Result"
+  ],
+  "rows": [
+   {
+    "id": "counters",
+    "name": "`Incr` past the largest `uint64`",
+    "text": "wraps to 0"
+   },
+   {
+    "id": "counters",
+    "name": "`Decr` below zero",
+    "text": "stops at 0"
+   },
+   {
+    "id": "counters",
+    "name": "`Incr` on a value that is not a number",
+    "text": "a `*memcached.MemcachedError`"
+   }
+  ]
+ },
+ {
+  "id": "items",
+  "matrix": "memcached",
+  "section": "behaviour",
+  "kind": "cases",
+  "headers": [
+   "Case",
+   "Result"
+  ],
+  "rows": [
+   {
+    "id": "gets-empty",
+    "name": "`Gets` of an empty value",
+    "text": "an item, not a miss"
+   },
+   {
+    "id": "flags-cas",
+    "name": "Every store",
+    "text": "gives the item a new CAS token"
+   },
+   {
+    "id": "flags-cas",
+    "name": "`CAS` with an old token",
+    "text": "`ErrCASConflict`"
+   },
+   {
+    "id": "gets",
+    "name": "`Flags` of an item this client stored",
+    "text": "0, since the client cannot set flags"
+   },
+   {
+    "id": "flags-cas",
+    "name": "`Flags` of an item another client stored",
+    "text": "the number that client set"
+   },
+   {
+    "id": "add",
+    "name": "`Add` of a key that is already stored",
+    "text": "`ErrNotStored`, and the stored value stays"
+   }
+  ]
+ }
+]

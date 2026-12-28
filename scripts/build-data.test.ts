@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFi
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { aggregateVersionArch } from "../src/lib/results/aggregate";
+import { DROP_AFFECTED_RATED, ratedPublished } from "../src/lib/results/publish";
 import {
   scenarioCategory,
   scenarioProtocol,
@@ -235,7 +236,8 @@ describe("loader (real preserved sample)", () => {
       expect(c!.smoke).toBe(true);
       // Aggregate it anyway (include smoke) and confirm a celeris headline appears.
       const p = aggregateVersionArch("v1.4.15", "x86_64", [c!], 0);
-      expect(p.meta.adapters).toBe(31);
+      // One configuration ran only what its old load generator mismeasured.
+      expect(p.meta.adapters).toBe(30);
       expect(Object.keys(p.headline.celeris.saturation_rps).length).toBeGreaterThan(0);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
@@ -277,6 +279,64 @@ describe("loader (real preserved sample)", () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe("baseline rows of our own earlier release", () => {
+  const rows = (extra: RawServerResult[]): RawServerResult[] => [
+    srv("celeris-epoll-h1-sync", { "get-json": 300 }),
+    srv("fiber", { "get-json": 200 }),
+    ...extra,
+  ];
+  const baseline: RawServerResult = {
+    name: "baseline-celeris-v1511-epoll-h1-sync",
+    category: "celeris-baseline",
+    framework: "celeris-baseline",
+    framework_version: "v1.5.11",
+    language: "go",
+    saturation_mode_rps: { "get-json": 900 },
+  };
+
+  function load(benchmarks: RawServerResult[]): LoadedCell {
+    const tmp = mkdtempSync(join(tmpdir(), "celeris-baseline-"));
+    try {
+      const dir = join(tmp, "results", "v1.6.0", "20261227", "x86_64");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, "summary.json"),
+        JSON.stringify({
+          schema_version: "5.4",
+          host_arch_pair: "linux/amd64",
+          benchmark_config: { duration: 120e9, warmup: 30e9 },
+          benchmarks,
+        }),
+      );
+      const { cell } = loadCell(
+        join(tmp, "results"),
+        { version: "v1.6.0", date: "20261227", arch: "x86_64", runId: "run-1" },
+        { minDurationNs: 30e9 },
+      );
+      return cell!;
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+
+  test("a baseline row changes no rank, count or headline", () => {
+    const without = aggregateVersionArch("v1.6.0", "x86_64", [load(rows([]))], 0);
+    const withRow = aggregateVersionArch("v1.6.0", "x86_64", [load(rows([baseline]))], 0);
+    expect(Object.keys(withRow.servers)).toEqual(Object.keys(without.servers));
+    expect(withRow.meta.adapters).toBe(without.meta.adapters);
+    expect(withRow.headline).toEqual(without.headline);
+    expect(withRow.headline.top_by_scenario["get-json"].server).toBe("celeris-epoll-h1-sync");
+    expect(JSON.stringify(withRow)).not.toContain("baseline-celeris");
+  });
+
+  test("the row is gone from the loaded cell", () => {
+    expect(load(rows([baseline])).summary.benchmarks.map((b) => b.name)).toEqual([
+      "celeris-epoll-h1-sync",
+      "fiber",
+    ]);
   });
 });
 
@@ -396,6 +456,128 @@ describe("publish gate (build-data --validate-only)", () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true });
       rmSync(out, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("what a result set publishes", () => {
+  const rows = [srv("celeris-iouring-h1-async", { "get-json": 1, "get-json-h2": 2, "churn-close": 3, "get-simple": 4, "get-simple-128c": 5 }), srv("hyper-h2", { "get-json-h2": 6 })];
+  const config = (loadgen_version: string) => {
+    const c = cell(structuredClone(rows));
+    c.summary.benchmark_config = { duration: 120e9, warmup: 30e9, loadgen_version };
+    return c;
+  };
+  const published = (cells: LoadedCell[]) => {
+    const p = aggregateVersionArch("v1.0.0", "x86_64", cells, 0);
+    return { p, workloads: p.headline.scenarios.slice().sort(), celeris: p.servers["celeris-iouring-h1-async"].scenarios };
+  };
+
+  test("a broken client's cells and the repeated row are dropped, with a configuration that has nothing left", () => {
+    const { p, workloads } = published([config("v1.4.13")]);
+    expect(workloads).toEqual(["get-json", "get-simple"]);
+    expect(Object.keys(p.servers)).toEqual(["celeris-iouring-h1-async"]);
+    expect(p.meta.adapters).toBe(1);
+  });
+
+  test("from the loadgen fix on, HTTP/2 and churn are published", () => {
+    const { p, workloads } = published([config("v1.4.14")]);
+    expect(workloads).toEqual(["churn-close", "get-json", "get-json-h2", "get-simple"]);
+    expect(Object.keys(p.servers)).toContain("hyper-h2");
+  });
+
+  test("run by run: an old run adds nothing to a newer one's HTTP/2 mean", () => {
+    const old = config("v1.4.13");
+    old.summary.benchmarks[0]!.saturation_mode_rps!["get-json-h2"] = 1000;
+    const { celeris } = published([config("v1.4.14"), old]);
+    expect(celeris["get-json-h2"]!.saturation_rps).toMatchObject({ mean: 2, n: 1 });
+  });
+
+  test("the 128-connection row stands when it has no twin", () => {
+    const c = cell([srv("celeris-iouring-h1-async", { "get-simple-128c": 5 })]);
+    expect(aggregateVersionArch("v1.0.0", "x86_64", [c], 0).headline.scenarios).toEqual(["get-simple-128c"]);
+  });
+});
+
+describe("rated passes", () => {
+  const pass = (fraction: number, p99: number, extra: Record<string, unknown> = {}) => ({ fraction, target_rps: fraction * 1000, p99, p50: p99 / 2, status: "ok", ...extra });
+  const rows = (passes: unknown[]) => [srv("celeris-iouring-h1-async", { "get-json": 1000 }, { rated_passes: { "get-json": passes } } as never)];
+  const loadsOf = (cells: LoadedCell[]) => aggregateVersionArch("v1.0.0", "x86_64", cells, 0).servers["celeris-iouring-h1-async"]!.scenarios["get-json"]!.rated_loads;
+
+  test("one row per load, the mean of the kept passes; skipped and not_run are not published", () => {
+    const loads = loadsOf([
+      cell(rows([pass(0.5, 2e6), pass(0.9, 9e6, { status: "skipped" }), pass(0.25, 1e6, { status: undefined })])),
+      cell(rows([pass(0.5, 4e6, { achieved_ratio: 0.9 }), pass(0.9, 0, { status: "not_run" })])),
+    ])!;
+    expect(loads.map((l) => [l.fraction, l.p99_ns, l.n])).toEqual([[0.25, 1e6, 1], [0.5, 3e6, 2]]);
+  });
+
+  test("an older record without a fraction is placed by its share of saturation", () => {
+    const [load] = loadsOf([cell(rows([{ target_rps: 750, p99: 1e6 }]))])!;
+    expect(load!.fraction).toBe(0.75);
+  });
+
+  test("figures above the pacing ceiling from an old load generator are not published", () => {
+    expect(DROP_AFFECTED_RATED).toBe(true);
+    expect(ratedPublished(500_000, "v1.4.13")).toBe(false);
+    expect(ratedPublished(500_000, "v1.4.13", false)).toBe(true);
+    expect(ratedPublished(80_000, "v1.4.13", true)).toBe(true);
+    expect(ratedPublished(500_000, "v1.4.15", true)).toBe(true);
+  });
+});
+
+describe("the published summary under the pacing rule", () => {
+  const run = (loadgen_version: string, saturation: number, slo: Record<string, number>) => {
+    const c = cell([srv("celeris-iouring-h1-async", { "get-json": saturation }, { latency_at_slo: { "get-json": slo }, rated_mode_p99_at_target_rps: { "get-json": 5e6 } })]);
+    c.summary.benchmark_config = { duration: 120e9, warmup: 30e9, loadgen_version };
+    return aggregateVersionArch("v1.0.0", "x86_64", [c], 0).servers["celeris-iouring-h1-async"]!.scenarios["get-json"]!;
+  };
+
+  test("a rate above the ceiling goes, and so does one whose failed next rate is above it", () => {
+    // saturation 100k: the rates are 25k, 50k, 75k and 90k.
+    const m = run("v1.4.13", 100_000, { "10": 50_000, "100": 75_000, "1000": 90_000 });
+    expect(Object.fromEntries(Object.entries(m.latency_at_slo!).map(([k, v]) => [k, v.mean]))).toEqual({ "10": 50_000 });
+    expect(m.rated_p99_ns).toBeUndefined();
+  });
+
+  test("a sweep wholly under the ceiling, or from the fixed load generator, is untouched", () => {
+    expect(Object.keys(run("v1.4.13", 80_000, { "10": 60_000, "1000": 72_000 }).latency_at_slo!)).toEqual(["10", "1000"]);
+    const fixed = run("v1.4.15", 1_000_000, { "10": 500_000, "1000": 900_000 });
+    expect(Object.keys(fixed.latency_at_slo!)).toEqual(["10", "1000"]);
+    expect(fixed.rated_p99_ns!.mean).toBe(5e6);
+  });
+});
+
+describe("a run that shared the load generator", () => {
+  const runAt = (from: string, to: string, exclusion?: Record<string, unknown>) => {
+    const c = cell([srv("celeris-iouring-h1-async", { "get-json": 1000 }, { latency_at_slo: { "get-json": { "10": 500 } }, rated_mode_p99_at_target_rps: { "get-json": 5e6 }, rated_passes: { "get-json": [{ fraction: 0.5, target_rps: 500, p99: 1e6 }] } } as never)]);
+    c.summary.benchmark_config = { duration: 120e9, warmup: 30e9, loadgen_version: "v1.4.15", started_at: from, finished_at: to };
+    c.env = { schema_version: "env/1", environment: { loadgen_host: "client", ...(exclusion ? { arch_exclusion: exclusion } : {}) } };
+    return c;
+  };
+  const metricsOf = (cells: LoadedCell[], peers: LoadedCell[]) =>
+    aggregateVersionArch("v1.0.0", "x86_64", cells, 0, undefined, peers).servers["celeris-iouring-h1-async"]!.scenarios["get-json"]!;
+  const july = ["2026-07-16T00:00:00Z", "2026-07-17T00:00:00Z"] as const;
+  const august = ["2026-08-29T14:00:00Z", "2026-09-01T11:00:00Z"] as const;
+
+  test("loses every rated figure and keeps its throughput", () => {
+    const m = metricsOf([runAt(...august)], [runAt(...august)]);
+    expect([m.latency_at_slo, m.rated_p99_ns, m.rated_loads]).toEqual([undefined, undefined, undefined]);
+    expect(m.saturation_rps!.mean).toBe(1000);
+  });
+
+  test("is dropped whole: the other run's figures stand alone", () => {
+    const alone = runAt(...july);
+    const m = metricsOf([alone, runAt(...august)], [runAt(...august)]);
+    expect(m.rated_loads!.map((l) => l.n)).toEqual([1]);
+    expect(m.saturation_rps!.n).toBe(2);
+  });
+
+  test("keeps them alone, or when the two architectures record that they took turns", () => {
+    expect(metricsOf([runAt(...july)], [runAt(...august)]).rated_loads).toBeDefined();
+    const turns = { policy: "all", violations: 0, missing_timestamps: 0 };
+    expect(metricsOf([runAt(...august, turns)], [runAt(...august, turns)]).rated_loads).toBeDefined();
+    for (const bad of [{ policy: "off" }, { policy: "heavy" }, { policy: "all", violations: 2 }]) {
+      expect(metricsOf([runAt(...august, bad)], []).rated_loads).toBeUndefined();
     }
   });
 });

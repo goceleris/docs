@@ -14,24 +14,23 @@
     "demo": "bun run demo:data && astro dev",
     "dev": "bun run build:data && astro dev",
     "start": "bun run dev",
-    "build": "bun run build:data && astro build && pagefind --site dist",
+    "build": "bun run build:data && astro build --force && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
+    "check:docs": "bun scripts/check-docs.ts",
     "test": "bun test"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.4",
     "@astrojs/mdx": "^8.1.0",
-    "@astrojs/preact": "^6.1.0",
     "@astrojs/sitemap": "^3.7.4",
-    "@preact/signals": "^2.11.3",
-    "astro": "^7.4.0",
-    "preact": "^11.0.1",
-    "uplot": "^1.6.32"
+    "astro": "^7.4.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "bun-types": "^1.4.3",
     "pagefind": "^1.5.2",
+    "playwright-core": "1.58.0",
     "sharp": "^0.35.5",
     "typescript": "6.0.3",
     "wrangler": "^4.151.1"

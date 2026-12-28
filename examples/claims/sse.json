@@ -1,0 +1,721 @@
+[
+ {
+  "text": "Your `Handler` gets a client and sends events until it returns, which ends the stream.",
+  "tests": [
+   "sse.TestHeartbeatRetryAndReturn",
+   "sse.TestClock"
+  ]
+ },
+ {
+  "text": "The context is cancelled when the client goes away, so return then.",
+  "tests": [
+   "sse.TestDisconnect"
+  ]
+ },
+ {
+  "text": "The response has `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`.",
+  "tests": [
+   "sse.TestClock"
+  ]
+ },
+ {
+  "text": "| `HeartbeatInterval` |",
+  "tests": [
+   "sse.TestHeartbeatRetryAndReturn"
+  ]
+ },
+ {
+  "text": "| `RetryInterval` |",
+  "tests": [
+   "sse.TestHeartbeatRetryAndReturn"
+  ]
+ },
+ {
+  "text": "`OnConnect` runs before the stream starts. An error from it is the response, and `Handler` does not run:",
+  "tests": [
+   "sse.TestGuarded"
+  ]
+ },
+ {
+  "text": "A `Broker` sends each published event to every subscriber",
+  "tests": [
+   "sse.TestBroker"
+  ]
+ },
+ {
+  "text": "A `Broker` with a `ReplayStore` sends a client that reconnects what it missed, and then the live events:",
+  "tests": [
+   "sse.TestReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t//   - Subscribe, for a client with a non-empty [Client.LastEventID], catches\n\t//     the client up from the store, and then the client is live. The"
+  }
+ },
+ {
+  "text": "`Publish` records each event and gives it the ID the store assigns, replacing any `ID` you set.",
+  "tests": [
+   "sse.TestReplayIDReplacesEventID"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t//   - Publish records the event first. The id the store returns replaces\n\t//     Event.ID on the wire, and ids are assigned in delivery order: Publish"
+  }
+ },
+ {
+  "text": "Only the `Broker` is recorded.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log, and a client's Last-Event-ID is never answered with another client's"
+  }
+ },
+ {
+  "text": "A client's own `Send` is not, and neither is `PublishPrepared`.",
+  "tests": [
+   "sse.TestSendAndPublishPreparedAreNotRecorded"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t//   - [Broker.PublishPrepared] is not recorded: a PreparedEvent is bytes"
+  }
+ },
+ {
+  "text": "A client's own `Send` is not, and neither is `PublishPrepared`.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log, and a client's Last-Event-ID is never answered with another client's"
+  }
+ },
+ {
+  "text": "An ID the store does not know, such as one that has aged out, gives the client a fresh start with live events only.",
+  "tests": [
+   "sse.TestUnknownIDIsAFreshStart"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// it until then. An id the store does not know (ErrLastIDUnknown) is a fresh\n// start: the subscriber is registered live at once, with no replay. Any other"
+  }
+ },
+ {
+  "text": "A `Broker` with a `ReplayStore` and no `OnSlowSubscriber` closes a subscriber that cannot keep up.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
+  }
+ },
+ {
+  "text": "A client that has received an event reconnects with its last ID and is caught up from the store, so it loses nothing the store still holds.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// With a store, Close loses nothing within the store's retention for a\n\t// client that has received an event."
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "Eight overflows in a row end a catch-up\n\t// that cannot go live. That happens when the client is slower than the\n\t// publishers."
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "When that many reads past the backlog have\n\t// been made and the subscriber is not live, the slow-subscriber policy runs"
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "except to a catch-up that cannot go live: 32 reads of the store past the"
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "func TestBrokerCatchUpBoundClosesAfterEightTailOverflows(t *testing.T) {"
+  }
+ },
+ {
+  "text": "With a `ReplayStore`, a subscriber that cannot finish catching up because the publishers outpace it goes to the slow-subscriber policy.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "func TestBrokerCatchUpCapCloses(t *testing.T) {"
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "With no callback the policy is Close: the client is closed\n\t// and reconnects from the last id it received."
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "go to the policy, which closes the client by default"
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "// closes the subscriber, with the default Close and with a callback that answers\n// Close."
+  }
+ },
+ {
+  "text": "That is Close by default, and the client reconnects from its last ID.",
+  "pin": {
+   "file": "middleware/sse/broker_replay_catchup_bound_test.go",
+   "line": "// 32). Default Close and a callback that answers Close."
+  }
+ },
+ {
+  "text": "Give a `Broker` whose store answers in a time L a `SubscriberBuffer` of at least the publish rate times L.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "Give a Broker whose store\n\t// answers in a time L a SubscriberBuffer of at least the publish rate times L."
+  }
+ },
+ {
+  "text": "Do not call `Publish` or `PublishPrepared` from `OnSlowSubscriber`.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "// The callback must not call [Broker.Publish] or [Broker.PublishPrepared]."
+  }
+ },
+ {
+  "text": "To keep Drop with a store, set `OnSlowSubscriber` to a function that returns `BrokerPolicyDrop`.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// a reconnect replays from after the hole. To keep Drop on a Broker with a\n\t// store, set a callback that returns [BrokerPolicyDrop]."
+  }
+ },
+ {
+  "text": "Drop loses events: the next event a live client receives moves its last ID past the ones it missed, so no reconnect recovers them.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// celeris#1733). Drop does not make the loss recoverable: the next event the\n\t// subscriber does receive moves its Last-Event-ID past the one it missed, so"
+  }
+ },
+ {
+  "text": "A store belongs to one `Broker`, which is one topic.",
+  "pin": {
+   "file": "middleware/sse/replay.go",
+   "line": "// store belongs to one Broker, which is one topic."
+  }
+ },
+ {
+  "text": "A returning client gets what was published to every subscriber, so use one only for events that all of them may see.",
+  "tests": [
+   "sse.TestReplayIDReplacesEventID"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Only the Broker is recorded. [Client.Send] to one client is never in the\n\t// log, and a client's Last-Event-ID is never answered with another client's"
+  }
+ },
+ {
+  "text": "What the client was given follows them, ahead of the events a `Broker` replays to a reconnecting browser:",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t// retry line, what direct writes held, in the order given, then the queues\n\t// and the Brokers' replays. Nothing is written if the stream does not start"
+  }
+ },
+ {
+  "text": "A client that stays connected and reads nothing is not noticed until a buffer is full.",
+  "pin": {
+   "file": "config.go",
+   "line": "takes is not queued, so a client that reads nothing is first noticed\n\t// when that buffer is full"
+  }
+ },
+ {
+  "text": "A client that stays connected and reads nothing is not noticed until a buffer is full.",
+  "pin": {
+   "file": "config.go",
+   "line": "what cuts it depends on what runs out first. If\n\t// the stream's flow-control window does, the HTTP/2 minimum rate below\n\t// resets the stream. If the TCP buffers fill first,"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 that is the kernel's send buffer for its connection.",
+  "pin": {
+   "file": "config.go",
+   "line": "takes is not queued, so a client that reads nothing is first noticed\n\t// when that buffer is full"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 that is the kernel's send buffer for its connection.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     clock starts once the buffer is full, not when the client stops"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 that is the kernel's send buffer for its connection.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+   "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.",
+  "pin": {
+   "file": "config.go",
+   "line": "what cuts it depends on what runs out first. If\n\t// the stream's flow-control window does, the HTTP/2 minimum rate below\n\t// resets the stream. If the TCP buffers fill first,"
+  }
+ },
+ {
+  "text": "Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "// [Client.Context] and runs [Config.OnDisconnect]. What ends it depends on\n// what runs out first. If the stream's flow-control window does, the HTTP/2"
+  }
+ },
+ {
+  "text": "Over HTTP/2 it is the stream's flow-control window, or that send buffer if it fills first.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     clock starts once the buffer is full, not when the client stops"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "config.go",
+   "line": "what cuts it depends on what runs out first. If\n\t// the stream's flow-control window does, the HTTP/2 minimum rate below\n\t// resets the stream. If the TCP buffers fill first,"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_888_linux_test.go",
+   "line": "func TestNonReadingClientEndsStream888(t *testing.T) {"
+  }
+ },
+ {
+  "text": "`WriteTimeout` then ends the stream.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
+  }
+ },
+ {
+  "text": "For a stream with few events that can take hours, so return from `Handler` after a maximum age.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     for a stream that sends a few events a minute that can take hours."
+  }
+ },
+ {
+  "text": "| `Send` |",
+  "tests": [
+   "sse.TestSend"
+  ]
+ },
+ {
+  "text": "`ClientPolicyDrop` drops the event, `ClientPolicyClose` ends the stream and `ClientPolicyBlock` waits.",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "// ClientPolicyClose cancels the client's context, causing the\n\t// handler goroutine to exit. Send returns [ErrClientClosed]."
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/1.1 a write queues and returns, and a stream with 64 MiB unsent is cut.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     producer writes is cut at 64 MiB unsent. A Send made before the stream"
+  }
+ },
+ {
+  "text": "`Send` without a queue paces itself: while more than 4 MiB are unsent, it waits until the client has read them down to 1 MiB. So a slow client gets every event, as here:",
+  "tests": [
+   "sse.TestPacedSlowClient"
+  ],
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     waits, before it takes an event, while more than 4 MiB of the response"
+  }
+ },
+ {
+  "text": "With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     MaxQueueDepth and OnSlowClient set the drain goroutine waits the same"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     producer writes is cut at 64 MiB unsent. A Send made before the stream"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//   - epoll, io_uring and adaptive over HTTP/1.1: a write queues and returns,\n//     and the engine cuts a response when 64 MiB of it are unsent"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1, without `OnSlowClient` a client that reads more slowly than you send is cut at 64 MiB.",
+  "pin": {
+   "file": "middleware/sse/sse_pace_linux_test.go",
+   "line": "func TestPaceQueuedOtherPolicies(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A wait ends when the client leaves, the handler returns, the connection ends or the server shuts down.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     when [Client.Context] is done (the client left, the handler returned,"
+  }
+ },
+ {
+  "text": "Nothing waits on an event loop.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     thread (a handler the engine runs inline, on another route) nothing"
+  }
+ },
+ {
+  "text": "On `Std` the write itself waits for the client, and the middleware does not pace.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//   - std: a write blocks in the kernel until the client has read, so"
+  }
+ },
+ {
+  "text": "A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs.",
+  "tests": [
+   "sse.TestBrokerSlowSubscriber"
+  ],
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     then fills and the [BrokerConfig.OnSlowSubscriber] policy runs"
+  }
+ },
+ {
+  "text": "The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one.",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
+  }
+ },
+ {
+  "text": "The default of `OnSlowSubscriber` closes the client with a `ReplayStore` and drops events without one.",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// store. A Broker without a store uses [BrokerPolicyDrop]: dropping one"
+  }
+ },
+ {
+  "text": "| `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it a `Broker` with a `ReplayStore` closes the client, and one without a store drops the event. |",
+  "tests": [
+   "sse.TestSlowSubscriberAndReplay"
+  ],
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// Publish time. When it is nil, the policy depends on the store. A Broker\n\t// with a [BrokerConfig.ReplayStore] uses [BrokerPolicyClose]: the client is\n\t// closed, reconnects with its Last-Event-ID, and is caught up from the\n\t// store."
+  }
+ },
+ {
+  "text": "| `OnSlowSubscriber` | none | Decides what happens when a queue is full. Without it a `Broker` with a `ReplayStore` closes the client, and one without a store drops the event. |",
+  "pin": {
+   "file": "middleware/sse/broker.go",
+   "line": "\t// store. A Broker without a store uses [BrokerPolicyDrop]: dropping one"
+  }
+ },
+ {
+  "text": "`Publish` does not wait for a slow client.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//     has no block policy, and [Broker.Publish] does not wait for a drain or a"
+  }
+ },
+ {
+  "text": "`OnConnect` can also send to the client, or subscribe it to a `Broker`.",
+  "tests": [
+   "sse.TestGreeted"
+  ],
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t// The Client can be written to from OnConnect, and subscribed to a [Broker]"
+  }
+ },
+ {
+  "text": "Nothing reaches the connection before the response headers, which are written after `OnConnect` returns.",
+  "tests": [
+   "sse.TestGreeted"
+  ]
+ },
+ {
+  "text": "Until the headers are written, the client counts as one that reads nothing, and nothing waits. A blocking `Send` holds up to 4 MiB and then returns `celeris.ErrWaitBeforeDetach`.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "With `MaxQueueDepth` the queue fills and `OnSlowClient` runs, but `ClientPolicyBlock` returns `celeris.ErrWaitBeforeDetach` instead of waiting.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "A `Broker` subscriber's queue fills the same way, and `OnSlowSubscriber` runs.",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t//   - a [Broker]'s events: the subscriber's drain waits for the start, so"
+  }
+ },
+ {
+  "text": "`SendComment` holds up to 64 MiB, and the comment past that returns `celeris.ErrStreamRefused` and ends the stream.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "If `OnConnect` rejects the client, what it was given is dropped and the error is the response.",
+  "tests": [
+   "sse.TestBeforeTheStart"
+  ]
+ },
+ {
+  "text": "A `HEAD` request drops it too.",
+  "pin": {
+   "file": "middleware/sse/config.go",
+   "line": "\t// Handler does not run). A HEAD response has no body: what was held is"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "//   - HTTP/2 (h2c) on epoll, io_uring and adaptive: an event written from the\n//     worker pool, the route marked Async, waits for the peer's flow-control\n//     window in the write itself, bounded by WriteTimeout"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// On HTTP/2 the chunk is held to the peer's flow-control windows\n// (RFC 9113 §6.9.1). Called from a worker-pool goroutine (an async route), Write\n// blocks until the windows let the whole chunk go"
+  }
+ },
+ {
+  "text": "On the Linux engines over HTTP/2, a write from an `Async` route waits for the client's flow-control window.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "the socket); WriteTimeout bounds its stream in its own right, as a\n\t// minimum rate, on the native engines"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "config.go",
+   "line": "in each WriteTimeout window a stream\n\t// that holds bytes waiting for the window, buffered or still held by a handler\n\t// on the worker pool that is blocked in its write, must have had at least\n\t// 64 KiB of them (or all it held, if less) sent"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "test/server/h2_write_deadline_889_linux_test.go",
+   "line": "func TestH2WriteRateFloor889(t *testing.T) {"
+  }
+ },
+ {
+  "text": "The server resets the stream when the client grants less than 64 KiB in each `WriteTimeout`.",
+  "pin": {
+   "file": "middleware/sse/sse_nonreading_h2c_884_linux_test.go",
+   "line": "func TestNonReadingH2CClientEndsStream884(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient`, `OnSlowSubscriber` or `Client.Close` ends an HTTP/2 stream on every engine, also with `WriteTimeout` at `-1`.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient`, `OnSlowSubscriber` or `Client.Close` ends an HTTP/2 stream on every engine, also with `WriteTimeout` at `-1`.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "func (c *Client) abortWrite() bool {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient`, `OnSlowSubscriber` or `Client.Close` ends an HTTP/2 stream on every engine, also with `WriteTimeout` at `-1`.",
+  "pin": {
+   "file": "middleware/sse/sse_h2c_close_holdlimit_1759_linux_test.go",
+   "line": "func TestH2CHoldLimitCloseWithARetryLine1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that still reads gets the end of the stream instead of a reset.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CReadingClientGetsEverythingAfterClose1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants no window for 2 seconds after the close is reset.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CStallAfterCloseIsCutTwoSecondsAfterTheLastProgress1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants no window for 2 seconds after the close is reset.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CCloseAnswerEndsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A client that grants no window for 2 seconds after the close is reset.",
+  "pin": {
+   "file": "internal/protocol/h2/stream/write_wait.go",
+   "line": "func init() { abortStallNs.Store(int64(2 * time.Second)) }"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/queued_events_dropped_1759_linux_test.go",
+   "line": "func TestH2CQueuedEventsAreDroppedAfterClose1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CReadingClientGetsEverythingAfterClose1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "// The drain starts once the Client is open, so not open is closed.\n\t\tif c.state != clientOpen {"
+  }
+ },
+ {
+  "text": "A close from `OnSlowClient` sends the events still queued first, and the other two drop them.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "\tc.leaveStart(clientClosed)\n\tc.cancel()\n\tif starting {"
+  }
+ },
+ {
+  "text": "Middleware can end or refuse a stream.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream",
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ]
+ },
+ {
+  "text": "`timeout` ends it at the deadline, and `etag`, `cache` and `singleflight` answer it with 500.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream",
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ],
+  "pin": {
+   "file": "middleware/timeout/doc.go",
+   "line": "// A server-sent events stream, or any stream that watches its request context,"
+  }
+ },
+ {
+  "text": "`timeout` ends it at the deadline, and `etag`, `cache` and `singleflight` answer it with 500.",
+  "pin": {
+   "file": "context_response.go",
+   "line": "// buffered responses are held in memory for possible mutation/discard,"
+  }
+ },
+ {
+  "text": "`timeout` ends it at the deadline, and `etag`, `cache` and `singleflight` answer it with 500.",
+  "pin": {
+   "file": "middleware/sse/sse.go",
+   "line": "return celeris.NewHTTPError(500, \"SSE requires streaming support\")"
+  }
+ },
+ {
+  "text": "Skip the route of the stream in each of them.",
+  "tests": [
+   "sse.TestTimeoutEndsAStream",
+   "sse.TestBufferingMiddlewareRefusesAStream"
+  ]
+ },
+ {
+  "text": "With a queue and `OnSlowClient`, the queue waits the same way, so a slow client fills it and the policy runs.",
+  "tests": [
+   "sse.TestSlowPoliciesOverHTTP2OnStd"
+  ],
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CDropAnswerKeepsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "A `Broker` subscriber's queue waits the same way, so it fills for a slow client and `OnSlowSubscriber` runs.",
+  "tests": [
+   "sse.TestSlowPoliciesOverHTTP2OnStd"
+  ],
+  "pin": {
+   "file": "middleware/sse/internal/h2cclose1759test/sse_h2c_close_1759_linux_test.go",
+   "line": "func TestH2CDropAnswerKeepsStream1759(t *testing.T) {"
+  }
+ },
+ {
+  "text": "Over HTTP/1.1 the route needs no mark.",
+  "tests": [
+   "routing.TestWebSocketAndSSERoutesNeedNoAsync"
+  ]
+ },
+ {
+  "text": "Over HTTP/2, mark it `Async`: without it the stream holds an [event loop](/docs/engines), so the Linux engines refuse it with a 500.",
+  "tests": [
+   "behaviour.TestSiblingKeepsAsync",
+   "sse.TestClock",
+   "sse.TestHTTP2WithoutAsync"
+  ]
+ },
+ {
+  "text": "`AsyncHandlers` does not replace the mark.",
+  "pin": {
+   "file": "middleware/sse/doc.go",
+   "line": "// The server's AsyncHandlers setting does not make a route work for HTTP/2: a"
+  }
+ }
+]

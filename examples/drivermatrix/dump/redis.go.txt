@@ -1,0 +1,27 @@
+//go:build redis
+
+package redis_test
+
+import (
+	"encoding/json"
+	"os"
+	"testing"
+
+	"github.com/goceleris/celeris/test/internal/supporttable"
+)
+
+// TestDocsDump writes the rows TestSupportTable builds.
+func TestDocsDump(t *testing.T) {
+	out := struct{ Sections []supporttable.Section }{[]supporttable.Section{
+		{ID: "reply-types", Rows: rtSupportReplyRows(t)},
+		{ID: "typed-helpers", Rows: rtSupportHelperRows()},
+		{ID: "other", Rows: rtSupportBehaviourRows()},
+	}}
+	raw, err := json.Marshal(out)
+	if err == nil {
+		err = os.WriteFile(os.Getenv("DOCS_DUMP"), raw, 0o600)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+}

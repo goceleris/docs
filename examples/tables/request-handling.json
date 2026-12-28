@@ -1,0 +1,170 @@
+[
+ {
+  "id": "query",
+  "methods": "Context",
+  "match": "^Query",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Query",
+    "text": "The first value of a parameter, or an empty string."
+   },
+   {
+    "name": "QueryDefault",
+    "text": "Your default when the parameter is absent or empty."
+   },
+   {
+    "name": "QueryInt",
+    "text": "A number, or your default when the parameter is absent or not a number."
+   },
+   {
+    "name": "QueryInt64",
+    "text": "The same for an `int64`."
+   },
+   {
+    "name": "QueryBool",
+    "text": "`true`, `1` or `yes`, `false`, `0` or `no`, or your default."
+   },
+   {
+    "name": "QueryValues",
+    "text": "Every value of a parameter, or nil."
+   },
+   {
+    "name": "QueryParams",
+    "text": "All the parameters, as `url.Values`."
+   }
+  ]
+ },
+ {
+  "id": "request",
+  "methods": "Context",
+  "match": "^(Method|Path|RawQuery|ContentLength|Header|RequestHeaders|Cookie|BasicAuth|Host|Scheme|Protocol|IsWebSocket|IsTLS|RemoteAddr|AcceptsEncodings|AcceptsLanguages)$",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Method",
+    "text": "The request method."
+   },
+   {
+    "name": "Path",
+    "text": "The path, without the query."
+   },
+   {
+    "name": "RawQuery",
+    "text": "The query string."
+   },
+   {
+    "name": "ContentLength",
+    "text": "The declared length of the body, or -1."
+   },
+   {
+    "name": "Header",
+    "text": "A request header, whatever the case of its name."
+   },
+   {
+    "name": "RequestHeaders",
+    "text": "All the request headers, as name and value pairs. The slice is read-only and valid until the handler returns."
+   },
+   {
+    "name": "Cookie",
+    "text": "A cookie, or an error when it is not there."
+   },
+   {
+    "name": "BasicAuth",
+    "text": "The user and password of a basic `Authorization` header."
+   },
+   {
+    "name": "Host",
+    "text": "The host the client asked for."
+   },
+   {
+    "name": "Scheme",
+    "text": "The scheme of the request."
+   },
+   {
+    "name": "Protocol",
+    "text": "The HTTP version."
+   },
+   {
+    "name": "IsWebSocket",
+    "text": "Whether the request asks for a WebSocket upgrade."
+   },
+   {
+    "name": "IsTLS",
+    "text": "Whether the connection is TLS."
+   },
+   {
+    "name": "RemoteAddr",
+    "text": "The address of the peer, with its port."
+   },
+   {
+    "name": "AcceptsEncodings",
+    "text": "The best of your offers for `Accept-Encoding`."
+   },
+   {
+    "name": "AcceptsLanguages",
+    "text": "The best of your offers for `Accept-Language`."
+   }
+  ]
+ },
+ {
+  "id": "body",
+  "methods": "Context",
+  "match": "^(Body|BodyCopy|BodyReader)$",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "Body",
+    "text": "The body. It is valid until the handler returns."
+   },
+   {
+    "name": "BodyCopy",
+    "text": "A copy you may keep, or nil when the body is empty."
+   },
+   {
+    "name": "BodyReader",
+    "text": "An `io.Reader` over the body."
+   }
+  ]
+ },
+ {
+  "id": "form",
+  "methods": "Context",
+  "match": "^(Form|MultipartForm)",
+  "headers": [
+   "Method of `Context`",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "FormValue",
+    "text": "The first value of a form field, or an empty string."
+   },
+   {
+    "name": "FormValueOK",
+    "text": "The value, and whether the field was there."
+   },
+   {
+    "name": "FormValues",
+    "text": "Every value of a field."
+   },
+   {
+    "name": "FormFile",
+    "text": "An uploaded file and its header."
+   },
+   {
+    "name": "MultipartForm",
+    "text": "The whole parsed form."
+   }
+  ]
+ }
+]

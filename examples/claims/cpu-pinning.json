@@ -1,0 +1,132 @@
+[
+ {
+  "text": "On Linux the `IOUring`, `Epoll` and `Adaptive` engines run event loops, each on a thread pinned to one CPU.",
+  "tests": [
+   "cpu-pinning.TestLoopsPinned"
+  ]
+ },
+ {
+  "text": "By default there is one loop for each of the Go runtime's `GOMAXPROCS`, fewer on a host with big and little cores. `Config.Workers` sets another number, of at least 2.",
+  "tests": [
+   "cpu-pinning.TestLoopsPinned",
+   "cpu-pinning.TestOneWorkerRefused"
+  ]
+ },
+ {
+  "text": "By default there is one loop for each of the Go runtime's `GOMAXPROCS`, fewer on a host with big and little cores. `Config.Workers` sets another number, of at least 2.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer\n\t// on a big.LITTLE host (see below) and under an io_uring RLIMIT_MEMLOCK"
+  }
+ },
+ {
+  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop. On a host with big and little cores it is at most one loop for each core that is not little. A 12-CPU host with 4 little cores starts 8 loops.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// native engines (epoll, io_uring, adaptive) start GOMAXPROCS loops, fewer\n\t// on a big.LITTLE host (see below) and under an io_uring RLIMIT_MEMLOCK\n\t// cap. A Workers you set is honoured as asked (on a big.LITTLE host a"
+  }
+ },
+ {
+  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop. On a host with big and little cores it is at most one loop for each core that is not little. A 12-CPU host with 4 little cores starts 8 loops.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// is not little, min(GOMAXPROCS, non-little CPUs): 8 loops on a 12-CPU host\n\t// with 4 little CPUs, which is fewer than GOMAXPROCS."
+  }
+ },
+ {
+  "text": "The default is lower on a host whose CPUs differ in speed, and on `io_uring` when the locked memory limit is too small for every loop. On a host with big and little cores it is at most one loop for each core that is not little. A 12-CPU host with 4 little cores starts 8 loops.",
+  "pin": {
+   "file": "README.md",
+   "line": "(`min(GOMAXPROCS, non-little CPUs)`: 8 loops on a 12-CPU host with 4 little CPUs, fewer than `GOMAXPROCS`)"
+  }
+ },
+ {
+  "text": "Loops are pinned to CPUs the process may use",
+  "tests": [
+   "cpu-pinning.TestPinnedInsideAllowedSet"
+  ]
+ },
+ {
+  "text": "A handler that runs on its loop runs on that CPU, and a program it starts inherits the restriction.",
+  "tests": [
+   "cpu-pinning.TestHandlersInheritThePin"
+  ]
+ },
+ {
+  "text": "On arm64 hosts with two kinds of core, the loops stay off the little ones.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// the process is allowed to use. On a host whose allowed CPUs differ in\n\t// capacity (arm64 big.LITTLE) the default is at most one loop per CPU that\n\t// is not little, min(GOMAXPROCS, non-little CPUs): 8 loops on a 12-CPU host"
+  }
+ },
+ {
+  "text": "A `Workers` above the number of big cores puts more than one loop on some of them.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// one stalled its connections. A Workers set above the non-little CPU\n\t// count is honoured and never left unpinned: the extra loops wrap\n\t// round-robin over the non-little CPUs, each pinned, so the CPUs that get a"
+  }
+ },
+ {
+  "text": "With `Workers` unset, the engine may also leave a loop off a CPU that handles the network card's interrupts",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// a Kubernetes CPU limit, is planned as above: 7 default loops are 0, 1, 6, 7,\n\t// 8, 9 and 10, more than the 6 loops of 8), the loops also stay off the\n\t// non-little CPUs that service the busy interrupt vectors of the NIC port that\n\t// received the traffic (celeris#1036 item 1): the port that took at least 60%"
+  }
+ },
+ {
+  "text": "If an interrupt is handled on a little CPU, or on a big CPU while no busy vector has a loop beside it, the engine logs a warning.",
+  "pin": {
+   "file": "config.go",
+   "line": "\t// On such a host, once its loops have started, the engine also finds the CPUs\n\t// that service the interrupt vectors of the listener's NIC (the vectors that\n\t// carry traffic: at least 1000 interrupts and 5% of the NICs' since boot) and\n\t// logs one Warn when a serviced CPU of the allowed set runs no loop and is\n\t// either a little CPU or a big one while no vector found has a loop beside"
+  }
+ },
+ {
+  "text": "With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly.",
+  "pin": {
+   "file": "config.go",
+   "line": "also shared among those loops in proportion to the capacity of each"
+  }
+ },
+ {
+  "text": "With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly.",
+  "pin": {
+   "file": "config.go",
+   "line": "loop's CPU, where the kernel alone would spread them evenly: a classic"
+  }
+ },
+ {
+  "text": "With `Workers` unset, new connections are shared among the loops in proportion to the capacity of each loop's CPU, where the kernel alone would spread them evenly.",
+  "pin": {
+   "file": "internal/engine/epoll/engine.go",
+   "line": "shared by the capacity of each loop's CPU (internal/capweight): from here"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "config.go",
+   "line": "exports no capacity, with a Workers you set, or with [Config.ReusePort]"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "internal/adaptive/engine.go",
+   "line": "cfg.DisableCapacityWeighting = true"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "internal/platform/cpuplan_capacity_linux.go",
+   "line": "not weigh: a host whose CPUs are alike (no CPU under half of the largest"
+  }
+ },
+ {
+  "text": "That does not happen with `Workers` or `ReusePort` set, on a host whose CPUs are alike, or on a host that exports no capacity.",
+  "pin": {
+   "file": "internal/platform/cpuplan_capacity_linux.go",
+   "line": "one's capacity, see littleCapacityPercent), a Config.Workers set by the"
+  }
+ }
+]

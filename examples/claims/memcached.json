@@ -1,0 +1,158 @@
+[
+ {
+  "text": "`driver/memcached` is in beta: it is tested and usable, and its API or behaviour may still change in a minor release.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// The memcached driver is in beta: it is tested and usable, and its API or"
+  }
+ },
+ {
+  "text": "A miss is the error `memcached.ErrCacheMiss`.",
+  "tests": [
+   "memcached.TestFirstProgram"
+  ]
+ },
+ {
+  "text": "There is no TLS and no SASL authentication.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// TLS, SASL authentication, and server-side compression are not supported;"
+  }
+ },
+ {
+  "text": "| `Get` |",
+  "tests": [
+   "memcached.TestFirstProgram"
+  ]
+ },
+ {
+  "text": "| `GetMulti` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `CAS` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `Replace` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `Append`, `Prepend` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "| `Incr`, `Decr` |",
+  "tests": [
+   "memcached.TestMethods",
+   "memcached.TestValuesAndIncr"
+  ]
+ },
+ {
+  "text": "| `Delete` |",
+  "tests": [
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "`Set` accepts a string, a byte slice, a number or a boolean, and `Get` returns it as text",
+  "tests": [
+   "memcached.TestValuesAndIncr"
+  ]
+ },
+ {
+  "text": "A time to live of `0` means the value does not expire",
+  "tests": [
+   "memcached.TestZeroTTL"
+  ]
+ },
+ {
+  "text": "A write that returns a connection error may have been applied.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// An error from a write does not prove that the write was not applied: a\n// connection that closes right after the server answered can be reported as a\n// failure"
+  }
+ },
+ {
+  "text": "`Add` succeeds for one client only",
+  "tests": [
+   "memcached.TestAdd"
+  ]
+ },
+ {
+  "text": "`Gets` returns a CAS token with the value, and `CAS` stores only while the token is current:",
+  "tests": [
+   "memcached.TestCAS",
+   "memcached.TestMethods"
+  ]
+ },
+ {
+  "text": "A cluster client spreads keys over the servers you list:",
+  "tests": [
+   "memcached.TestCluster"
+  ]
+ },
+ {
+  "text": "Keys are placed by ketama consistent hashing.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// several nodes via a libmemcached-compatible ketama ring with passive failure"
+  }
+ },
+ {
+  "text": "A server that keeps failing is ejected and its keys go to the next one, until a probe reaches it again.",
+  "pin": {
+   "file": "driver/memcached/cluster.go",
+   "line": "// errors (dial failures, I/O errors, protocol corruption) that must\n\t// be observed on a node before it is marked as failing and skipped\n\t// by pickNode."
+  }
+ },
+ {
+  "text": "To add or remove a server, make a new client.",
+  "pin": {
+   "file": "driver/memcached/doc.go",
+   "line": "// [ClusterClient] topology is static"
+  }
+ },
+ {
+  "text": "`UsesDriver` marks the route so that its handler runs off the [event loop]",
+  "tests": [
+   "memcached.TestFromAHandler",
+   "behaviour.TestSiblingKeepsAsync"
+  ]
+ },
+ {
+  "text": "Open it after you register the routes: it reads their settings once, as it opens.",
+  "pin": {
+   "file": "config.go",
+   "line": "// driver is opened AFTER those routes are registered (the effective state\n\t// is read at driver construction)"
+  }
+ },
+ {
+  "text": "It has every method in the table above.",
+  "tests": [
+   "memcached.TestCluster"
+  ]
+ },
+ {
+  "text": "| `WithMaxOpen` | 4 × `GOMAXPROCS` | Caps the connections to the server, which the pool never goes past: at the cap a call waits for one. |",
+  "pin": {
+   "file": "driver/internal/async/pool.go",
+   "line": "// slot that finds no idle connection dials only while fewer than MaxOpen"
+  }
+ },
+ {
+  "text": "| `WithMaxIdlePerWorker` | the cap ÷ workers, rounded up, and at least 2 | Caps the idle connections each I/O worker keeps ready. There is a worker per `GOMAXPROCS`. A negative value sets no cap per worker, and the total cap still holds. |",
+  "pin": {
+   "file": "driver/memcached/options.go",
+   "line": "\t// larger of ceil(MaxOpen, or its default, / the number of workers) and 2."
+  }
+ }
+]

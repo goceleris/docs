@@ -2,7 +2,7 @@
  * Celeris design tokens — dark "instrument" aesthetic.
  *
  * Near-black canvas, a single electric accent (lime/green = speed), tabular
- * numerics, observability energy. All colors are OKLCH so the dashboard can
+ * numerics, observability energy. All colors are OKLCH so pages can
  * derive perceptually-even per-adapter hue ramps from the same spine. Dark is
  * the default; [data-theme="light"] is a true inversion for the docs/landing.
  */
@@ -13,7 +13,6 @@
   --surface-1: oklch(0.19 0.014 256);
   --surface-2: oklch(0.225 0.016 256);
   --surface-3: oklch(0.27 0.018 256);
-  --overlay: oklch(0.13 0.012 256 / 0.72);
 
   /* code surface — editors & syntax blocks (deliberately dark in dark mode) */
   --code-bg: oklch(0.178 0.013 256);
@@ -29,8 +28,6 @@
   --text-faint: oklch(0.66 0.012 256);
   --text-on-accent: oklch(0.16 0.03 150);
 
-  /* popover/modal surface — one step above surface-3 for true floating overlays */
-  --surface-pop: oklch(0.3 0.02 256);
 
   /* ---- Brand accent (celeris = swift) ---- */
   --accent: oklch(0.86 0.21 142);
@@ -44,13 +41,6 @@
   /* hover tint, distinct from the flatter --accent-wash */
   --accent-soft: oklch(0.86 0.21 142 / 0.16);
 
-  /* Engine-family series colors for the Versions trend (dark: bright on canvas).
-     io_uring rides the brand accent; the others are distinct hues. Light-mode
-     overrides below keep them ≥3:1 on white. */
-  --vt-iouring: var(--accent-bright);
-  --vt-epoll: oklch(0.82 0.13 205);
-  --vt-adaptive: oklch(0.78 0.16 305);
-  --vt-std: oklch(0.82 0.07 80);
 
   /* secondary accent — a real second DATA color (cool cyan), not just gradients */
   --accent-2: oklch(0.82 0.13 220);
@@ -67,7 +57,7 @@
   --danger: oklch(0.68 0.2 25);
   --na: oklch(0.6 0.01 256);
 
-  /* ---- Per-language hue spine (dashboard adapter colors derive from these) ---- */
+  /* ---- Per-language hue spine (adapter colors derive from these) ---- */
   --lang-go: oklch(0.78 0.13 215);
   --lang-rust: oklch(0.76 0.14 55);
   --lang-cpp: oklch(0.72 0.15 295);
@@ -185,8 +175,6 @@
   --surface-1: oklch(1 0 0);
   --surface-2: oklch(0.97 0.004 256);
   --surface-3: oklch(0.94 0.006 256);
-  --surface-pop: oklch(1 0 0);
-  --overlay: oklch(0.2 0.01 256 / 0.4);
   --border: oklch(0 0 0 / 0.1);
   --border-strong: oklch(0 0 0 / 0.18);
   --text: oklch(0.22 0.015 256);
@@ -199,11 +187,6 @@
   --accent-text: oklch(0.45 0.17 142);
   --accent-glow: oklch(0.62 0.18 142 / 0.16);
   --accent-soft: oklch(0.62 0.18 142 / 0.12);
-  /* Versions-trend series — darkened so each line clears ~3:1 on white. */
-  --vt-iouring: oklch(0.55 0.19 142);
-  --vt-epoll: oklch(0.52 0.13 235);
-  --vt-adaptive: oklch(0.5 0.19 305);
-  --vt-std: oklch(0.6 0.1 75);
   /* Dark ink on the bright-lime CTA: near-white failed WCAG AA on the medium
      light-mode lime (~3.3:1); near-black clears it (~4.8:1 at the gradient's
      darker end). */

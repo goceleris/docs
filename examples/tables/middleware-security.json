@@ -1,0 +1,234 @@
+[
+ {
+  "id": "secure",
+  "package": "middleware/secure",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "XContentTypeOptions",
+    "text": "The value of `X-Content-Type-Options`."
+   },
+   {
+    "name": "XFrameOptions",
+    "text": "The value of `X-Frame-Options`."
+   },
+   {
+    "name": "XSSProtection",
+    "text": "The value of `X-XSS-Protection`."
+   },
+   {
+    "name": "ReferrerPolicy",
+    "text": "The value of `Referrer-Policy`."
+   },
+   {
+    "name": "CrossOriginOpenerPolicy",
+    "text": "The value of `Cross-Origin-Opener-Policy`."
+   },
+   {
+    "name": "CrossOriginResourcePolicy",
+    "text": "The value of `Cross-Origin-Resource-Policy`."
+   },
+   {
+    "name": "CrossOriginEmbedderPolicy",
+    "text": "The value of `Cross-Origin-Embedder-Policy`. Off by default."
+   },
+   {
+    "name": "XDNSPrefetchControl",
+    "text": "The value of `X-DNS-Prefetch-Control`."
+   },
+   {
+    "name": "XPermittedCrossDomain",
+    "text": "The value of `X-Permitted-Cross-Domain-Policies`."
+   },
+   {
+    "name": "OriginAgentCluster",
+    "text": "The value of `Origin-Agent-Cluster`."
+   },
+   {
+    "name": "XDownloadOptions",
+    "text": "The value of `X-Download-Options`. Off by default."
+   },
+   {
+    "name": "ContentSecurityPolicy",
+    "text": "The value of `Content-Security-Policy`. Not sent when empty."
+   },
+   {
+    "name": "CSPReportOnly",
+    "text": "Sends `Content-Security-Policy-Report-Only` instead."
+   },
+   {
+    "name": "PermissionsPolicy",
+    "text": "The value of `Permissions-Policy`. Not sent when empty."
+   },
+   {
+    "name": "HSTSMaxAge",
+    "text": "The `max-age` of `Strict-Transport-Security`, in seconds. 63072000, two years, by default."
+   },
+   {
+    "name": "HSTSExcludeSubdomains",
+    "text": "Leaves `includeSubDomains` out of that header."
+   },
+   {
+    "name": "HSTSPreload",
+    "text": "Adds `preload` to that header."
+   },
+   {
+    "name": "DisableHSTS",
+    "text": "Does not send `Strict-Transport-Security`."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "cors",
+  "package": "middleware/cors",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "AllowOrigins",
+    "text": "The allowed origins. `*` by default. A subdomain wildcard such as `https://*.example.com` is allowed."
+   },
+   {
+    "name": "AllowOriginsFunc",
+    "text": "Decides whether an origin is allowed."
+   },
+   {
+    "name": "AllowOriginRequestFunc",
+    "text": "Decides with the whole request in hand."
+   },
+   {
+    "name": "AllowMethods",
+    "text": "The allowed methods. `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` and `OPTIONS` by default."
+   },
+   {
+    "name": "AllowHeaders",
+    "text": "The allowed request headers."
+   },
+   {
+    "name": "MirrorRequestHeaders",
+    "text": "Answers a preflight with the headers it asked for."
+   },
+   {
+    "name": "ExposeHeaders",
+    "text": "The response headers a browser may read."
+   },
+   {
+    "name": "AllowCredentials",
+    "text": "Sends `Access-Control-Allow-Credentials`."
+   },
+   {
+    "name": "UnsafeAllowCredentialsWithWildcard",
+    "text": "Allows credentials with a wildcard origin, which otherwise panics."
+   },
+   {
+    "name": "AllowPrivateNetwork",
+    "text": "Answers the private network preflight."
+   },
+   {
+    "name": "MaxAge",
+    "text": "How long a browser may cache a preflight, in seconds."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ },
+ {
+  "id": "csrf",
+  "package": "middleware/csrf",
+  "struct": "Config",
+  "headers": [
+   "Field",
+   "Type",
+   "What it does"
+  ],
+  "rows": [
+   {
+    "name": "TokenLookup",
+    "text": "Where a token is read from on an unsafe method: `header`, `form` or `query`, with a name. `header:X-CSRF-Token` by default."
+   },
+   {
+    "name": "CookieName",
+    "text": "The name of the cookie. `_csrf` by default."
+   },
+   {
+    "name": "CookiePath",
+    "text": "The path of the cookie. `/` by default."
+   },
+   {
+    "name": "CookieDomain",
+    "text": "The domain of the cookie."
+   },
+   {
+    "name": "CookieMaxAge",
+    "text": "The age of the cookie, in seconds. 86400 by default."
+   },
+   {
+    "name": "CookieSecure",
+    "text": "Sends the cookie over HTTPS only. Off by default, so set it in production."
+   },
+   {
+    "name": "CookieHTTPOnly",
+    "text": "The `HttpOnly` flag. It is always set."
+   },
+   {
+    "name": "CookieSameSite",
+    "text": "The `SameSite` of the cookie. `Lax` by default."
+   },
+   {
+    "name": "SafeMethods",
+    "text": "The methods that need no token. `GET`, `HEAD`, `OPTIONS` and `TRACE` by default."
+   },
+   {
+    "name": "TrustedOrigins",
+    "text": "Other origins whose requests are accepted."
+   },
+   {
+    "name": "TokenLength",
+    "text": "The random bytes in a token. 32 by default."
+   },
+   {
+    "name": "KeyGenerator",
+    "text": "Makes the tokens."
+   },
+   {
+    "name": "Storage",
+    "text": "Keeps tokens on the server, so that they are signed."
+   },
+   {
+    "name": "Expiration",
+    "text": "How long a stored token lives. One hour by default."
+   },
+   {
+    "name": "SingleUseToken",
+    "text": "Deletes a stored token after it has been used once."
+   },
+   {
+    "name": "ContextKey",
+    "text": "The key under which the token is stored on the context. `csrf_token` by default."
+   },
+   {
+    "name": "ErrorHandler",
+    "text": "Writes the response for a failed check."
+   }
+  ],
+  "omit": {
+   "Skip": "the Middleware page says it once",
+   "SkipPaths": "the Middleware page says it once"
+  }
+ }
+]
